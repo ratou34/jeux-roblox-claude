@@ -1,0 +1,346 @@
+-- 🗺️ LES TERRAINS
+-- Chaque joueur reçoit un terrain quand il arrive. On y place :
+--   • les bâtiments qu'il a achetés,
+--   • le bouton du prochain bâtiment à acheter,
+--   • les machines de casting qu'il a débloquées.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+local Players = game:GetService("Players")
+
+local Batiments = require(ReplicatedStorage.Shared.Batiments)
+local Castings = require(ReplicatedStorage.Shared.Castings)
+local Artistes = require(ReplicatedStorage.Shared.Artistes)
+local Raretes = require(ReplicatedStorage.Shared.Raretes)
+local Format = require(ReplicatedStorage.Shared.Format)
+local Modeles = require(script.Parent.Modeles)
+local Donnees = require(script.Parent.Donnees)
+
+local NOMBRE_DE_TERRAINS = 6
+local ECART_ENTRE_TERRAINS = 200
+local LARGEUR_TERRAIN = 170
+local AVANT_TERRAIN = 75 -- Le terrain va de Z = -140 (fond) à Z = 75 (entrée).
+local FOND_TERRAIN = -140
+local POSITION_SPAWN = Vector3.new(0, 0, 62)
+local Z_CASTINGS = 38
+local ECART_CASTINGS = 28
+local HAUTEUR_SOL = 0.2
+
+local COULEURS_CASTINGS = {
+	Color3.fromRGB(90, 220, 110),
+	Color3.fromRGB(70, 160, 255),
+	Color3.fromRGB(180, 90, 255),
+	Color3.fromRGB(255, 120, 40),
+	Color3.fromRGB(255, 200, 40),
+}
+
+export type Terrain = {
+	index: number,
+	origine: CFrame,
+	proprietaire: Player?,
+	nomLabel: string,
+	dossier: Folder,
+	batiments: Folder,
+	boutons: Folder,
+	castings: Folder,
+	spawn: SpawnLocation,
+	panneau: TextLabel,
+}
+
+export type Actions = {
+	acheterBatiment: (player: Player, id: string) -> (),
+	auditionner: (player: Player, castingId: string) -> (),
+}
+
+local Terrains = {}
+
+local terrains: { Terrain } = {}
+local terrainDe: { [Player]: Terrain } = {}
+local actions: Actions? = nil
+
+function Terrains.definirActions(nouvellesActions: Actions)
+	actions = nouvellesActions
+end
+
+local function nouvellePart(taille: Vector3, cframe: CFrame, couleur: Color3, matiere: Enum.Material, parent: Instance): Part
+	local part = Instance.new("Part")
+	part.Anchored = true
+	part.Size = taille
+	part.CFrame = cframe
+	part.Color = couleur
+	part.Material = matiere
+	part.TopSurface = Enum.SurfaceType.Smooth
+	part.BottomSurface = Enum.SurfaceType.Smooth
+	part.Parent = parent
+	return part
+end
+
+local function nouveauTexte(parent: Instance, texte: string, couleur: Color3, ordre: number, hauteur: number): TextLabel
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.new(1, 0, hauteur, 0)
+	label.BackgroundTransparency = 1
+	label.Text = texte
+	label.TextScaled = true
+	label.Font = Enum.Font.FredokaOne
+	label.TextColor3 = couleur
+	label.TextStrokeTransparency = 0.2
+	label.LayoutOrder = ordre
+	label.Parent = parent
+	return label
+end
+
+-- Un panneau qui flotte au-dessus d'une pièce et reste toujours lisible.
+local function panneauFlottant(part: BasePart, tailleEnStuds: Vector2, hauteur: number, distanceMax: number): BillboardGui
+	local gui = Instance.new("BillboardGui")
+	gui.Size = UDim2.fromScale(tailleEnStuds.X, tailleEnStuds.Y)
+	gui.StudsOffsetWorldSpace = Vector3.new(0, hauteur, 0)
+	gui.MaxDistance = distanceMax
+	gui.LightInfluence = 0
+	local liste = Instance.new("UIListLayout")
+	liste.SortOrder = Enum.SortOrder.LayoutOrder
+	liste.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	liste.VerticalAlignment = Enum.VerticalAlignment.Bottom
+	liste.Parent = gui
+	gui.Parent = part
+	return gui
+end
+
+-- Fait « pousser » un modèle, de tout petit à sa vraie taille.
+local function animerApparition(modele: Model)
+	local valeur = Instance.new("NumberValue")
+	valeur.Value = 0.05
+	modele:ScaleTo(0.05)
+	valeur.Changed:Connect(function(echelle)
+		modele:ScaleTo(math.max(echelle, 0.05))
+	end)
+	local tween = TweenService:Create(valeur, TweenInfo.new(0.7, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Value = 1 })
+	tween.Completed:Once(function()
+		modele:ScaleTo(1)
+		valeur:Destroy()
+	end)
+	tween:Play()
+end
+
+local function origineDuBatiment(terrain: Terrain, position: Vector2): CFrame
+	return terrain.origine * CFrame.new(position.X, HAUTEUR_SOL, position.Y)
+end
+
+-- Construit le sol commun, la route et les 6 terrains vides.
+function Terrains.initialiser()
+	local monde = Instance.new("Folder")
+	monde.Name = "Monde"
+	monde.Parent = workspace
+
+	local largeurMonde = NOMBRE_DE_TERRAINS * ECART_ENTRE_TERRAINS + 100
+	nouvellePart(Vector3.new(largeurMonde, 2, 300), CFrame.new(0, -1, -30), Color3.fromRGB(90, 160, 80), Enum.Material.Grass, monde)
+	nouvellePart(Vector3.new(largeurMonde, 0.2, 16), CFrame.new(0, 0.1, 95), Color3.fromRGB(50, 50, 55), Enum.Material.Asphalt, monde)
+
+	for index = 1, NOMBRE_DE_TERRAINS do
+		local x = (index - (NOMBRE_DE_TERRAINS + 1) / 2) * ECART_ENTRE_TERRAINS
+		local origine = CFrame.new(x, 0, 0)
+
+		local dossier = Instance.new("Folder")
+		dossier.Name = "Terrain" .. index
+		dossier.Parent = workspace
+
+		local profondeur = AVANT_TERRAIN - FOND_TERRAIN
+		nouvellePart(
+			Vector3.new(LARGEUR_TERRAIN, HAUTEUR_SOL, profondeur),
+			origine * CFrame.new(0, HAUTEUR_SOL / 2, (AVANT_TERRAIN + FOND_TERRAIN) / 2),
+			Color3.fromRGB(110, 185, 95),
+			Enum.Material.Grass,
+			dossier
+		)
+
+		local spawn = Instance.new("SpawnLocation")
+		spawn.Name = "Spawn"
+		spawn.Anchored = true
+		spawn.Size = Vector3.new(8, 1, 8)
+		spawn.CFrame = origine * CFrame.new(POSITION_SPAWN + Vector3.new(0, HAUTEUR_SOL, 0))
+		spawn.Color = Color3.fromRGB(150, 70, 230)
+		spawn.Material = Enum.Material.Neon
+		spawn.Neutral = true
+		spawn.Duration = 0
+		spawn.Parent = dossier
+
+		-- Le panneau avec le nom du label, à l'entrée du terrain.
+		local poteau = nouvellePart(
+			Vector3.new(1, 10, 1),
+			origine * CFrame.new(0, 5, AVANT_TERRAIN - 3),
+			Color3.fromRGB(40, 40, 45),
+			Enum.Material.Metal,
+			dossier
+		)
+		local gui = panneauFlottant(poteau, Vector2.new(30, 5), 8, 400)
+		local panneau = nouveauTexte(gui, "Terrain libre", Color3.new(1, 1, 1), 1, 1)
+
+		local function sousDossier(nom: string): Folder
+			local f = Instance.new("Folder")
+			f.Name = nom
+			f.Parent = dossier
+			return f
+		end
+
+		table.insert(terrains, {
+			index = index,
+			origine = origine,
+			proprietaire = nil,
+			nomLabel = "",
+			dossier = dossier,
+			batiments = sousDossier("Batiments"),
+			boutons = sousDossier("Boutons"),
+			castings = sousDossier("Castings"),
+			spawn = spawn,
+			panneau = panneau,
+		})
+	end
+end
+
+-- Le prochain bâtiment à acheter (le premier de la liste qu'on n'a pas encore).
+local function prochainBatiment(batimentsPossedes: { [string]: boolean })
+	for _, batiment in Batiments do
+		if not batimentsPossedes[batiment.id] then
+			return batiment
+		end
+	end
+	return nil
+end
+
+local function creerBouton(terrain: Terrain, batiment: Batiments.Batiment)
+	local origine = origineDuBatiment(terrain, batiment.position)
+
+	-- Le contour du futur bâtiment, pour montrer où il va apparaître.
+	local contour = nouvellePart(
+		Vector3.new(batiment.taille.X, 0.1, batiment.taille.Y),
+		origine * CFrame.new(0, 0.05, 0),
+		Color3.fromRGB(120, 255, 140),
+		Enum.Material.Neon,
+		terrain.boutons
+	)
+	contour.Transparency = 0.8
+	contour.CanCollide = false
+	contour.CanQuery = false
+
+	local bouton = nouvellePart(
+		Vector3.new(7, 0.6, 7),
+		origine * CFrame.new(0, 0.3, 0),
+		Color3.fromRGB(60, 230, 100),
+		Enum.Material.Neon,
+		terrain.boutons
+	)
+	bouton.Name = "Bouton_" .. batiment.id
+	bouton.Shape = Enum.PartType.Cylinder
+	bouton.Size = Vector3.new(0.6, 7, 7)
+	bouton.CFrame = origine * CFrame.new(0, 0.3, 0) * CFrame.Angles(0, 0, math.rad(90))
+
+	local gui = panneauFlottant(bouton, Vector2.new(14, 5), 4, 150)
+	nouveauTexte(gui, batiment.nom, Color3.new(1, 1, 1), 1, 0.4)
+	local prix = if batiment.prix == 0 then "GRATUIT" else Format.argent(batiment.prix)
+	nouveauTexte(gui, prix, Color3.fromRGB(120, 255, 140), 2, 0.35)
+	nouveauTexte(gui, "+" .. Format.argent(batiment.revenu) .. "/s", Color3.fromRGB(255, 220, 90), 3, 0.25)
+
+	bouton.Touched:Connect(function(partie)
+		local personnage = partie.Parent
+		local player = personnage and Players:GetPlayerFromCharacter(personnage)
+		if player and player == terrain.proprietaire and actions then
+			actions.acheterBatiment(player, batiment.id)
+		end
+	end)
+end
+
+local function creerCasting(terrain: Terrain, numero: number, casting: Castings.Casting)
+	local x = (numero - (#Castings + 1) / 2) * ECART_CASTINGS
+	local origine = terrain.origine * CFrame.new(x, HAUTEUR_SOL, Z_CASTINGS)
+	local couleur = COULEURS_CASTINGS[numero] or Color3.new(1, 1, 1)
+	local modele, socle = Modeles.casting(casting.nom, couleur, origine, terrain.castings)
+	modele.Name = "Casting_" .. casting.id
+
+	-- Les chances de chaque artiste, affichées au-dessus de la machine.
+	local gui = panneauFlottant(socle, Vector2.new(12, 9), 16, 60)
+	nouveauTexte(gui, "Audition : " .. Format.argent(casting.prix), Color3.fromRGB(120, 255, 140), 0, 0.16)
+	for ordre, chance in casting.chances do
+		local artiste = Artistes[chance.artiste]
+		local rarete = Raretes[artiste.rarete]
+		nouveauTexte(gui, string.format("%s — %s%%", artiste.nom, tostring(chance.chance)), rarete.couleur, ordre, 0.13)
+	end
+
+	local invite = Instance.new("ProximityPrompt")
+	invite.ActionText = "Auditionner (" .. Format.argent(casting.prix) .. ")"
+	invite.ObjectText = casting.nom
+	invite.HoldDuration = 0.2
+	invite.MaxActivationDistance = 12
+	invite.RequiresLineOfSight = false
+	invite.Parent = socle
+	invite.Triggered:Connect(function(player)
+		if actions then
+			if player == terrain.proprietaire then
+				actions.auditionner(player, casting.id)
+			end
+		end
+	end)
+end
+
+-- Met le terrain à jour selon la progression du joueur.
+-- `nouveauBatiment` : l'id d'un bâtiment qu'on vient d'acheter, pour l'animer.
+function Terrains.rafraichir(player: Player, nouveauBatiment: string?)
+	local terrain = terrainDe[player]
+	local profil = Donnees.obtenir(player)
+	if not terrain or not profil then
+		return
+	end
+
+	for _, batiment in Batiments do
+		if profil.batiments[batiment.id] and not terrain.batiments:FindFirstChild(batiment.id) then
+			local modele = Modeles.batiment(batiment.id, origineDuBatiment(terrain, batiment.position), terrain.batiments, terrain.nomLabel)
+			if batiment.id == nouveauBatiment then
+				animerApparition(modele)
+			end
+		end
+	end
+
+	for numero, casting in Castings do
+		if profil.batiments[casting.debloquePar] and not terrain.castings:FindFirstChild("Casting_" .. casting.id) then
+			creerCasting(terrain, numero, casting)
+		end
+	end
+
+	terrain.boutons:ClearAllChildren()
+	local prochain = prochainBatiment(profil.batiments)
+	if prochain then
+		creerBouton(terrain, prochain)
+	end
+end
+
+function Terrains.attribuer(player: Player): Terrain?
+	for _, terrain in terrains do
+		if terrain.proprietaire == nil then
+			terrain.proprietaire = player
+			terrain.nomLabel = player.DisplayName .. " Records"
+			terrain.panneau.Text = "🎵 " .. terrain.nomLabel
+			terrainDe[player] = terrain
+			Terrains.rafraichir(player)
+			return terrain
+		end
+	end
+	return nil
+end
+
+function Terrains.liberer(player: Player)
+	local terrain = terrainDe[player]
+	if not terrain then
+		return
+	end
+	terrainDe[player] = nil
+	terrain.proprietaire = nil
+	terrain.nomLabel = ""
+	terrain.panneau.Text = "Terrain libre"
+	terrain.batiments:ClearAllChildren()
+	terrain.boutons:ClearAllChildren()
+	terrain.castings:ClearAllChildren()
+end
+
+function Terrains.obtenir(player: Player): Terrain?
+	return terrainDe[player]
+end
+
+return Terrains

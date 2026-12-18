@@ -1,0 +1,87 @@
+-- 🎤 LES CASTINGS (les « œufs » du jeu)
+-- Chaque casting coûte de l'argent et fait apparaître un artiste au hasard.
+-- `chances` : plus le nombre est grand, plus l'artiste est fréquent (en %).
+-- Un casting apparaît sur ton terrain quand tu achètes le bâtiment `debloquePar`.
+
+export type Casting = {
+	id: string,
+	nom: string,
+	prix: number,
+	revenuDeBase: number, -- Revenu par seconde d'un artiste « Commun » de ce casting.
+	debloquePar: string,
+	chances: { { artiste: string, chance: number } },
+}
+
+local Castings: { Casting } = {
+	{
+		id = "quartier",
+		nom = "Casting de quartier",
+		prix = 50,
+		revenuDeBase = 1,
+		debloquePar = "garage",
+		chances = {
+			{ artiste = "kevin_du_metro", chance = 50 },
+			{ artiste = "lulu_karaoke", chance = 30 },
+			{ artiste = "tonton_accordeon", chance = 15 },
+			{ artiste = "mc_pigeon", chance = 5 },
+		},
+	},
+	{
+		id = "bars",
+		nom = "Casting des bars",
+		prix = 600,
+		revenuDeBase = 8,
+		debloquePar = "studio",
+		chances = {
+			{ artiste = "dj_baguette", chance = 45 },
+			{ artiste = "sonia_slam", chance = 30 },
+			{ artiste = "rocco_turbo", chance = 17 },
+			{ artiste = "lila_neon", chance = 7 },
+			{ artiste = "mamie_metal", chance = 1 },
+		},
+	},
+	{
+		id = "national",
+		nom = "Casting national",
+		prix = 8000,
+		revenuDeBase = 60,
+		debloquePar = "bureaux",
+		chances = {
+			{ artiste = "yung_tornado", chance = 45 },
+			{ artiste = "freres_grelot", chance = 30 },
+			{ artiste = "kassandra_vortex", chance = 17 },
+			{ artiste = "captain_bass", chance = 7 },
+			{ artiste = "zephyr", chance = 1 },
+		},
+	},
+	{
+		id = "international",
+		nom = "Casting international",
+		prix = 120000,
+		revenuDeBase = 450,
+		debloquePar = "usine",
+		chances = {
+			{ artiste = "nova_kid", chance = 45 },
+			{ artiste = "lady_turquoise", chance = 30 },
+			{ artiste = "big_mango", chance = 17 },
+			{ artiste = "dj_comete", chance = 7 },
+			{ artiste = "diva_galaxia", chance = 1 },
+		},
+	},
+	{
+		id = "legendes",
+		nom = "Casting des légendes",
+		prix = 2000000,
+		revenuDeBase = 3500,
+		debloquePar = "tour",
+		chances = {
+			{ artiste = "max_volume", chance = 50 },
+			{ artiste = "electra_prime", chance = 30 },
+			{ artiste = "roi_du_synthe", chance = 15 },
+			{ artiste = "orchestre_cosmique", chance = 4.5 },
+			{ artiste = "echo_eternel", chance = 0.5 },
+		},
+	},
+}
+
+return Castings

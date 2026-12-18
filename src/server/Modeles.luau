@@ -1,0 +1,334 @@
+-- 🧱 MODÈLES 3D DES BÂTIMENTS
+-- Chaque bâtiment est construit en code avec des formes simples.
+-- Plus tard, tu pourras les remplacer par de vrais modèles faits dans Studio
+-- ou trouvés dans la Toolbox (voir le README).
+--
+-- Repère : l'origine est au sol, au centre du bâtiment.
+-- L'avant du bâtiment regarde vers +Z (vers l'entrée du terrain).
+
+local Modeles = {}
+
+local COULEURS = {
+	beton = Color3.fromRGB(170, 170, 175),
+	sombre = Color3.fromRGB(35, 35, 40),
+	noir = Color3.fromRGB(20, 20, 20),
+	blanc = Color3.fromRGB(240, 240, 240),
+	bois = Color3.fromRGB(140, 95, 60),
+	brique = Color3.fromRGB(165, 75, 55),
+	or_ = Color3.fromRGB(255, 200, 40),
+	vitre = Color3.fromRGB(120, 190, 255),
+	rouge = Color3.fromRGB(230, 40, 50),
+	violet = Color3.fromRGB(150, 70, 230),
+	cyan = Color3.fromRGB(0, 220, 255),
+	rose = Color3.fromRGB(255, 70, 200),
+	vert = Color3.fromRGB(60, 170, 70),
+	jaune = Color3.fromRGB(255, 220, 0),
+}
+Modeles.COULEURS = COULEURS
+
+export type Constructeur = {
+	modele: Model,
+	boite: (taille: Vector3, pied: Vector3, couleur: Color3, matiere: Enum.Material?) -> Part,
+	cylindre: (diametre: number, hauteur: number, pied: Vector3, couleur: Color3, matiere: Enum.Material?) -> Part,
+	boule: (diametre: number, centre: Vector3, couleur: Color3, matiere: Enum.Material?) -> Part,
+	coin: (taille: Vector3, pied: Vector3, rotationY: number, couleur: Color3, matiere: Enum.Material?) -> WedgePart,
+	enseigne: (taille: Vector3, pied: Vector3, texte: string, couleurFond: Color3, couleurTexte: Color3) -> Part,
+}
+
+-- Crée un « constructeur » : des petites fonctions pour poser des formes
+-- dans un modèle, en donnant les positions par rapport à `origine`.
+-- `pied` = le point au centre du DESSOUS de la forme.
+function Modeles.constructeur(nom: string, origine: CFrame, parent: Instance): Constructeur
+	local modele = Instance.new("Model")
+	modele.Name = nom
+	modele.WorldPivot = origine
+	modele.Parent = parent
+
+	local function preparer(part: BasePart, couleur: Color3, matiere: Enum.Material?)
+		part.Anchored = true
+		part.Color = couleur
+		part.Material = matiere or Enum.Material.SmoothPlastic
+		part.TopSurface = Enum.SurfaceType.Smooth
+		part.BottomSurface = Enum.SurfaceType.Smooth
+		part.Parent = modele
+	end
+
+	local c = {} :: Constructeur
+	c.modele = modele
+
+	function c.boite(taille, pied, couleur, matiere)
+		local part = Instance.new("Part")
+		part.Size = taille
+		part.CFrame = origine * CFrame.new(pied + Vector3.new(0, taille.Y / 2, 0))
+		preparer(part, couleur, matiere)
+		return part
+	end
+
+	function c.cylindre(diametre, hauteur, pied, couleur, matiere)
+		local part = Instance.new("Part")
+		part.Shape = Enum.PartType.Cylinder
+		-- Un cylindre Roblox est couché sur l'axe X : on le redresse.
+		part.Size = Vector3.new(hauteur, diametre, diametre)
+		part.CFrame = origine * CFrame.new(pied + Vector3.new(0, hauteur / 2, 0)) * CFrame.Angles(0, 0, math.rad(90))
+		preparer(part, couleur, matiere)
+		return part
+	end
+
+	function c.boule(diametre, centre, couleur, matiere)
+		local part = Instance.new("Part")
+		part.Shape = Enum.PartType.Ball
+		part.Size = Vector3.new(diametre, diametre, diametre)
+		part.CFrame = origine * CFrame.new(centre)
+		preparer(part, couleur, matiere)
+		return part
+	end
+
+	function c.coin(taille, pied, rotationY, couleur, matiere)
+		local part = Instance.new("WedgePart")
+		part.Size = taille
+		part.CFrame = origine * CFrame.new(pied + Vector3.new(0, taille.Y / 2, 0)) * CFrame.Angles(0, math.rad(rotationY), 0)
+		preparer(part, couleur, matiere)
+		return part
+	end
+
+	function c.enseigne(taille, pied, texte, couleurFond, couleurTexte)
+		local part = c.boite(taille, pied, couleurFond, Enum.Material.Neon)
+		-- Le texte est affiché sur la face arrière de la pièce, qui regarde vers +Z.
+		local surface = Instance.new("SurfaceGui")
+		surface.Face = Enum.NormalId.Back
+		surface.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		surface.PixelsPerStud = 40
+		surface.LightInfluence = 0
+		local label = Instance.new("TextLabel")
+		label.Size = UDim2.fromScale(1, 1)
+		label.BackgroundTransparency = 1
+		label.Text = texte
+		label.TextScaled = true
+		label.Font = Enum.Font.FredokaOne
+		label.TextColor3 = couleurTexte
+		label.Parent = surface
+		surface.Parent = part
+		return part
+	end
+
+	return c
+end
+
+-- Un bâtiment de base : sol, 3 murs, une façade vitrée et un toit.
+local function batimentSimple(c: Constructeur, largeur: number, profondeur: number, hauteur: number, couleurMur: Color3, matiere: Enum.Material)
+	c.boite(Vector3.new(largeur, 0.6, profondeur), Vector3.zero, COULEURS.beton, Enum.Material.Concrete)
+	c.boite(Vector3.new(largeur, hauteur, 1), Vector3.new(0, 0.6, -profondeur / 2 + 0.5), couleurMur, matiere)
+	c.boite(Vector3.new(1, hauteur, profondeur), Vector3.new(-largeur / 2 + 0.5, 0.6, 0), couleurMur, matiere)
+	c.boite(Vector3.new(1, hauteur, profondeur), Vector3.new(largeur / 2 - 0.5, 0.6, 0), couleurMur, matiere)
+	local vitre = c.boite(Vector3.new(largeur - 2, hauteur - 2, 0.4), Vector3.new(0, 0.6, profondeur / 2 - 0.3), COULEURS.vitre, Enum.Material.Glass)
+	vitre.Transparency = 0.6
+	c.boite(Vector3.new(largeur + 1, 1, profondeur + 1), Vector3.new(0, hauteur + 0.6, 0), COULEURS.sombre)
+end
+
+local function enceinte(c: Constructeur, pied: Vector3, hauteur: number)
+	c.boite(Vector3.new(2.5, hauteur, 2.5), pied, COULEURS.noir)
+	c.boite(Vector3.new(1.8, 1.8, 0.3), pied + Vector3.new(0, hauteur * 0.6, 1.3), COULEURS.sombre, Enum.Material.Metal)
+end
+
+local function piedDeMicro(c: Constructeur, pied: Vector3)
+	c.cylindre(0.3, 5, pied, COULEURS.noir, Enum.Material.Metal)
+	c.boule(0.9, pied + Vector3.new(0, 5.3, 0), COULEURS.sombre, Enum.Material.Metal)
+end
+
+local constructions: { [string]: (c: Constructeur, nomLabel: string) -> () } = {}
+
+constructions.garage = function(c, nomLabel)
+	c.boite(Vector3.new(22, 0.6, 20), Vector3.zero, COULEURS.beton, Enum.Material.Concrete)
+	c.boite(Vector3.new(22, 10, 1), Vector3.new(0, 0.6, -9.5), COULEURS.blanc, Enum.Material.Brick)
+	c.boite(Vector3.new(1, 10, 20), Vector3.new(-10.5, 0.6, 0), COULEURS.blanc, Enum.Material.Brick)
+	c.boite(Vector3.new(1, 10, 20), Vector3.new(10.5, 0.6, 0), COULEURS.blanc, Enum.Material.Brick)
+	c.boite(Vector3.new(23, 1, 21), Vector3.new(0, 10.6, 0), COULEURS.sombre)
+	-- Porte de garage à moitié ouverte.
+	c.boite(Vector3.new(20, 4, 0.5), Vector3.new(0, 6.6, 9.7), COULEURS.beton, Enum.Material.DiamondPlate)
+	-- Un vieux canapé, un ampli et une batterie.
+	c.boite(Vector3.new(7, 2, 3), Vector3.new(-5, 0.6, -7), COULEURS.rouge, Enum.Material.Fabric)
+	enceinte(c, Vector3.new(6, 0.6, -6), 3.5)
+	c.cylindre(3, 1.5, Vector3.new(2, 0.6, -5), COULEURS.blanc)
+	c.enseigne(Vector3.new(14, 2.2, 0.4), Vector3.new(0, 11.6, 9.5), nomLabel, COULEURS.violet, COULEURS.blanc)
+end
+
+constructions.micro = function(c)
+	c.boite(Vector3.new(14, 1.5, 10), Vector3.zero, COULEURS.bois, Enum.Material.WoodPlanks)
+	piedDeMicro(c, Vector3.new(0, 1.5, 1))
+	enceinte(c, Vector3.new(-5.5, 1.5, -3), 5)
+	enceinte(c, Vector3.new(5.5, 1.5, -3), 5)
+	c.cylindre(0.5, 9, Vector3.new(-6.5, 0, -4.5), COULEURS.noir, Enum.Material.Metal)
+	c.boule(1.5, Vector3.new(-6.5, 9.5, -4.5), COULEURS.jaune, Enum.Material.Neon)
+	c.enseigne(Vector3.new(8, 2, 0.4), Vector3.new(0, 7, -4.5), "OPEN MIC", COULEURS.rose, COULEURS.blanc)
+end
+
+constructions.studio = function(c)
+	batimentSimple(c, 26, 20, 12, COULEURS.sombre, Enum.Material.SmoothPlastic)
+	c.boite(Vector3.new(10, 3, 3), Vector3.new(0, 0.6, -2), COULEURS.noir)
+	c.boite(Vector3.new(10, 0.3, 0.4), Vector3.new(0, 3.6, -0.6), COULEURS.cyan, Enum.Material.Neon)
+	c.boite(Vector3.new(3, 4, 0.4), Vector3.new(0, 4, -9), COULEURS.vitre, Enum.Material.Neon)
+	piedDeMicro(c, Vector3.new(-7, 0.6, -6))
+	c.enseigne(Vector3.new(9, 2.5, 0.4), Vector3.new(0, 13.6, 9.5), "ON AIR", COULEURS.rouge, COULEURS.blanc)
+end
+
+constructions.repetition = function(c)
+	batimentSimple(c, 26, 20, 12, COULEURS.brique, Enum.Material.Brick)
+	-- Une batterie : grosse caisse, toms et cymbales.
+	c.cylindre(3, 2.5, Vector3.new(0, 0.6, -5), COULEURS.rouge)
+	c.cylindre(1.6, 1, Vector3.new(-2, 3.1, -4.5), COULEURS.rouge)
+	c.cylindre(1.6, 1, Vector3.new(2, 3.1, -4.5), COULEURS.rouge)
+	c.cylindre(2.5, 0.15, Vector3.new(-3.5, 5, -6), COULEURS.or_, Enum.Material.Metal)
+	c.cylindre(2.5, 0.15, Vector3.new(3.5, 5, -6), COULEURS.or_, Enum.Material.Metal)
+	enceinte(c, Vector3.new(-9, 0.6, -6), 5)
+	enceinte(c, Vector3.new(9, 0.6, -6), 5)
+	c.enseigne(Vector3.new(12, 2.5, 0.4), Vector3.new(0, 13.6, 9.5), "RÉPÈTE", COULEURS.jaune, COULEURS.noir)
+end
+
+constructions.bureaux = function(c, nomLabel)
+	c.boite(Vector3.new(24, 0.6, 22), Vector3.zero, COULEURS.beton, Enum.Material.Concrete)
+	for etage = 0, 3 do
+		local y = 0.6 + etage * 8
+		c.boite(Vector3.new(22, 1, 20), Vector3.new(0, y, 0), COULEURS.blanc, Enum.Material.Concrete)
+		local vitre = c.boite(Vector3.new(21, 7, 19), Vector3.new(0, y + 1, 0), COULEURS.vitre, Enum.Material.Glass)
+		vitre.Transparency = 0.35
+	end
+	c.boite(Vector3.new(22, 1, 20), Vector3.new(0, 32.6, 0), COULEURS.blanc, Enum.Material.Concrete)
+	c.enseigne(Vector3.new(18, 3, 0.4), Vector3.new(0, 33.6, 9.6), nomLabel, COULEURS.violet, COULEURS.blanc)
+end
+
+constructions.scene = function(c)
+	c.boite(Vector3.new(28, 3, 14), Vector3.new(0, 0, -3), COULEURS.noir)
+	c.boite(Vector3.new(24, 12, 1), Vector3.new(0, 3, -9.5), COULEURS.cyan, Enum.Material.Neon)
+	for _, x in { -13.5, 13.5 } do
+		for _, z in { -9.5, 3.5 } do
+			c.cylindre(1, 17, Vector3.new(x, 0, z), COULEURS.beton, Enum.Material.Metal)
+		end
+		c.boite(Vector3.new(1, 1, 14), Vector3.new(x, 17, -3), COULEURS.beton, Enum.Material.Metal)
+	end
+	c.boite(Vector3.new(28, 1, 1), Vector3.new(0, 17, 3.5), COULEURS.beton, Enum.Material.Metal)
+	c.boite(Vector3.new(28, 1, 1), Vector3.new(0, 17, -9.5), COULEURS.beton, Enum.Material.Metal)
+	for i, x in { -9, -3, 3, 9 } do
+		local couleur = if i % 2 == 0 then COULEURS.rose else COULEURS.jaune
+		c.boule(1.6, Vector3.new(x, 16.2, 3.5), couleur, Enum.Material.Neon)
+	end
+	enceinte(c, Vector3.new(-12, 3, 1), 7)
+	enceinte(c, Vector3.new(12, 3, 1), 7)
+	piedDeMicro(c, Vector3.new(0, 3, 0))
+end
+
+constructions.usine = function(c)
+	c.boite(Vector3.new(30, 0.6, 26), Vector3.zero, COULEURS.beton, Enum.Material.Concrete)
+	c.boite(Vector3.new(28, 14, 22), Vector3.new(0, 0.6, -1), COULEURS.beton, Enum.Material.CorrodedMetal)
+	-- Toit en dents de scie.
+	for i = 0, 3 do
+		c.coin(Vector3.new(28, 4, 5.5), Vector3.new(0, 14.6, -9.25 + i * 5.5), 0, COULEURS.sombre, Enum.Material.Metal)
+	end
+	c.cylindre(3, 26, Vector3.new(11, 0.6, -8), COULEURS.brique, Enum.Material.Brick)
+	-- Un disque vinyle géant sur la façade.
+	local disque = c.cylindre(11, 0.6, Vector3.new(0, 0, 0), COULEURS.noir)
+	disque.CFrame = c.modele.WorldPivot * CFrame.new(0, 7.5, 10.3) * CFrame.Angles(0, math.rad(90), 0)
+	local centre = c.cylindre(3.5, 0.7, Vector3.zero, COULEURS.rouge, Enum.Material.Neon)
+	centre.CFrame = c.modele.WorldPivot * CFrame.new(0, 7.5, 10.4) * CFrame.Angles(0, math.rad(90), 0)
+end
+
+constructions.radio = function(c)
+	batimentSimple(c, 18, 18, 10, COULEURS.blanc, Enum.Material.Concrete)
+	c.cylindre(1, 40, Vector3.new(4, 10.6, -4), COULEURS.beton, Enum.Material.Metal)
+	for hauteur = 20, 50, 10 do
+		c.boule(1.5, Vector3.new(4, hauteur + 0.6, -4), COULEURS.rouge, Enum.Material.Neon)
+	end
+	c.enseigne(Vector3.new(12, 2.5, 0.4), Vector3.new(0, 11.6, 8.6), "RADIO FM", COULEURS.rouge, COULEURS.blanc)
+end
+
+constructions.tour = function(c, nomLabel)
+	c.boite(Vector3.new(22, 0.6, 22), Vector3.zero, COULEURS.beton, Enum.Material.Concrete)
+	local verre = c.boite(Vector3.new(18, 72, 18), Vector3.new(0, 0.6, 0), Color3.fromRGB(60, 90, 160), Enum.Material.Glass)
+	verre.Transparency = 0.15
+	for y = 10, 70, 10 do
+		c.boite(Vector3.new(18.6, 0.6, 18.6), Vector3.new(0, y, 0), COULEURS.blanc, Enum.Material.Metal)
+	end
+	c.boite(Vector3.new(14, 4, 14), Vector3.new(0, 72.6, 0), COULEURS.violet, Enum.Material.Neon)
+	c.cylindre(0.8, 16, Vector3.new(0, 76.6, 0), COULEURS.beton, Enum.Material.Metal)
+	c.enseigne(Vector3.new(17, 4, 0.4), Vector3.new(0, 64, 9.3), nomLabel, COULEURS.noir, COULEURS.or_)
+end
+
+constructions.stade = function(c)
+	c.boite(Vector3.new(70, 0.6, 46), Vector3.zero, COULEURS.beton, Enum.Material.Concrete)
+	c.boite(Vector3.new(50, 0.3, 26), Vector3.new(0, 0.6, 0), COULEURS.vert, Enum.Material.Grass)
+	-- Les gradins tout autour (en pente vers le terrain).
+	c.coin(Vector3.new(56, 10, 8), Vector3.new(0, 0.6, 18), 0, COULEURS.beton, Enum.Material.Concrete)
+	c.coin(Vector3.new(56, 10, 8), Vector3.new(0, 0.6, -18), 180, COULEURS.beton, Enum.Material.Concrete)
+	c.coin(Vector3.new(30, 10, 8), Vector3.new(30, 0.6, 0), 90, COULEURS.beton, Enum.Material.Concrete)
+	c.coin(Vector3.new(30, 10, 8), Vector3.new(-30, 0.6, 0), -90, COULEURS.beton, Enum.Material.Concrete)
+	-- La grande scène et son écran géant.
+	c.boite(Vector3.new(20, 3, 8), Vector3.new(0, 0.6, -9), COULEURS.noir)
+	c.boite(Vector3.new(24, 12, 1), Vector3.new(0, 10.6, -21), COULEURS.rose, Enum.Material.Neon)
+	-- Les projecteurs aux quatre coins.
+	for _, x in { -33, 33 } do
+		for _, z in { -21, 21 } do
+			c.cylindre(1.2, 28, Vector3.new(x, 0.6, z), COULEURS.beton, Enum.Material.Metal)
+			c.boite(Vector3.new(5, 3, 1.5), Vector3.new(x, 28.6, z), COULEURS.blanc, Enum.Material.Neon)
+		end
+	end
+end
+
+constructions.jet = function(c)
+	c.boite(Vector3.new(30, 0.6, 30), Vector3.zero, COULEURS.sombre, Enum.Material.Asphalt)
+	c.boite(Vector3.new(26, 0.1, 1), Vector3.new(0, 0.6, 0), COULEURS.jaune, Enum.Material.Neon)
+	local origine = c.modele.WorldPivot
+	local fuselage = c.cylindre(4, 22, Vector3.zero, COULEURS.blanc, Enum.Material.Metal)
+	fuselage.CFrame = origine * CFrame.new(0, 4.5, 0) * CFrame.Angles(0, math.rad(90), 0)
+	c.boule(4, Vector3.new(0, 4.5, 11), COULEURS.blanc, Enum.Material.Metal)
+	c.boite(Vector3.new(22, 0.5, 5), Vector3.new(0, 3.5, 1), COULEURS.blanc, Enum.Material.Metal)
+	c.boite(Vector3.new(0.5, 5, 4), Vector3.new(0, 6, -9), COULEURS.violet)
+	c.boite(Vector3.new(8, 0.4, 3), Vector3.new(0, 6, -9.5), COULEURS.blanc, Enum.Material.Metal)
+	c.boite(Vector3.new(4.2, 0.6, 1.5), Vector3.new(0, 5.5, 9), COULEURS.sombre, Enum.Material.Glass)
+	for _, x in { -4, 4 } do
+		c.cylindre(0.4, 2.5, Vector3.new(x, 0.6, 0), COULEURS.noir)
+	end
+	c.cylindre(0.4, 2.5, Vector3.new(0, 0.6, 8), COULEURS.noir)
+end
+
+constructions.statue = function(c)
+	c.boite(Vector3.new(22, 0.6, 22), Vector3.zero, COULEURS.blanc, Enum.Material.Marble)
+	c.boite(Vector3.new(12, 6, 12), Vector3.new(0, 0.6, 0), COULEURS.blanc, Enum.Material.Marble)
+	-- Un micro doré géant.
+	c.cylindre(2, 14, Vector3.new(0, 6.6, 0), COULEURS.or_, Enum.Material.Foil)
+	c.cylindre(5, 1, Vector3.new(0, 6.6, 0), COULEURS.or_, Enum.Material.Foil)
+	c.boule(6, Vector3.new(0, 23, 0), COULEURS.or_, Enum.Material.Foil)
+	c.cylindre(6.4, 1, Vector3.new(0, 20, 0), COULEURS.sombre, Enum.Material.Metal)
+	c.enseigne(Vector3.new(10, 2, 0.4), Vector3.new(0, 2.5, 6.2), "GLOIRE", COULEURS.or_, COULEURS.noir)
+end
+
+-- Construit le bâtiment `id` à l'endroit `origine` et renvoie le modèle.
+function Modeles.batiment(id: string, origine: CFrame, parent: Instance, nomLabel: string): Model
+	local c = Modeles.constructeur(id, origine, parent)
+	local construction = constructions[id]
+	if construction then
+		construction(c, nomLabel)
+	else
+		warn("[Modeles] Pas de modèle pour le bâtiment « " .. id .. " » : un cube le remplace.")
+		c.boite(Vector3.new(10, 10, 10), Vector3.zero, COULEURS.beton)
+	end
+	return c.modele
+end
+
+-- La machine de casting : une cabine avec un rideau, un micro et une enseigne.
+-- Renvoie le modèle et la pièce où placer le ProximityPrompt.
+function Modeles.casting(nom: string, couleur: Color3, origine: CFrame, parent: Instance): (Model, BasePart)
+	local c = Modeles.constructeur("Casting", origine, parent)
+	c.boite(Vector3.new(14, 1, 10), Vector3.zero, COULEURS.sombre)
+	c.boite(Vector3.new(14, 12, 1), Vector3.new(0, 1, -4.5), couleur, Enum.Material.Neon)
+	c.boite(Vector3.new(12, 10, 0.5), Vector3.new(0, 1, -3.8), COULEURS.rouge, Enum.Material.Fabric)
+	c.boite(Vector3.new(1, 12, 1), Vector3.new(-6.5, 1, -4), COULEURS.sombre)
+	c.boite(Vector3.new(1, 12, 1), Vector3.new(6.5, 1, -4), COULEURS.sombre)
+	c.cylindre(5, 0.3, Vector3.new(0, 1, 0), COULEURS.or_, Enum.Material.Neon)
+	piedDeMicro(c, Vector3.new(0, 1.3, 0))
+	local socle = c.boite(Vector3.new(4, 1, 4), Vector3.new(0, 1, 3), COULEURS.sombre)
+	socle.Transparency = 1
+	socle.CanCollide = false
+	c.enseigne(Vector3.new(14, 2.5, 0.4), Vector3.new(0, 13, -4), nom, COULEURS.noir, couleur)
+	return c.modele, socle
+end
+
+return Modeles

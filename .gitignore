@@ -1,0 +1,5 @@
+# Fichiers générés par « rojo build »
+build/
+*.rbxl
+*.rbxlx
+sourcemap.json

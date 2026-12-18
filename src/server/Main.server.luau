@@ -1,0 +1,162 @@
+-- 🚀 SCRIPT PRINCIPAL DU SERVEUR
+-- Il démarre le jeu et relie tous les morceaux entre eux :
+-- sauvegarde, terrains, logique du label et boutique.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Format = require(ReplicatedStorage.Shared.Format)
+local Donnees = require(script.Parent.Donnees)
+local Terrains = require(script.Parent.Terrains)
+local Label = require(script.Parent.Label)
+local Boutique = require(script.Parent.Boutique)
+
+local Remotes = ReplicatedStorage.Remotes
+
+-- On fait apparaître les joueurs nous-mêmes, directement sur leur terrain.
+Players.CharacterAutoLoads = false
+
+Terrains.initialiser()
+Terrains.definirActions({
+	acheterBatiment = Label.acheterBatiment,
+	auditionner = Label.auditionner,
+})
+
+-- 💰 Ce que donne chaque produit Robux une fois acheté.
+local produits: { [number]: (player: Player) -> boolean } = {}
+
+if Config.PRODUITS.BOOST_X2 ~= 0 then
+	produits[Config.PRODUITS.BOOST_X2] = function(player)
+		local profil = Donnees.obtenir(player)
+		if not profil then
+			return false
+		end
+		-- Si un boost est déjà actif, on ajoute le temps à la suite.
+		profil.finBoost = math.max(os.time(), profil.finBoost) + Config.DUREE_BOOST_SECONDES
+		Label.mettreAJour(player)
+		Label.notifier(player, "⚡ Boost x2 activé !")
+		return true
+	end
+end
+
+if Config.PRODUITS.SAC_D_ARGENT ~= 0 then
+	produits[Config.PRODUITS.SAC_D_ARGENT] = function(player)
+		if not Donnees.obtenir(player) then
+			return false
+		end
+		local montant = math.max(Config.SAC_D_ARGENT_MINIMUM, Label.revenuParSeconde(player) * 60 * Config.SAC_D_ARGENT_MINUTES)
+		Label.donnerArgent(player, montant)
+		Label.notifier(player, "💰 +" .. Format.argent(montant) .. " !")
+		return true
+	end
+end
+
+Boutique.demarrer({
+	produits = produits,
+	surNouveauPass = function(player, _nomDuPass)
+		Label.verifierProfil(player)
+		Label.mettreAJour(player)
+		Label.envoyerInventaire(player)
+		Label.notifier(player, "🙏 Merci pour ton achat ! C'est activé.")
+	end,
+})
+
+local function faireApparaitre(player: Player)
+	if not player.Parent then
+		return
+	end
+	local terrain = Terrains.obtenir(player)
+	if terrain then
+		player.RespawnLocation = terrain.spawn
+	end
+	player:LoadCharacterAsync()
+end
+
+local function surJoueurAjoute(player: Player)
+	local leaderstats = Instance.new("Folder")
+	leaderstats.Name = "leaderstats"
+	local argent = Instance.new("IntValue")
+	argent.Name = "Argent"
+	argent.Parent = leaderstats
+	leaderstats.Parent = player
+
+	Donnees.charger(player)
+	if not player.Parent then
+		-- Le joueur est parti pendant le chargement.
+		Donnees.liberer(player)
+		return
+	end
+	Boutique.chargerPasses(player)
+	Label.verifierProfil(player)
+
+	local terrain = Terrains.attribuer(player)
+
+	player.CharacterAdded:Connect(function(personnage)
+		local humanoid = personnage:WaitForChild("Humanoid") :: Humanoid
+		humanoid.Died:Connect(function()
+			task.delay(Players.RespawnTime, faireApparaitre, player)
+		end)
+	end)
+
+	Label.mettreAJour(player)
+	Label.envoyerInventaire(player)
+	faireApparaitre(player)
+
+	if terrain then
+		Label.notifier(player, "🎵 Bienvenue chez " .. terrain.nomLabel .. " !")
+		local profil = Donnees.obtenir(player)
+		if profil and not profil.batiments.garage then
+			Label.notifier(player, "👉 Marche sur le bouton vert « Garage du label » pour commencer !")
+		end
+	else
+		Label.notifier(player, "😕 Plus de terrain libre sur ce serveur, essaie un autre serveur.")
+	end
+end
+
+Players.PlayerAdded:Connect(surJoueurAjoute)
+for _, player in Players:GetPlayers() do
+	task.spawn(surJoueurAjoute, player)
+end
+
+Players.PlayerRemoving:Connect(function(player)
+	Terrains.liberer(player)
+	Label.oublier(player)
+	Donnees.liberer(player)
+end)
+
+-- 📡 Les demandes envoyées par les joueurs. On vérifie toujours le type des
+-- valeurs reçues : un tricheur peut envoyer n'importe quoi.
+local remotePromouvoir = Remotes.Promouvoir :: RemoteEvent
+local remoteEquiper = Remotes.Equiper :: RemoteEvent
+local remoteEquiperMeilleurs = Remotes.EquiperMeilleurs :: RemoteEvent
+local remoteRelacher = Remotes.Relacher :: RemoteEvent
+local remoteDemanderInventaire = Remotes.DemanderInventaire :: RemoteEvent
+
+remotePromouvoir.OnServerEvent:Connect(function(player)
+	Label.promouvoir(player)
+end)
+
+remoteEquiper.OnServerEvent:Connect(function(player, uid, equiper)
+	if type(uid) == "string" and type(equiper) == "boolean" then
+		Label.equiper(player, uid, equiper)
+	end
+end)
+
+remoteEquiperMeilleurs.OnServerEvent:Connect(function(player)
+	Label.equiperMeilleurs(player)
+end)
+
+remoteRelacher.OnServerEvent:Connect(function(player, uid)
+	if type(uid) == "string" then
+		Label.relacher(player, uid)
+	end
+end)
+
+remoteDemanderInventaire.OnServerEvent:Connect(function(player)
+	Label.envoyerInventaire(player)
+end)
+
+Label.demarrerRevenus(function()
+	return Players:GetPlayers()
+end)

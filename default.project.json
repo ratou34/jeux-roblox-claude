@@ -1,0 +1,49 @@
+{
+  "name": "LabelTycoon",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "Shared": {
+        "$path": "src/shared"
+      },
+      "Remotes": {
+        "$className": "Folder",
+        "Notification": { "$className": "RemoteEvent" },
+        "ResultatAudition": { "$className": "RemoteEvent" },
+        "Inventaire": { "$className": "RemoteEvent" },
+        "DemanderInventaire": { "$className": "RemoteEvent" },
+        "Promouvoir": { "$className": "RemoteEvent" },
+        "Equiper": { "$className": "RemoteEvent" },
+        "EquiperMeilleurs": { "$className": "RemoteEvent" },
+        "Relacher": { "$className": "RemoteEvent" }
+      }
+    },
+    "ServerScriptService": {
+      "Serveur": {
+        "$path": "src/server"
+      }
+    },
+    "StarterPlayer": {
+      "StarterPlayerScripts": {
+        "Client": {
+          "$path": "src/client"
+        }
+      }
+    },
+    "Players": {
+      "$properties": {
+        "CharacterAutoLoads": false
+      }
+    },
+    "Workspace": {
+      "$properties": {
+        "StreamingEnabled": false
+      }
+    },
+    "Lighting": {
+      "$properties": {
+        "ClockTime": 14
+      }
+    }
+  }
+}
