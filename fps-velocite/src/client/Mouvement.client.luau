@@ -1,53 +1,88 @@
 --!strict
 -- 🏃 LE MOUVEMENT : le cœur de VÉLOCITÉ
 --
---   Maj        sprint
---   Espace     saut, double saut en l'air, saut mural pendant une course sur un mur
---   C / Ctrl   glissade quand on court (accroupi sinon) — on garde l'élan dans les pentes
---   Q          dash (2 charges) — touche « A » sur un clavier AZERTY (Roblox utilise la position physique)
---   E          grappin (encore E ou Espace pour lâcher)
+--   ZQSD / WASD  se déplacer (sprint automatique en avançant, Maj pour forcer le sprint)
+--   Espace       saut · double saut en l'air · saut mural · lâcher le grappin avec un bond
+--                (garder Espace enfoncé = sauts enchaînés à chaque atterrissage)
+--   C / Ctrl     glissade en courant · en l'air : frappe au sol (on plonge puis on glisse)
+--   Q            dash (2 charges) — touche « A » sur un clavier AZERTY
+--   E            grappin (les points jaunes proches du viseur sont accrochés tout seuls)
+--   Automatique  course sur les murs (longer un mur en l'air), escalade des rebords
 --
--- Principe : au sol, l'humanoïde de Roblox marche normalement, mais sa vitesse suit
--- notre « élan » (qui diminue doucement). Dans les autres états (en l'air, glissade,
--- course murale, dash, grappin), une LinearVelocity prend le contrôle de la vitesse,
--- ce qui permet de garder son élan, d'accélérer en l'air (air strafe) et de ne pas
--- être freiné quand on lâche les touches.
+-- Principe : une seule vitesse horizontale « vh » est gardée d'un état à l'autre (sol, air,
+-- glissade, mur, dash, grappin, escalade) : on ne perd jamais son élan en changeant d'état.
+-- Une LinearVelocity impose cette vitesse au personnage ; l'humanoïde de Roblox s'occupe
+-- seulement de la verticale (gravité, marches, pentes) et des animations.
 
 local CollectionService = game:GetService("CollectionService")
 local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
-local Etat = require(script.Parent.Etat)
-
+local Sons = require(ReplicatedStorage.Shared.Sons)
 local Remotes = require(ReplicatedStorage.Shared.Reseau)
+local Etat = require(script.Parent.Etat)
+local Reglages = require(script.Parent.Reglages)
+
 local C = Config.MOUVEMENT
 local joueur = Players.LocalPlayer
 local camera = workspace.CurrentCamera
 
 joueur.CameraMode = Enum.CameraMode.LockFirstPerson
 
-type Mode = "Sol" | "Air" | "Glissade" | "Mur" | "Dash" | "Grappin"
+type Mode = "Sol" | "Air" | "Glissade" | "Mur" | "Dash" | "Grappin" | "Escalade"
+
+local Y = Vector3.yAxis
+
+--------------------------------------------------------------------------------
+-- Lecture des touches de déplacement (module de contrôle de Roblox)
+--------------------------------------------------------------------------------
+
+local controles: any = nil
+task.spawn(function()
+	local ok, module = pcall(function()
+		local scripts = joueur:WaitForChild("PlayerScripts")
+		local pm = scripts:WaitForChild("PlayerModule", 15)
+		return if pm then (require :: any)(pm) else nil
+	end)
+	if ok and module then
+		controles = (module :: any):GetControls()
+	end
+end)
+
+--------------------------------------------------------------------------------
+-- État du mouvement
+--------------------------------------------------------------------------------
 
 local humanoide: Humanoid? = nil
 local racine: BasePart? = nil
 local moteur: LinearVelocity? = nil
 
 local mode: Mode = "Sol"
-local elan = C.VITESSE_MARCHE
-local sprint = false
-local accroupi = false
-local dernierAtterrissage = 0
-local dernierSol = 0
-local sautDepuisSol = false
+local vh = Vector3.zero -- LA vitesse horizontale, gardée entre tous les états
+local commande = Vector3.zero -- vitesse 3D imposée dans les états « vecteur » (mur, dash…)
+local planaire = true -- true : on n'impose que l'horizontale
+
+local tSol = 0 -- dernière fois au sol
+local tAtterrissage = -10
+local tNotreSaut = -10
+local sautUtilise = false
 local doubleSautDispo = true
 local forcerAirJusqua = 0
+local sautDemandeA = -10
+local sautMaintenu = false
+local sprintTouche = false
+local accroupi = false
+local vyPrecedent = 0
+local tempsBloque = 0
 
--- glissade
-local vGlissade = Vector3.zero
+-- glissade / frappe au sol
 local dernierBonusGlissade = -10
+local plongeon = false
 
 -- course murale
 local murNormale = Vector3.xAxis
@@ -60,40 +95,63 @@ local finMur = -10
 local dernierMur: Instance? = nil
 
 -- dash
-local vDash = Vector3.zero
+local dashDirection = Vector3.zAxis
 local finDash = 0
 local vitesseAvantDash = 0
 
 -- grappin
 local pointGrappin: Vector3? = nil
 local debutGrappin = 0
+local cordeArrivee = 0
 local corde: Beam? = nil
-local attacheCorde: Attachment? = nil
+local bout: Attachment? = nil
+
+-- escalade
+local escDebut = 0
+local escCible = Vector3.zero
+local escDirection = Vector3.zAxis
+local escSortie = 0
 
 local prochainTrampoline = 0
 
+-- caméra
 local inclinaison = 0
 local baisseCamera = 0
+local ressortY, ressortV = 0, 0 -- petit « amorti » de la caméra à l'atterrissage
+local phaseBalancement = 0
+local fovActuel = C.FOV_BASE
+
+-- sons en boucle
+type Boucle = Sons.Boucle
+local boucles: { [string]: Boucle } = {}
+
+--------------------------------------------------------------------------------
+-- Outils
+--------------------------------------------------------------------------------
 
 local function horizontal(v: Vector3): Vector3
 	return Vector3.new(v.X, 0, v.Z)
 end
 
+local function unitaire(v: Vector3, defaut: Vector3): Vector3
+	return if v.Magnitude > 1e-3 then v.Unit else defaut
+end
+
 local function regardPlat(): Vector3
-	local r = horizontal(camera.CFrame.LookVector)
-	return if r.Magnitude > 0.01 then r.Unit else Vector3.new(0, 0, -1)
+	local cf = camera.CFrame
+	local r = horizontal(cf.LookVector)
+	if r.Magnitude < 0.05 then
+		r = horizontal(cf.UpVector) -- on regarde droit vers le bas / le haut
+	end
+	return unitaire(r, Vector3.new(0, 0, -1))
 end
 
-local paramsDecor = RaycastParams.new()
-paramsDecor.FilterType = Enum.RaycastFilterType.Include
-
-local function majFiltre()
-	local arene = workspace:FindFirstChild("Arene")
-	paramsDecor.FilterDescendantsInstances = if arene then { arene } else {}
-end
-
-local function rayon(origine: Vector3, direction: Vector3): RaycastResult?
-	return workspace:Raycast(origine, direction, paramsDecor)
+local function approcher(v: Vector3, cible: Vector3, pas: number): Vector3
+	local d = cible - v
+	if d.Magnitude <= pas then
+		return cible
+	end
+	return v + d.Unit * pas
 end
 
 -- Tourne le vecteur horizontal « v » vers « cible » d'au plus « angleMax » radians.
@@ -108,41 +166,54 @@ local function tournerVers(v: Vector3, cible: Vector3, angleMax: number): Vector
 	end
 	local pas = math.min(angle, angleMax)
 	local signe = if a:Cross(b).Y > 0 then 1 else -1
-	local tourne: Vector3 = CFrame.fromAxisAngle(Vector3.yAxis, pas * signe):VectorToWorldSpace(v)
+	local tourne: Vector3 = CFrame.fromAxisAngle(Y, pas * signe):VectorToWorldSpace(v)
 	return tourne
 end
 
---------------------------------------------------------------------------------
--- Changement d'état : règle la LinearVelocity
---------------------------------------------------------------------------------
+local function limiter(v: Vector3, max: number): Vector3
+	return if v.Magnitude > max then v.Unit * max else v
+end
 
-local function changerMode(nouveau: Mode)
-	mode = nouveau
-	Etat.mode = nouveau
-	local m = moteur
-	if not m then
-		return
-	end
-	if nouveau == "Sol" then
-		m.Enabled = false
-	elseif nouveau == "Air" or nouveau == "Glissade" then
-		m.VelocityConstraintMode = Enum.VelocityConstraintMode.Plane
-		m.Enabled = true
-	else
-		m.VelocityConstraintMode = Enum.VelocityConstraintMode.Vector
-		m.Enabled = true
+local paramsDecor = RaycastParams.new()
+paramsDecor.FilterType = Enum.RaycastFilterType.Include
+
+local function majFiltre()
+	local arene = workspace:FindFirstChild("Arene")
+	paramsDecor.FilterDescendantsInstances = if arene then { arene } else {}
+end
+
+local function rayon(origine: Vector3, direction: Vector3): RaycastResult?
+	return workspace:Raycast(origine, direction, paramsDecor)
+end
+
+local function signaler(nom: string)
+	Remotes.Mouvement:FireServer(nom)
+end
+
+local function secouer(force: number)
+	if Reglages.valeurs.secousses then
+		Etat.secousse += Vector2.new(-force, (math.random() - 0.5) * force * 0.6)
 	end
 end
 
-local function vitessePlane(v: Vector3)
-	if moteur then
-		moteur.PlaneVelocity = Vector2.new(v.X, v.Z)
+-- Direction voulue par le joueur, dans le monde, longueur de 0 à 1.
+local function entreeMouvement(): Vector3
+	if Etat.menuOuvert then
+		return Vector3.zero
 	end
-end
-
-local function entrerAir(vh: Vector3)
-	changerMode("Air")
-	vitessePlane(vh)
+	if controles then
+		local ok, mv = pcall(function()
+			return controles:GetMoveVector()
+		end)
+		if ok and typeof(mv) == "Vector3" then
+			local avant = regardPlat()
+			local droite = Vector3.new(-avant.Z, 0, avant.X)
+			local w = droite * mv.X - avant * mv.Z
+			return if w.Magnitude > 1 then w.Unit else w
+		end
+	end
+	local h = humanoide
+	return if h then horizontal(h.MoveDirection) else Vector3.zero
 end
 
 --------------------------------------------------------------------------------
@@ -154,10 +225,42 @@ local function retirerCorde()
 		corde:Destroy()
 		corde = nil
 	end
-	if attacheCorde then
-		attacheCorde:Destroy()
-		attacheCorde = nil
+	if bout then
+		bout:Destroy()
+		bout = nil
 	end
+end
+
+-- Le point que le grappin accrocherait maintenant (assistance vers les points jaunes).
+local function chercherCibleGrappin(): (Vector3?, boolean)
+	local cf = camera.CFrame
+	local origine, regard = cf.Position, cf.LookVector
+	local meilleur: Vector3? = nil
+	local meilleurAngle = math.rad(C.GRAPPIN_ASSISTANCE)
+	for _, m in CollectionService:GetTagged("PointGrappin") do
+		if m:IsA("Model") then
+			local p = m:GetPivot().Position
+			local vers = p - origine
+			local d = vers.Magnitude
+			if d > 6 and d < C.GRAPPIN_PORTEE then
+				local angle = math.acos(math.clamp(vers.Unit:Dot(regard), -1, 1))
+				if angle < meilleurAngle then
+					local res = rayon(origine, vers - vers.Unit * 1.5)
+					if not res or res.Instance:IsDescendantOf(m) then
+						meilleur, meilleurAngle = p, angle
+					end
+				end
+			end
+		end
+	end
+	if meilleur then
+		return meilleur, true
+	end
+	local res = rayon(origine, regard * C.GRAPPIN_PORTEE)
+	if res then
+		return res.Position, false
+	end
+	return nil, false
 end
 
 local function lacherGrappin(avecSaut: boolean)
@@ -167,106 +270,106 @@ local function lacherGrappin(avecSaut: boolean)
 	pointGrappin = nil
 	retirerCorde()
 	Remotes.Grappin:FireServer(nil)
-	Etat.grappinPretA = os.clock() + C.GRAPPIN_RECHARGE
+	local t = os.clock()
+	Etat.grappinPretA = t + C.GRAPPIN_RECHARGE
 	local r = racine
 	if r then
 		local v = r.AssemblyLinearVelocity
 		if avecSaut then
 			v = Vector3.new(v.X, math.max(v.Y, 0) + C.GRAPPIN_BONUS_SAUT, v.Z)
 			r.AssemblyLinearVelocity = v
-			forcerAirJusqua = os.clock() + 0.12
+			forcerAirJusqua = t + 0.12
+			Sons.jouer("double_saut", { variation = 0.05 })
 		end
-		entrerAir(horizontal(v))
+		vh = limiter(horizontal(v), C.VITESSE_MAX)
 	end
+	doubleSautDispo = true
+	mode = "Air"
 end
 
 local function lancerGrappin()
 	local r = racine
-	if not r then
+	if not r or mode == "Escalade" then
 		return
 	end
 	if pointGrappin then
 		lacherGrappin(false)
 		return
 	end
-	if os.clock() < Etat.grappinPretA then
+	local t = os.clock()
+	if t < Etat.grappinPretA then
+		Sons.jouer("vide", { groupe = "Interface" })
 		return
 	end
 	majFiltre()
-	local resultat = rayon(camera.CFrame.Position, camera.CFrame.LookVector * C.GRAPPIN_PORTEE)
-	if not resultat then
+	local point = chercherCibleGrappin()
+	if not point then
+		Sons.jouer("vide", { groupe = "Interface" })
 		return
 	end
-	pointGrappin = resultat.Position
-	debutGrappin = os.clock()
-	doubleSautDispo = true
-	changerMode("Grappin")
-	if moteur then
-		moteur.VectorVelocity = r.AssemblyLinearVelocity
+	if mode == "Mur" then
+		mode = "Air"
+		Etat.coteMur = 0
+	elseif mode == "Dash" then
+		mode = "Air"
 	end
-	-- La corde (visible pour nous ; les autres la dessinent grâce au serveur)
+	pointGrappin = point
+	debutGrappin = t
+	cordeArrivee = t + (point - r.Position).Magnitude / C.GRAPPIN_VITESSE_CORDE
+	doubleSautDispo = true
+	plongeon = false
+	mode = "Grappin"
+	Sons.jouer("grappin_tir", { variation = 0.04 })
+
+	-- La corde part de la main et file vers le point (les autres la voient grâce au serveur)
+	retirerCorde()
 	local a0 = r:FindFirstChild("AttacheCorde") :: Attachment?
 	local a1 = Instance.new("Attachment")
-	a1.WorldPosition = resultat.Position
+	a1.Name = "BoutGrappin"
+	a1.WorldPosition = if a0 then a0.WorldPosition else r.Position
 	a1.Parent = workspace.Terrain
-	attacheCorde = a1
+	bout = a1
 	local b = Instance.new("Beam")
 	b.Attachment0 = a0
 	b.Attachment1 = a1
-	b.Width0 = 0.15
-	b.Width1 = 0.15
+	b.Width0 = 0.12
+	b.Width1 = 0.18
 	b.FaceCamera = true
 	b.LightEmission = 1
-	b.Color = ColorSequence.new(Color3.fromRGB(255, 220, 40))
-	b.Segments = 1
+	b.Brightness = 3
+	b.Color = ColorSequence.new(Color3.fromRGB(255, 225, 60))
+	b.Segments = 12
+	b.CurveSize0 = 2
+	b.CurveSize1 = -2
 	b.Parent = a1
 	corde = b
-	Remotes.Grappin:FireServer(resultat.Position)
+	Remotes.Grappin:FireServer(point)
 end
 
 --------------------------------------------------------------------------------
--- Glissade
+-- Glissade et frappe au sol
 --------------------------------------------------------------------------------
 
-local function tenterGlissade(): boolean
-	local r = racine
-	if not r or mode ~= "Sol" then
-		return false
-	end
-	local vh = horizontal(r.AssemblyLinearVelocity)
-	local vitesse = math.max(vh.Magnitude, if humanoide and humanoide.MoveDirection.Magnitude > 0.1 then elan else 0)
-	if vitesse < C.GLISSADE_VITESSE_MIN then
-		return false
-	end
-	local direction = if vh.Magnitude > 1 then vh.Unit else regardPlat()
+local function entrerGlissade(avecBonus: boolean)
 	local t = os.clock()
-	if t - dernierBonusGlissade > C.GLISSADE_RECHARGE_BONUS then
+	local vitesse = vh.Magnitude
+	local direction = unitaire(vh, regardPlat())
+	if avecBonus and t - dernierBonusGlissade > C.GLISSADE_RECHARGE_BONUS then
 		vitesse += C.GLISSADE_BONUS
 		dernierBonusGlissade = t
 	end
-	vGlissade = direction * math.min(vitesse, C.VITESSE_MAX)
-	changerMode("Glissade")
-	vitessePlane(vGlissade)
-	return true
+	vh = direction * math.min(vitesse, C.VITESSE_MAX)
+	mode = "Glissade"
+	signaler("glisse")
 end
 
-local function finirGlissade(auSol: boolean)
-	elan = math.max(elan, vGlissade.Magnitude)
-	if auSol then
-		dernierAtterrissage = os.clock()
-		changerMode("Sol")
-	else
-		entrerAir(vGlissade)
-	end
-end
-
-local function majGlissade(dt: number, auSol: boolean)
+local function majGlissade(dt: number, souhait: Vector3, auSol: boolean)
 	local r = racine
 	if not r then
 		return
 	end
 	if not auSol then
-		finirGlissade(false)
+		mode = "Air"
 		return
 	end
 	local sol = rayon(r.Position, Vector3.new(0, -5, 0))
@@ -278,97 +381,97 @@ local function majGlissade(dt: number, auSol: boolean)
 		acceleration = horizontal(tangente) * C.GLISSADE_PENTE
 		plat = sol.Normal.Y > 0.985
 	end
-	local vitesse = vGlissade.Magnitude
-	local direction = if vitesse > 0.01 then vGlissade.Unit else regardPlat()
-	local descend = acceleration.Magnitude > 1 and acceleration:Dot(direction) > 0
-	if not descend then
-		vitesse = math.max(0, vitesse - C.GLISSADE_FROTTEMENT * dt)
+	local vitesse = vh.Magnitude
+	local direction = unitaire(vh, regardPlat())
+	if acceleration:Dot(direction) <= 1 then
+		vitesse = math.max(0, vitesse - C.GLISSADE_FROTTEMENT * dt) -- frottement (pas en descente)
 	end
-	vGlissade = direction * vitesse + acceleration * dt
-	vGlissade = tournerVers(vGlissade, regardPlat(), C.GLISSADE_PILOTAGE * dt)
-	if vGlissade.Magnitude > C.VITESSE_MAX then
-		vGlissade = vGlissade.Unit * C.VITESSE_MAX
+	vh = direction * vitesse + acceleration * dt
+	if souhait.Magnitude > 0.1 and souhait.Unit:Dot(direction) > -0.3 then
+		vh = tournerVers(vh, souhait, C.GLISSADE_PILOTAGE * dt)
 	end
-	-- bloqué par un mur ?
-	local reelle = horizontal(r.AssemblyLinearVelocity).Magnitude
-	if reelle < vGlissade.Magnitude * 0.3 and vGlissade.Magnitude > 15 then
-		vGlissade = vGlissade.Unit * reelle
+	vh = limiter(vh, C.VITESSE_MAX)
+	if not accroupi then
+		mode = "Sol"
+		tAtterrissage = os.clock() -- on garde son élan un instant en se relevant
+	elseif vh.Magnitude < C.GLISSADE_FIN and plat then
+		mode = "Sol" -- on continue accroupi
 	end
-	vitessePlane(vGlissade)
-	if (vGlissade.Magnitude < C.GLISSADE_FIN and plat) or not accroupi then
-		finirGlissade(true)
+end
+
+local function tenterPlongeon(): boolean
+	local r = racine
+	if not r or mode ~= "Air" or plongeon then
+		return false
 	end
+	if rayon(r.Position, Vector3.new(0, -(3 + C.FRAPPE_HAUTEUR_MIN), 0)) then
+		return false -- trop près du sol : on glissera simplement à l'atterrissage
+	end
+	plongeon = true
+	local v = r.AssemblyLinearVelocity
+	r.AssemblyLinearVelocity = Vector3.new(v.X, -C.FRAPPE_VITESSE, v.Z)
+	vh *= 0.9
+	Sons.jouer("chute_rapide", { variation = 0.05 })
+	return true
 end
 
 --------------------------------------------------------------------------------
 -- Course murale
 --------------------------------------------------------------------------------
 
-local function chercherMur(r: BasePart): RaycastResult?
-	local droite = horizontal(r.CFrame.RightVector)
-	if droite.Magnitude < 0.01 then
-		return nil
-	end
-	droite = droite.Unit
-	for _, cote in { droite, -droite } do
-		local res = rayon(r.Position, cote * C.MUR_DISTANCE)
-		if res and math.abs(res.Normal.Y) < 0.25 then
-			return res
-		end
-	end
-	return nil
-end
-
-local function tenterMur(vh: Vector3, souhait: Vector3)
-	local r = racine
-	if not r or souhait.Magnitude < 0.1 or vh.Magnitude < C.MUR_VITESSE_MIN * 0.6 then
-		return
-	end
-	-- pas trop près du sol
-	if rayon(r.Position, Vector3.new(0, -4.5, 0)) then
-		return
-	end
-	local res = chercherMur(r)
-	if not res then
-		return
-	end
-	local t = os.clock()
-	if res.Instance == dernierMur and t - finMur < C.MUR_DELAI_MEME_MUR then
-		return
-	end
-	local normale = horizontal(res.Normal).Unit
-	local long = normale:Cross(Vector3.yAxis)
-	if long:Dot(vh) < 0 then
-		long = -long
-	end
-	if long:Dot(vh) < 8 then
-		return -- on fonce droit dans le mur : pas de course murale
-	end
-	murNormale = normale
-	murDirection = long
-	murInstance = res.Instance
-	vitesseMur = math.max(vh.Magnitude, C.MUR_VITESSE_MIN)
-	vyMur = math.clamp(r.AssemblyLinearVelocity.Y * 0.5, 2, 14)
-	debutMur = t
-	doubleSautDispo = true
-	-- mur à droite => la caméra penche à gauche
-	Etat.coteMur = if normale:Dot(r.CFrame.RightVector) < 0 then 1 else -1
-	changerMode("Mur")
-	if moteur then
-		moteur.VectorVelocity = murDirection * vitesseMur + Vector3.new(0, vyMur, 0)
-	end
-end
-
-local function quitterMur()
+local function quitterMur(pousser: boolean)
 	finMur = os.clock()
 	dernierMur = murInstance
 	Etat.coteMur = 0
+	vh = murDirection * vitesseMur + (if pousser then murNormale * 9 else Vector3.zero)
+	vh = limiter(vh, C.VITESSE_MAX)
 	local r = racine
 	if r then
-		local v = murDirection * vitesseMur
-		r.AssemblyLinearVelocity = Vector3.new(v.X, vyMur, v.Z)
+		r.AssemblyLinearVelocity = Vector3.new(vh.X, vyMur, vh.Z)
 	end
-	entrerAir(murDirection * vitesseMur)
+	mode = "Air"
+end
+
+local function tenterMur(souhait: Vector3): boolean
+	local r = racine
+	if not r or accroupi or plongeon or vh.Magnitude < C.MUR_VITESSE_MIN * 0.65 then
+		return false
+	end
+	if rayon(r.Position, Vector3.new(0, -5.5, 0)) then
+		return false -- trop près du sol
+	end
+	local t = os.clock()
+	local direction = vh.Unit
+	local droite = Vector3.new(-direction.Z, 0, direction.X)
+	for _, cote in { droite, -droite } do
+		for _, essai in { cote, (cote + direction * 0.9).Unit, (cote - direction * 0.5).Unit } do
+			local res = rayon(r.Position, essai * C.MUR_DISTANCE)
+			if res and math.abs(res.Normal.Y) < 0.3 then
+				local normale = unitaire(horizontal(res.Normal), -cote)
+				local long = normale:Cross(Y)
+				if long:Dot(vh) < 0 then
+					long = -long
+				end
+				local alignement = long:Dot(direction)
+				local memeMur = res.Instance == dernierMur and t - finMur < C.MUR_DELAI_MEME_MUR
+				-- le mur doit être assez haut (pas une barrière) et on doit le longer
+				local assezHaut = rayon(r.Position + Y * 2, -normale * (C.MUR_DISTANCE + 1)) ~= nil
+				if alignement > 0.4 and not memeMur and assezHaut and souhait:Dot(normale) < 0.6 then
+					local v = r.AssemblyLinearVelocity
+					murNormale, murDirection, murInstance = normale, long, res.Instance
+					vitesseMur = math.max(vh.Magnitude * (0.6 + 0.4 * alignement), C.MUR_VITESSE_MIN)
+					vyMur = math.clamp(v.Y * 0.35 + 7, 3, 16)
+					debutMur = t
+					doubleSautDispo = true
+					sautUtilise = true
+					mode = "Mur"
+					signaler("mur")
+					return true
+				end
+			end
+		end
+	end
+	return false
 end
 
 local function sautMural()
@@ -376,17 +479,22 @@ local function sautMural()
 	if not r then
 		return
 	end
-	local horizontalSaut = murDirection * vitesseMur + murNormale * C.MUR_SAUT_ECART
+	local t = os.clock()
+	local horizontalSaut = murDirection * (vitesseMur + C.MUR_SAUT_BONUS) + murNormale * C.MUR_SAUT_ECART
 	local regard = regardPlat()
-	if regard:Dot(murNormale) > 0.2 then
-		-- on regarde loin du mur : on saute plutôt là où on regarde
-		horizontalSaut = horizontalSaut * 0.5 + regard * horizontalSaut.Magnitude * 0.5
+	if regard:Dot(murNormale) > 0.05 then
+		-- on regarde loin du mur : on saute plutôt là où l'on regarde
+		horizontalSaut = horizontalSaut:Lerp(regard * horizontalSaut.Magnitude, 0.55)
 	end
-	quitterMur()
-	r.AssemblyLinearVelocity = Vector3.new(horizontalSaut.X, C.MUR_SAUT_HAUT, horizontalSaut.Z)
-	vitessePlane(horizontalSaut)
-	forcerAirJusqua = os.clock() + 0.1
+	quitterMur(false)
+	vh = limiter(horizontalSaut, C.VITESSE_MAX)
+	r.AssemblyLinearVelocity = Vector3.new(vh.X, C.MUR_SAUT_HAUT, vh.Z)
+	forcerAirJusqua = t + 0.1
 	doubleSautDispo = true
+	sautUtilise = true
+	Etat.dernierSautMural = t
+	Sons.jouer("saut_mural", { variation = 0.06 })
+	signaler("saut_mural")
 end
 
 local function majMur(dt: number, souhait: Vector3, auSol: boolean)
@@ -395,43 +503,138 @@ local function majMur(dt: number, souhait: Vector3, auSol: boolean)
 		return
 	end
 	local t = os.clock()
-	local res = rayon(r.Position, -murNormale * (C.MUR_DISTANCE + 1))
-	if auSol or not res or math.abs(res.Normal.Y) > 0.25 or t - debutMur > C.MUR_DUREE_MAX or souhait.Magnitude < 0.1 then
-		quitterMur()
+	-- tout droit vers le mur, sinon un peu devant (angle de mur)
+	local res = rayon(r.Position, -murNormale * (C.MUR_DISTANCE + 1.2))
+		or rayon(r.Position, (-murNormale + murDirection * 0.8).Unit * (C.MUR_DISTANCE + 1.6))
+	local duree = t - debutMur
+	local sEloigne = souhait:Dot(murNormale) > 0.6
+	if not res then
+		quitterMur(false)
 		return
 	end
-	-- on suit le mur (utile si l'on passe d'un panneau à l'autre)
-	local normale = horizontal(res.Normal).Unit
-	local long = normale:Cross(Vector3.yAxis)
+	if auSol or math.abs(res.Normal.Y) > 0.3 or duree > C.MUR_DUREE_MAX or accroupi or sEloigne then
+		quitterMur(sEloigne or accroupi)
+		return
+	end
+	-- on suit la forme du mur
+	local normale = unitaire(horizontal(res.Normal), murNormale)
+	local long = normale:Cross(Y)
 	if long:Dot(murDirection) < 0 then
 		long = -long
 	end
 	murNormale, murDirection, murInstance = normale, long, res.Instance
-	vyMur -= workspace.Gravity * C.MUR_GRAVITE * dt
-	vitesseMur = math.max(C.MUR_VITESSE_MIN, vitesseMur - 3 * dt)
-	if moteur then
-		moteur.VectorVelocity = murDirection * vitesseMur + Vector3.new(0, vyMur, 0) - murNormale * 2
+	-- avancer accélère jusqu'à la vitesse de course murale, reculer freine
+	local avance = souhait:Dot(murDirection)
+	if avance > 0.3 and vitesseMur < C.MUR_VITESSE_CIBLE then
+		vitesseMur = math.min(C.MUR_VITESSE_CIBLE, vitesseMur + 30 * dt)
+	elseif avance < -0.5 then
+		vitesseMur -= 45 * dt
+		if vitesseMur < C.MUR_VITESSE_MIN * 0.6 then
+			quitterMur(true)
+			return
+		end
+	else
+		vitesseMur = math.max(C.MUR_VITESSE_MIN, vitesseMur - 3 * dt)
 	end
+	vitesseMur = math.min(vitesseMur, C.VITESSE_MAX)
+	-- la gravité revient petit à petit : on décrit une jolie courbe le long du mur
+	vyMur -= workspace.Gravity * C.MUR_GRAVITE * (1 + duree * 1.3) * dt
+	commande = murDirection * vitesseMur + Y * vyMur - murNormale * 4
+	-- mur à droite de la caméra => elle penche vers la gauche
+	local droiteCamera = horizontal(camera.CFrame.RightVector)
+	Etat.coteMur = if murNormale:Dot(droiteCamera) < 0 then 1 else -1
+end
+
+--------------------------------------------------------------------------------
+-- Escalade automatique des rebords
+--------------------------------------------------------------------------------
+
+local function tenterEscalade(souhait: Vector3): boolean
+	local r = racine
+	if not r or souhait.Magnitude < 0.3 or plongeon then
+		return false
+	end
+	local direction = souhait.Unit
+	local pieds = r.Position.Y - 3
+	local resMur = rayon(r.Position - Y * 1.2, direction * 2.8)
+	if not resMur or math.abs(resMur.Normal.Y) > 0.3 then
+		return false
+	end
+	local normale = unitaire(horizontal(resMur.Normal), -direction)
+	if direction:Dot(-normale) < 0.5 then
+		return false
+	end
+	-- le mur ne doit pas continuer au-dessus de la hauteur maximale
+	local haut = pieds + C.ESCALADE_HAUTEUR_MAX + 0.6
+	if rayon(Vector3.new(r.Position.X, haut, r.Position.Z), -normale * 3.4) then
+		return false
+	end
+	local origine = Vector3.new(resMur.Position.X, haut, resMur.Position.Z) - normale * 1.4
+	local resHaut = rayon(origine, -Y * (C.ESCALADE_HAUTEUR_MAX + 0.6))
+	if not resHaut or resHaut.Normal.Y < 0.7 then
+		return false
+	end
+	local dessus = resHaut.Position.Y
+	if dessus < pieds + 1.5 then
+		return false -- une petite marche : l'humanoïde la monte tout seul
+	end
+	if rayon(resHaut.Position + Y * 0.3, Y * 5.5) then
+		return false -- pas la place de se tenir debout
+	end
+	escDebut = os.clock()
+	escDirection = -normale
+	escCible = resHaut.Position + Y * 3.2 - normale * 0.8
+	escSortie = math.max(vh.Magnitude * 0.85, C.VITESSE_SPRINT * 0.8)
+	mode = "Escalade"
+	plongeon = false
+	Sons.jouer("escalade", { variation = 0.06 })
+	signaler("escalade")
+	return true
+end
+
+local function majEscalade()
+	local r = racine
+	if not r then
+		return
+	end
+	local t = os.clock()
+	local ecoule = t - escDebut
+	local pos = r.Position
+	local versCible = escCible - pos
+	local fini = (pos.Y >= escCible.Y - 0.4 and horizontal(versCible).Magnitude < 1) or ecoule > C.ESCALADE_DUREE * 2
+	if fini then
+		vh = escDirection * escSortie
+		r.AssemblyLinearVelocity = Vector3.new(vh.X, 2, vh.Z)
+		mode = "Air"
+		doubleSautDispo = true
+		return
+	end
+	if pos.Y < escCible.Y - 0.4 then
+		-- d'abord on monte (en se collant au mur), puis on passe par-dessus
+		local reste = math.max(C.ESCALADE_DUREE * 0.65 - ecoule, 0.06)
+		commande = Vector3.new(0, (escCible.Y - pos.Y) / reste, 0) + escDirection * 3
+	else
+		commande = horizontal(versCible) * 10 + escDirection * 6
+	end
+	commande = limiter(commande, 75)
 end
 
 --------------------------------------------------------------------------------
 -- Dash
 --------------------------------------------------------------------------------
 
-local function tenterDash()
-	local r, h = racine, humanoide
-	if not r or not h or Etat.chargesDash < 1 or mode == "Dash" then
+local function tenterDash(souhait: Vector3)
+	local r = racine
+	if not r or Etat.chargesDash < 1 or mode == "Dash" or mode == "Escalade" or Etat.menuOuvert then
 		return
 	end
 	if mode == "Mur" then
-		quitterMur()
+		quitterMur(false)
 	elseif mode == "Grappin" then
 		lacherGrappin(false)
 	end
-	local souhait = h.MoveDirection
-	local direction = if souhait.Magnitude > 0.1 then horizontal(souhait).Unit else regardPlat()
-	vitesseAvantDash = horizontal(r.AssemblyLinearVelocity).Magnitude
-	vDash = direction * C.DASH_VITESSE
+	dashDirection = if souhait.Magnitude > 0.1 then souhait.Unit else regardPlat()
+	vitesseAvantDash = vh.Magnitude
 	local t = os.clock()
 	if Etat.chargesDash >= Etat.chargesDashMax then
 		Etat.prochaineChargeDash = t + C.DASH_RECHARGE
@@ -439,10 +642,10 @@ local function tenterDash()
 	Etat.chargesDash -= 1
 	Etat.dernierDash = t
 	finDash = t + C.DASH_DUREE
-	changerMode("Dash")
-	if moteur then
-		moteur.VectorVelocity = vDash
-	end
+	plongeon = false
+	mode = "Dash"
+	Sons.jouer("dash", { variation = 0.05 })
+	signaler("dash")
 end
 
 local function finirDash(auSol: boolean)
@@ -450,14 +653,13 @@ local function finirDash(auSol: boolean)
 	if not r then
 		return
 	end
-	local sortie = vDash.Unit * math.max(vitesseAvantDash, C.DASH_SORTIE)
-	r.AssemblyLinearVelocity = Vector3.new(sortie.X, 0, sortie.Z)
-	elan = math.max(elan, sortie.Magnitude)
+	vh = dashDirection * math.min(math.max(vitesseAvantDash, C.DASH_SORTIE), C.VITESSE_MAX)
+	r.AssemblyLinearVelocity = Vector3.new(vh.X, 0, vh.Z)
 	if auSol then
-		dernierAtterrissage = os.clock()
-		changerMode("Sol")
+		tAtterrissage = os.clock()
+		mode = "Sol"
 	else
-		entrerAir(sortie)
+		mode = "Air"
 	end
 end
 
@@ -465,49 +667,102 @@ end
 -- Sauts
 --------------------------------------------------------------------------------
 
-local function surSaut()
+local function sautSol()
 	local r, h = racine, humanoide
-	if not r or not h or h.Health <= 0 then
+	if not r or not h then
 		return
+	end
+	local t = os.clock()
+	tNotreSaut = t
+	sautUtilise = true
+	forcerAirJusqua = t + 0.12
+	local v = r.AssemblyLinearVelocity
+	local vy = math.sqrt(2 * workspace.Gravity * C.HAUTEUR_SAUT)
+	h:ChangeState(Enum.HumanoidStateType.Jumping)
+	r.AssemblyLinearVelocity = Vector3.new(v.X, math.max(v.Y, 0) * 0.5 + vy, v.Z)
+	mode = "Air"
+	Sons.jouer("saut", { variation = 0.08, volume = 0.8 })
+end
+
+local function doubleSaut(souhait: Vector3)
+	local r = racine
+	if not r then
+		return
+	end
+	doubleSautDispo = false
+	if souhait.Magnitude > 0.1 then
+		-- le double saut réoriente tout l'élan dans la direction voulue
+		vh = souhait.Unit * math.max(vh.Magnitude, C.VITESSE_SPRINT * souhait.Magnitude)
+	end
+	r.AssemblyLinearVelocity = Vector3.new(vh.X, C.DOUBLE_SAUT_VITESSE, vh.Z)
+	forcerAirJusqua = os.clock() + 0.08
+	plongeon = false
+	mode = "Air"
+	Sons.jouer("double_saut", { variation = 0.05 })
+	signaler("double_saut")
+end
+
+-- Essaie de sauter maintenant. Renvoie false si ce n'est pas possible (le saut reste
+-- alors « en attente » un court instant : tampon de saut).
+local function sauter(souhait: Vector3, auSol: boolean): boolean
+	local h = humanoide
+	if not h or h.Health <= 0 then
+		return false
 	end
 	local t = os.clock()
 	if mode == "Mur" then
 		sautMural()
 	elseif mode == "Grappin" then
 		lacherGrappin(true)
-	elseif mode == "Glissade" then
-		-- saut glissé : l'humanoïde saute tout seul, on garde la vitesse de la glissade
-		forcerAirJusqua = t + 0.15
-		sautDepuisSol = true
-		dernierSol = t
-		finirGlissade(false)
-	elseif mode == "Sol" then
-		sautDepuisSol = true
-		dernierSol = t
-	elseif mode == "Air" then
-		local v = r.AssemblyLinearVelocity
-		local vh = horizontal(v)
-		if not sautDepuisSol and t - dernierSol < C.TEMPS_COYOTE then
-			-- saut « coyote » : on vient juste de quitter un rebord
-			sautDepuisSol = true
-			r.AssemblyLinearVelocity = Vector3.new(vh.X, math.sqrt(2 * workspace.Gravity * C.HAUTEUR_SAUT), vh.Z)
+	elseif mode == "Escalade" then
+		return false
+	elseif mode == "Dash" then
+		finirDash(auSol)
+		if auSol then
+			sautSol()
 		elseif doubleSautDispo then
-			doubleSautDispo = false
-			local souhait = h.MoveDirection
-			if souhait.Magnitude > 0.1 then
-				-- le double saut réoriente l'élan dans la direction voulue
-				vh = horizontal(souhait).Unit * math.max(vh.Magnitude, C.VITESSE_SPRINT)
-			end
-			r.AssemblyLinearVelocity = Vector3.new(vh.X, C.DOUBLE_SAUT_VITESSE, vh.Z)
-			vitessePlane(vh)
-			forcerAirJusqua = t + 0.08
+			doubleSaut(souhait)
+		end
+	elseif mode == "Sol" or mode == "Glissade" then
+		sautSol()
+	elseif mode == "Air" then
+		if not sautUtilise and t - tSol < C.TEMPS_COYOTE then
+			sautSol() -- saut « coyote » : on vient juste de quitter un rebord
+		elseif doubleSautDispo then
+			doubleSaut(souhait)
+		else
+			return false
 		end
 	end
+	return true
+end
+
+-- Sur mobile, le bouton de saut de Roblox fait sauter l'humanoïde directement.
+local function surSautNatif()
+	local t = os.clock()
+	if t - tNotreSaut < 0.2 then
+		return
+	end
+	tNotreSaut = t
+	sautUtilise = true
+	forcerAirJusqua = t + 0.12
+	mode = "Air"
+	Sons.jouer("saut", { variation = 0.08, volume = 0.8 })
 end
 
 --------------------------------------------------------------------------------
 -- Trampolines et souffle des explosions
 --------------------------------------------------------------------------------
+
+local function pulserLumieres(modele: Instance)
+	for _, l in modele:GetDescendants() do
+		if l:IsA("Light") then
+			local base = (l:GetAttribute("LuminositeBase") :: number?) or l.Brightness
+			l.Brightness = base * 4
+			TweenService:Create(l, TweenInfo.new(0.6, Enum.EasingStyle.Quad), { Brightness = base }):Play()
+		end
+	end
+end
 
 local function verifierTrampoline()
 	local r = racine
@@ -515,7 +770,7 @@ local function verifierTrampoline()
 	if not r or t < prochainTrampoline then
 		return
 	end
-	local res = rayon(r.Position, Vector3.new(0, -4.5, 0))
+	local res = rayon(r.Position, Vector3.new(0, -4.6, 0))
 	if not res then
 		return
 	end
@@ -525,21 +780,24 @@ local function verifierTrampoline()
 	end
 	local saut = (modele:GetAttribute("Saut") or 100) :: number
 	local poussee = (modele:GetAttribute("Poussee") or 0) :: number
-	local direction = horizontal(modele:GetPivot().LookVector)
-	direction = if direction.Magnitude > 0.01 then direction.Unit else Vector3.zero
+	local direction = unitaire(horizontal(modele:GetPivot().LookVector), Vector3.zero)
 	if mode == "Mur" then
-		quitterMur()
+		quitterMur(false)
 	elseif mode == "Grappin" then
 		lacherGrappin(false)
 	end
-	local vh = horizontal(r.AssemblyLinearVelocity) * 0.5 + direction * poussee
+	vh = limiter(vh * 0.55 + direction * poussee, C.VITESSE_MAX)
 	r.AssemblyLinearVelocity = Vector3.new(vh.X, saut, vh.Z)
-	entrerAir(vh)
+	mode = "Air"
+	plongeon = false
 	forcerAirJusqua = t + 0.25
 	prochainTrampoline = t + 0.5
 	doubleSautDispo = true
-	sautDepuisSol = true
+	sautUtilise = true
 	Etat.dernierTrampoline = t
+	Sons.jouer("trampoline", { variation = 0.04 })
+	signaler("trampoline")
+	pulserLumieres(modele)
 end
 
 Remotes.Souffle.OnClientEvent:Connect(function(impulsion: Vector3)
@@ -548,7 +806,7 @@ Remotes.Souffle.OnClientEvent:Connect(function(impulsion: Vector3)
 		return
 	end
 	if mode == "Mur" then
-		quitterMur()
+		quitterMur(false)
 	elseif mode == "Grappin" then
 		lacherGrappin(false)
 	end
@@ -558,165 +816,400 @@ Remotes.Souffle.OnClientEvent:Connect(function(impulsion: Vector3)
 		nv = Vector3.new(nv.X, math.max(v.Y, 0) + impulsion.Y, nv.Z)
 	end
 	r.AssemblyLinearVelocity = nv
-	entrerAir(horizontal(nv))
+	vh = limiter(vh + horizontal(impulsion), C.VITESSE_MAX)
+	mode = "Air"
+	plongeon = false
 	forcerAirJusqua = os.clock() + 0.15
-	sautDepuisSol = true
+	sautUtilise = true
+	secouer(3)
 end)
 
 --------------------------------------------------------------------------------
--- Boucle principale (avant chaque pas de la physique)
+-- Sol et air
 --------------------------------------------------------------------------------
 
-local function majSol(dt: number, souhait: Vector3)
-	local h = humanoide
-	if not h then
-		return
+local function vitesseCourse(souhait: Vector3): number
+	if accroupi then
+		return C.VITESSE_ACCROUPI
 	end
-	local base = if accroupi then C.VITESSE_ACCROUPI elseif sprint then C.VITESSE_SPRINT else C.VITESSE_MARCHE
-	if accroupi or souhait.Magnitude < 0.1 then
-		elan = base
-	elseif os.clock() - dernierAtterrissage > C.DELAI_BHOP then
-		elan = math.max(base, elan - C.PERTE_ELAN_SOL * dt)
-	end
-	elan = math.min(elan, C.VITESSE_MAX)
-	h.WalkSpeed = math.max(base, elan)
+	local avance = if souhait.Magnitude > 0.1 then souhait.Unit:Dot(regardPlat()) else 0
+	local sprint = sprintTouche or (Reglages.valeurs.sprintAuto and avance > 0.5)
+	return if sprint then C.VITESSE_SPRINT else C.VITESSE_MARCHE
 end
 
-local function majAir(dt: number, vh: Vector3, souhait: Vector3)
-	local vAir = vh
-	if souhait.Magnitude > 0.1 then
-		local dir = horizontal(souhait).Unit
-		local cible = C.VITESSE_AIR_CIBLE
-		local actuelle = vAir:Dot(dir)
-		local ajout = cible - actuelle
-		if ajout > 0 then
-			vAir += dir * math.min(C.ACCEL_AIR * cible * dt, ajout)
-		end
-		if vAir.Magnitude > cible and vAir.Unit:Dot(dir) > -0.3 then
-			vAir = tournerVers(vAir, dir, C.CONTROLE_AIR * dt)
+local function majSol(dt: number, souhait: Vector3)
+	local t = os.clock()
+	local base = vitesseCourse(souhait)
+	local vitesse = vh.Magnitude
+	local grace = t - tAtterrissage <= C.DELAI_BHOP
+	if vitesse > base + 0.5 then
+		-- plus vite que la course (bunny hop, glissade, dash…) : on garde l'élan et on peut tourner
+		if souhait.Magnitude > 0.1 then
+			if vh.Unit:Dot(souhait.Unit) < -0.3 then
+				vitesse = math.max(base, vitesse - C.FREIN_SOL * dt) -- on tire en arrière : on freine
+			elseif not grace then
+				vitesse = math.max(base, vitesse - C.PERTE_ELAN_SOL * dt)
+			end
+			vh = tournerVers(vh, souhait, C.TOURNER_SOL * dt).Unit * vitesse
+		elseif not grace then
+			vh = vh.Unit * math.max(0, vitesse - C.FREIN_SOL * 0.5 * dt)
 		end
 	else
-		vAir *= (1 - C.FROTTEMENT_AIR * dt)
+		local cible = souhait * base
+		vh = approcher(vh, cible, (if souhait.Magnitude > 0.1 then C.ACCEL_SOL else C.FREIN_SOL) * dt)
 	end
-	if vAir.Magnitude > C.VITESSE_MAX then
-		vAir = vAir.Unit * C.VITESSE_MAX
-	end
-	vitessePlane(vAir)
+	Etat.enSprint = base == C.VITESSE_SPRINT and vh.Magnitude > C.VITESSE_MARCHE
 end
 
-local function atterrir(vh: Vector3)
-	elan = math.max(C.VITESSE_MARCHE, math.min(vh.Magnitude, C.VITESSE_MAX))
-	dernierAtterrissage = os.clock()
+local function majAir(dt: number, souhait: Vector3)
+	local vitesse = vh.Magnitude
+	if souhait.Magnitude > 0.1 then
+		local direction = souhait.Unit
+		if vitesse < C.VITESSE_AIR_CIBLE then
+			vh = approcher(vh, direction * C.VITESSE_AIR_CIBLE * souhait.Magnitude, C.ACCEL_AIR * dt)
+		elseif vh.Unit:Dot(direction) < -0.5 then
+			vh = vh.Unit * math.max(C.VITESSE_AIR_CIBLE, vitesse - C.FREIN_AIR * dt) -- frein en l'air
+		else
+			vh = tournerVers(vh, direction, C.CONTROLE_AIR * dt)
+		end
+	else
+		vh *= 1 - C.FROTTEMENT_AIR * dt
+	end
+	vh = limiter(vh, C.VITESSE_MAX)
+end
+
+local function atterrir()
+	local t = os.clock()
+	local impact = math.max(0, -vyPrecedent)
+	tAtterrissage = t
+	tSol = t
+	sautUtilise = false
 	doubleSautDispo = true
-	sautDepuisSol = false
 	dernierMur = nil
-	changerMode("Sol")
-	if accroupi then
-		tenterGlissade()
+	mode = "Sol"
+	Etat.dernierAtterrissage = t
+	Etat.forceAtterrissage = math.clamp((impact - 25) / 100, 0, 1)
+	ressortV -= math.clamp(impact / 9, 0, 13)
+	if plongeon then
+		plongeon = false
+		Sons.jouer("frappe_sol", { variation = 0.05 })
+		signaler("frappe")
+		secouer(4)
+		if accroupi then
+			-- la vitesse de la chute est rendue en glissade
+			local direction = unitaire(vh, regardPlat())
+			vh = direction * math.min(vh.Magnitude + impact * C.FRAPPE_GLISSADE, C.VITESSE_MAX)
+			entrerGlissade(false)
+			return
+		end
+	elseif impact > 30 then
+		Sons.jouer("atterrissage", { volume = math.clamp(impact / 110, 0.3, 1), variation = 0.08 })
+	end
+	if accroupi and vh.Magnitude >= C.GLISSADE_VITESSE_MIN then
+		entrerGlissade(true)
+	end
+	if sautMaintenu and not Etat.menuOuvert then
+		sautDemandeA = t -- garder Espace enfoncé : on rebondit tout de suite
 	end
 end
+
+-- Au lieu de pousser dans un mur (et d'y rester collé), on glisse le long.
+local function longerMurs(v: Vector3, r: BasePart, dt: number): Vector3
+	if v.Magnitude < 1 then
+		return v
+	end
+	local distance = 1.5 + v.Magnitude * dt * 1.5
+	for _, hauteur in { -1.5, 0.6 } do
+		local direction = unitaire(v, Vector3.zAxis)
+		local res = rayon(r.Position + Y * hauteur, direction * distance)
+		if res and math.abs(res.Normal.Y) < 0.7 then
+			local n = unitaire(horizontal(res.Normal), -direction)
+			local d = v:Dot(n)
+			if d < 0 then
+				v -= n * d
+			end
+		end
+	end
+	return v
+end
+
+--------------------------------------------------------------------------------
+-- Grappin (traction)
+--------------------------------------------------------------------------------
 
 local function majGrappin(dt: number, souhait: Vector3)
 	local r = racine
 	local point = pointGrappin
 	if not r or not point then
+		mode = "Air"
+		return
+	end
+	local t = os.clock()
+	if t < cordeArrivee then
+		majAir(dt, souhait) -- la corde est encore en vol
 		return
 	end
 	local vers = point - r.Position
-	if vers.Magnitude < 5 or os.clock() - debutGrappin > C.GRAPPIN_DUREE_MAX then
+	if vers.Magnitude < 6 or t - debutGrappin > C.GRAPPIN_DUREE_MAX then
 		lacherGrappin(false)
 		return
 	end
 	local v = r.AssemblyLinearVelocity
 	v += vers.Unit * C.GRAPPIN_ACCEL * dt
-	v += horizontal(souhait) * 45 * dt
+	v += souhait * 50 * dt
 	v += Vector3.new(0, -workspace.Gravity * 0.3 * dt, 0)
-	if v.Magnitude > C.GRAPPIN_VITESSE_MAX then
-		v = v.Unit * C.GRAPPIN_VITESSE_MAX
-	end
-	if moteur then
-		moteur.VectorVelocity = v
-	end
+	commande = limiter(v, C.GRAPPIN_VITESSE_MAX)
 end
 
+--------------------------------------------------------------------------------
+-- Sons du mouvement
+--------------------------------------------------------------------------------
+
+local function creerBoucles()
+	for _, b in boucles do
+		b:arreter()
+	end
+	boucles = {
+		glissade = Sons.boucle("glissade"),
+		mur = Sons.boucle("course_murale"),
+		traction = Sons.boucle("grappin_traction"),
+		vent = Sons.boucle("vent"),
+	}
+end
+
+local function majSons(dt: number)
+	local r = racine
+	if not r then
+		return
+	end
+	local vitesse = r.AssemblyLinearVelocity.Magnitude
+	local lissage = 1 - math.exp(-12 * dt)
+	local function regler(nom: string, cible: number, vitesseLecture: number?)
+		local b = boucles[nom]
+		if not b or not b.son then
+			return
+		end
+		local base = (b.son:GetAttribute("VolumeBase") :: number?) or 0.5
+		local actuel = if base > 0 then b.son.Volume / base else 0
+		b:volume(actuel + (cible - actuel) * lissage)
+		if vitesseLecture then
+			b:vitesse(vitesseLecture)
+		end
+	end
+	regler("glissade", if mode == "Glissade" then math.clamp(vh.Magnitude / 40, 0.3, 1) else 0, 0.85 + vh.Magnitude / 250)
+	regler("mur", if mode == "Mur" then 1 else 0, vitesseMur / 36)
+	regler("traction", if mode == "Grappin" and os.clock() >= cordeArrivee then 1 else 0)
+	local vent = math.clamp((vitesse - 38) / 75, 0, 1)
+	regler("vent", vent, 0.8 + vent * 0.5)
+end
+
+-- Les sons de pas et de saut par défaut de Roblox sont remplacés par les nôtres.
+local function gererSonsParDefaut(r: BasePart)
+	if not Sons.disponible() then
+		return
+	end
+	local function regler(s: Instance)
+		if s:IsA("Sound") and (s.Name == "Jumping" or s.Name == "Landing" or s.Name == "FreeFalling") then
+			s.Volume = 0
+		end
+	end
+	for _, s in r:GetChildren() do
+		regler(s)
+	end
+	r.ChildAdded:Connect(regler)
+end
+
+--------------------------------------------------------------------------------
+-- Boucle principale (avant chaque pas de la physique)
+--------------------------------------------------------------------------------
+
 local function etape(dt: number)
-	local h, r = humanoide, racine
-	if not h or not r or h.Health <= 0 then
+	local h, r, m = humanoide, racine, moteur
+	if not h or not r or not m or h.Health <= 0 then
 		return
 	end
 	local t = os.clock()
 	local auSol = h.FloorMaterial ~= Enum.Material.Air and t >= forcerAirJusqua
-	local v = r.AssemblyLinearVelocity
-	local vh = horizontal(v)
-	local souhait = h.MoveDirection
-	if moteur then
-		-- assez de force pour diriger le personnage, sans le faire traverser les murs
-		moteur.MaxForce = math.max(r.AssemblyMass, 1) * 6000
-	end
+	local va = r.AssemblyLinearVelocity
+	local souhait = entreeMouvement()
 
 	-- recharge des dashs
 	if Etat.chargesDash < Etat.chargesDashMax and t >= Etat.prochaineChargeDash then
 		Etat.chargesDash += 1
 		Etat.prochaineChargeDash = t + C.DASH_RECHARGE
+		Sons.jouer("menu_survol", { groupe = "Interface", volume = 0.6, vitesse = 0.8 })
 	end
 
 	verifierTrampoline()
 
-	if mode == "Dash" then
+	-- saut demandé (ou en attente : tampon de saut)
+	if t - sautDemandeA <= C.TAMPON_SAUT and sauter(souhait, auSol) then
+		sautDemandeA = -10
+		auSol = false
+	end
+
+	if mode == "Sol" then
+		if auSol then
+			tSol = t
+			majSol(dt, souhait)
+		else
+			mode = "Air"
+			Etat.enSprint = false
+		end
+	elseif mode == "Air" then
+		if auSol then
+			atterrir()
+			if (mode :: Mode) == "Sol" then
+				majSol(dt, souhait)
+			end
+		else
+			majAir(dt, souhait)
+			if not tenterEscalade(souhait) then
+				tenterMur(souhait)
+			end
+		end
+	elseif mode == "Glissade" then
+		majGlissade(dt, souhait, auSol)
+	elseif mode == "Mur" then
+		majMur(dt, souhait, auSol)
+	elseif mode == "Dash" then
 		if t >= finDash then
 			finirDash(auSol)
+		else
+			commande = longerMurs(dashDirection * C.DASH_VITESSE, r, dt)
 		end
 	elseif mode == "Grappin" then
 		majGrappin(dt, souhait)
-	elseif mode == "Mur" then
-		majMur(dt, souhait, auSol)
-	elseif mode == "Glissade" then
-		majGlissade(dt, auSol)
-	elseif auSol then
-		if mode ~= "Sol" then
-			atterrir(vh)
-		end
-		if mode == "Sol" then
-			dernierSol = t
-			majSol(dt, souhait)
-		end
-	else
-		if mode ~= "Air" then
-			entrerAir(vh)
-		end
-		majAir(dt, vh, souhait)
-		tenterMur(vh, souhait)
+	elseif mode == "Escalade" then
+		majEscalade()
 	end
 
-	Etat.vitesse = horizontal(r.AssemblyLinearVelocity).Magnitude
+	-- Applique la vitesse voulue
+	planaire = not (mode == "Mur" or mode == "Dash" or mode == "Escalade" or (mode == "Grappin" and t >= cordeArrivee))
+	if planaire then
+		vh = longerMurs(vh, r, dt)
+		-- vraiment bloqué (coin, autre joueur…) : on se cale sur la vitesse réelle
+		local reelle = horizontal(va)
+		if vh.Magnitude > 10 and reelle:Dot(vh.Unit) < vh.Magnitude * 0.4 then
+			tempsBloque += dt
+			if tempsBloque > 0.12 then
+				vh = reelle
+			end
+		else
+			tempsBloque = 0
+		end
+		m.VelocityConstraintMode = Enum.VelocityConstraintMode.Plane
+		m.PlaneVelocity = Vector2.new(vh.X, vh.Z)
+	else
+		tempsBloque = 0
+		m.VelocityConstraintMode = Enum.VelocityConstraintMode.Vector
+		m.VectorVelocity = commande
+	end
+	m.MaxForce = math.max(r.AssemblyMass, 1) * 6000
+	m.Enabled = true
+
+	-- L'humanoïde « marche » dans la même direction, à la même vitesse : pas de conflit,
+	-- et les animations suivent.
+	if controles then
+		local cibleH = if planaire then vh else horizontal(commande)
+		if cibleH.Magnitude > 0.5 then
+			h.WalkSpeed = cibleH.Magnitude
+			h:Move(cibleH.Unit, false)
+		else
+			h.WalkSpeed = C.VITESSE_MARCHE
+			h:Move(Vector3.zero, false)
+		end
+	else
+		h.WalkSpeed = math.max(vh.Magnitude, C.VITESSE_MARCHE)
+	end
+
+	if mode ~= "Sol" then
+		Etat.enSprint = false
+	end
+	Etat.mode = mode
+	vyPrecedent = va.Y
+	Etat.vitesse = horizontal(va).Magnitude
+	Etat.vitesseVerticale = va.Y
+	majSons(dt)
 end
 
 --------------------------------------------------------------------------------
--- Caméra : champ de vision selon la vitesse, inclinaison, baisse en glissade
+-- Caméra : champ de vision selon la vitesse, inclinaisons, amorti, balancement
 --------------------------------------------------------------------------------
 
 local function majCamera(dt: number)
-	local h = humanoide
-	local lissage = 1 - math.exp(-10 * dt)
-	local t = os.clock()
-	local bonus = math.clamp((Etat.vitesse - C.VITESSE_MARCHE) / (C.VITESSE_MAX * 0.55), 0, 1) * C.FOV_BONUS_MAX
-	if t - Etat.dernierDash < 0.25 then
-		bonus += 8
+	local h, r = humanoide, racine
+	if Etat.menuOuvert or not h or not r then
+		return
 	end
-	local fov = Etat.zoomFov or (C.FOV_BASE + bonus)
-	camera.FieldOfView += (fov - camera.FieldOfView) * (if Etat.zoomFov then 1 - math.exp(-18 * dt) else lissage)
+	local t = os.clock()
+	local lissage = 1 - math.exp(-10 * dt)
+	local reglages = Reglages.valeurs
 
-	local cibleInclinaison = if mode == "Mur" then Etat.coteMur * C.INCLINAISON_MUR elseif mode == "Glissade" then 3 else 0
-	inclinaison += (cibleInclinaison - inclinaison) * lissage
+	-- champ de vision
+	local bonus = math.clamp((Etat.vitesse - C.VITESSE_SPRINT) / (C.VITESSE_MAX * 0.6), 0, 1) * C.FOV_BONUS_MAX
+	if t - Etat.dernierDash < 0.2 then
+		bonus += 7
+	end
+	local cibleFov = Etat.zoomFov or (reglages.fov + bonus)
+	fovActuel += (cibleFov - fovActuel) * (if Etat.zoomFov then 1 - math.exp(-18 * dt) else lissage)
+	camera.FieldOfView = fovActuel
+
+	-- inclinaisons : course murale, glissade, déplacement latéral
+	local droite = horizontal(camera.CFrame.RightVector)
+	local lateral = if planaire and mode ~= "Glissade" then math.clamp(vh:Dot(droite) / 30, -1, 1) else 0
+	local cibleInclinaison = if mode == "Mur"
+		then Etat.coteMur * C.INCLINAISON_MUR
+		elseif mode == "Glissade" then 4
+		else -lateral * C.INCLINAISON_STRAFE
+	inclinaison += (cibleInclinaison - inclinaison) * (1 - math.exp(-8 * dt))
+
+	-- secousses (tir, explosions, frappe au sol)
 	local secousse = Etat.secousse
 	Etat.secousse = secousse * math.exp(-16 * dt)
-	camera.CFrame = camera.CFrame
-		* CFrame.Angles(math.rad(secousse.X), math.rad(secousse.Y), math.rad(inclinaison))
+	if not reglages.secousses then
+		secousse = Vector2.zero
+	end
+	camera.CFrame = camera.CFrame * CFrame.Angles(math.rad(secousse.X), math.rad(secousse.Y), math.rad(inclinaison))
 
+	-- hauteur : glissade, accroupi, amorti d'atterrissage, balancement
 	local cibleBaisse = if mode == "Glissade" or (accroupi and mode == "Sol") then C.BAISSE_CAMERA_GLISSADE else 0
 	baisseCamera += (cibleBaisse - baisseCamera) * (1 - math.exp(-14 * dt))
-	if h then
-		h.CameraOffset = Vector3.new(0, -baisseCamera, 0)
+	ressortV += (-ressortY * 160 - ressortV * 16) * dt
+	ressortY += ressortV * dt
+	local bx, by = 0, 0
+	if reglages.balancement and mode == "Sol" and vh.Magnitude > 4 then
+		phaseBalancement += dt * (6 + vh.Magnitude * 0.22)
+		local force = math.clamp(vh.Magnitude / C.VITESSE_SPRINT, 0, 1)
+		bx = math.sin(phaseBalancement) * 0.06 * force
+		by = math.abs(math.cos(phaseBalancement)) * 0.1 * force
+	end
+	h.CameraOffset = Vector3.new(bx, -baisseCamera + math.clamp(ressortY * 0.45, -1.2, 0.6) - by, 0)
+
+	-- point visé par le grappin (pour l'interface)
+	if t >= Etat.grappinPretA and not pointGrappin then
+		local cible, assistee = chercherCibleGrappin()
+		Etat.cibleGrappin = cible
+		Etat.cibleGrappinAssistee = assistee
+	else
+		Etat.cibleGrappin = nil
+		Etat.cibleGrappinAssistee = false
+	end
+
+	-- la corde file vers sa cible
+	local b, point = bout, pointGrappin
+	if b and point then
+		local a0 = r:FindFirstChild("AttacheCorde") :: Attachment?
+		local depart = if a0 then a0.WorldPosition else r.Position
+		local duree = math.max(cordeArrivee - debutGrappin, 1e-3)
+		local avance = math.clamp((t - debutGrappin) / duree, 0, 1)
+		b.WorldPosition = depart:Lerp(point, avance)
+		local c = corde
+		if c then
+			local mou = (1 - avance) * 2.5
+			c.CurveSize0 = mou
+			c.CurveSize1 = -mou
+		end
 	end
 end
 
@@ -727,23 +1220,33 @@ end
 local function action(nom: string, etatEntree: Enum.UserInputState, _entree: InputObject): Enum.ContextActionResult
 	local debut = etatEntree == Enum.UserInputState.Begin
 	local fin = etatEntree == Enum.UserInputState.End or etatEntree == Enum.UserInputState.Cancel
+	if Etat.menuOuvert then
+		sautMaintenu, accroupi, sprintTouche = false, false, false
+		return Enum.ContextActionResult.Pass
+	end
 	if nom == "VelociteSaut" then
 		if debut then
-			surSaut()
+			sautMaintenu = true
+			sautDemandeA = os.clock()
+		elseif fin then
+			sautMaintenu = false
 		end
-		return Enum.ContextActionResult.Pass -- l'humanoïde doit aussi recevoir le saut
 	elseif nom == "VelociteSprint" then
-		sprint = debut or (not fin and sprint)
+		sprintTouche = debut or (not fin and sprintTouche)
 	elseif nom == "VelociteGlisser" then
 		if debut then
 			accroupi = true
-			tenterGlissade()
+			if mode == "Sol" and vh.Magnitude >= C.GLISSADE_VITESSE_MIN then
+				entrerGlissade(true)
+			elseif mode == "Air" then
+				tenterPlongeon()
+			end
 		elseif fin then
 			accroupi = false
 		end
 	elseif nom == "VelociteDash" then
 		if debut then
-			tenterDash()
+			tenterDash(entreeMouvement())
 		end
 	elseif nom == "VelociteGrappin" then
 		if debut then
@@ -763,17 +1266,16 @@ ContextActionService:SetTitle("VelociteGlisser", "Glisse")
 ContextActionService:SetTitle("VelociteDash", "Dash")
 ContextActionService:SetTitle("VelociteGrappin", "Grappin")
 
--- Sur mobile, le bouton de saut passe par JumpRequest.
-local UserInputService = game:GetService("UserInputService")
+-- Sur mobile, le bouton de saut de Roblox : double saut, saut mural… (le saut au sol est natif)
 local dernierJumpRequest = 0
 UserInputService.JumpRequest:Connect(function()
-	if not UserInputService.TouchEnabled or UserInputService.KeyboardEnabled then
+	if not UserInputService.TouchEnabled or UserInputService.KeyboardEnabled or Etat.menuOuvert then
 		return
 	end
 	local t = os.clock()
-	if t - dernierJumpRequest > 0.25 then
+	if t - dernierJumpRequest > 0.25 and mode ~= "Sol" and mode ~= "Glissade" then
 		dernierJumpRequest = t
-		surSaut()
+		sautDemandeA = t
 	end
 end)
 
@@ -789,17 +1291,30 @@ local function surPersonnage(perso: Model)
 	h.UseJumpPower = false
 	h.JumpHeight = C.HAUTEUR_SAUT
 	h.WalkSpeed = C.VITESSE_MARCHE
+	h.AutoRotate = true
 	h:SetStateEnabled(Enum.HumanoidStateType.FallingDown, false)
 	h:SetStateEnabled(Enum.HumanoidStateType.Ragdoll, false)
 	h:SetStateEnabled(Enum.HumanoidStateType.Climbing, false)
 
+	-- pas de frottement contre les murs : on glisse dessus au lieu d'y rester accroché
+	local sansFrottement = PhysicalProperties.new(0.7, 0, 0, 100, 1)
+	local function lisser(d: Instance)
+		if d:IsA("BasePart") then
+			d.CustomPhysicalProperties = sansFrottement
+		end
+	end
+	for _, d in perso:GetDescendants() do
+		lisser(d)
+	end
+	perso.DescendantAdded:Connect(lisser)
+
 	local attache = Instance.new("Attachment")
 	attache.Name = "AttacheMouvement"
 	attache.Parent = r
-	local attacheCordeLocale = Instance.new("Attachment")
-	attacheCordeLocale.Name = "AttacheCorde"
-	attacheCordeLocale.Position = Vector3.new(-0.8, 0.6, -0.6)
-	attacheCordeLocale.Parent = r
+	local attacheCorde = Instance.new("Attachment")
+	attacheCorde.Name = "AttacheCorde"
+	attacheCorde.Position = Vector3.new(-0.8, 0.6, -0.6)
+	attacheCorde.Parent = r
 
 	local lv = Instance.new("LinearVelocity")
 	lv.Name = "MoteurMouvement"
@@ -809,19 +1324,33 @@ local function surPersonnage(perso: Model)
 	lv.MaxForce = math.max(r.AssemblyMass, 1) * 6000
 	lv.PrimaryTangentAxis = Vector3.xAxis
 	lv.SecondaryTangentAxis = Vector3.zAxis
-	lv.Enabled = false
+	lv.VelocityConstraintMode = Enum.VelocityConstraintMode.Plane
+	lv.PlaneVelocity = Vector2.zero
+	lv.Enabled = true
 	lv.Parent = r
 
 	humanoide, racine, moteur = h, r, lv
 	mode = "Sol"
+	vh = Vector3.zero
+	commande = Vector3.zero
+	plongeon = false
 	Etat.mode = "Sol"
-	elan = C.VITESSE_MARCHE
 	Etat.chargesDash = C.DASH_CHARGES
 	Etat.chargesDashMax = C.DASH_CHARGES
 	Etat.grappinPretA = 0
 	Etat.coteMur = 0
 	doubleSautDispo = true
+	sautUtilise = false
+	fovActuel = Reglages.valeurs.fov
 	majFiltre()
+	creerBoucles()
+	gererSonsParDefaut(r)
+
+	h.StateChanged:Connect(function(_, nouveau)
+		if nouveau == Enum.HumanoidStateType.Jumping then
+			surSautNatif()
+		end
+	end)
 
 	h.Died:Once(function()
 		retirerCorde()
@@ -830,6 +1359,10 @@ local function surPersonnage(perso: Model)
 			Remotes.Grappin:FireServer(nil)
 		end
 		lv.Enabled = false
+		for _, b in boucles do
+			b:arreter()
+		end
+		boucles = {}
 		humanoide, racine, moteur = nil, nil, nil
 	end)
 end

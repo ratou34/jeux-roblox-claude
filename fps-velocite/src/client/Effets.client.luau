@@ -9,10 +9,13 @@ local RunService = game:GetService("RunService")
 
 local Armes = require(ReplicatedStorage.Shared.Armes)
 local Assembleur = require(ReplicatedStorage.Shared.Assembleur)
+local Sons = require(ReplicatedStorage.Shared.Sons)
 local Effets = require(script.Parent.EffetsVisuels)
+local Etat = require(script.Parent.Etat)
 
 local Remotes = require(ReplicatedStorage.Shared.Reseau)
 local joueur = Players.LocalPlayer
+local camera = workspace.CurrentCamera
 
 -- Tirs des autres joueurs : traînées depuis le canon de leur arme.
 Remotes.EffetTir.OnClientEvent:Connect(function(tireur: Player, nomArme: string, origine: Vector3, fins: { Vector3 })
@@ -32,6 +35,11 @@ Remotes.EffetTir.OnClientEvent:Connect(function(tireur: Player, nomArme: string,
 		depart = (poignee.CFrame * CFrame.new(bouche)).Position
 	end
 	Effets.eclair(depart, arme.couleur)
+	Sons.jouer(string.lower(nomArme) .. "_tir", { position = depart, variation = 0.06, portee = 500 })
+	local premier = fins[1]
+	if typeof(premier) == "Vector3" then
+		Sons.jouer("impact", { position = premier, variation = 0.15, volume = 0.6, portee = 120 })
+	end
 	for _, fin in fins do
 		if typeof(fin) == "Vector3" then
 			Effets.traceur(depart, fin, arme.couleur, if nomArme == "Aiguille" then 0.18 else 0.07)
@@ -41,6 +49,49 @@ end)
 
 Remotes.Explosion.OnClientEvent:Connect(function(centre: Vector3, rayon: number, couleur: Color3)
 	Effets.explosion(centre, rayon, couleur)
+	Sons.jouer("explosion", { position = centre, variation = 0.06, portee = 700 })
+	local distance = (camera.CFrame.Position - centre).Magnitude
+	if distance < rayon * 5 then
+		local force = (1 - distance / (rayon * 5)) * 6
+		Etat.secousse += Vector2.new(-force, (math.random() - 0.5) * force)
+	end
+end)
+
+-- Le sifflement des roquettes en vol
+local function surEffetAjoute(e: Instance)
+	if e.Name == "Roquette" and e:IsA("Model") then
+		local corps = e.PrimaryPart or e:FindFirstChildWhichIsA("BasePart")
+		if corps then
+			local b = Sons.boucle("roquette_vol", corps, { portee = 300 })
+			b:volume(1)
+		end
+	end
+end
+task.spawn(function()
+	local dossierEffets = workspace:WaitForChild("Effets", 30)
+	if dossierEffets then
+		dossierEffets.ChildAdded:Connect(surEffetAjoute)
+	end
+end)
+
+-- Les sauts, dashs, glissades… des autres joueurs
+local SONS_MOUVEMENT: { [string]: string } = {
+	double_saut = "double_saut",
+	saut_mural = "saut_mural",
+	dash = "dash",
+	glisse = "glissade",
+	mur = "course_murale",
+	frappe = "frappe_sol",
+	trampoline = "trampoline",
+	escalade = "escalade",
+}
+Remotes.MouvementAutre.OnClientEvent:Connect(function(autre: Player, nom: string)
+	local son = SONS_MOUVEMENT[nom]
+	local perso = autre.Character
+	local racine = perso and perso:FindFirstChild("HumanoidRootPart")
+	if son and racine then
+		Sons.jouer(son, { parent = racine, variation = 0.06, portee = 220 })
+	end
 end)
 
 -- Grappins des autres joueurs
@@ -62,6 +113,7 @@ Remotes.GrappinAutre.OnClientEvent:Connect(function(autre: Player, point: Vector
 			depart = a
 		end
 		cordes[autre] = Effets.corde(depart :: Attachment, point)
+		Sons.jouer("grappin_tir", { parent = racine, variation = 0.05, portee = 200 })
 	end
 end)
 Players.PlayerRemoving:Connect(function(autre)
@@ -77,7 +129,17 @@ local soins: { Soin } = {}
 
 local function ajouterSoin(instance: Instance)
 	if instance:IsA("Model") then
-		table.insert(soins, { modele = instance, base = instance:GetPivot() })
+		local modele = instance
+		table.insert(soins, { modele = modele, base = modele:GetPivot() })
+		modele:GetAttributeChangedSignal("Disponible"):Connect(function()
+			local dispo = modele:GetAttribute("Disponible") ~= false
+			Sons.jouer(if dispo then "apparition" else "soin", { position = modele:GetPivot().Position, portee = 150 })
+			for _, l in modele:GetDescendants() do
+				if l:IsA("Light") then
+					l.Enabled = dispo
+				end
+			end
+		end)
 	end
 end
 CollectionService:GetInstanceAddedSignal("Soin"):Connect(ajouterSoin)

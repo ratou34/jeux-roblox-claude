@@ -71,13 +71,20 @@ function Arene.construire(): Infos
 end
 
 function Arene.eclairage()
+	-- Nuit sous les étoiles : la lumière vient surtout des néons et des projecteurs placés dans
+	-- Blender (voir « a.lumiere(...) » dans blender/generer_modeles.py).
 	Lighting.ClockTime = 0
-	Lighting.Brightness = 2
-	Lighting.Ambient = Color3.fromRGB(70, 74, 100)
-	Lighting.OutdoorAmbient = Color3.fromRGB(95, 100, 135)
-	Lighting.EnvironmentDiffuseScale = 0.4
-	Lighting.EnvironmentSpecularScale = 0.6
+	Lighting.GeographicLatitude = 30
+	Lighting.Brightness = 1.6
+	Lighting.ExposureCompensation = 0.3
+	Lighting.Ambient = Color3.fromRGB(38, 40, 62)
+	Lighting.OutdoorAmbient = Color3.fromRGB(72, 78, 112)
+	Lighting.ColorShift_Top = Color3.fromRGB(120, 140, 200)
+	Lighting.ColorShift_Bottom = Color3.fromRGB(40, 20, 60)
+	Lighting.EnvironmentDiffuseScale = 0.55
+	Lighting.EnvironmentSpecularScale = 0.85
 	Lighting.GlobalShadows = true
+	Lighting.ShadowSoftness = 0.25
 
 	local function effet(classe: string, nom: string): Instance
 		local existant = Lighting:FindFirstChild(nom)
@@ -90,23 +97,33 @@ function Arene.eclairage()
 		return e
 	end
 
-	local flou = effet("BloomEffect", "Halo") :: BloomEffect
-	flou.Intensity = 0.7
-	flou.Size = 28
-	flou.Threshold = 1.4
+	local ciel = effet("Sky", "Ciel") :: Sky
+	ciel.StarCount = 4500
+	ciel.CelestialBodiesShown = true
+	ciel.MoonAngularSize = 14
+
+	local halo = effet("BloomEffect", "Halo") :: BloomEffect
+	halo.Intensity = 0.9
+	halo.Size = 26
+	halo.Threshold = 1.15
 
 	local couleur = effet("ColorCorrectionEffect", "Couleurs") :: ColorCorrectionEffect
-	couleur.Contrast = 0.12
-	couleur.Saturation = 0.15
+	couleur.Brightness = 0.02
+	couleur.Contrast = 0.16
+	couleur.Saturation = 0.18
 	couleur.TintColor = Color3.fromRGB(235, 240, 255)
 
 	local atmosphere = effet("Atmosphere", "Brume") :: Atmosphere
-	atmosphere.Density = 0.32
-	atmosphere.Offset = 0.1
-	atmosphere.Color = Color3.fromRGB(40, 50, 90)
-	atmosphere.Decay = Color3.fromRGB(20, 20, 45)
-	atmosphere.Glare = 0
-	atmosphere.Haze = 1.2
+	atmosphere.Density = 0.3
+	atmosphere.Offset = 0.15
+	atmosphere.Color = Color3.fromRGB(58, 66, 118)
+	atmosphere.Decay = Color3.fromRGB(34, 22, 66)
+	atmosphere.Glare = 0.35
+	atmosphere.Haze = 1.6
+
+	local rayons = effet("SunRaysEffect", "Rayons") :: SunRaysEffect
+	rayons.Intensity = 0.04
+	rayons.Spread = 0.6
 end
 
 return Arene

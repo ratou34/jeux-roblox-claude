@@ -7,58 +7,77 @@ local Config = {}
 Config.MOUVEMENT = {
 	-- Au sol
 	VITESSE_MARCHE = 20,
-	VITESSE_SPRINT = 30,
+	VITESSE_SPRINT = 31, -- sprint automatique en avançant (réglable dans le menu)
 	VITESSE_ACCROUPI = 11,
-	VITESSE_MAX = 120, -- l'élan ne dépasse jamais cette vitesse
+	VITESSE_MAX = 125, -- l'élan ne dépasse jamais cette vitesse
+	ACCEL_SOL = 150, -- studs/s² : on atteint sa vitesse de course en 0,2 s
+	FREIN_SOL = 170, -- quand on lâche les touches
+	PERTE_ELAN_SOL = 38, -- au-dessus de la vitesse de course, on ralentit doucement…
+	TOURNER_SOL = 7, -- … mais on peut tourner sans perdre son élan (radians/s)
+	DELAI_BHOP = 0.22, -- après l'atterrissage, on garde tout son élan (bunny hop)
 	HAUTEUR_SAUT = 8,
-	PERTE_ELAN_SOL = 45, -- vitesse perdue par seconde quand on court plus vite que la normale
-	DELAI_BHOP = 0.2, -- après l'atterrissage, on garde tout son élan pendant ce temps (bunny hop)
+	TAMPON_SAUT = 0.15, -- un saut demandé juste avant d'atterrir part dès l'atterrissage
+	TEMPS_COYOTE = 0.14, -- on peut encore sauter juste après avoir quitté un rebord
 
 	-- En l'air
-	ACCEL_AIR = 10,
-	VITESSE_AIR_CIBLE = 26,
-	CONTROLE_AIR = 2.6, -- radians par seconde : à quelle vitesse on peut tourner en l'air
-	FROTTEMENT_AIR = 0.12,
-	DOUBLE_SAUT_VITESSE = 58,
-	TEMPS_COYOTE = 0.12, -- on peut encore faire un saut normal juste après avoir quitté le sol
+	VITESSE_AIR_CIBLE = 24,
+	ACCEL_AIR = 70, -- contrôle quand on va lentement
+	CONTROLE_AIR = 2.8, -- radians/s : on tourne son élan en l'air vers la direction voulue
+	FREIN_AIR = 32, -- en tirant vers l'arrière
+	FROTTEMENT_AIR = 0.06,
+	DOUBLE_SAUT_VITESSE = 54,
 
-	-- Glissade (C ou Ctrl en courant)
-	GLISSADE_VITESSE_MIN = 18,
-	GLISSADE_BONUS = 14,
-	GLISSADE_RECHARGE_BONUS = 1.2,
-	GLISSADE_FROTTEMENT = 15,
-	GLISSADE_PENTE = 0.8, -- accélération dans les descentes
-	GLISSADE_FIN = 11,
-	GLISSADE_PILOTAGE = 0.9,
+	-- Glissade (C / Ctrl en courant)
+	GLISSADE_VITESSE_MIN = 17,
+	GLISSADE_BONUS = 12,
+	GLISSADE_RECHARGE_BONUS = 1.1,
+	GLISSADE_FROTTEMENT = 13,
+	GLISSADE_PENTE = 1.0, -- accélération dans les descentes
+	GLISSADE_FIN = 12,
+	GLISSADE_PILOTAGE = 1.6, -- radians/s
 
-	-- Course sur les murs
-	MUR_DISTANCE = 3.2,
-	MUR_VITESSE_MIN = 28,
-	MUR_DUREE_MAX = 1.8,
-	MUR_GRAVITE = 0.2,
-	MUR_SAUT_ECART = 34,
-	MUR_SAUT_HAUT = 50,
-	MUR_DELAI_MEME_MUR = 0.7,
+	-- Frappe au sol (C / Ctrl en l'air) : on plonge, puis on glisse à l'atterrissage
+	FRAPPE_VITESSE = 120,
+	FRAPPE_HAUTEUR_MIN = 7,
+	FRAPPE_GLISSADE = 0.3, -- part de la vitesse de chute rendue en glissade
 
-	-- Dash (Q)
-	DASH_VITESSE = 95,
-	DASH_DUREE = 0.14,
+	-- Course sur les murs (automatique quand on longe un mur en l'air)
+	MUR_DISTANCE = 3.4,
+	MUR_VITESSE_MIN = 26,
+	MUR_VITESSE_CIBLE = 44,
+	MUR_DUREE_MAX = 2.0,
+	MUR_GRAVITE = 0.18,
+	MUR_SAUT_ECART = 32,
+	MUR_SAUT_HAUT = 48,
+	MUR_SAUT_BONUS = 4, -- chaque saut mural ajoute un peu de vitesse
+	MUR_DELAI_MEME_MUR = 0.6,
+
+	-- Escalade automatique des rebords
+	ESCALADE_HAUTEUR_MAX = 7.5, -- au-dessus des pieds
+	ESCALADE_DUREE = 0.28,
+
+	-- Dash (Q — touche A sur un clavier AZERTY)
+	DASH_VITESSE = 100,
+	DASH_DUREE = 0.13,
 	DASH_SORTIE = 44,
 	DASH_CHARGES = 2,
-	DASH_RECHARGE = 2.2,
+	DASH_RECHARGE = 2.0,
 
 	-- Grappin (E)
-	GRAPPIN_PORTEE = 170,
-	GRAPPIN_ACCEL = 140,
-	GRAPPIN_VITESSE_MAX = 105,
-	GRAPPIN_DUREE_MAX = 2.4,
-	GRAPPIN_RECHARGE = 3.5,
+	GRAPPIN_PORTEE = 175,
+	GRAPPIN_ASSISTANCE = 11, -- degrés : on accroche les points jaunes proches du viseur
+	GRAPPIN_VITESSE_CORDE = 650, -- vitesse de la corde lancée
+	GRAPPIN_ACCEL = 150,
+	GRAPPIN_VITESSE_MAX = 110,
+	GRAPPIN_DUREE_MAX = 2.5,
+	GRAPPIN_RECHARGE = 3.2,
 	GRAPPIN_BONUS_SAUT = 36,
 
 	-- Caméra
 	FOV_BASE = 80,
-	FOV_BONUS_MAX = 22,
-	INCLINAISON_MUR = 11,
+	FOV_BONUS_MAX = 20,
+	INCLINAISON_MUR = 12,
+	INCLINAISON_STRAFE = 1.6,
 	BAISSE_CAMERA_GLISSADE = 1.9,
 }
 
@@ -74,7 +93,28 @@ Config.PARTIE = {
 	SOIN_MONTANT = 50,
 	SOIN_RECHARGE = 20,
 	HAUTEUR_VIDE = -60, -- tomber sous cette hauteur = éliminé
+	COMPTE_A_REBOURS = 4, -- secondes de compte à rebours avant chaque partie
 	DELAI_CREDIT = 8, -- un joueur qui tombe dans le vide est compté pour son dernier agresseur
+}
+
+Config.SONS = {
+	-- ID du fichier sons/VelociteAudio.ogg une fois importé dans Roblox.
+	-- (Tu peux aussi le coller dans l'attribut « IdAudio » de SoundService, sans toucher au code.)
+	ID_AUDIO = 0,
+	-- Facultatif : si tu préfères importer les sons un par un (dossier sons/separes),
+	-- mets ici leur ID, par exemple  pulsar_tir = 1234567890 . Ils passent avant le fichier unique.
+	SEPARES = {} :: { [string]: number },
+}
+
+-- Réglages du joueur par défaut (modifiables dans le menu RÉGLAGES du jeu)
+Config.REGLAGES = {
+	SENSIBILITE = 1,
+	FOV = 80,
+	VOLUME_EFFETS = 1,
+	VOLUME_MUSIQUE = 1,
+	SPRINT_AUTO = true,
+	BALANCEMENT = true, -- léger balancement de la tête en courant
+	SECOUSSES = true,
 }
 
 return Config

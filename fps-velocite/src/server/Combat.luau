@@ -440,7 +440,45 @@ function Combat.demarrer()
 		end
 	end)
 
+	-- Les sauts, dashs, glissades… des autres joueurs : chacun les entend chez lui.
+	local MOUVEMENTS_AUTORISES = {
+		double_saut = true,
+		saut_mural = true,
+		dash = true,
+		glisse = true,
+		mur = true,
+		frappe = true,
+		trampoline = true,
+		escalade = true,
+	}
+	local jetons: { [Player]: number } = {}
+	local derniereMaj: { [Player]: number } = {}
+	Remotes.Mouvement.OnServerEvent:Connect(function(joueur: Player, nom: any)
+		if typeof(nom) ~= "string" or not MOUVEMENTS_AUTORISES[nom] then
+			return
+		end
+		-- au plus ~8 messages par seconde et par joueur
+		local t = maintenant()
+		local j = math.min(8, (jetons[joueur] or 8) + (t - (derniereMaj[joueur] or t)) * 8)
+		derniereMaj[joueur] = t
+		if j < 1 then
+			jetons[joueur] = j
+			return
+		end
+		jetons[joueur] = j - 1
+		if not vivant(joueur.Character) then
+			return
+		end
+		for _, autre in Players:GetPlayers() do
+			if autre ~= joueur then
+				Remotes.MouvementAutre:FireClient(autre, joueur, nom)
+			end
+		end
+	end)
+
 	Players.PlayerRemoving:Connect(function(joueur)
+		jetons[joueur] = nil
+		derniereMaj[joueur] = nil
 		etats[joueur] = nil
 		agressions[joueur] = nil
 		derniersDegats[joueur] = nil

@@ -20,12 +20,40 @@
         "Explosion": { "$className": "RemoteEvent" },
         "Grappin": { "$className": "RemoteEvent" },
         "GrappinAutre": { "$className": "RemoteEvent" },
-        "Elimination": { "$className": "RemoteEvent" }
+        "Elimination": { "$className": "RemoteEvent" },
+        "Mouvement": { "$className": "RemoteEvent" },
+        "MouvementAutre": { "$className": "RemoteEvent" },
+        "Rejoindre": { "$className": "RemoteEvent" }
       }
     },
     "ServerScriptService": {
       "Serveur": {
         "$path": "src/server"
+      }
+    },
+    "SoundService": {
+      "$properties": {
+        "RespectFilteringEnabled": true
+      },
+      "$attributes": {
+        "IdAudio": 0
+      },
+      "Effets": {
+        "$className": "SoundGroup",
+        "$properties": { "Volume": 0.8 }
+      },
+      "Musique": {
+        "$className": "SoundGroup",
+        "$properties": { "Volume": 0.35 }
+      },
+      "Interface": {
+        "$className": "SoundGroup",
+        "$properties": { "Volume": 0.7 }
+      }
+    },
+    "Players": {
+      "$properties": {
+        "CharacterAutoLoads": false
       }
     },
     "StarterPlayer": {

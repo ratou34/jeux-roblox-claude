@@ -17,6 +17,23 @@ local P = Config.PARTIE
 local Partie = {}
 
 local apparitions: { CFrame } = {}
+local enJeu: { [Player]: boolean } = {} -- a cliqué sur JOUER dans le menu
+local series: { [Player]: number } = {} -- éliminations depuis la dernière mort
+
+-- Fait (ré)apparaître un joueur qui a quitté le menu.
+local function chargerPersonnage(joueur: Player)
+	if not enJeu[joueur] or not joueur.Parent then
+		return
+	end
+	local ok = pcall(function()
+		(joueur :: any):LoadCharacterAsync()
+	end)
+	if not ok and joueur.Parent then
+		pcall(function()
+			(joueur :: any):LoadCharacter()
+		end)
+	end
+end
 
 local function stat(joueur: Player, nom: string): IntValue?
 	local dossier = joueur:FindFirstChild("leaderstats")
@@ -88,17 +105,28 @@ local function surMort(victime: Player)
 	if morts then
 		morts.Value += 1
 	end
+	series[victime] = 0
 	local tueur, arme = Combat.dernierAttaquant(victime, P.DELAI_CREDIT)
+	local serie = 0
 	if tueur and tueur ~= victime then
+		serie = (series[tueur] or 0) + 1
+		series[tueur] = serie
 		local elims = stat(tueur, "Élims")
-		if elims then
+		if elims and Combat.actif then
 			elims.Value += 1
 			if elims.Value >= P.SCORE_VICTOIRE then
 				victoireAtteinte = true
 			end
 		end
 	end
-	Remotes.Elimination:FireAllClients(tueur and tueur.DisplayName or nil, victime.DisplayName, arme or "Vide")
+	Remotes.Elimination:FireAllClients(
+		tueur and tueur.DisplayName or nil,
+		victime.DisplayName,
+		arme or "Vide",
+		serie,
+		tueur and tueur.UserId or 0,
+		victime.UserId
+	)
 	majMeneur()
 end
 
@@ -110,6 +138,11 @@ local function surPersonnage(joueur: Player, perso: Model)
 	hum.BreakJointsOnDeath = true
 	hum.Died:Once(function()
 		surMort(joueur)
+		task.delay(P.DELAI_REAPPARITION, function()
+			if joueur.Character == perso or joueur.Character == nil then
+				chargerPersonnage(joueur)
+			end
+		end)
 	end)
 	task.defer(function()
 		if racine.Parent then
@@ -175,19 +208,24 @@ local function remettreAZero()
 		end
 	end
 	victoireAtteinte = false
+	table.clear(series)
 	majMeneur()
 end
 
 local function boucleParties()
 	while true do
-		-- ▶️ Une partie
+		-- ⏱️ Compte à rebours : tout le monde réapparaît, on peut bouger mais pas blesser
 		remettreAZero()
-		Combat.actif = true
+		Combat.actif = false
 		for _, joueur in Players:GetPlayers() do
-			task.spawn(function()
-				joueur:LoadCharacter()
-			end)
+			task.spawn(chargerPersonnage, joueur)
 		end
+		ReplicatedStorage:SetAttribute("EtatPartie", "Depart")
+		ReplicatedStorage:SetAttribute("FinPhase", workspace:GetServerTimeNow() + P.COMPTE_A_REBOURS)
+		task.wait(P.COMPTE_A_REBOURS)
+
+		-- ▶️ Une partie
+		Combat.actif = true
 		local fin = workspace:GetServerTimeNow() + P.DUREE
 		ReplicatedStorage:SetAttribute("EtatPartie", "EnCours")
 		ReplicatedStorage:SetAttribute("FinPhase", fin)
@@ -218,6 +256,17 @@ function Partie.demarrer(infos: Arene.Infos)
 	ReplicatedStorage:SetAttribute("ScoreVictoire", P.SCORE_VICTOIRE)
 	ReplicatedStorage:SetAttribute("Meneur", "")
 
+	-- « JOUER » dans le menu : le joueur entre dans l'arène
+	Remotes.Rejoindre.OnServerEvent:Connect(function(joueur: Player)
+		if enJeu[joueur] then
+			return
+		end
+		enJeu[joueur] = true
+		if not joueur.Character then
+			chargerPersonnage(joueur)
+		end
+	end)
+
 	local function surJoueur(joueur: Player)
 		creerStats(joueur)
 		joueur.CharacterAdded:Connect(function(perso)
@@ -231,7 +280,9 @@ function Partie.demarrer(infos: Arene.Infos)
 	for _, joueur in Players:GetPlayers() do
 		task.spawn(surJoueur, joueur)
 	end
-	Players.PlayerRemoving:Connect(function()
+	Players.PlayerRemoving:Connect(function(joueur)
+		enJeu[joueur] = nil
+		series[joueur] = nil
 		task.defer(majMeneur)
 	end)
 

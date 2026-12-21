@@ -11,7 +11,13 @@ export type Piece = {
 	nom: string, taille: Vector3, centre: Vector3, couleur: Color3, materiau: string,
 	primitives: { Primitive },
 }
-export type Asset = { solide: boolean, pieces: { Piece }, points: { [string]: Vector3 } }
+export type Lumiere = {
+	type: string, position: Vector3, couleur: Color3, portee: number, luminosite: number,
+	face: string, angle: number, ombres: boolean,
+}
+export type Asset = {
+	solide: boolean, pieces: { Piece }, points: { [string]: Vector3 }, lumieres: { Lumiere },
+}
 
 local assets: { [string]: Asset } = {
 	Pulsar = {
@@ -20,6 +26,8 @@ local assets: { [string]: Asset } = {
 			Bouche = Vector3.new(0, 0.33, -2.47),
 			MainGauche = Vector3.new(0, 0.1, -1.2),
 			Viseur = Vector3.new(0, 0.665, -0.3),
+		},
+		lumieres = {
 		},
 		pieces = {
 			{
@@ -73,6 +81,8 @@ local assets: { [string]: Asset } = {
 			MainGauche = Vector3.new(0, 0.02, -1.2),
 			Viseur = Vector3.new(0, 0.62, -0.1),
 		},
+		lumieres = {
+		},
 		pieces = {
 			{
 				nom = "Eventail_Metal",
@@ -123,10 +133,12 @@ local assets: { [string]: Asset } = {
 			MainGauche = Vector3.new(0, -0.12, -1.12),
 			Viseur = Vector3.new(0, 0.95, -0.7),
 		},
+		lumieres = {
+		},
 		pieces = {
 			{
 				nom = "Comete_Metal",
-				taille = Vector3.new(0.76, 1.3016, 3.4235),
+				taille = Vector3.new(0.8007, 1.3016, 3.4235),
 				centre = Vector3.new(0, 0.3692, -0.5476),
 				couleur = Color3.fromRGB(34, 37, 46),
 				materiau = "Metal",
@@ -172,6 +184,8 @@ local assets: { [string]: Asset } = {
 			Bouche = Vector3.new(0, 0.27, -2.95),
 			MainGauche = Vector3.new(0, 0.06, -1.25),
 			Viseur = Vector3.new(0, 0.62, -0.35),
+		},
+		lumieres = {
 		},
 		pieces = {
 			{
@@ -226,6 +240,8 @@ local assets: { [string]: Asset } = {
 		solide = false,
 		points = {
 		},
+		lumieres = {
+		},
 		pieces = {
 			{
 				nom = "Roquette_Corps",
@@ -268,6 +284,8 @@ local assets: { [string]: Asset } = {
 		solide = false,
 		points = {
 		},
+		lumieres = {
+		},
 		pieces = {
 			{
 				nom = "BrasDroit_Gant",
@@ -307,6 +325,8 @@ local assets: { [string]: Asset } = {
 	BrasGauche = {
 		solide = false,
 		points = {
+		},
+		lumieres = {
 		},
 		pieces = {
 			{
@@ -348,6 +368,8 @@ local assets: { [string]: Asset } = {
 		solide = true,
 		points = {
 		},
+		lumieres = {
+		},
 		pieces = {
 			{
 				nom = "Dalle_Beton",
@@ -377,6 +399,9 @@ local assets: { [string]: Asset } = {
 	Mur = {
 		solide = true,
 		points = {
+		},
+		lumieres = {
+			{ type = "Point", position = Vector3.new(0, -0.3, 0), couleur = Color3.fromRGB(0, 225, 255), portee = 20, luminosite = 1.1, face = "Bottom", angle = 90, ombres = false },
 		},
 		pieces = {
 			{
@@ -437,6 +462,10 @@ local assets: { [string]: Asset } = {
 		solide = true,
 		points = {
 		},
+		lumieres = {
+			{ type = "Point", position = Vector3.new(0, -10, 0), couleur = Color3.fromRGB(255, 40, 170), portee = 22, luminosite = 1.6, face = "Bottom", angle = 90, ombres = false },
+			{ type = "Point", position = Vector3.new(0, 12, 0), couleur = Color3.fromRGB(255, 40, 170), portee = 18, luminosite = 1.2, face = "Bottom", angle = 90, ombres = false },
+		},
 		pieces = {
 			{
 				nom = "Pilier_Beton",
@@ -478,6 +507,9 @@ local assets: { [string]: Asset } = {
 		solide = true,
 		points = {
 		},
+		lumieres = {
+			{ type = "Point", position = Vector3.new(0, 2.6, 0), couleur = Color3.fromRGB(0, 225, 255), portee = 16, luminosite = 1, face = "Bottom", angle = 90, ombres = false },
+		},
 		pieces = {
 			{
 				nom = "Bloc_Beton",
@@ -517,6 +549,9 @@ local assets: { [string]: Asset } = {
 	Rampe = {
 		solide = true,
 		points = {
+		},
+		lumieres = {
+			{ type = "Point", position = Vector3.new(0, 1.5, 0), couleur = Color3.fromRGB(255, 150, 20), portee = 16, luminosite = 0.9, face = "Bottom", angle = 90, ombres = false },
 		},
 		pieces = {
 			{
@@ -561,6 +596,10 @@ local assets: { [string]: Asset } = {
 	Plateforme = {
 		solide = true,
 		points = {
+		},
+		lumieres = {
+			{ type = "Spot", position = Vector3.new(0, -1.3, 0), couleur = Color3.fromRGB(0, 225, 255), portee = 40, luminosite = 2.6, face = "Bottom", angle = 75, ombres = true },
+			{ type = "Point", position = Vector3.new(0, 2.5, 0), couleur = Color3.fromRGB(0, 225, 255), portee = 12, luminosite = 0.7, face = "Bottom", angle = 90, ombres = false },
 		},
 		pieces = {
 			{
@@ -614,6 +653,9 @@ local assets: { [string]: Asset } = {
 		solide = true,
 		points = {
 		},
+		lumieres = {
+			{ type = "Point", position = Vector3.new(0, 0.4, 0), couleur = Color3.fromRGB(255, 150, 20), portee = 9, luminosite = 0.8, face = "Bottom", angle = 90, ombres = false },
+		},
 		pieces = {
 			{
 				nom = "Caisse_Coque",
@@ -665,6 +707,9 @@ local assets: { [string]: Asset } = {
 		solide = true,
 		points = {
 		},
+		lumieres = {
+			{ type = "Point", position = Vector3.new(0, 0.6, 0), couleur = Color3.fromRGB(255, 40, 170), portee = 11, luminosite = 0.9, face = "Bottom", angle = 90, ombres = false },
+		},
 		pieces = {
 			{
 				nom = "Barriere_Beton",
@@ -702,6 +747,9 @@ local assets: { [string]: Asset } = {
 	Trampoline = {
 		solide = true,
 		points = {
+		},
+		lumieres = {
+			{ type = "Point", position = Vector3.new(0, 1.5, 0), couleur = Color3.fromRGB(70, 255, 130), portee = 14, luminosite = 2.2, face = "Bottom", angle = 90, ombres = false },
 		},
 		pieces = {
 			{
@@ -753,6 +801,9 @@ local assets: { [string]: Asset } = {
 	PointGrappin = {
 		solide = true,
 		points = {
+		},
+		lumieres = {
+			{ type = "Point", position = Vector3.new(0, 0, 0), couleur = Color3.fromRGB(255, 220, 40), portee = 26, luminosite = 2.5, face = "Bottom", angle = 90, ombres = false },
 		},
 		pieces = {
 			{
@@ -806,6 +857,9 @@ local assets: { [string]: Asset } = {
 		solide = false,
 		points = {
 		},
+		lumieres = {
+			{ type = "Point", position = Vector3.new(0, 0, 0), couleur = Color3.fromRGB(70, 255, 130), portee = 12, luminosite = 2, face = "Bottom", angle = 90, ombres = false },
+		},
 		pieces = {
 			{
 				nom = "Soin_Neon",
@@ -823,6 +877,8 @@ local assets: { [string]: Asset } = {
 	SoinSocle = {
 		solide = true,
 		points = {
+		},
+		lumieres = {
 		},
 		pieces = {
 			{
@@ -861,6 +917,9 @@ local assets: { [string]: Asset } = {
 	Apparition = {
 		solide = true,
 		points = {
+		},
+		lumieres = {
+			{ type = "Point", position = Vector3.new(0, 1.2, 0), couleur = Color3.fromRGB(0, 225, 255), portee = 11, luminosite = 1.2, face = "Bottom", angle = 90, ombres = false },
 		},
 		pieces = {
 			{

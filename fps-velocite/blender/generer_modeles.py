@@ -38,6 +38,7 @@ FICHIER_MANIFESTE = os.path.join(RACINE, "src", "shared", "Modeles3D.luau")
 
 ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 SANS_RENDU = "--sans-rendu" in ARGS
+ARENE_SEULE = "--arene-seule" in ARGS  # ne refait que les deux vues de l'arène
 
 # Roblox (x, y, z) -> Blender (x, -z, y)
 P = Matrix(((1, 0, 0), (0, 0, -1), (0, 1, 0)))
@@ -259,6 +260,7 @@ class Asset:
         self.solide = solide
         self.pieces = {}
         self.points = {}
+        self.lumieres = []
         ASSETS[nom] = self
 
     def piece(self, suffixe, couleur):
@@ -269,6 +271,12 @@ class Asset:
 
     def point(self, nom, pos):
         self.points[nom] = v3(pos)
+
+    def lumiere(self, couleur, pos, portee, luminosite, type_="Point", face="Bottom", angle=90, ombres=False):
+        """Une lumière Roblox (PointLight ou SpotLight) fixée au modèle. couleur = clé de COULEURS."""
+        rgb = COULEURS[couleur][0]
+        self.lumieres.append({"type": type_, "pos": v3(pos), "couleur": rgb, "portee": portee,
+                              "luminosite": luminosite, "face": face, "angle": angle, "ombres": ombres})
 
 
 # ---------------------------------------------------------------------------
@@ -459,6 +467,8 @@ def modules_arene():
             pan.boite((13.6, 8.5, 0.16), (x, -5.2, z), biseau=0.05, collision=False)
         neon.boite((29, 0.35, 0.12), (0, -0.3, z * 1.02), collision=False)
         neon.boite((29, 0.2, 0.12), (0, 9.8, z * 1.02), collision=False)
+    # sans ombres, la lumière traverse le mur : elle éclaire ses deux faces
+    a.lumiere("NeonCyan", (0, -0.3, 0), 20, 1.1)
 
     # Pilier 6 x 40 x 6
     a = Asset("Pilier", solide=True)
@@ -469,6 +479,8 @@ def modules_arene():
     n = a.piece("Neon", "NeonMagenta")
     for (x, z, sx, sz) in ((2.52, 0, 0.1, 0.4), (-2.52, 0, 0.1, 0.4), (0, 2.52, 0.4, 0.1), (0, -2.52, 0.4, 0.1)):
         n.boite((sx, 32, sz), (x, 0, z), collision=False)
+    a.lumiere("NeonMagenta", (0, -10, 0), 22, 1.6)
+    a.lumiere("NeonMagenta", (0, 12, 0), 18, 1.2)
 
     # Bloc 16 x 8 x 16
     a = Asset("Bloc", solide=True)
@@ -477,6 +489,7 @@ def modules_arene():
     n = a.piece("Neon", "NeonCyan")
     for (x, z, sx, sz) in ((8.03, 0, 0.1, 15), (-8.03, 0, 0.1, 15), (0, 8.03, 15, 0.1), (0, -8.03, 15, 0.1)):
         n.boite((sx, 0.3, sz), (x, 2.6, z), collision=False)
+    a.lumiere("NeonCyan", (0, 2.6, 0), 16, 1.0)
 
     # Rampe 16 x 8 x 32 (monte vers +Z)
     a = Asset("Rampe", solide=True)
@@ -489,6 +502,7 @@ def modules_arene():
     for k in range(-3, 4):
         z = k * 4.2
         s.boite((12, 0.1, 1.0), (0, z * 8 / 32 + 0.06, z), rot=(-angle, 0, 0), collision=False)
+    a.lumiere("NeonOrange", (0, 1.5, 0), 16, 0.9)
 
     # Plateforme suspendue 16 x 2 x 16
     a = Asset("Plateforme", solide=True)
@@ -499,6 +513,9 @@ def modules_arene():
     for x in (-7.4, 7.4):
         for z in (-7.4, 7.4):
             n.boite((0.8, 0.3, 0.8), (x, 1.05, z), collision=False)
+    # projecteur sous la plateforme : un cercle de lumière au sol, avec ombres
+    a.lumiere("NeonCyan", (0, -1.3, 0), 40, 2.6, type_="Spot", face="Bottom", angle=75, ombres=True)
+    a.lumiere("NeonCyan", (0, 2.5, 0), 12, 0.7)
 
     # Caisse 6 x 6 x 6
     a = Asset("Caisse", solide=True)
@@ -513,6 +530,7 @@ def modules_arene():
     for z in (-2.84, 2.84):
         n.boite((2.6, 0.5, 0.08), (0, 0.9, z), collision=False)
         n.boite((2.6, 0.5, 0.08), (0, -0.2, z), collision=False)
+    a.lumiere("NeonOrange", (0, 0.4, 0), 9, 0.8)
 
     # Barrière basse 16 x 4 x 2
     a = Asset("Barriere", solide=True)
@@ -521,6 +539,7 @@ def modules_arene():
     n = a.piece("Neon", "NeonMagenta")
     n.boite((15, 0.2, 0.08), (0, 0.6, 0.83), collision=False)
     n.boite((15, 0.2, 0.08), (0, 0.6, -0.83), collision=False)
+    a.lumiere("NeonMagenta", (0, 0.6, 0), 11, 0.9)
 
 
 def objets_de_jeu():
@@ -534,6 +553,7 @@ def objets_de_jeu():
         mr = rot_roblox(0, ang, 0)
         pos = mr @ Vector((0, 0.5, -1.6))
         n.boite((0.5, 0.12, 1.4), tuple(pos), rot=(0, ang, 0), collision=False)
+    a.lumiere("NeonVert", (0, 1.5, 0), 14, 2.2)
 
     # Point de grappin (boule lumineuse)
     a = Asset("PointGrappin", solide=True)
@@ -543,12 +563,14 @@ def objets_de_jeu():
     cadre.anneau(2.2, 0.3, (0, 0, 0), rot=(90, 0, 0), collision=False)
     cadre.cylindre(0.15, 3.0, (0, 3.7, 0), rot=(0, 0, 90), segments=10, collision=False)
     cadre.boite((1.2, 0.3, 1.2), (0, 5.2, 0), biseau=0.08, collision=False)
+    a.lumiere("NeonJaune", (0, 0, 0), 26, 2.5)
 
     # Soin : croix flottante + socle
     a = Asset("Soin")
     n = a.piece("Neon", "NeonVert")
     n.boite((2.4, 0.8, 0.8), (0, 0, 0), biseau=0.12, collision=False)
     n.boite((0.8, 2.4, 0.8), (0, 0, 0), biseau=0.12, collision=False)
+    a.lumiere("NeonVert", (0, 0, 0), 12, 2.0)
     a = Asset("SoinSocle", solide=True)
     a.piece("Base", "MetalArene").cylindre(2.2, 0.6, (0, 0, 0), rot=(0, 0, 90), segments=24, biseau=0.1)
     a.piece("Neon", "NeonVert").anneau(1.7, 0.2, (0, 0.3, 0))
@@ -560,6 +582,7 @@ def objets_de_jeu():
     n.anneau(3.3, 0.25, (0, 0.2, 0))
     n.boite((0.4, 0.1, 2.0), (0, 0.22, -1.2), collision=False)
     n.boite((1.2, 0.1, 0.4), (0, 0.22, -2.0), rot=(0, 0, 0), collision=False)
+    a.lumiere("NeonCyan", (0, 1.2, 0), 11, 1.2)
 
 
 # ===========================================================================
@@ -666,7 +689,13 @@ def ecrire_manifeste():
     L.append("\tnom: string, taille: Vector3, centre: Vector3, couleur: Color3, materiau: string,")
     L.append("\tprimitives: { Primitive },")
     L.append("}")
-    L.append("export type Asset = { solide: boolean, pieces: { Piece }, points: { [string]: Vector3 } }")
+    L.append("export type Lumiere = {")
+    L.append("\ttype: string, position: Vector3, couleur: Color3, portee: number, luminosite: number,")
+    L.append("\tface: string, angle: number, ombres: boolean,")
+    L.append("}")
+    L.append("export type Asset = {")
+    L.append("\tsolide: boolean, pieces: { Piece }, points: { [string]: Vector3 }, lumieres: { Lumiere },")
+    L.append("}")
     L.append("")
     L.append("local assets: { [string]: Asset } = {")
     for nom, a in ASSETS.items():
@@ -675,6 +704,16 @@ def ecrire_manifeste():
         L.append("\t\tpoints = {")
         for pn, pv in a.points.items():
             L.append(f"\t\t\t{pn} = {vec_luau(pv)},")
+        L.append("\t\t},")
+        L.append("\t\tlumieres = {")
+        for li in a.lumieres:
+            r, g, b = li["couleur"]
+            L.append(
+                f'\t\t\t{{ type = "{li["type"]}", position = {vec_luau(li["pos"])}, '
+                f"couleur = Color3.fromRGB({r}, {g}, {b}), portee = {f(li['portee'])}, "
+                f'luminosite = {f(li["luminosite"])}, face = "{li["face"]}", angle = {f(li["angle"])}, '
+                f"ombres = {'true' if li['ombres'] else 'false'} }},"
+            )
         L.append("\t\t},")
         L.append("\t\tpieces = {")
         for p in a.pieces.values():
@@ -749,6 +788,19 @@ def creer_scene():
             ob = bpy.data.objects.new(f"Arene_{i:03d}_{p.nom}", p.mesh)
             ob.matrix_world = mw
             col_arene.objects.link(ob)
+        # les mêmes lumières que dans Roblox (pour les rendus)
+        for k, li in enumerate(ASSETS[nom].lumieres):
+            spot = li["type"] == "Spot"
+            ld = bpy.data.lights.new(f"Arene_{i:03d}_Lumiere{k}", "SPOT" if spot else "POINT")
+            ld.color = tuple(c / 255 for c in li["couleur"])
+            ld.energy = li["luminosite"] * li["portee"] ** 2 * (2.5 if spot else 1.2)
+            ld.shadow_soft_size = 0.5
+            if spot:
+                ld.spot_size = math.radians(li["angle"] * 2)
+                ld.spot_blend = 0.4
+            lo = bpy.data.objects.new(ld.name, ld)
+            lo.matrix_world = mw @ Matrix.Translation(P @ li["pos"])
+            col_arene.objects.link(lo)
     return col_cat, col_arene, objets_catalogue
 
 
@@ -854,6 +906,8 @@ def rendus(col_cat, col_arene, objets_catalogue):
     lumieres = []
     sc.cycles.samples = 40
     for nom, objets in objets_catalogue.items():
+        if ARENE_SEULE:
+            break
         for ob in col_cat.objects:
             ob.hide_render = ob not in objets
         mn, mx = boite_monde(objets)
@@ -888,7 +942,8 @@ def rendus(col_cat, col_arene, objets_catalogue):
         ob.hide_render = True
     col_arene.hide_render = False
     sc.cycles.samples = 96
-    ajouter_lumiere("Lune", "SUN", 1.6, (0, 0, 100), (0.3, 0.5, 0), couleur=(0.65, 0.75, 1.0))
+    # clair de lune discret : ce sont les néons et projecteurs (a.lumiere) qui éclairent l'arène
+    ajouter_lumiere("Lune", "SUN", 0.7, (0, 0, 100), (0.3, 0.5, 0), couleur=(0.6, 0.7, 1.0))
     cam_data.lens = 28
     for fichier, pos_r, cible_r in (
         ("Arene_vue_aerienne.png", (175, 150, 205), (0, 0, 0)),

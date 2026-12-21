@@ -14,8 +14,10 @@ local UserInputService = game:GetService("UserInputService")
 
 local Armes = require(ReplicatedStorage.Shared.Armes)
 local Assembleur = require(ReplicatedStorage.Shared.Assembleur)
+local Sons = require(ReplicatedStorage.Shared.Sons)
 local Effets = require(script.Parent.EffetsVisuels)
 local Etat = require(script.Parent.Etat)
+local Reglages = require(script.Parent.Reglages)
 
 local Remotes = require(ReplicatedStorage.Shared.Reseau)
 local joueur = Players.LocalPlayer
@@ -49,6 +51,7 @@ local reculRecul = 0
 local balancement = Vector2.zero
 local tempsPas = 0
 local progressionVisee = 0
+local progressionSprint = 0
 local apparition = 0
 
 for nom, arme in Armes.liste do
@@ -88,6 +91,19 @@ local function construireVue(nom: string)
 		end
 		m.Parent = modele
 	end
+	-- une petite lumière douce pour bien voir son arme dans les coins sombres
+	local racineArme = a.PrimaryPart
+	if racineArme then
+		local attache = Instance.new("Attachment")
+		attache.Position = Vector3.new(0.6, 1.2, 0.6)
+		attache.Parent = racineArme
+		local lumiere = Instance.new("PointLight")
+		lumiere.Color = Color3.fromRGB(200, 215, 255)
+		lumiere.Range = 4
+		lumiere.Brightness = 0.6
+		lumiere.Shadows = false
+		lumiere.Parent = attache
+	end
 	modele.Parent = camera
 	local viseur = Assembleur.point(nom, "Viseur") or Vector3.new(0, 0.6, -0.3)
 	vue = {
@@ -125,6 +141,7 @@ local function recharger()
 	jetonRecharge += 1
 	local jeton = jetonRecharge
 	Remotes.Recharger:FireServer()
+	Sons.jouer("rechargement", { vitesse = math.clamp(1.6 / a.rechargement, 0.75, 1.1) })
 	task.delay(a.rechargement, function()
 		if jeton == jetonRecharge then
 			Etat.munitions[a.nom] = a.chargeur
@@ -143,6 +160,9 @@ local function changerArme(nom: string, force: boolean?)
 	jetonRecharge += 1
 	pretA = os.clock() + 0.3
 	construireVue(nom)
+	if not force then
+		Sons.jouer("changer_arme", { variation = 0.05 })
+	end
 	Remotes.ChangerArme:FireServer(nom)
 end
 
@@ -196,8 +216,21 @@ local function tirer()
 	else
 		local dispersion = a.dispersion * (if Etat.vise then 0.45 else 1)
 		local impacts = {}
-		for _ = 1, a.plombs do
-			local direction = disperser(regard, dispersion)
+		local cfRegard = CFrame.lookAt(Vector3.zero, regard)
+		for i = 1, a.plombs do
+			local direction
+			if a.plombs > 1 then
+				-- motif fixe pour le fusil : un plomb au centre, les autres en cercle (prévisible)
+				if i == 1 then
+					direction = regard
+				else
+					local angle = (i - 2) / (a.plombs - 1) * math.pi * 2 + math.random() * 0.25
+					local ecart = math.rad(dispersion) * (0.7 + math.random() * 0.3)
+					direction = (cfRegard * CFrame.Angles(math.sin(angle) * ecart, math.cos(angle) * ecart, 0)).LookVector
+				end
+			else
+				direction = disperser(regard, dispersion)
+			end
 			local resultat = workspace:Raycast(origine, direction * a.portee, paramsTir)
 			local impact: { [string]: any } = { d = direction }
 			local fin = origine + direction * a.portee
@@ -215,6 +248,7 @@ local function tirer()
 	end
 
 	Effets.eclair(bouche, a.couleur)
+	Sons.jouer(string.lower(a.nom) .. "_tir", { variation = 0.05 })
 	reculAngle += a.recul
 	reculRecul += 0.06 + a.recul * 0.025
 	Etat.secousse += Vector2.new(a.recul * 0.35, (math.random() - 0.5) * a.recul * 0.25)
@@ -233,6 +267,9 @@ local function boucleTir()
 		if Etat.munitions[a.nom] > 0 then
 			tirer()
 		else
+			if tirDemande then
+				Sons.jouer("vide")
+			end
 			recharger()
 		end
 		tirDemande = false
@@ -255,7 +292,13 @@ local function animer(dt: number)
 	local veutViser = Etat.vise and not Etat.enRecharge and vivant()
 	progressionVisee += ((if veutViser then 1 else 0) - progressionVisee) * (1 - math.exp(-16 * dt))
 	Etat.zoomFov = if veutViser then a.zoomFov else nil
-	UserInputService.MouseDeltaSensitivity = if veutViser then math.clamp(a.zoomFov / 80, 0.3, 1) else 1
+	local sensibilite = Reglages.valeurs.sensibilite
+	UserInputService.MouseDeltaSensitivity = sensibilite * (if veutViser then math.clamp(a.zoomFov / 80, 0.3, 1) else 1)
+
+	-- en sprint, l'arme se baisse (elle revient instantanément dès qu'on tire ou qu'on vise)
+	local t = os.clock()
+	local sprinte = Etat.enSprint and not veutViser and not tirEnfonce and t - Etat.dernierTir > 0.35 and not Etat.enRecharge
+	progressionSprint += ((if sprinte then 1 else 0) - progressionSprint) * (1 - math.exp(-(if sprinte then 8 else 22) * dt))
 
 	-- balancement selon les mouvements de la souris
 	local delta = UserInputService:GetMouseDelta()
@@ -289,11 +332,26 @@ local function animer(dt: number)
 	end
 	apparition = math.max(0, apparition - dt * 4)
 
+	-- l'arme « tombe » un peu à l'atterrissage
+	local depuisAtterrissage = t - Etat.dernierAtterrissage
+	local chocAtterrissage = if depuisAtterrissage < 0.35
+		then math.sin(depuisAtterrissage / 0.35 * math.pi) * (0.25 + Etat.forceAtterrissage)
+		else 0
+	-- en l'air, l'arme flotte légèrement vers le haut
+	local flottement = if Etat.mode == "Air" or Etat.mode == "Mur" then math.clamp(-Etat.vitesseVerticale / 300, -0.08, 0.12) else 0
+
 	local base = POSITION_HANCHE:Lerp(v.visee, progressionVisee)
+	local sprintCf = CFrame.new(0.12 * progressionSprint, -0.22 * progressionSprint, 0.08 * progressionSprint)
+		* CFrame.Angles(-0.3 * progressionSprint, 0.55 * progressionSprint, 0.25 * progressionSprint)
 	local cf = camera.CFrame
 		* base
-		* CFrame.new(bobX, bobY - baisse * 0.35 - apparition * 0.6, reculRecul)
-		* CFrame.Angles(balancement.Y + math.rad(reculAngle) - baisse * 0.6 - apparition * 0.8, balancement.X, roulis + baisse * 0.5)
+		* sprintCf
+		* CFrame.new(bobX, bobY - baisse * 0.35 - apparition * 0.6 - chocAtterrissage * 0.18 + flottement, reculRecul)
+		* CFrame.Angles(
+			balancement.Y + math.rad(reculAngle) - baisse * 0.6 - apparition * 0.8 - chocAtterrissage * 0.12,
+			balancement.X,
+			roulis + baisse * 0.5
+		)
 
 	-- Avec la lunette de l'Aiguille, on cache l'arme quand on vise.
 	local cacher = a.nom == "Aiguille" and progressionVisee > 0.85
@@ -330,6 +388,10 @@ local TOUCHES_ARMES = {
 }
 
 local function action(nom: string, etatEntree: Enum.UserInputState, entree: InputObject): Enum.ContextActionResult
+	if Etat.menuOuvert then
+		tirEnfonce, tirDemande, Etat.vise = false, false, false
+		return Enum.ContextActionResult.Pass
+	end
 	local debut = etatEntree == Enum.UserInputState.Begin
 	local fin = etatEntree == Enum.UserInputState.End or etatEntree == Enum.UserInputState.Cancel
 	if nom == "VelociteTir" then
@@ -378,7 +440,7 @@ ContextActionService:SetTitle("VelociteTir", "Tir")
 ContextActionService:SetTitle("VelociteRecharge", "R")
 
 UserInputService.InputChanged:Connect(function(entree, traite)
-	if not traite and entree.UserInputType == Enum.UserInputType.MouseWheel then
+	if not traite and not Etat.menuOuvert and entree.UserInputType == Enum.UserInputType.MouseWheel then
 		armeVoisine(if entree.Position.Z > 0 then -1 else 1)
 	end
 end)
@@ -411,7 +473,7 @@ local function surPersonnage(p: Model)
 		end
 		Etat.zoomFov = nil
 		Etat.enRecharge = false
-		UserInputService.MouseDeltaSensitivity = 1
+		UserInputService.MouseDeltaSensitivity = Reglages.valeurs.sensibilite
 	end)
 end
 

@@ -17,6 +17,7 @@ local Manifeste = require(script.Parent.Modeles3D)
 export type Options = {
 	ancre: boolean?, -- true pour les éléments du décor, false pour ce qui bouge (armes portées)
 	collisions: boolean?, -- false pour ne jamais créer de collisions
+	lumieres: boolean?, -- false pour ne pas créer les lumières placées dans Blender
 }
 
 local Assembleur = {}
@@ -175,6 +176,31 @@ function Assembleur.construire(nom: string, options: Options?): Model
 			for _, prim in piece.primitives do
 				creerPrimitive(prim, piece, true, solide and prim.collision, ancre).Parent = modele
 			end
+		end
+	end
+
+	-- Lumières placées dans Blender (néons, projecteurs…) : accrochées à la racine
+	if opts.lumieres ~= false then
+		for i, li in def.lumieres do
+			local attache = Instance.new("Attachment")
+			attache.Name = `Lumiere{i}`
+			attache.Position = li.position
+			local lumiere: Light
+			if li.type == "Spot" then
+				local spot = Instance.new("SpotLight")
+				spot.Angle = li.angle
+				spot.Face = (Enum.NormalId :: any)[li.face] or Enum.NormalId.Bottom
+				lumiere = spot
+			else
+				lumiere = Instance.new("PointLight")
+			end
+			lumiere.Color = li.couleur
+			lumiere.Brightness = li.luminosite
+			lumiere.Shadows = li.ombres
+			;(lumiere :: any).Range = li.portee
+			lumiere:SetAttribute("LuminositeBase", li.luminosite)
+			lumiere.Parent = attache
+			attache.Parent = racine
 		end
 	end
 

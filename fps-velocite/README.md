@@ -1,8 +1,15 @@
 # ⚡ VÉLOCITÉ (nom provisoire)
 
 Un **FPS Roblox basé sur le mouvement** : glissades, courses sur les murs, double saut, dash,
-grappin, bunny hop et rocket jump, dans une arène néon où celui qui bouge le mieux gagne.
-**Tous les modèles 3D sont faits dans Blender**, par un script Python (`blender/generer_modeles.py`).
+grappin, escalade, frappe au sol, bunny hop et rocket jump, dans une arène néon où celui qui
+bouge le mieux gagne.
+
+- **Tous les modèles 3D et toutes les lumières de l'arène sont faits dans Blender**, par un script
+  Python (`blender/generer_modeles.py`).
+- **Tous les sons et les deux musiques sont fabriqués par un script** (`sons/generer_sons.py`) :
+  36 bruitages + 2 musiques, rien d'enregistré, rangés dans **un seul fichier** à importer.
+- Menu principal, réglages (sensibilité, champ de vision, volumes…), compte à rebours, séries
+  d'éliminations, podium.
 
 ![Vue aérienne de l'arène](blender/apercus/Arene_vue_aerienne.png)
 
@@ -11,31 +18,50 @@ grappin, bunny hop et rocket jump, dans une arène néon où celui qui bouge le 
 Les touches sont données pour un clavier **AZERTY** (entre parenthèses : QWERTY).
 L'aide à l'écran (touche H) affiche toujours les bonnes lettres pour ton clavier.
 
-| Touche                 | Action                                                         |
-| ---------------------- | -------------------------------------------------------------- |
-| ZQSD (WASD)            | se déplacer                                                    |
-| Maj                    | sprint                                                         |
-| Espace                 | saut, **double saut** en l'air, **saut mural** sur un mur      |
-| C ou Ctrl              | **glissade** quand tu cours (accroupi sinon)                   |
-| A (Q)                  | **dash** (2 charges qui se rechargent)                         |
-| E                      | **grappin** (E ou Espace pour lâcher, Espace donne un bonus)   |
-| Clic gauche / droit    | tirer / viser (lunette pour l'Aiguille)                        |
-| 1 2 3 4, molette       | changer d'arme                                                 |
-| R                      | recharger                                                      |
-| H                      | afficher / cacher l'aide                                       |
+| Touche                 | Action                                                                  |
+| ---------------------- | ----------------------------------------------------------------------- |
+| ZQSD (WASD)            | se déplacer — le **sprint est automatique** quand tu avances            |
+| Maj                    | sprint dans toutes les directions                                       |
+| Espace                 | saut, **double saut** en l'air, **saut mural** sur un mur               |
+| Espace maintenu        | **sauts enchaînés** : tu rebondis à chaque atterrissage sans rien perdre |
+| C ou Ctrl              | **glissade** quand tu cours · en l'air : **frappe au sol**              |
+| A (Q)                  | **dash** (2 charges qui se rechargent)                                  |
+| E                      | **grappin** (E pour lâcher, Espace pour lâcher avec un bond)            |
+| Clic gauche / droit    | tirer / viser (lunette pour l'Aiguille)                                 |
+| 1 2 3 4, molette       | changer d'arme                                                          |
+| R                      | recharger                                                               |
+| H                      | afficher / cacher l'aide                                                |
+| P                      | réglages (aussi dans le menu)                                           |
+
+Manette : A saut, B glissade, X dash, Y grappin, L3 sprint, gâchettes tir / visée, R1/L1 armes,
+croix gauche recharge, Start réglages. Sur mobile, boutons Glisse / Dash / Grappin / Tir à l'écran.
 
 ## Les techniques de mouvement
 
-- **Garder son élan** : au sol tu ralentis doucement au lieu de t'arrêter net. Plus tu enchaînes,
-  plus tu vas vite (jusqu'à 120 studs/s, affiché en bas de l'écran).
-- **Bunny hop** : ressaute juste en touchant le sol (ou garde Espace enfoncé) pour ne rien perdre.
-- **Air strafe** : en l'air, tourne la souris en tenant Q ou D (A ou D en QWERTY) pour prendre de la vitesse.
-- **Glissade** : C en courant donne un coup de boost. Dans les **rampes qui descendent**, tu accélères.
-  **Saute pendant la glissade** pour garder toute la vitesse. Appuie sur C en l'air pour glisser dès l'atterrissage.
-- **Course murale** : saute le long d'un mur en tenant Z (W en QWERTY), tu cours dessus. Espace pour un **saut mural** ;
-  enchaîne d'un mur à l'autre au-dessus des fosses (le double saut est rechargé à chaque mur).
-- **Dash** : un coup de vitesse dans la direction où tu vas, même en l'air.
-- **Grappin** : accroche-toi à n'importe quelle surface (les boules jaunes montrent les bons endroits).
+Le mouvement garde **une seule vitesse** d'un état à l'autre (course, saut, glissade, mur, dash,
+grappin, escalade) : tu ne perds jamais ton élan en changeant de technique, tout s'enchaîne.
+
+- **Garder son élan** : au-dessus de la vitesse de course, tu ralentis doucement et tu peux
+  **tourner sans freiner**. Plus tu enchaînes, plus tu vas vite (jusqu'à 125 studs/s).
+- **Bunny hop** : garde Espace enfoncé (ou ressaute en touchant le sol) : tu gardes toute ta vitesse.
+  Un saut demandé un peu trop tôt part quand même à l'atterrissage, et tu peux encore sauter
+  un court instant après avoir quitté un rebord.
+- **Contrôle en l'air** : en l'air, tiens une direction pour faire tourner ton élan vers elle ;
+  tire vers l'arrière pour freiner.
+- **Double saut** : il réoriente **tout ton élan** dans la direction que tu tiens.
+- **Glissade** : C en courant donne un coup de boost ; tiens Q ou D pour la diriger.
+  Dans les **rampes qui descendent**, tu accélères. **Saute pendant la glissade** pour garder la vitesse.
+- **Frappe au sol** : C en l'air te fait plonger ; garde C enfoncé et la vitesse de la chute
+  est rendue en glissade à l'atterrissage.
+- **Course murale** (automatique) : saute le long d'un mur, tu cours dessus sans rien tenir.
+  Avance pour accélérer, recule pour freiner, éloigne-toi ou appuie sur C pour te détacher.
+  Espace = **saut mural** (vers là où tu regardes) ; chaque saut mural ajoute un peu de vitesse
+  et recharge le double saut : enchaîne les murs au-dessus des fosses.
+- **Escalade** (automatique) : saute vers un rebord (caisse, bloc, plateforme), tu montes dessus.
+- **Glisser le long des murs** : foncer dans un mur en biais ne t'arrête plus, tu le longes.
+- **Dash** : un coup de vitesse dans la direction où tu vas, même en l'air (il garde ton altitude).
+- **Grappin** : vise près d'un **point jaune** : il s'accroche tout seul (un losange ◆ le montre).
+  Sinon il s'accroche à la surface visée (un petit trait jaune sous le viseur = à portée).
 - **Rocket jump** : tire une roquette de la Comète à tes pieds en sautant (ça ne coûte qu'un peu de vie).
 - **Trampolines** (ronds verts) : ils t'envoient vers la tour centrale, les plateformes hautes ou le centre.
 
@@ -50,11 +76,60 @@ L'aide à l'écran (touche H) affiche toujours les bonnes lettres pour ton clavi
 
 ## La partie
 
+- Le jeu commence sur le **menu principal** (JOUER · RÉGLAGES · COMMENT JOUER), la caméra
+  tourne autour de l'arène.
 - **Chacun pour soi** : le premier à **25 éliminations** gagne (ou le meilleur au bout de 8 minutes).
+- Chaque partie commence par un **compte à rebours** (3, 2, 1, GO !) : on peut déjà bouger.
+- **Séries** : double / triple élimination, « inarrêtable » à 5 éliminations sans mourir…
 - Podium à la fin, puis une nouvelle partie démarre automatiquement.
 - Réapparition en 3 s, loin des autres joueurs, avec 2 s de protection.
 - La vie remonte toute seule après 5 s sans dégâts ; les **croix vertes** soignent de 50.
 - Tomber dans une **fosse** élimine (et compte pour le dernier joueur qui t'a touché !).
+
+## Les sons et la musique
+
+`sons/generer_sons.py` fabrique tout par synthèse (numpy + scipy) :
+
+- **armes** : tirs des 4 armes, explosion, sifflement de la roquette, rechargement, changement, chargeur vide ;
+- **mouvement** : saut, double saut, atterrissage, glissade, course murale, saut mural, dash,
+  grappin (tir + traction), trampoline, escalade, frappe au sol, vent de la vitesse ;
+- **combat et interface** : touche, tir dans la tête, élimination, dégâts, soin, séries,
+  compte à rebours, début et fin de partie, menus ;
+- **2 musiques** synthwave en boucle (120 BPM) : une calme (menu, entracte) et une de combat.
+
+Tout est rangé dans **un seul fichier**, `sons/VelociteAudio.ogg` (1 min 47) ; chaque son en est
+une « région » (`src/shared/SonsAtlas.luau`). Les sons des autres joueurs sont en 3D (on entend
+d'où viennent les tirs, les dashs…), les tiens sont « dans la tête ». Chaque son existe aussi à
+part dans `sons/separes/` pour l'écouter.
+
+### Activer les sons dans ton jeu (une seule fois)
+
+1. Dans Studio : **Fenêtre > Gestionnaire de ressources** (*Asset Manager*) > **Importer**
+   (ou sur [create.roblox.com](https://create.roblox.com/) > Créations > **Audio** > Importer).
+2. Choisis `sons/VelociteAudio.ogg`. Une fois l'audio validé par Roblox, fais clic droit > **Copier l'ID**.
+3. Dans l'**Explorateur**, sélectionne **SoundService**, et dans les **Propriétés**, tout en bas
+   (*Attributs*), colle le nombre dans **IdAudio**. (Ou mets-le dans `Config.SONS.ID_AUDIO`.)
+4. **Play** : tout le jeu a ses sons et sa musique.
+
+Tant que l'ID n'est pas mis, le jeu utilise quelques sons intégrés à Roblox (sauts, atterrissages…)
+et le menu te le rappelle. Si Roblox refuse le fichier unique, tu peux importer les fichiers de
+`sons/separes/` un par un et mettre leurs ID dans `Config.SONS.SEPARES`.
+
+Pour changer un son : modifie sa fonction dans `sons/generer_sons.py`, relance
+`python sons/generer_sons.py`, puis réimporte le fichier (et remplace l'ID).
+
+## Les lumières
+
+L'arène est de nuit : la lumière vient des **néons et projecteurs placés dans Blender** avec les
+modèles (`a.lumiere(...)` dans `generer_modeles.py`) : chaque mur, pilier, bloc, rampe, caisse et
+barrière a sa lueur, les plateformes hautes projettent un cercle de lumière au sol (avec ombres),
+les trampolines, points de grappin, soins et apparitions brillent de leur couleur (131 lumières).
+Elles sont dans le manifeste et recréées dans Roblox (PointLight / SpotLight), et elles éclairent
+aussi les rendus Blender. En jeu, les trampolines s'illuminent quand on rebondit, les soins
+s'éteignent quand ils sont ramassés, et l'arme a une petite lumière douce pour rester visible.
+Le reste (ciel étoilé, brume, halo, couleurs) est réglé dans `src/server/Arene.luau`.
+
+![Vue de joueur](blender/apercus/Arene_vue_joueur.png)
 
 ## Les modèles Blender
 
@@ -63,7 +138,7 @@ Le script `blender/generer_modeles.py` fabrique tout avec du code Blender :
 - les **4 armes**, la **roquette** et les **bras** vus à la première personne ;
 - les **modules de l'arène** : dalle, mur de course, pilier, bloc, rampe, plateforme, caisse, barrière ;
 - les **objets de jeu** : trampoline, point de grappin, soin (croix + socle), zone d'apparition ;
-- la **disposition complète de l'arène** (189 éléments).
+- la **disposition complète de l'arène** (189 éléments) et ses **131 lumières**.
 
 ![Les modèles](blender/apercus/Pulsar.png)
 
@@ -74,7 +149,7 @@ Il exporte :
 | `blender/export/VelociteModeles.fbx`     | les 55 meshes, à importer dans Roblox Studio                 |
 | `blender/export/VelociteModeles.obj`     | les mêmes meshes au format OBJ (si le FBX pose problème)      |
 | `blender/export/VelociteModeles.blend`   | la scène Blender : le catalogue des modèles et l'arène montée |
-| `src/shared/Modeles3D.luau`              | le « manifeste » lu par le jeu (tailles, couleurs, arène…)   |
+| `src/shared/Modeles3D.luau`              | le « manifeste » lu par le jeu (tailles, couleurs, lumières, arène…) |
 | `blender/apercus/*.png`                  | un rendu de chaque modèle et de l'arène                      |
 
 Pour **modifier un modèle ou l'arène**, change le script puis relance-le :
@@ -83,7 +158,8 @@ Pour **modifier un modèle ou l'arène**, change le script puis relance-le :
 blender --background --python blender/generer_modeles.py
 ```
 
-(ajoute `-- --sans-rendu` à la fin pour ne pas refaire les images, c'est beaucoup plus rapide).
+(ajoute `-- --sans-rendu` à la fin pour ne pas refaire les images, c'est beaucoup plus rapide,
+ou `-- --arene-seule` pour ne refaire que les deux vues de l'arène).
 Ensuite réimporte le FBX dans Studio (voir plus bas).
 
 ## Ouvrir le jeu dans Roblox Studio
@@ -91,8 +167,9 @@ Ensuite réimporte le FBX dans Studio (voir plus bas).
 ### Option 1 : le fichier tout prêt
 
 1. Ouvre `Velocite.rbxlx` dans [Roblox Studio](https://create.roblox.com/).
-2. Clique sur **Play** ▶️. Le jeu marche tout de suite : tant que le FBX n'est pas importé,
-   les modèles sont construits avec des formes simples aux **mêmes dimensions** que dans Blender.
+2. Clique sur **Play** ▶️, puis sur **JOUER**. Le jeu marche tout de suite : tant que le FBX
+   n'est pas importé, les modèles sont construits avec des formes simples aux **mêmes dimensions**
+   que dans Blender (et tant que l'audio n'est pas importé, avec les sons de secours).
 
 ### Option 2 : avec Rojo
 
@@ -129,10 +206,14 @@ Bon à savoir :
 | ------------------------------------------------------ | ------------------------------------- |
 | Vitesses, glissade, course murale, dash, grappin, FOV  | `src/shared/Config.luau` (MOUVEMENT)  |
 | Durée de la partie, score à atteindre, vie, soins      | `src/shared/Config.luau` (PARTIE)     |
+| L'ID du fichier audio, les réglages par défaut         | `src/shared/Config.luau` (SONS, REGLAGES) |
+| Les sons et la musique                                 | `sons/generer_sons.py`                |
+| Les lumières de l'arène                                | `blender/generer_modeles.py`          |
+| Ciel, brume, halo, couleurs                            | `src/server/Arene.luau` (eclairage)   |
 | Les armes (dégâts, cadence, chargeur, dispersion…)     | `src/shared/Armes.luau`               |
 | Les modèles 3D et la disposition de l'arène            | `blender/generer_modeles.py`          |
 | Le comportement du mouvement                           | `src/client/Mouvement.client.luau`    |
-| L'interface (viseur, vie, vitesse, podium…)            | `src/client/Interface.client.luau`    |
+| L'interface (menu, réglages, viseur, vie, podium…)     | `src/client/Interface.client.luau`    |
 
 ## Organisation du code
 
@@ -142,23 +223,30 @@ fps-velocite/
 │   ├── generer_modeles.py      fabrique tous les modèles + l'arène et exporte tout
 │   ├── export/                 FBX, OBJ et .blend
 │   └── apercus/                rendus des modèles
+├── sons/
+│   ├── generer_sons.py         fabrique tous les sons et la musique
+│   ├── VelociteAudio.ogg       le fichier unique à importer dans Roblox
+│   └── separes/                chaque son à part
 └── src/
     ├── shared/   (ReplicatedStorage > Shared)
     │   ├── Config.luau          réglages
     │   ├── Armes.luau           les 4 armes
     │   ├── Modeles3D.luau       manifeste généré par Blender (ne pas modifier à la main)
-    │   ├── Assembleur.luau      construit un modèle (meshes Blender ou formes simples)
+    │   ├── Assembleur.luau      construit un modèle (meshes Blender ou formes simples) + ses lumières
+    │   ├── Sons.luau            joue les sons (régions du fichier unique), boucles, musique
+    │   ├── SonsAtlas.luau       position de chaque son dans le fichier (généré)
     │   └── Reseau.luau          les RemoteEvents
     ├── server/   (ServerScriptService > Serveur)
     │   ├── Main.server.luau     démarre tout
     │   ├── Arene.luau           construit l'arène, éclairage néon
-    │   ├── Combat.luau          tirs vérifiés (anti-triche), roquettes, dégâts
-    │   └── Partie.luau          parties, score, apparitions, vie, soins
+    │   ├── Combat.luau          tirs vérifiés (anti-triche), roquettes, dégâts, sons des mouvements
+    │   └── Partie.luau          menu → arène, compte à rebours, score, séries, vie, soins
     ├── client/   (StarterPlayerScripts > Client)
-    │   ├── Mouvement.client.luau    tout le mouvement + caméra
+    │   ├── Mouvement.client.luau    tout le mouvement, la caméra et ses sons
     │   ├── Armes.client.luau        tir, visée, rechargement, arme à l'écran
-    │   ├── Interface.client.luau    l'interface
-    │   ├── Effets.client.luau       effets des autres joueurs, soins animés
+    │   ├── Interface.client.luau    menu, réglages, interface, musique
+    │   ├── Reglages.luau            réglages du joueur
+    │   ├── Effets.client.luau       effets et sons 3D des autres joueurs, soins animés
     │   ├── EffetsVisuels.luau       traînées, impacts, explosions
     │   └── Etat.luau                état partagé entre les scripts du joueur
     └── personnage/Health.server.luau  désactive la régénération par défaut de Roblox
@@ -166,7 +254,6 @@ fps-velocite/
 
 ## Idées pour la suite
 
-- Sons (tirs, pas, glissade, explosions) et musique.
 - Mode **par équipes** et mode **capture de drapeau** (parfait pour le mouvement).
 - **Classement des vitesses** et contre-la-montre sur un parcours.
 - Skins d'armes (couleurs du néon) à débloquer.

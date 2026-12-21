@@ -1,6 +1,7 @@
 --!strict
--- 🖥️ L'INTERFACE : viseur, vie, munitions, vitesse, dash, grappin, fil des éliminations,
--- chrono de la partie, podium, aide des touches (H).
+-- 🖥️ L'INTERFACE : menu principal, réglages, viseur, vie, munitions, vitesse, dash, grappin,
+-- fil des éliminations, séries, chrono et compte à rebours, podium, aide des touches (H),
+-- et la musique qui suit la partie.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -11,7 +12,9 @@ local UserInputService = game:GetService("UserInputService")
 
 local Armes = require(ReplicatedStorage.Shared.Armes)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Sons = require(ReplicatedStorage.Shared.Sons)
 local Etat = require(script.Parent.Etat)
+local Reglages = require(script.Parent.Reglages)
 
 local Remotes = require(ReplicatedStorage.Shared.Reseau)
 local joueur = Players.LocalPlayer
@@ -23,6 +26,11 @@ local CYAN = Color3.fromRGB(0, 225, 255)
 local BLANC = Color3.fromRGB(240, 244, 255)
 local ROUGE = Color3.fromRGB(255, 70, 90)
 local FOND = Color3.fromRGB(10, 12, 22)
+local MAGENTA = Color3.fromRGB(255, 40, 170)
+local JAUNE = Color3.fromRGB(255, 220, 40)
+local GRIS = Color3.fromRGB(170, 180, 210)
+
+Sons.precharger()
 
 -- On cache les éléments Roblox inutiles ici (sac à dos, barre de vie par défaut).
 task.spawn(function()
@@ -37,7 +45,6 @@ task.spawn(function()
 		task.wait(0.5)
 	end
 end)
-UserInputService.MouseIconEnabled = false
 
 -- Roblox utilise la position physique des touches : on affiche la lettre réelle du clavier
 -- du joueur (par exemple « A » au lieu de « Q » sur un clavier AZERTY).
@@ -158,6 +165,33 @@ end
 local anneauLunette = cadre({ Size = UDim2.fromOffset(520, 520), Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundTransparency = 1 }, lunette)
 arrondi(anneauLunette, 260)
 creer("UIStroke", { Color = Color3.new(0, 0, 0), Thickness = 6, Transparency = 0.1 }, anneauLunette)
+
+-- Grappin : losange jaune sur le point accroché par l'assistance, petit trait sous le viseur
+-- quand une surface est à portée.
+local losange = cadre({ Size = UDim2.fromOffset(18, 18), AnchorPoint = Vector2.new(0.5, 0.5), Rotation = 45, BackgroundTransparency = 1, Visible = false }, ecran)
+creer("UIStroke", { Color = JAUNE, Thickness = 2.5 }, losange)
+local portee = cadre({ Size = UDim2.fromOffset(10, 3), Position = UDim2.new(0.5, 0, 0.5, 22), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = JAUNE, Visible = false }, ecran)
+arrondi(portee, 2)
+
+-- Lignes de vitesse sur les bords de l'écran
+type Ligne = { cadre: Frame, angle: number, phase: number }
+local lignesVitesse: { Ligne } = {}
+for i = 1, 30 do
+	local angle = (i / 30) * math.pi * 2 + math.random() * 0.15
+	local c = cadre({
+		Size = UDim2.fromOffset(2, 60 + math.random(0, 80)),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Rotation = math.deg(angle) + 90,
+		BackgroundColor3 = BLANC,
+		BackgroundTransparency = 1,
+	}, ecran)
+	table.insert(lignesVitesse, { cadre = c, angle = angle, phase = math.random() })
+end
+
+-- Couleurs de l'écran : désaturé quand on a peu de vie, plus vif à grande vitesse
+local couleursEcran = Instance.new("ColorCorrectionEffect")
+couleursEcran.Name = "CouleursJoueur"
+couleursEcran.Parent = camera
 
 --------------------------------------------------------------------------------
 -- Vie (en bas à gauche)
@@ -295,41 +329,38 @@ end
 local podiumChrono = texte({ Size = UDim2.new(1, 0, 0, 22), Position = UDim2.new(0, 0, 1, -40), Text = "", Font = POLICE_FINE, TextColor3 = Color3.fromRGB(170, 180, 210) }, podium)
 
 -- Aide des touches
-local aide = cadre({ Size = UDim2.fromOffset(290, 300), Position = UDim2.new(0, 28, 0.5, 0), AnchorPoint = Vector2.new(0, 0.5), BackgroundTransparency = 0.25 }, ecran)
+local aide = cadre({ Size = UDim2.fromOffset(330, 380), Position = UDim2.new(0, 28, 0.5, 0), AnchorPoint = Vector2.new(0, 0.5), BackgroundTransparency = 0.25, Visible = false }, ecran)
 arrondi(aide, 10)
 contour(aide, CYAN, 0.5)
 local deplacement = touche(Enum.KeyCode.W) .. touche(Enum.KeyCode.A) .. touche(Enum.KeyCode.S) .. touche(Enum.KeyCode.D)
 local lignesAide = {
 	{ "VÉLOCITÉ", "" },
-	{ deplacement, "se déplacer" },
-	{ "Maj", "sprint" },
+	{ deplacement, "courir (sprint auto)" },
 	{ "Espace", "saut · double saut" },
+	{ "Espace maintenu", "sauts enchaînés" },
+	{ "Longer un mur en l'air", "course murale" },
 	{ "Espace sur un mur", "saut mural" },
-	{ `{touche(Enum.KeyCode.C)} / Ctrl`, "glissade" },
+	{ "Sauter vers un rebord", "escalade auto" },
+	{ `{touche(Enum.KeyCode.C)} / Ctrl en courant`, "glissade" },
+	{ `{touche(Enum.KeyCode.C)} / Ctrl en l'air`, "frappe au sol" },
 	{ touche(Enum.KeyCode.Q), "dash" },
-	{ touche(Enum.KeyCode.E), "grappin" },
+	{ touche(Enum.KeyCode.E), "grappin (vise ◆)" },
 	{ "Clic gauche / droit", "tirer / viser" },
 	{ "1 2 3 4 · molette", "armes" },
 	{ touche(Enum.KeyCode.R), "recharger" },
-	{ touche(Enum.KeyCode.H), "cacher cette aide" },
+	{ `{touche(Enum.KeyCode.H)} · {touche(Enum.KeyCode.P)}`, "aide · réglages" },
 }
 for i, ligne in lignesAide do
 	local y = 12 + (i - 1) * 23
 	if i == 1 then
 		texte({ Size = UDim2.new(1, -24, 0, 22), Position = UDim2.fromOffset(12, y), Text = ligne[1], TextColor3 = CYAN }, aide)
 	else
-		texte({ Size = UDim2.new(0.5, -12, 0, 16), Position = UDim2.fromOffset(12, y + 3), Text = ligne[1], TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = BLANC }, aide)
-		texte({ Size = UDim2.new(0.5, -12, 0, 16), Position = UDim2.new(0.5, 0, 0, y + 3), Text = ligne[2], Font = POLICE_FINE, TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = Color3.fromRGB(170, 180, 210) }, aide)
+		texte({ Size = UDim2.new(0.55, -12, 0, 15), Position = UDim2.fromOffset(12, y + 3), Text = ligne[1], TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = BLANC }, aide)
+		texte({ Size = UDim2.new(0.45, -12, 0, 15), Position = UDim2.new(0.55, 0, 0, y + 3), Text = ligne[2], Font = POLICE_FINE, TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = GRIS }, aide)
 	end
 end
-task.delay(15, function()
-	aide.Visible = false
-end)
-UserInputService.InputBegan:Connect(function(entree, traite)
-	if not traite and entree.KeyCode == Enum.KeyCode.H then
-		aide.Visible = not aide.Visible
-	end
-end)
+local jetonAide = 0
+local montrerAide: (duree: number?) -> () -- définie plus bas, avec le menu
 
 --------------------------------------------------------------------------------
 -- Événements du serveur
@@ -342,6 +373,13 @@ Remotes.Touche.OnClientEvent:Connect(function(degats: number, tete: boolean, eli
 		b.BackgroundTransparency = 0
 	end
 	finMarqueur = os.clock() + (if elimine then 0.45 else 0.18)
+	if elimine then
+		Sons.jouer("elimination", { groupe = "Interface" })
+	elseif tete then
+		Sons.jouer("touche_tete", { groupe = "Interface", variation = 0.03 })
+	else
+		Sons.jouer("touche", { groupe = "Interface", variation = 0.06 })
+	end
 	degatsTexte.Text = tostring(degats)
 	degatsTexte.TextColor3 = couleur
 	degatsTexte.TextTransparency = 0
@@ -352,13 +390,26 @@ Remotes.Degats.OnClientEvent:Connect(function(source: Vector3, degats: number)
 	sourceDegats = source
 	finDegats = os.clock() + 1.2
 	local intensite = math.clamp(degats / 60, 0.25, 0.8)
+	Sons.jouer("degats", { variation = 0.08, volume = math.clamp(degats / 40, 0.5, 1) })
+	if Reglages.valeurs.secousses then
+		Etat.secousse += Vector2.new(intensite * 2, (math.random() - 0.5) * intensite * 3)
+	end
 	for _, b in bords do
 		b.BackgroundTransparency = 1 - intensite
 		TweenService:Create(b, TweenInfo.new(0.7), { BackgroundTransparency = 1 }):Play()
 	end
 end)
 
-Remotes.Elimination.OnClientEvent:Connect(function(tueur: string?, victime: string, arme: string)
+-- Séries : plusieurs éliminations rapprochées, ou sans mourir
+local MULTIPLES = { [2] = "DOUBLE ÉLIMINATION", [3] = "TRIPLE ÉLIMINATION", [4] = "QUADRUPLE ÉLIMINATION" }
+local SERIES = { [3] = "SÉRIE DE 3", [5] = "INARRÊTABLE", [8] = "LÉGENDAIRE", [12] = "DIVIN" }
+local elimsRapprochees = 0
+local derniereElim = -10
+
+Remotes.Elimination.OnClientEvent:Connect(function(tueur: string?, victime: string, arme: string, serie: number?, tueurId: number?, victimeId: number?)
+	local moi = joueur.UserId
+	local jeSuisTueur = tueurId == moi and victimeId ~= moi
+	local jeSuisVictime = victimeId == moi
 	ordreFil += 1
 	local ligne = texte({
 		Size = UDim2.fromOffset(340, 24),
@@ -368,7 +419,7 @@ Remotes.Elimination.OnClientEvent:Connect(function(tueur: string?, victime: stri
 		TextXAlignment = Enum.TextXAlignment.Right,
 		LayoutOrder = -ordreFil,
 	}, fil)
-	if tueur == joueur.DisplayName or victime == joueur.DisplayName then
+	if jeSuisTueur or jeSuisVictime then
 		ligne.TextColor3 = CYAN
 	end
 	task.delay(6, function()
@@ -376,13 +427,323 @@ Remotes.Elimination.OnClientEvent:Connect(function(tueur: string?, victime: stri
 		task.wait(0.6)
 		ligne:Destroy()
 	end)
-	if tueur == joueur.DisplayName and victime ~= joueur.DisplayName then
-		afficherMessage(`ÉLIMINÉ : {victime}`, nil, CYAN, 1.6)
-	elseif victime == joueur.DisplayName then
+	if jeSuisTueur then
+		local t = os.clock()
+		elimsRapprochees = if t - derniereElim < 4 then elimsRapprochees + 1 else 1
+		derniereElim = t
+		local titre = MULTIPLES[math.min(elimsRapprochees, 4)] or `ÉLIMINÉ : {victime}`
+		local enSerie = serie ~= nil and SERIES[serie] ~= nil
+		local sous = if enSerie then SERIES[serie :: number] elseif elimsRapprochees > 1 then victime else nil
+		afficherMessage(titre, sous, if elimsRapprochees > 1 or enSerie then JAUNE else CYAN, 1.8)
+		if elimsRapprochees > 1 or enSerie then
+			Sons.jouer("serie", { groupe = "Interface", vitesse = 1 + 0.08 * math.min(elimsRapprochees, 4) })
+		end
+	elseif jeSuisVictime then
+		elimsRapprochees = 0
 		local par = if tueur and tueur ~= victime then `Éliminé par {tueur}` else "Tu es tombé…"
 		afficherMessage(par, `Réapparition dans {Config.PARTIE.DELAI_REAPPARITION} s`, ROUGE, Config.PARTIE.DELAI_REAPPARITION)
+	elseif tueur and serie and serie >= 5 and SERIES[serie] then
+		afficherMessage(`{tueur} : {SERIES[serie]}`, nil, MAGENTA, 1.6)
 	end
 end)
+
+--------------------------------------------------------------------------------
+-- Menu principal et réglages
+--------------------------------------------------------------------------------
+
+local GuiService = game:GetService("GuiService")
+
+local menuEcran = creer("ScreenGui", {
+	Name = "MenuVelocite",
+	ResetOnSpawn = false,
+	IgnoreGuiInset = true,
+	DisplayOrder = 10,
+	ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+}, joueur:WaitForChild("PlayerGui"))
+aide.Parent = menuEcran
+local menuPrincipal = true
+
+local function bouton(libelle: string, taille: UDim2, position: UDim2, parent: Instance, couleur: Color3?): TextButton
+	local accent = couleur or CYAN
+	local b = creer("TextButton", {
+		Size = taille,
+		Position = position,
+		Text = libelle,
+		Font = POLICE,
+		TextSize = 22,
+		TextColor3 = BLANC,
+		BackgroundColor3 = FOND,
+		BackgroundTransparency = 0.15,
+		AutoButtonColor = false,
+		BorderSizePixel = 0,
+	}, parent) :: TextButton
+	arrondi(b, 8)
+	contour(b, accent, 0.3)
+	local info = TweenInfo.new(0.12)
+	b.MouseEnter:Connect(function()
+		Sons.jouer("menu_survol", { groupe = "Interface" })
+		TweenService:Create(b, info, { BackgroundColor3 = accent, TextColor3 = FOND, BackgroundTransparency = 0 }):Play()
+	end)
+	b.MouseLeave:Connect(function()
+		TweenService:Create(b, info, { BackgroundColor3 = FOND, TextColor3 = BLANC, BackgroundTransparency = 0.15 }):Play()
+	end)
+	b.MouseButton1Click:Connect(function()
+		Sons.jouer("menu_clic", { groupe = "Interface" })
+	end)
+	return b
+end
+
+-- Écran titre
+local menu = cadre({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0 }, menuEcran)
+creer("UIGradient", { Transparency = NumberSequence.new({
+	NumberSequenceKeypoint.new(0, 0.15),
+	NumberSequenceKeypoint.new(0.45, 0.55),
+	NumberSequenceKeypoint.new(1, 1),
+}) }, menu)
+local titre = texte({ Size = UDim2.fromOffset(620, 120), Position = UDim2.fromScale(0.07, 0.2), Text = "VÉLOCITÉ", TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.GothamBlack }, menu)
+creer("UIGradient", { Color = ColorSequence.new(CYAN, MAGENTA) }, titre)
+texte({ Size = UDim2.fromOffset(620, 26), Position = UDim2.new(0.07, 4, 0.2, 124), Text = "FPS DE MOUVEMENT  ·  ARÈNE NÉON  ·  CHACUN POUR SOI", TextXAlignment = Enum.TextXAlignment.Left, Font = POLICE_FINE, TextColor3 = GRIS }, menu)
+local boutonJouer = bouton("JOUER", UDim2.fromOffset(320, 58), UDim2.new(0.07, 0, 0.2, 190), menu)
+boutonJouer.TextSize = 28
+boutonJouer.Modal = true
+local boutonReglages = bouton("RÉGLAGES", UDim2.fromOffset(320, 46), UDim2.new(0.07, 0, 0.2, 262), menu, MAGENTA)
+local boutonAide = bouton("COMMENT JOUER", UDim2.fromOffset(320, 46), UDim2.new(0.07, 0, 0.2, 320), menu, JAUNE)
+local astuce = texte({ Size = UDim2.fromOffset(640, 20), Position = UDim2.new(0.07, 0, 1, -70), Text = "", TextXAlignment = Enum.TextXAlignment.Left, Font = POLICE_FINE, TextColor3 = GRIS }, menu)
+texte({
+	Size = UDim2.fromOffset(640, 16),
+	Position = UDim2.new(0.07, 0, 1, -44),
+	Text = if Sons.disponible()
+		then "Modèles faits dans Blender · sons et musique synthétisés"
+		else "Sons de secours : importe sons/VelociteAudio.ogg puis colle son ID dans SoundService (voir README)",
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Font = POLICE_FINE,
+	TextColor3 = if Sons.disponible() then Color3.fromRGB(110, 120, 150) else JAUNE,
+}, menu)
+
+local ASTUCES = {
+	"Astuce : glisse dans les descentes, tu accélères au lieu de ralentir.",
+	"Astuce : garde Espace enfoncé pour enchaîner les sauts sans perdre ta vitesse.",
+	"Astuce : en l'air, appuie sur glisser pour plonger, puis glisse avec toute la vitesse de la chute.",
+	"Astuce : le double saut réoriente tout ton élan vers la direction que tu tiens.",
+	"Astuce : vise près d'un point jaune ◆ et le grappin l'accroche tout seul.",
+	"Astuce : chaque saut mural ajoute un peu de vitesse ; regarde où tu veux rebondir.",
+	"Astuce : saute vers un rebord, tu l'escalades automatiquement.",
+	"Astuce : la Comète te propulse aussi : tire à tes pieds pour un saut-roquette.",
+	"Astuce : les trampolines te renvoient dans la direction de leurs flèches.",
+}
+local indexAstuce = math.random(1, #ASTUCES)
+astuce.Text = ASTUCES[indexAstuce]
+task.spawn(function()
+	while true do
+		task.wait(6)
+		indexAstuce = indexAstuce % #ASTUCES + 1
+		astuce.Text = ASTUCES[indexAstuce]
+	end
+end)
+
+-- Panneau des réglages (menu ou touche P en jeu)
+local panneau = cadre({ Size = UDim2.fromOffset(480, 430), Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundTransparency = 0.08, Visible = false }, menuEcran)
+arrondi(panneau, 12)
+contour(panneau, MAGENTA, 0.3)
+texte({ Size = UDim2.new(1, 0, 0, 34), Position = UDim2.fromOffset(0, 16), Text = "RÉGLAGES", TextColor3 = MAGENTA }, panneau)
+
+local function libelle(t: string, y: number)
+	texte({ Size = UDim2.new(0.4, -24, 0, 18), Position = UDim2.fromOffset(24, y + 4), Text = t, TextXAlignment = Enum.TextXAlignment.Left, Font = POLICE_FINE }, panneau)
+end
+
+local valeurs = Reglages.valeurs :: any
+local afficheurs: { () -> () } = {}
+
+local function curseur(nom: string, y: number, min: number, max: number, pas: number, cle: string, format: (number) -> string)
+	libelle(nom, y)
+	local barre = cadre({ Size = UDim2.new(0.38, 0, 0, 8), Position = UDim2.new(0.4, 0, 0, y + 9), BackgroundColor3 = Color3.fromRGB(40, 44, 60) }, panneau)
+	arrondi(barre, 4)
+	local rempli = cadre({ Size = UDim2.fromScale(0, 1), BackgroundColor3 = MAGENTA }, barre)
+	arrondi(rempli, 4)
+	local poignee = cadre({ Size = UDim2.fromOffset(16, 16), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0, 0.5), BackgroundColor3 = BLANC }, barre)
+	arrondi(poignee, 8)
+	local valeurTexte = texte({ Size = UDim2.fromOffset(70, 18), Position = UDim2.new(1, -24, 0, y + 4), AnchorPoint = Vector2.new(1, 0), Text = "", TextXAlignment = Enum.TextXAlignment.Right }, panneau)
+	local function afficher()
+		local v = valeurs[cle] :: number
+		local f = math.clamp((v - min) / (max - min), 0, 1)
+		rempli.Size = UDim2.fromScale(f, 1)
+		poignee.Position = UDim2.fromScale(f, 0.5)
+		valeurTexte.Text = format(v)
+	end
+	table.insert(afficheurs, afficher)
+	local glisse = false
+	local function regler(x: number)
+		local f = math.clamp((x - barre.AbsolutePosition.X) / math.max(barre.AbsoluteSize.X, 1), 0, 1)
+		local v = math.floor((min + f * (max - min)) / pas + 0.5) * pas
+		Reglages.changer(cle, v)
+		afficher()
+	end
+	local zone = creer("TextButton", { Size = UDim2.new(1, 16, 0, 26), Position = UDim2.new(0, -8, 0.5, -13), BackgroundTransparency = 1, Text = "" }, barre) :: TextButton
+	zone.InputBegan:Connect(function(e: InputObject)
+		if e.UserInputType == Enum.UserInputType.MouseButton1 or e.UserInputType == Enum.UserInputType.Touch then
+			glisse = true
+			regler(e.Position.X)
+		end
+	end)
+	UserInputService.InputChanged:Connect(function(e: InputObject)
+		if glisse and (e.UserInputType == Enum.UserInputType.MouseMovement or e.UserInputType == Enum.UserInputType.Touch) then
+			regler(e.Position.X)
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(e: InputObject)
+		if e.UserInputType == Enum.UserInputType.MouseButton1 or e.UserInputType == Enum.UserInputType.Touch then
+			glisse = false
+		end
+	end)
+end
+
+local function interrupteur(nom: string, y: number, cle: string)
+	libelle(nom, y)
+	local b = creer("TextButton", {
+		Size = UDim2.fromOffset(90, 26),
+		Position = UDim2.new(1, -24, 0, y),
+		AnchorPoint = Vector2.new(1, 0),
+		Font = POLICE,
+		TextSize = 16,
+		BorderSizePixel = 0,
+		AutoButtonColor = false,
+	}, panneau) :: TextButton
+	arrondi(b, 6)
+	local function afficher()
+		local v = valeurs[cle] == true
+		b.Text = if v then "OUI" else "NON"
+		b.BackgroundColor3 = if v then MAGENTA else Color3.fromRGB(40, 44, 60)
+		b.TextColor3 = if v then FOND else BLANC
+	end
+	table.insert(afficheurs, afficher)
+	b.MouseButton1Click:Connect(function()
+		Reglages.changer(cle, not (valeurs[cle] == true))
+		Sons.jouer("menu_clic", { groupe = "Interface" })
+		afficher()
+	end)
+end
+
+local function pourcent(v: number): string
+	return `{math.floor(v * 100 + 0.5)} %`
+end
+curseur("Sensibilité", 70, 0.2, 3, 0.05, "sensibilite", function(v)
+	return string.format("%.2f", v)
+end)
+curseur("Champ de vision", 110, 70, 110, 1, "fov", function(v)
+	return `{math.floor(v + 0.5)}°`
+end)
+curseur("Volume des effets", 150, 0, 1, 0.05, "volumeEffets", pourcent)
+curseur("Volume de la musique", 190, 0, 1, 0.05, "volumeMusique", pourcent)
+interrupteur("Sprint automatique", 232, "sprintAuto")
+interrupteur("Balancement de la tête", 272, "balancement")
+interrupteur("Secousses de caméra", 312, "secousses")
+local boutonFermer = bouton("FERMER", UDim2.fromOffset(200, 42), UDim2.new(0.5, -100, 1, -62), panneau, MAGENTA)
+boutonFermer.Modal = true
+
+local function majEtatMenu()
+	Etat.menuOuvert = menuPrincipal or panneau.Visible
+	Etat.reglagesOuverts = panneau.Visible
+	menu.Visible = menuPrincipal
+	ecran.Enabled = not menuPrincipal
+	UserInputService.MouseIconEnabled = Etat.menuOuvert
+	if Etat.menuOuvert and UserInputService.GamepadEnabled then
+		GuiService.SelectedObject = if panneau.Visible then boutonFermer else boutonJouer
+	end
+end
+
+local function ouvrirReglages(ouvert: boolean)
+	panneau.Visible = ouvert
+	for _, f in afficheurs do
+		f()
+	end
+	majEtatMenu()
+end
+
+montrerAide = function(duree: number?)
+	if menuPrincipal then
+		aide.Position = UDim2.new(1, -40, 0.5, 0)
+		aide.AnchorPoint = Vector2.new(1, 0.5)
+	else
+		aide.Position = UDim2.new(0, 28, 0.5, 0)
+		aide.AnchorPoint = Vector2.new(0, 0.5)
+	end
+	aide.Visible = true
+	jetonAide += 1
+	local jeton = jetonAide
+	if duree then
+		task.delay(duree, function()
+			if jeton == jetonAide then
+				aide.Visible = false
+			end
+		end)
+	end
+end
+
+local function jouer()
+	if not menuPrincipal then
+		return
+	end
+	menuPrincipal = false
+	aide.Visible = false
+	Remotes.Rejoindre:FireServer()
+	camera.CameraType = Enum.CameraType.Custom
+	local h = joueur.Character and joueur.Character:FindFirstChildOfClass("Humanoid")
+	if h then
+		camera.CameraSubject = h
+	end
+	majEtatMenu()
+	montrerAide(14)
+	afficherMessage("BIENVENUE DANS L'ARÈNE", "Cours, glisse, saute sur les murs… et ne t'arrête jamais.", CYAN, 3)
+end
+
+boutonJouer.MouseButton1Click:Connect(jouer)
+boutonReglages.MouseButton1Click:Connect(function()
+	ouvrirReglages(true)
+end)
+boutonAide.MouseButton1Click:Connect(function()
+	if aide.Visible then
+		aide.Visible = false
+	else
+		montrerAide(nil)
+	end
+end)
+boutonFermer.MouseButton1Click:Connect(function()
+	ouvrirReglages(false)
+end)
+
+UserInputService.InputBegan:Connect(function(entree, traite)
+	if traite then
+		return
+	end
+	if entree.KeyCode == Enum.KeyCode.H and not menuPrincipal then
+		if aide.Visible then
+			aide.Visible = false
+		else
+			montrerAide(nil)
+		end
+	elseif entree.KeyCode == Enum.KeyCode.P and not menuPrincipal then
+		ouvrirReglages(not panneau.Visible)
+	elseif entree.KeyCode == Enum.KeyCode.ButtonStart and not menuPrincipal then
+		ouvrirReglages(not panneau.Visible)
+	end
+end)
+
+majEtatMenu()
+
+-- Grand compte à rebours au centre
+local compteGrand = texte({ Size = UDim2.fromOffset(400, 140), Position = UDim2.fromScale(0.5, 0.42), AnchorPoint = Vector2.new(0.5, 0.5), Text = "", TextTransparency = 1, Font = Enum.Font.GothamBlack }, ecran)
+creer("UIStroke", { Color = FOND, Thickness = 3, Transparency = 0.3 }, compteGrand)
+local function afficherGrand(t: string, couleur: Color3)
+	compteGrand.Text = t
+	compteGrand.TextColor3 = couleur
+	compteGrand.TextTransparency = 0
+	compteGrand.Size = UDim2.fromOffset(520, 180)
+	TweenService:Create(compteGrand, TweenInfo.new(0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		Size = UDim2.fromOffset(380, 130),
+		TextTransparency = 1,
+	}):Play()
+end
+local dernierCompte = -1
 
 --------------------------------------------------------------------------------
 -- Mise à jour à chaque image
@@ -395,8 +756,22 @@ end
 
 local etatPrecedent = ""
 
-RunService.RenderStepped:Connect(function()
+local angleMenu = 0
+
+RunService.RenderStepped:Connect(function(dt: number)
 	local t = os.clock()
+
+	-- Caméra qui tourne autour de l'arène derrière le menu
+	if menuPrincipal then
+		angleMenu += dt * 0.07
+		camera.CameraType = Enum.CameraType.Scriptable
+		local pos = Vector3.new(math.cos(angleMenu) * 175, 78, math.sin(angleMenu) * 175)
+		camera.CFrame = CFrame.lookAt(pos, Vector3.new(0, 12, 0))
+		camera.FieldOfView = 62
+	end
+	if Etat.menuOuvert then
+		UserInputService.MouseIconEnabled = true
+	end
 	local perso = joueur.Character
 	local hum = perso and perso:FindFirstChildOfClass("Humanoid")
 
@@ -455,6 +830,33 @@ RunService.RenderStepped:Connect(function()
 	local resteGrappin = Etat.grappinPretA - t
 	barreGrappin.Size = UDim2.fromScale(if resteGrappin > 0 then 1 - resteGrappin / Config.MOUVEMENT.GRAPPIN_RECHARGE else 1, 1)
 
+	-- Grappin : losange sur le point jaune visé, trait sous le viseur si une surface est à portée
+	local cible = Etat.cibleGrappin
+	if cible and Etat.cibleGrappinAssistee then
+		local pos, visible = camera:WorldToViewportPoint(cible)
+		losange.Visible = visible
+		losange.Position = UDim2.fromOffset(pos.X, pos.Y)
+		portee.Visible = false
+	else
+		losange.Visible = false
+		portee.Visible = cible ~= nil and not avecLunette and viseur.Visible
+	end
+
+	-- Lignes de vitesse
+	local forceVitesse = math.clamp((Etat.vitesse - 55) / 55, 0, 1)
+	for _, l in lignesVitesse do
+		l.phase = (l.phase + dt * (1.2 + forceVitesse * 3)) % 1
+		local r = 0.34 + l.phase * 0.18
+		l.cadre.Position = UDim2.fromScale(0.5 + math.cos(l.angle) * r, 0.5 + math.sin(l.angle) * r)
+		l.cadre.BackgroundTransparency = 1 - forceVitesse * 0.5 * (1 - l.phase)
+	end
+
+	-- Couleurs : désaturé quand on a peu de vie
+	local ratioVie = if hum and max > 0 then vie / max else 1
+	local faible = if hum and ratioVie < 0.35 then 1 - ratioVie / 0.35 else 0
+	couleursEcran.Saturation = -0.6 * faible + forceVitesse * 0.12
+	couleursEcran.TintColor = Color3.new(1, 1 - faible * 0.15, 1 - faible * 0.15)
+
 	-- Indicateur de direction des dégâts
 	if sourceDegats and t < finDegats and perso then
 		local racine = perso:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -479,6 +881,26 @@ RunService.RenderStepped:Connect(function()
 	local scoreMax = (ReplicatedStorage:GetAttribute("ScoreVictoire") or Config.PARTIE.SCORE_VICTOIRE) :: number
 	objectif.Text = if meneur ~= "" then `Objectif {scoreMax} · En tête : {meneur}` else `Premier à {scoreMax} éliminations`
 
+	-- Compte à rebours, début et fin de partie, musique
+	if etat == "Depart" then
+		local n = math.ceil(reste)
+		if n ~= dernierCompte and n >= 1 and n <= 3 and not menuPrincipal then
+			afficherGrand(tostring(n), BLANC)
+			Sons.jouer("compte", { groupe = "Interface" })
+		end
+		dernierCompte = n
+		if etatPrecedent ~= "Depart" then
+			afficherMessage("PRÉPAREZ-VOUS", `Premier à {scoreMax} éliminations`, CYAN, 2)
+		end
+	elseif etat == "EnCours" and etatPrecedent == "Depart" and not menuPrincipal then
+		afficherGrand("GO !", CYAN)
+		Sons.jouer("partie_debut", { groupe = "Interface" })
+	end
+	if etat == "Fin" and etatPrecedent ~= "Fin" and etatPrecedent ~= "" then
+		Sons.jouer("partie_fin", { groupe = "Interface" })
+	end
+	Sons.musique(if menuPrincipal or etat ~= "EnCours" then "musique_calme" else "musique_combat")
+
 	if etat == "Fin" then
 		podium.Visible = true
 		podiumChrono.Text = `Nouvelle partie dans {math.max(0, math.ceil(reste))} s`
@@ -500,9 +922,6 @@ RunService.RenderStepped:Connect(function()
 		end
 	else
 		podium.Visible = false
-		if etatPrecedent == "Fin" then
-			afficherMessage("NOUVELLE PARTIE", `Premier à {scoreMax} éliminations !`, CYAN, 2.5)
-		end
 	end
 	etatPrecedent = etat
 end)

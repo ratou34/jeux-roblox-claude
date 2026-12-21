@@ -3,16 +3,27 @@
 -- Le script de mouvement, celui des armes et l'interface lisent et écrivent ici.
 
 local Etat = {
+	-- Menu
+	menuOuvert = true, -- tant que le menu principal est affiché, on ne joue pas
+	reglagesOuverts = false,
+
 	-- Mouvement
-	mode = "Sol" :: string, -- Sol, Air, Glissade, Mur, Dash, Grappin
+	mode = "Sol" :: string, -- Sol, Air, Glissade, Mur, Dash, Grappin, Escalade
 	vitesse = 0, -- vitesse horizontale en studs/s
+	vitesseVerticale = 0,
+	enSprint = false,
 	coteMur = 0, -- -1 / 1 pendant la course murale (pour pencher la caméra)
 	chargesDash = 2,
 	chargesDashMax = 2,
 	prochaineChargeDash = 0,
 	grappinPretA = 0,
+	cibleGrappin = nil :: Vector3?, -- point que le grappin accrocherait maintenant
+	cibleGrappinAssistee = false, -- true si c'est un point jaune (assistance)
 	dernierDash = -10,
 	dernierTrampoline = -10,
+	dernierAtterrissage = -10,
+	forceAtterrissage = 0, -- 0 à 1
+	dernierSautMural = -10,
 
 	-- Armes
 	arme = "Pulsar",

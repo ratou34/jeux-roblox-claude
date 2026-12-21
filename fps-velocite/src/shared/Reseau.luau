@@ -23,4 +23,7 @@ return {
 	Grappin = remote("Grappin"), -- joueur → serveur : grappin lancé / lâché
 	GrappinAutre = remote("GrappinAutre"), -- serveur → autres : grappin d'un joueur
 	Elimination = remote("Elimination"), -- serveur → tous : fil des éliminations
+	Mouvement = remote("Mouvement"), -- joueur → serveur : saut, dash, glissade… (pour les sons)
+	MouvementAutre = remote("MouvementAutre"), -- serveur → autres : le mouvement d'un joueur
+	Rejoindre = remote("Rejoindre"), -- joueur → serveur : « JOUER » dans le menu
 }
