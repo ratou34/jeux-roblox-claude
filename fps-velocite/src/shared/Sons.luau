@@ -36,6 +36,9 @@ export type Boucle = {
 
 local Sons = {}
 
+export type EtatAudio = "aucun" | "chargement" | "ok" | "refuse" | "mauvais"
+local etatAudio: EtatAudio = "aucun"
+
 -- Sons intégrés à Roblox utilisés tant que le fichier audio n'est pas importé.
 local SECOURS: { [string]: string } = {
 	saut = "rbxasset://sounds/action_jump.mp3",
@@ -52,10 +55,28 @@ local SECOURS: { [string]: string } = {
 	menu_clic = "rbxasset://sounds/electronicpingshort.wav",
 }
 
+-- Accepte l'ID sous toutes ses formes : 1234567890, "1234567890", "rbxassetid://1234567890",
+-- ou un lien create.roblox.com/.../1234567890/...
+local function lireId(valeur: any): number
+	if typeof(valeur) == "number" then
+		return math.max(0, math.floor(valeur))
+	elseif typeof(valeur) == "string" then
+		local chiffres = string.match(valeur, "%d%d%d%d+")
+		return if chiffres then tonumber(chiffres) or 0 else 0
+	end
+	return 0
+end
+
 local function idAudio(): number
-	local attr = SoundService:GetAttribute("IdAudio")
-	local id = if typeof(attr) == "number" and attr > 0 then attr else Config.SONS.ID_AUDIO
+	local id = lireId(SoundService:GetAttribute("IdAudio"))
+	if id == 0 then
+		id = lireId((Config.SONS :: any).ID_AUDIO)
+	end
 	return id
+end
+
+function Sons.idAudio(): number
+	return idAudio()
 end
 
 function Sons.disponible(): boolean
@@ -77,7 +98,7 @@ local function fabriquer(nom: string, opts: Options?, boucle: boolean?): Sound?
 	if idSepare and idSepare > 0 then
 		s.SoundId = "rbxassetid://" .. tostring(idSepare)
 		volumeBase = if region then region.volume else 0.6
-	elseif idAudio() > 0 and region then
+	elseif idAudio() > 0 and region and etatAudio ~= "refuse" and etatAudio ~= "mauvais" then
 		s.SoundId = "rbxassetid://" .. tostring(idAudio())
 		s.PlaybackRegionsEnabled = true
 		s.PlaybackRegion = NumberRange.new(region.debut, region.debut + region.duree)
@@ -224,24 +245,100 @@ function Sons.volumeGroupe(nom: string, v: number)
 	g.Volume = volumesParDefaut[nom] * v
 end
 
--- Charge le fichier audio à l'avance (évite le petit silence au premier tir).
+--------------------------------------------------------------------------------
+-- Diagnostic : le fichier audio est-il bien chargé ?
+--------------------------------------------------------------------------------
+
+local ecouteurs: { (EtatAudio) -> () } = {}
+
+local function changerEtat(e: EtatAudio)
+	etatAudio = e
+	for _, f in ecouteurs do
+		task.spawn(f, e)
+	end
+end
+
+function Sons.etat(): EtatAudio
+	return etatAudio
+end
+
+function Sons.surEtat(f: (EtatAudio) -> ())
+	table.insert(ecouteurs, f)
+end
+
+-- Explication à montrer au joueur (et à écrire dans la fenêtre Output).
+function Sons.explication(): string
+	local id = idAudio()
+	if etatAudio == "aucun" then
+		return "Sons désactivés : importe sons/VelociteAudio.ogg dans Roblox, puis colle son ID dans "
+			.. "SoundService > Attributs > IdAudio (voir le README)."
+	elseif etatAudio == "chargement" then
+		return `Chargement des sons (audio {id})…`
+	elseif etatAudio == "refuse" then
+		return `Roblox refuse l'audio {id} : il est peut-être encore en vérification (attends quelques minutes), `
+			.. "ou le jeu n'appartient pas au compte qui a importé l'audio (publie le jeu avec ce compte)."
+	elseif etatAudio == "mauvais" then
+		return `L'audio {id} n'est pas VelociteAudio.ogg (il doit durer 1 min 47). Vérifie le fichier importé.`
+	end
+	return "Sons chargés."
+end
+
+-- Charge le fichier audio à l'avance et vérifie qu'il marche.
 function Sons.precharger()
 	if not RunService:IsClient() then
 		return
 	end
 	task.spawn(function()
-		if idAudio() > 0 then
-			local s = Instance.new("Sound")
-			s.SoundId = "rbxassetid://" .. tostring(idAudio())
-			pcall(function()
-				ContentProvider:PreloadAsync({ s })
+		local id = idAudio()
+		if id == 0 then
+			changerEtat(if next(Config.SONS.SEPARES) ~= nil then "ok" else "aucun")
+			if etatAudio == "aucun" then
+				warn("[Velocite] " .. Sons.explication())
+			end
+			return
+		end
+		changerEtat("chargement")
+		local s = Instance.new("Sound")
+		s.SoundId = "rbxassetid://" .. tostring(id)
+		s.Volume = 0
+		s.Parent = SoundService
+		local statut: Enum.AssetFetchStatus? = nil
+		pcall(function()
+			ContentProvider:PreloadAsync({ s }, function(_, st)
+				statut = st
 			end)
-			s:Destroy()
-		elseif not Sons.disponible() then
-			warn(
-				"[Velocite] Pas encore de fichier audio : importe sons/VelociteAudio.ogg dans Roblox et colle son ID "
-					.. "dans l'attribut IdAudio de SoundService (voir le README). Sons de secours utilisés."
-			)
+		end)
+		-- on laisse encore un peu de temps au chargement
+		local debut = os.clock()
+		while not s.IsLoaded and os.clock() - debut < 8 and statut ~= Enum.AssetFetchStatus.Failure do
+			task.wait(0.2)
+		end
+		if not s.IsLoaded or statut == Enum.AssetFetchStatus.Failure then
+			changerEtat("refuse")
+			warn("[Velocite] " .. Sons.explication())
+		elseif s.TimeLength < 100 or s.TimeLength > 115 then
+			changerEtat("mauvais")
+			warn(`[Velocite] {Sons.explication()} (durée lue : {math.floor(s.TimeLength)} s)`)
+		else
+			changerEtat("ok")
+			print(`[Velocite] Sons chargés (audio {id}, {math.floor(s.TimeLength)} s).`)
+		end
+		s:Destroy()
+	end)
+end
+
+-- Si l'ID est changé pendant la partie (attribut de SoundService), on revérifie.
+if RunService:IsClient() then
+	SoundService:GetAttributeChangedSignal("IdAudio"):Connect(function()
+		for _, piste in pistes do
+			piste:Destroy()
+		end
+		table.clear(pistes)
+		local voulue = pisteActuelle
+		pisteActuelle = nil
+		Sons.precharger()
+		if voulue then
+			Sons.musique(voulue)
 		end
 	end)
 end

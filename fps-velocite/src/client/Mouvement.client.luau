@@ -1005,7 +1005,7 @@ end
 
 -- Les sons de pas et de saut par défaut de Roblox sont remplacés par les nôtres.
 local function gererSonsParDefaut(r: BasePart)
-	if not Sons.disponible() then
+	if Sons.etat() ~= "ok" then
 		return
 	end
 	local function regler(s: Instance)

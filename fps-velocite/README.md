@@ -108,11 +108,23 @@ part dans `sons/separes/` pour l'écouter.
    (ou sur [create.roblox.com](https://create.roblox.com/) > Créations > **Audio** > Importer).
 2. Choisis `sons/VelociteAudio.ogg`. Une fois l'audio validé par Roblox, fais clic droit > **Copier l'ID**.
 3. Dans l'**Explorateur**, sélectionne **SoundService**, et dans les **Propriétés**, tout en bas
-   (*Attributs*), colle le nombre dans **IdAudio**. (Ou mets-le dans `Config.SONS.ID_AUDIO`.)
-4. **Play** : tout le jeu a ses sons et sa musique.
+   (*Attributs*), colle l'ID dans **IdAudio** (le nombre seul, `rbxassetid://…` ou même le lien
+   de la page : le jeu trouve le numéro). Ou mets-le dans `Config.SONS.ID_AUDIO`.
+4. **Enregistre** le jeu (Ctrl+S), puis **Play** : tout le jeu a ses sons et sa musique.
 
-Tant que l'ID n'est pas mis, le jeu utilise quelques sons intégrés à Roblox (sauts, atterrissages…)
-et le menu te le rappelle. Si Roblox refuse le fichier unique, tu peux importer les fichiers de
+**Pourquoi c'est obligatoire** : Roblox ne peut pas lire un fichier audio rangé dans le `.rbxlx` ;
+il ne joue que les sons importés sur un compte Roblox. Le bas du **menu principal** dit toujours
+où en sont les sons :
+
+| Message du menu                 | Ce qu'il faut faire                                                       |
+| ------------------------------- | ------------------------------------------------------------------------- |
+| 🔇 Sons désactivés              | l'ID n'est pas mis : étapes 1 à 3                                         |
+| 🔇 Roblox refuse l'audio        | attends quelques minutes (vérification de Roblox), ou publie le jeu avec le même compte que l'audio |
+| 🔇 … n'est pas VelociteAudio.ogg | le mauvais fichier a été importé                                         |
+| 🔊 Sons et musique chargés       | tout marche                                                               |
+
+Tant que les sons ne sont pas chargés, le jeu utilise quelques sons intégrés à Roblox
+(sauts, atterrissages, touches). Si Roblox refuse le fichier unique, tu peux importer les fichiers de
 `sons/separes/` un par un et mettre leurs ID dans `Config.SONS.SEPARES`.
 
 Pour changer un son : modifie sa fonction dans `sons/generer_sons.py`, relance

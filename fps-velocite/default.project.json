@@ -36,7 +36,7 @@
         "RespectFilteringEnabled": true
       },
       "$attributes": {
-        "IdAudio": 0
+        "IdAudio": ""
       },
       "Effets": {
         "$className": "SoundGroup",

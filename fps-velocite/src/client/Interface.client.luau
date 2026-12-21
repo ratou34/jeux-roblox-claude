@@ -509,16 +509,33 @@ boutonJouer.Modal = true
 local boutonReglages = bouton("RÉGLAGES", UDim2.fromOffset(320, 46), UDim2.new(0.07, 0, 0.2, 262), menu, MAGENTA)
 local boutonAide = bouton("COMMENT JOUER", UDim2.fromOffset(320, 46), UDim2.new(0.07, 0, 0.2, 320), menu, JAUNE)
 local astuce = texte({ Size = UDim2.fromOffset(640, 20), Position = UDim2.new(0.07, 0, 1, -70), Text = "", TextXAlignment = Enum.TextXAlignment.Left, Font = POLICE_FINE, TextColor3 = GRIS }, menu)
-texte({
-	Size = UDim2.fromOffset(640, 16),
-	Position = UDim2.new(0.07, 0, 1, -44),
-	Text = if Sons.disponible()
-		then "Modèles faits dans Blender · sons et musique synthétisés"
-		else "Sons de secours : importe sons/VelociteAudio.ogg puis colle son ID dans SoundService (voir README)",
+-- État des sons : dit clairement pourquoi on n'entend rien
+local etatSons = texte({
+	Size = UDim2.fromOffset(760, 34),
+	Position = UDim2.new(0.07, 0, 1, -52),
+	Text = "",
+	TextScaled = false,
+	TextSize = 15,
+	TextWrapped = true,
 	TextXAlignment = Enum.TextXAlignment.Left,
+	TextYAlignment = Enum.TextYAlignment.Top,
 	Font = POLICE_FINE,
-	TextColor3 = if Sons.disponible() then Color3.fromRGB(110, 120, 150) else JAUNE,
 }, menu)
+local function majEtatSons()
+	local e = Sons.etat()
+	if e == "ok" then
+		etatSons.Text = "🔊 Sons et musique chargés · modèles et lumières faits dans Blender"
+		etatSons.TextColor3 = Color3.fromRGB(110, 200, 150)
+	elseif e == "chargement" then
+		etatSons.Text = "⏳ " .. Sons.explication()
+		etatSons.TextColor3 = GRIS
+	else
+		etatSons.Text = "🔇 " .. Sons.explication()
+		etatSons.TextColor3 = if e == "aucun" then JAUNE else ROUGE
+	end
+end
+Sons.surEtat(majEtatSons)
+majEtatSons()
 
 local ASTUCES = {
 	"Astuce : glisse dans les descentes, tu accélères au lieu de ralentir.",
@@ -693,7 +710,11 @@ local function jouer()
 	end
 	majEtatMenu()
 	montrerAide(14)
-	afficherMessage("BIENVENUE DANS L'ARÈNE", "Cours, glisse, saute sur les murs… et ne t'arrête jamais.", CYAN, 3)
+	if Sons.etat() == "ok" or Sons.etat() == "chargement" then
+		afficherMessage("BIENVENUE DANS L'ARÈNE", "Cours, glisse, saute sur les murs… et ne t'arrête jamais.", CYAN, 3)
+	else
+		afficherMessage("PAS DE SON", Sons.explication(), JAUNE, 7)
+	end
 end
 
 boutonJouer.MouseButton1Click:Connect(jouer)
