@@ -1,0 +1,2 @@
+-- Ce script vide remplace le script « Health » que Roblox met dans chaque personnage :
+-- la régénération de la vie est gérée par le serveur (src/server/Partie.luau).

@@ -1,3 +1,7 @@
+> 📁 Ce dépôt contient deux jeux : **Label Tycoon** (ce dossier) et
+> **[⚡ VÉLOCITÉ](fps-velocite/README.md)**, un FPS basé sur le mouvement avec des modèles faits dans Blender
+> (dossier `fps-velocite/`).
+
 # 🎵 Label Tycoon (nom provisoire)
 
 Un tycoon Roblox où tu diriges un **label de musique** : tu pars d'un simple garage,

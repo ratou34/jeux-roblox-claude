@@ -1,0 +1,450 @@
+--!strict
+-- 💥 LE COMBAT (côté serveur, anti-triche)
+-- Le joueur vise et tire sur son écran, puis envoie ses tirs au serveur. Le serveur vérifie
+-- tout (cadence, munitions, position, murs entre les deux) avant d'appliquer les dégâts.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Armes = require(ReplicatedStorage.Shared.Armes)
+local Assembleur = require(ReplicatedStorage.Shared.Assembleur)
+
+local Remotes = require(ReplicatedStorage.Shared.Reseau)
+
+type EtatJoueur = {
+	arme: string,
+	munitions: { [string]: number },
+	dernierTir: number,
+	jetonRecharge: number,
+	enRecharge: boolean,
+}
+
+type Agression = { attaquant: Player, arme: string, date: number }
+
+local Combat = {}
+Combat.actif = true -- false pendant l'entracte entre deux parties
+
+local etats: { [Player]: EtatJoueur } = {}
+local agressions: { [Player]: Agression } = {}
+local derniersDegats: { [Player]: number } = {}
+
+local function maintenant(): number
+	return os.clock()
+end
+
+local function vivant(perso: Model?): (Humanoid?, BasePart?)
+	if not perso then
+		return nil, nil
+	end
+	local hum = perso:FindFirstChildOfClass("Humanoid")
+	local racine = perso:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if hum and racine and hum.Health > 0 then
+		return hum, racine
+	end
+	return nil, nil
+end
+
+local function nouvelEtat(): EtatJoueur
+	local munitions = {}
+	for nom, arme in Armes.liste do
+		munitions[nom] = arme.chargeur
+	end
+	return { arme = Armes.PAR_DEFAUT, munitions = munitions, dernierTir = 0, jetonRecharge = 0, enRecharge = false }
+end
+
+local paramsDecor = RaycastParams.new()
+paramsDecor.FilterType = Enum.RaycastFilterType.Include
+
+local function majFiltreDecor()
+	local arene = workspace:FindFirstChild("Arene")
+	paramsDecor.FilterDescendantsInstances = if arene then { arene } else {}
+end
+
+-- Retrouve le personnage (et son humanoïde) auquel appartient une pièce touchée.
+local function personnageDe(part: Instance): (Model?, Humanoid?)
+	local courant: Instance? = part.Parent
+	while courant and courant ~= workspace do
+		local hum = courant:FindFirstChildOfClass("Humanoid")
+		if hum then
+			return courant :: Model, hum
+		end
+		courant = courant.Parent
+	end
+	return nil, nil
+end
+
+--------------------------------------------------------------------------------
+-- Dégâts
+--------------------------------------------------------------------------------
+
+-- Dernier joueur qui a blessé « victime » (pour compter les éliminations, même dans le vide).
+function Combat.dernierAttaquant(victime: Player, delaiMax: number): (Player?, string?)
+	local a = agressions[victime]
+	if a and maintenant() - a.date <= delaiMax and a.attaquant.Parent then
+		return a.attaquant, a.arme
+	end
+	return nil, nil
+end
+
+function Combat.dernierDegat(joueur: Player): number
+	return derniersDegats[joueur] or 0
+end
+
+function Combat.infliger(victime: Player, degats: number, attaquant: Player?, nomArme: string, source: Vector3?)
+	if not Combat.actif then
+		return
+	end
+	local perso = victime.Character
+	local hum = vivant(perso)
+	if not hum or not perso or perso:FindFirstChildOfClass("ForceField") then
+		return
+	end
+	if attaquant and attaquant ~= victime then
+		agressions[victime] = { attaquant = attaquant, arme = nomArme, date = maintenant() }
+	end
+	derniersDegats[victime] = maintenant()
+	hum:TakeDamage(degats)
+	if source then
+		Remotes.Degats:FireClient(victime, source, degats)
+	end
+end
+
+--------------------------------------------------------------------------------
+-- Arme visible dans la main (vue par les autres joueurs)
+--------------------------------------------------------------------------------
+
+local function equiperVisuel(joueur: Player, nom: string)
+	local perso = joueur.Character
+	if not vivant(perso) or not perso then
+		return
+	end
+	local ancien = perso:FindFirstChild("ArmeVisible")
+	if ancien then
+		ancien:Destroy()
+	end
+	local modele = Assembleur.construire(nom, { ancre = false, collisions = false })
+	local outil = Instance.new("Tool")
+	outil.Name = "ArmeVisible"
+	outil.CanBeDropped = false
+	outil.ManualActivationOnly = true
+	outil.RequiresHandle = true
+	outil:SetAttribute("Arme", nom)
+	-- La « poignée » de l'outil est la racine du modèle : elle est à la main droite dans Blender.
+	local racine = modele.PrimaryPart :: BasePart
+	racine.Name = "Handle"
+	for _, enfant in modele:GetChildren() do
+		enfant.Parent = outil
+	end
+	modele:Destroy()
+	outil.Grip = CFrame.new(0, 0, 0.15)
+	outil.Parent = perso
+	perso:SetAttribute("Arme", nom)
+end
+
+--------------------------------------------------------------------------------
+-- Tirs à balles (vérifiés)
+--------------------------------------------------------------------------------
+
+local function validerImpact(tireur: Player, origine: Vector3, impact: any, arme: Armes.Arme): (Model?, Humanoid?, BasePart?, Vector3?)
+	local RIEN = nil :: any
+	if typeof(impact) ~= "table" then
+		return RIEN
+	end
+	local dir, cible, pos = impact.d, impact.p, impact.x
+	if typeof(dir) ~= "Vector3" or typeof(cible) ~= "Instance" or typeof(pos) ~= "Vector3" then
+		return RIEN
+	end
+	if not cible:IsA("BasePart") or dir.Magnitude < 0.5 then
+		return RIEN
+	end
+	local perso, hum = personnageDe(cible)
+	if not perso or not hum or hum.Health <= 0 or perso == tireur.Character then
+		return RIEN
+	end
+	local distance = (pos - origine).Magnitude
+	if distance > arme.portee + 5 or distance < 0.05 then
+		return RIEN
+	end
+	-- La direction envoyée doit bien pointer vers la position touchée.
+	if dir.Unit:Dot((pos - origine).Unit) < 0.97 then
+		return RIEN
+	end
+	-- La position touchée doit être proche de la pièce (on tolère la latence).
+	local racineCible = perso:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local vitesseCible = if racineCible then racineCible.AssemblyLinearVelocity.Magnitude else 0
+	local tolerance = cible.Size.Magnitude / 2 + 4 + vitesseCible * 0.3
+	if (pos - cible.Position).Magnitude > tolerance then
+		return RIEN
+	end
+	-- Pas de mur entre le tireur et la cible.
+	local versCible = pos - origine
+	local mur = workspace:Raycast(origine, versCible.Unit * math.max(0, versCible.Magnitude - 1), paramsDecor)
+	if mur then
+		return RIEN
+	end
+	return perso, hum, cible, pos
+end
+
+local function estTete(perso: Model, cible: BasePart): boolean
+	if cible.Name == "Head" then
+		return true
+	end
+	local tete = perso:FindFirstChild("Head") :: BasePart?
+	return cible.Parent ~= nil and cible.Parent:IsA("Accessory") and tete ~= nil and cible.Position.Y > tete.Position.Y - 0.3
+end
+
+local function tirerBalles(tireur: Player, arme: Armes.Arme, origine: Vector3, impacts: any)
+	if typeof(impacts) ~= "table" then
+		return
+	end
+	local total: { [Player]: { degats: number, tete: boolean } } = {}
+	local fins: { Vector3 } = {}
+	local compte = 0
+	for _, impact in impacts do
+		compte += 1
+		if compte > arme.plombs then
+			break
+		end
+		if typeof(impact) == "table" and typeof(impact.d) == "Vector3" then
+			local fin = if typeof(impact.x) == "Vector3" then impact.x else origine + impact.d.Unit * arme.portee
+			table.insert(fins, fin)
+		end
+		local perso, _hum, cible, pos = validerImpact(tireur, origine, impact, arme)
+		if perso and cible and pos then
+			local victime = Players:GetPlayerFromCharacter(perso)
+			if victime then
+				local tete = estTete(perso, cible)
+				local degats = arme.degats * Armes.chute(arme, (pos - origine).Magnitude) * (if tete then arme.multTete else 1)
+				local cumul: { degats: number, tete: boolean } = total[victime] or { degats = 0, tete = false }
+				cumul.degats += degats
+				cumul.tete = cumul.tete or tete
+				total[victime] = cumul
+			end
+		end
+	end
+	for victime, cumul in total do
+		Combat.infliger(victime, cumul.degats, tireur, arme.nom, origine)
+		local humVictime = vivant(victime.Character)
+		Remotes.Touche:FireClient(tireur, math.floor(cumul.degats + 0.5), cumul.tete, humVictime == nil)
+	end
+	Remotes.EffetTir:FireAllClients(tireur, arme.nom, origine, fins)
+end
+
+--------------------------------------------------------------------------------
+-- Roquettes (simulées par le serveur)
+--------------------------------------------------------------------------------
+
+local function exploser(tireur: Player, arme: Armes.Arme, centre: Vector3)
+	local rayon = arme.rayonExplosion or 12
+	Remotes.Explosion:FireAllClients(centre, rayon, arme.couleur)
+	majFiltreDecor()
+	for _, joueur in Players:GetPlayers() do
+		local hum, racine = vivant(joueur.Character)
+		if hum and racine then
+			local vers = racine.Position - centre
+			local distance = math.max(0, vers.Magnitude - 1.5)
+			if distance < rayon then
+				local mur = workspace:Raycast(centre, vers, paramsDecor)
+				if not mur then
+					local force = 1 - distance / rayon
+					local degats = arme.degats * (0.25 + 0.75 * force)
+					if joueur == tireur then
+						degats *= arme.degatsSoi or 0.3
+					end
+					local touche = Combat.actif and not (joueur.Character :: Model):FindFirstChildOfClass("ForceField")
+					if degats > 0 then
+						Combat.infliger(joueur, degats, tireur, arme.nom, centre)
+					end
+					if touche and joueur ~= tireur then
+						Remotes.Touche:FireClient(tireur, math.floor(degats + 0.5), false, hum.Health <= 0)
+					end
+					-- Le souffle : appliqué par le joueur lui-même (c'est lui qui contrôle son personnage).
+					local direction = (vers + Vector3.new(0, 2, 0))
+					direction = if direction.Magnitude > 0.01 then direction.Unit else Vector3.yAxis
+					Remotes.Souffle:FireClient(joueur, direction * (arme.souffle or 80) * (0.45 + 0.55 * force))
+				end
+			end
+		end
+	end
+end
+
+local function tirerRoquette(tireur: Player, arme: Armes.Arme, origine: Vector3, direction: any)
+	if typeof(direction) ~= "Vector3" or direction.Magnitude < 0.5 then
+		return
+	end
+	direction = direction.Unit
+	local effets = workspace:FindFirstChild("Effets") or workspace
+	local modele = Assembleur.construire("Roquette", { ancre = true, collisions = false })
+	local racine = modele.PrimaryPart :: BasePart
+	local a0 = Instance.new("Attachment")
+	a0.Position = Vector3.new(0.15, 0, 0.7)
+	a0.Parent = racine
+	local a1 = Instance.new("Attachment")
+	a1.Position = Vector3.new(-0.15, 0, 0.7)
+	a1.Parent = racine
+	local trainee = Instance.new("Trail")
+	trainee.Attachment0 = a0
+	trainee.Attachment1 = a1
+	trainee.Lifetime = 0.35
+	trainee.LightEmission = 1
+	trainee.Color = ColorSequence.new(arme.couleur)
+	trainee.Transparency = NumberSequence.new(0.1, 1)
+	trainee.WidthScale = NumberSequence.new(1, 0)
+	trainee.Parent = racine
+	local lumiere = Instance.new("PointLight")
+	lumiere.Color = arme.couleur
+	lumiere.Range = 12
+	lumiere.Brightness = 3
+	lumiere.Parent = racine
+
+	local pos = origine + direction * 2
+	modele:PivotTo(CFrame.lookAt(pos, pos + direction))
+	modele.Parent = effets
+
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	local exclus: { Instance } = { effets }
+	if tireur.Character then
+		table.insert(exclus, tireur.Character)
+	end
+	params.FilterDescendantsInstances = exclus
+	local vitesse = arme.vitesseRoquette or 120
+	local depart = maintenant()
+	local connexion: RBXScriptConnection
+	connexion = RunService.Heartbeat:Connect(function(dt)
+		local pas = direction * vitesse * dt
+		local resultat = workspace:Raycast(pos, pas, params)
+		if resultat then
+			connexion:Disconnect()
+			modele:Destroy()
+			exploser(tireur, arme, resultat.Position + resultat.Normal * 0.6)
+		elseif maintenant() - depart > 6 then
+			connexion:Disconnect()
+			modele:Destroy()
+		else
+			pos += pas
+			modele:PivotTo(CFrame.lookAt(pos, pos + direction))
+		end
+	end)
+end
+
+--------------------------------------------------------------------------------
+-- Réception des demandes des joueurs
+--------------------------------------------------------------------------------
+
+local function surTir(joueur: Player, nomArme: any, origine: any, donnees: any)
+	local etat = etats[joueur]
+	if not etat or not Combat.actif or typeof(nomArme) ~= "string" or typeof(origine) ~= "Vector3" then
+		return
+	end
+	local arme = Armes.liste[nomArme]
+	if not arme or nomArme ~= etat.arme or etat.enRecharge then
+		return
+	end
+	local perso = joueur.Character
+	local hum, racine = vivant(perso)
+	if not hum or not racine or not perso then
+		return
+	end
+	-- Cadence (avec une marge pour la latence du réseau)
+	local t = maintenant()
+	if t - etat.dernierTir < (1 / arme.cadence) * 0.75 then
+		return
+	end
+	if etat.munitions[nomArme] <= 0 then
+		Remotes.Munitions:FireClient(joueur, nomArme, 0)
+		return
+	end
+	-- Le tir doit partir de la tête du joueur (marge selon sa vitesse)
+	local tete = perso:FindFirstChild("Head") :: BasePart?
+	local reference = if tete then tete.Position else racine.Position
+	if (origine - reference).Magnitude > 8 + racine.AssemblyLinearVelocity.Magnitude * 0.3 then
+		return
+	end
+	etat.dernierTir = t
+	etat.munitions[nomArme] -= 1
+	-- Une forcefield de réapparition disparaît dès qu'on tire.
+	local bouclier = perso:FindFirstChildOfClass("ForceField")
+	if bouclier then
+		bouclier:Destroy()
+	end
+	majFiltreDecor()
+	if arme.type == "Roquette" then
+		tirerRoquette(joueur, arme, origine, donnees)
+	else
+		tirerBalles(joueur, arme, origine, donnees)
+	end
+end
+
+local function surChangement(joueur: Player, nomArme: any)
+	local etat = etats[joueur]
+	if not etat or typeof(nomArme) ~= "string" or not Armes.liste[nomArme] then
+		return
+	end
+	etat.arme = nomArme
+	etat.enRecharge = false
+	etat.jetonRecharge += 1
+	equiperVisuel(joueur, nomArme)
+end
+
+local function surRecharge(joueur: Player)
+	local etat = etats[joueur]
+	if not etat or etat.enRecharge then
+		return
+	end
+	local nom = etat.arme
+	local arme = Armes.liste[nom]
+	if etat.munitions[nom] >= arme.chargeur then
+		return
+	end
+	etat.enRecharge = true
+	etat.jetonRecharge += 1
+	local jeton = etat.jetonRecharge
+	task.delay(arme.rechargement * 0.95, function()
+		if etats[joueur] == etat and etat.jetonRecharge == jeton then
+			etat.enRecharge = false
+			etat.munitions[nom] = arme.chargeur
+			Remotes.Munitions:FireClient(joueur, nom, arme.chargeur)
+		end
+	end)
+end
+
+-- Remet les munitions à zéro et redonne l'arme choisie (à chaque apparition).
+function Combat.preparerPersonnage(joueur: Player)
+	local ancien = etats[joueur]
+	local etat = nouvelEtat()
+	if ancien then
+		etat.arme = ancien.arme
+	end
+	etats[joueur] = etat
+	agressions[joueur] = nil
+	equiperVisuel(joueur, etat.arme)
+end
+
+function Combat.demarrer()
+	majFiltreDecor()
+	Remotes.Tirer.OnServerEvent:Connect(surTir)
+	Remotes.ChangerArme.OnServerEvent:Connect(surChangement)
+	Remotes.Recharger.OnServerEvent:Connect(surRecharge)
+
+	-- Le grappin des autres joueurs est affiché par chaque client.
+	Remotes.Grappin.OnServerEvent:Connect(function(joueur: Player, point: any)
+		if point ~= nil and typeof(point) ~= "Vector3" then
+			return
+		end
+		for _, autre in Players:GetPlayers() do
+			if autre ~= joueur then
+				Remotes.GrappinAutre:FireClient(autre, joueur, point)
+			end
+		end
+	end)
+
+	Players.PlayerRemoving:Connect(function(joueur)
+		etats[joueur] = nil
+		agressions[joueur] = nil
+		derniersDegats[joueur] = nil
+	end)
+end
+
+return Combat

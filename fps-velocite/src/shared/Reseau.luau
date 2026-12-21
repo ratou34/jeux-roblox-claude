@@ -1,0 +1,26 @@
+--!strict
+-- 📶 LES REMOTEEVENTS (messages entre le serveur et les joueurs), déjà typés.
+-- Ils sont créés par Rojo (voir default.project.json, ReplicatedStorage > Remotes).
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local dossier = ReplicatedStorage:WaitForChild("Remotes")
+
+local function remote(nom: string): RemoteEvent
+	return dossier:WaitForChild(nom) :: RemoteEvent
+end
+
+return {
+	ChangerArme = remote("ChangerArme"), -- joueur → serveur : arme choisie
+	Tirer = remote("Tirer"), -- joueur → serveur : un tir
+	Recharger = remote("Recharger"), -- joueur → serveur
+	Munitions = remote("Munitions"), -- serveur → joueur : correction des munitions
+	EffetTir = remote("EffetTir"), -- serveur → tous : traînées des tirs
+	Touche = remote("Touche"), -- serveur → tireur : marqueur de touche
+	Degats = remote("Degats"), -- serveur → victime : d'où viennent les dégâts
+	Souffle = remote("Souffle"), -- serveur → joueur : souffle d'une explosion
+	Explosion = remote("Explosion"), -- serveur → tous : effet d'explosion
+	Grappin = remote("Grappin"), -- joueur → serveur : grappin lancé / lâché
+	GrappinAutre = remote("GrappinAutre"), -- serveur → autres : grappin d'un joueur
+	Elimination = remote("Elimination"), -- serveur → tous : fil des éliminations
+}

@@ -1,0 +1,63 @@
+{
+  "name": "Velocite",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "$ignoreUnknownInstances": true,
+      "Shared": {
+        "$path": "src/shared"
+      },
+      "Remotes": {
+        "$className": "Folder",
+        "ChangerArme": { "$className": "RemoteEvent" },
+        "Tirer": { "$className": "RemoteEvent" },
+        "Recharger": { "$className": "RemoteEvent" },
+        "Munitions": { "$className": "RemoteEvent" },
+        "EffetTir": { "$className": "RemoteEvent" },
+        "Touche": { "$className": "RemoteEvent" },
+        "Degats": { "$className": "RemoteEvent" },
+        "Souffle": { "$className": "RemoteEvent" },
+        "Explosion": { "$className": "RemoteEvent" },
+        "Grappin": { "$className": "RemoteEvent" },
+        "GrappinAutre": { "$className": "RemoteEvent" },
+        "Elimination": { "$className": "RemoteEvent" }
+      }
+    },
+    "ServerScriptService": {
+      "Serveur": {
+        "$path": "src/server"
+      }
+    },
+    "StarterPlayer": {
+      "$properties": {
+        "CameraMode": "LockFirstPerson",
+        "CharacterUseJumpPower": false,
+        "CharacterJumpHeight": 8,
+        "CharacterWalkSpeed": 20,
+        "AutoJumpEnabled": false,
+        "EnableMouseLockOption": false
+      },
+      "StarterPlayerScripts": {
+        "Client": {
+          "$path": "src/client"
+        }
+      },
+      "StarterCharacterScripts": {
+        "Health": {
+          "$path": "src/personnage/Health.server.luau"
+        }
+      }
+    },
+    "Workspace": {
+      "$properties": {
+        "StreamingEnabled": false
+      }
+    },
+    "Lighting": {
+      "$properties": {
+        "Technology": "Future",
+        "ClockTime": 0
+      }
+    }
+  }
+}
