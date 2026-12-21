@@ -100,7 +100,7 @@ Config.PARTIE = {
 Config.SONS = {
 	-- ID du fichier sons/VelociteAudio.ogg une fois importé dans Roblox.
 	-- (Tu peux aussi le coller dans l'attribut « IdAudio » de SoundService, sans toucher au code.)
-	ID_AUDIO = 0,
+	ID_AUDIO = 75433581010669,
 	-- Facultatif : si tu préfères importer les sons un par un (dossier sons/separes),
 	-- mets ici leur ID, par exemple  pulsar_tir = 1234567890 . Ils passent avant le fichier unique.
 	SEPARES = {} :: { [string]: number },
