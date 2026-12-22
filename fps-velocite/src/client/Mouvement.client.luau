@@ -124,6 +124,7 @@ local fovActuel = C.FOV_BASE
 -- sons en boucle
 type Boucle = Sons.Boucle
 local boucles: { [string]: Boucle } = {}
+local distancePas = 0
 
 --------------------------------------------------------------------------------
 -- Outils
@@ -1001,16 +1002,36 @@ local function majSons(dt: number)
 	regler("traction", if mode == "Grappin" and os.clock() >= cordeArrivee then 1 else 0)
 	local vent = math.clamp((vitesse - 38) / 75, 0, 1)
 	regler("vent", vent, 0.8 + vent * 0.5)
+
+	-- bruits de pas : un pas toutes les quelques studs parcourues au sol
+	local vitesseSol = vh.Magnitude
+	if mode == "Sol" and vitesseSol > 4 then
+		distancePas += vitesseSol * dt
+		local foulee = if vitesseSol > C.VITESSE_MARCHE + 2 then 8.5 else 7
+		if distancePas >= foulee then
+			distancePas -= foulee
+			local volume = math.clamp(vitesseSol / C.VITESSE_SPRINT, 0.45, 1.1) * (if accroupi then 0.45 else 1)
+			Sons.jouer("pas", { variation = 0.07, volume = volume })
+		end
+	else
+		distancePas = 5 -- le premier pas vient vite après une réception
+	end
 end
 
 -- Les sons de pas et de saut par défaut de Roblox sont remplacés par les nôtres.
+local SONS_PAR_DEFAUT = { Jumping = true, Landing = true, FreeFalling = true, Running = true }
 local function gererSonsParDefaut(r: BasePart)
 	if Sons.etat() ~= "ok" then
 		return
 	end
 	local function regler(s: Instance)
-		if s:IsA("Sound") and (s.Name == "Jumping" or s.Name == "Landing" or s.Name == "FreeFalling") then
+		if s:IsA("Sound") and SONS_PAR_DEFAUT[s.Name] then
 			s.Volume = 0
+			s:GetPropertyChangedSignal("Volume"):Connect(function()
+				if s.Volume > 0 then
+					s.Volume = 0
+				end
+			end)
 		end
 	end
 	for _, s in r:GetChildren() do

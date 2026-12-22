@@ -1,8 +1,9 @@
 --!strict
 -- 🔊 LES SONS
--- Tous les bruitages et les deux musiques sont dans UN SEUL fichier audio, fabriqué par
--- sons/generer_sons.py : sons/VelociteAudio.ogg. Chaque son en est une « région »
--- (début + durée, voir SonsAtlas.luau) que l'on lit avec Sound.PlaybackRegion.
+-- Tous les bruitages sont dans UN SEUL fichier audio, fabriqué par sons/generer_sons.py :
+-- sons/VelociteAudio.ogg. Chaque son en est une « région » (début + durée, voir SonsAtlas.luau)
+-- que l'on lit avec Sound.PlaybackRegion. La plupart des sons ont plusieurs variantes : on en
+-- tire une au hasard à chaque fois, pour ne jamais entendre deux fois exactement le même son.
 --
 -- Pour entendre le jeu : importe VelociteAudio.ogg dans Roblox (une seule fois), puis colle
 -- son ID dans l'attribut « IdAudio » de SoundService (ou dans Config.SONS.ID_AUDIO).
@@ -12,7 +13,6 @@ local ContentProvider = game:GetService("ContentProvider")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
-local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Atlas = require(ReplicatedStorage.Shared.SonsAtlas)
@@ -23,7 +23,7 @@ export type Options = {
 	volume: number?, -- multiplie le volume de base
 	vitesse: number?, -- hauteur (1 = normal)
 	variation: number?, -- variation aléatoire de hauteur (0.05 = ±5 %)
-	groupe: string?, -- "Effets" (défaut), "Interface", "Musique"
+	groupe: string?, -- "Effets" (défaut) ou "Interface"
 	portee: number?, -- distance max des sons 3D
 }
 
@@ -87,30 +87,33 @@ local function groupe(nom: string?): SoundGroup?
 	return SoundService:FindFirstChild(nom or "Effets") :: SoundGroup?
 end
 
--- Crée (sans le jouer) un Sound réglé sur la région « nom ». nil si le son n'existe pas.
-local function fabriquer(nom: string, opts: Options?, boucle: boolean?): Sound?
+-- Crée (sans le jouer) un Sound réglé sur une variante de « nom », et donne la durée de cette
+-- variante. nil si le son n'existe pas.
+local function fabriquer(nom: string, opts: Options?, boucle: boolean?): (Sound?, number)
 	local o: Options = opts or {}
-	local region = Atlas[nom]
+	local info = Atlas.sons[nom]
+	local region = if info and #info.variantes > 0 then info.variantes[math.random(#info.variantes)] else nil
+	local duree = if region then region.duree else 3
 	local s = Instance.new("Sound")
 	s.Name = nom
 	local volumeBase = 0.6
 	local idSepare = Config.SONS.SEPARES[nom]
 	if idSepare and idSepare > 0 then
 		s.SoundId = "rbxassetid://" .. tostring(idSepare)
-		volumeBase = if region then region.volume else 0.6
-	elseif idAudio() > 0 and region and etatAudio ~= "refuse" and etatAudio ~= "mauvais" then
+		volumeBase = if info then info.volume else 0.6
+	elseif idAudio() > 0 and info and region and etatAudio ~= "refuse" and etatAudio ~= "mauvais" then
 		s.SoundId = "rbxassetid://" .. tostring(idAudio())
 		s.PlaybackRegionsEnabled = true
 		s.PlaybackRegion = NumberRange.new(region.debut, region.debut + region.duree)
 		s.LoopRegion = NumberRange.new(region.debut, region.debut + region.duree)
 		s.TimePosition = region.debut
-		volumeBase = region.volume
+		volumeBase = info.volume
 	elseif SECOURS[nom] then
 		s.SoundId = SECOURS[nom]
 		volumeBase = 0.5
 	else
 		s:Destroy()
-		return nil
+		return nil, 0
 	end
 	s.Looped = boucle == true
 	s.Volume = volumeBase * (o.volume or 1)
@@ -121,7 +124,7 @@ local function fabriquer(nom: string, opts: Options?, boucle: boolean?): Sound?
 	s.RollOffMode = Enum.RollOffMode.InverseTapered
 	s.RollOffMinDistance = 12
 	s.RollOffMaxDistance = o.portee or 360
-	return s
+	return s, duree
 end
 
 -- Joue un son une fois. Sans position ni parent : son « dans la tête » (2D).
@@ -130,7 +133,7 @@ function Sons.jouer(nom: string, opts: Options?): Sound?
 		return nil
 	end
 	local o: Options = opts or {}
-	local s = fabriquer(nom, o, false)
+	local s, dureeSon = fabriquer(nom, o, false)
 	if not s then
 		return nil
 	end
@@ -148,8 +151,7 @@ function Sons.jouer(nom: string, opts: Options?): Sound?
 	end
 	s.Parent = support
 	s:Play()
-	local region = Atlas[nom]
-	local duree = (if region then region.duree else 3) / math.max(s.PlaybackSpeed, 0.05) + 0.2
+	local duree = dureeSon / math.max(s.PlaybackSpeed, 0.05) + 0.2
 	task.delay(duree, function()
 		s:Destroy()
 		if temporaire then
@@ -161,7 +163,7 @@ end
 
 -- Un son qui tourne en boucle (glissade, vent…) dont on règle le volume en continu.
 function Sons.boucle(nom: string, parent: Instance?, opts: Options?): Boucle
-	local s = if RunService:IsClient() then fabriquer(nom, opts, true) else nil
+	local s: Sound? = if RunService:IsClient() then (fabriquer(nom, opts, true)) else nil
 	local base = if s then (s:GetAttribute("VolumeBase") :: number?) or 0.5 else 0
 	if s then
 		s.Volume = 0
@@ -193,43 +195,6 @@ function Sons.boucle(nom: string, parent: Instance?, opts: Options?): Boucle
 		end
 	end
 	return b
-end
-
---------------------------------------------------------------------------------
--- Musique : deux pistes en boucle, avec fondu enchaîné
---------------------------------------------------------------------------------
-
-local pistes: { [string]: Sound } = {}
-local pisteActuelle: string? = nil
-
-function Sons.musique(nom: string?)
-	if not RunService:IsClient() or nom == pisteActuelle then
-		return
-	end
-	pisteActuelle = nom
-	local info = TweenInfo.new(2.5, Enum.EasingStyle.Sine)
-	for cle, s in pistes do
-		if cle ~= nom then
-			TweenService:Create(s, info, { Volume = 0 }):Play()
-		end
-	end
-	if not nom then
-		return
-	end
-	local s = pistes[nom]
-	if not s then
-		local nouveau = fabriquer(nom, { groupe = "Musique" }, true)
-		if not nouveau then
-			return
-		end
-		nouveau.Volume = 0
-		nouveau.Parent = SoundService
-		nouveau:Play()
-		pistes[nom] = nouveau
-		s = nouveau
-	end
-	local cible = (s:GetAttribute("VolumeBase") :: number?) or 0.45
-	TweenService:Create(s, info, { Volume = cible }):Play()
 end
 
 -- Volume d'un groupe (0 à 1, multiplié par le volume par défaut du groupe).
@@ -278,7 +243,9 @@ function Sons.explication(): string
 		return `Roblox refuse l'audio {id} : il est peut-être encore en vérification (attends quelques minutes), `
 			.. "ou le jeu n'appartient pas au compte qui a importé l'audio (publie le jeu avec ce compte)."
 	elseif etatAudio == "mauvais" then
-		return `L'audio {id} n'est pas VelociteAudio.ogg (il doit durer 1 min 47). Vérifie le fichier importé.`
+		local attendu = math.floor(Atlas.duree + 0.5)
+		return `L'audio {id} n'est pas la version actuelle de VelociteAudio.ogg (elle dure {attendu // 60} min {attendu % 60} s) : `
+			.. "importe le nouveau fichier et colle son ID dans SoundService > Attributs > IdAudio."
 	end
 	return "Sons chargés."
 end
@@ -316,7 +283,7 @@ function Sons.precharger()
 		if not s.IsLoaded or statut == Enum.AssetFetchStatus.Failure then
 			changerEtat("refuse")
 			warn("[Velocite] " .. Sons.explication())
-		elseif s.TimeLength < 100 or s.TimeLength > 115 then
+		elseif math.abs(s.TimeLength - Atlas.duree) > 1.5 then
 			changerEtat("mauvais")
 			warn(`[Velocite] {Sons.explication()} (durée lue : {math.floor(s.TimeLength)} s)`)
 		else
@@ -330,16 +297,7 @@ end
 -- Si l'ID est changé pendant la partie (attribut de SoundService), on revérifie.
 if RunService:IsClient() then
 	SoundService:GetAttributeChangedSignal("IdAudio"):Connect(function()
-		for _, piste in pistes do
-			piste:Destroy()
-		end
-		table.clear(pistes)
-		local voulue = pisteActuelle
-		pisteActuelle = nil
 		Sons.precharger()
-		if voulue then
-			Sons.musique(voulue)
-		end
 	end)
 end
 

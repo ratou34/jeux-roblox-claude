@@ -94,6 +94,39 @@ Remotes.MouvementAutre.OnClientEvent:Connect(function(autre: Player, nom: string
 	end
 end)
 
+-- Les pas des autres joueurs (on entend arriver les ennemis), à la place des pas par défaut
+local distancesPas: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any
+RunService.Heartbeat:Connect(function(dt)
+	if Sons.etat() ~= "ok" then
+		return
+	end
+	for _, autre in Players:GetPlayers() do
+		local perso = autre.Character
+		if autre == joueur or not perso then
+			continue
+		end
+		local h = perso:FindFirstChildOfClass("Humanoid")
+		local racine = perso:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if not h or not racine or h.Health <= 0 then
+			continue
+		end
+		local course = racine:FindFirstChild("Running")
+		if course and course:IsA("Sound") and course.Volume > 0 then
+			course.Volume = 0
+		end
+		local v = racine.AssemblyLinearVelocity
+		local vitesse = Vector3.new(v.X, 0, v.Z).Magnitude
+		if h.FloorMaterial ~= Enum.Material.Air and vitesse > 6 and vitesse < 45 then
+			local d = (distancesPas[perso] or 0) + vitesse * dt
+			if d >= 8 then
+				d = 0
+				Sons.jouer("pas", { parent = racine :: Instance, variation = 0.08, volume = math.clamp(vitesse / 31, 0.5, 1.1), portee = 110 })
+			end
+			distancesPas[perso] = d
+		end
+	end
+end)
+
 -- Grappins des autres joueurs
 local cordes: { [Player]: Instance } = {}
 Remotes.GrappinAutre.OnClientEvent:Connect(function(autre: Player, point: Vector3?)

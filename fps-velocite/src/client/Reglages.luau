@@ -14,7 +14,6 @@ export type Valeurs = {
 	sensibilite: number,
 	fov: number,
 	volumeEffets: number,
-	volumeMusique: number,
 	sprintAuto: boolean,
 	balancement: boolean,
 	secousses: boolean,
@@ -26,7 +25,6 @@ Reglages.valeurs = {
 	sensibilite = R.SENSIBILITE,
 	fov = R.FOV,
 	volumeEffets = R.VOLUME_EFFETS,
-	volumeMusique = R.VOLUME_MUSIQUE,
 	sprintAuto = R.SPRINT_AUTO,
 	balancement = R.BALANCEMENT,
 	secousses = R.SECOUSSES,
@@ -38,7 +36,6 @@ local function appliquer()
 	local v = Reglages.valeurs
 	Sons.volumeGroupe("Effets", v.volumeEffets)
 	Sons.volumeGroupe("Interface", v.volumeEffets)
-	Sons.volumeGroupe("Musique", v.volumeMusique)
 	for _, f in ecouteurs do
 		task.spawn(f)
 	end

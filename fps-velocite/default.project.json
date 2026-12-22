@@ -36,15 +36,11 @@
         "RespectFilteringEnabled": true
       },
       "$attributes": {
-        "IdAudio": "75433581010669"
+        "IdAudio": ""
       },
       "Effets": {
         "$className": "SoundGroup",
         "$properties": { "Volume": 0.8 }
-      },
-      "Musique": {
-        "$className": "SoundGroup",
-        "$properties": { "Volume": 0.35 }
       },
       "Interface": {
         "$className": "SoundGroup",

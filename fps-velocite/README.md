@@ -6,9 +6,10 @@ bouge le mieux gagne.
 
 - **Tous les modèles 3D et toutes les lumières de l'arène sont faits dans Blender**, par un script
   Python (`blender/generer_modeles.py`).
-- **Tous les sons et les deux musiques sont fabriqués par un script** (`sons/generer_sons.py`) :
-  36 bruitages + 2 musiques, rien d'enregistré, rangés dans **un seul fichier** à importer.
-- Menu principal, réglages (sensibilité, champ de vision, volumes…), compte à rebours, séries
+- **Tous les sons sont fabriqués par un script** (`sons/generer_sons.py`) : 37 bruitages futuristes
+  (64 variantes), rien d'enregistré, rangés dans **un seul fichier** à importer. Pas de musique :
+  on entend mieux les ennemis arriver.
+- Menu principal, réglages (sensibilité, champ de vision, volume des effets…), compte à rebours, séries
   d'éliminations, podium.
 
 ![Vue aérienne de l'arène](blender/apercus/Arene_vue_aerienne.png)
@@ -86,27 +87,30 @@ grappin, escalade) : tu ne perds jamais ton élan en changeant de technique, tou
 - La vie remonte toute seule après 5 s sans dégâts ; les **croix vertes** soignent de 50.
 - Tomber dans une **fosse** élimine (et compte pour le dernier joueur qui t'a touché !).
 
-## Les sons et la musique
+## Les sons
 
-`sons/generer_sons.py` fabrique tout par synthèse (numpy + scipy) :
+`sons/generer_sons.py` fabrique tout par synthèse (numpy + scipy), dans un style **arène
+futuriste qui claque**. Chaque son est fait de **couches**, comme dans un vrai jeu : une attaque
+très courte (la précision), un coup de basse (le poids), une couche d'énergie (filtres résonants,
+FM), une couche mécanique (métal synthétisé) et l'écho de l'arène. Les graves, médiums et aigus
+sont équilibrés pour que ça claque aussi sur des haut-parleurs d'ordinateur ou de téléphone.
 
 - **armes** : tirs des 4 armes, explosion, sifflement de la roquette, rechargement, changement, chargeur vide ;
-- **mouvement** : saut, double saut, atterrissage, glissade, course murale, saut mural, dash,
-  grappin (tir + traction), trampoline, escalade, frappe au sol, vent de la vitesse ;
+- **mouvement** : pas (bottes sur le métal), saut, double saut, atterrissage, glissade, course
+  murale, saut mural, dash, grappin (tir + traction), trampoline, escalade, frappe au sol, vent ;
 - **combat et interface** : touche, tir dans la tête, élimination, dégâts, soin, séries,
-  compte à rebours, début et fin de partie, menus ;
-- **2 musiques** synthwave en boucle (120 BPM) : une calme (menu, entracte) et une de combat.
+  compte à rebours, début et fin de partie, menus.
 
-Tout est rangé dans **un seul fichier**, `sons/VelociteAudio.ogg` (1 min 47) ; chaque son en est
-une « région » (`src/shared/SonsAtlas.luau`). Les sons des autres joueurs sont en 3D (on entend
-d'où viennent les tirs, les dashs…), les tiens sont « dans la tête ». Chaque son existe aussi à
-part dans `sons/separes/` pour l'écouter.
+Les sons joués souvent ont **plusieurs variantes** (4 tirs de Pulsar, 6 pas, 4 impacts…) : le jeu
+en tire une au hasard, en plus d'une petite variation de hauteur, pour ne jamais répéter
+exactement le même son. On entend aussi **les pas des autres joueurs**, en 3D.
+
+Tout est rangé dans **un seul fichier**, `sons/VelociteAudio.ogg` (1 min 11) ; chaque variante en
+est une « région » (`src/shared/SonsAtlas.luau`). Les sons des autres joueurs sont en 3D (on
+entend d'où viennent les tirs, les dashs, les pas…), les tiens sont « dans la tête ». Chaque son
+existe aussi à part dans `sons/separes/` pour l'écouter.
 
 ### Activer les sons dans ton jeu (une seule fois)
-
-> **Déjà fait** : l'audio est importé (ID `75433581010669`) et cet ID est déjà mis dans
-> `default.project.json` (attribut IdAudio) et `Config.SONS.ID_AUDIO`. Les étapes ci-dessous ne
-> servent que si tu réimportes le fichier sons (par exemple après avoir modifié les sons).
 
 1. Dans Studio : **Fenêtre > Gestionnaire de ressources** (*Asset Manager*) > **Importer**
    (ou sur [create.roblox.com](https://create.roblox.com/) > Créations > **Audio** > Importer).
@@ -114,7 +118,7 @@ part dans `sons/separes/` pour l'écouter.
 3. Dans l'**Explorateur**, sélectionne **SoundService**, et dans les **Propriétés**, tout en bas
    (*Attributs*), colle l'ID dans **IdAudio** (le nombre seul, `rbxassetid://…` ou même le lien
    de la page : le jeu trouve le numéro). Ou mets-le dans `Config.SONS.ID_AUDIO`.
-4. **Enregistre** le jeu (Ctrl+S), puis **Play** : tout le jeu a ses sons et sa musique.
+4. **Enregistre** le jeu (Ctrl+S), puis **Play** : tout le jeu a ses sons.
 
 **Pourquoi c'est obligatoire** : Roblox ne peut pas lire un fichier audio rangé dans le `.rbxlx` ;
 il ne joue que les sons importés sur un compte Roblox. Le bas du **menu principal** dit toujours
@@ -124,8 +128,8 @@ où en sont les sons :
 | ------------------------------- | ------------------------------------------------------------------------- |
 | 🔇 Sons désactivés              | l'ID n'est pas mis : étapes 1 à 3                                         |
 | 🔇 Roblox refuse l'audio        | attends quelques minutes (vérification de Roblox), ou publie le jeu avec le même compte que l'audio |
-| 🔇 … n'est pas VelociteAudio.ogg | le mauvais fichier a été importé                                         |
-| 🔊 Sons et musique chargés       | tout marche                                                               |
+| 🔇 … n'est pas la version actuelle | c'est un ancien fichier (ou un autre) : importe le nouveau `VelociteAudio.ogg` |
+| 🔊 Sons chargés                  | tout marche                                                               |
 
 Tant que les sons ne sont pas chargés, le jeu utilise quelques sons intégrés à Roblox
 (sauts, atterrissages, touches). Si Roblox refuse le fichier unique, tu peux importer les fichiers de
@@ -223,7 +227,7 @@ Bon à savoir :
 | Vitesses, glissade, course murale, dash, grappin, FOV  | `src/shared/Config.luau` (MOUVEMENT)  |
 | Durée de la partie, score à atteindre, vie, soins      | `src/shared/Config.luau` (PARTIE)     |
 | L'ID du fichier audio, les réglages par défaut         | `src/shared/Config.luau` (SONS, REGLAGES) |
-| Les sons et la musique                                 | `sons/generer_sons.py`                |
+| Les sons                                               | `sons/generer_sons.py`                |
 | Les lumières de l'arène                                | `blender/generer_modeles.py`          |
 | Ciel, brume, halo, couleurs                            | `src/server/Arene.luau` (eclairage)   |
 | Les armes (dégâts, cadence, chargeur, dispersion…)     | `src/shared/Armes.luau`               |
@@ -240,7 +244,7 @@ fps-velocite/
 │   ├── export/                 FBX, OBJ et .blend
 │   └── apercus/                rendus des modèles
 ├── sons/
-│   ├── generer_sons.py         fabrique tous les sons et la musique
+│   ├── generer_sons.py         fabrique tous les sons
 │   ├── VelociteAudio.ogg       le fichier unique à importer dans Roblox
 │   └── separes/                chaque son à part
 └── src/
@@ -249,7 +253,7 @@ fps-velocite/
     │   ├── Armes.luau           les 4 armes
     │   ├── Modeles3D.luau       manifeste généré par Blender (ne pas modifier à la main)
     │   ├── Assembleur.luau      construit un modèle (meshes Blender ou formes simples) + ses lumières
-    │   ├── Sons.luau            joue les sons (régions du fichier unique), boucles, musique
+    │   ├── Sons.luau            joue les sons (variantes du fichier unique), boucles
     │   ├── SonsAtlas.luau       position de chaque son dans le fichier (généré)
     │   └── Reseau.luau          les RemoteEvents
     ├── server/   (ServerScriptService > Serveur)
@@ -260,7 +264,7 @@ fps-velocite/
     ├── client/   (StarterPlayerScripts > Client)
     │   ├── Mouvement.client.luau    tout le mouvement, la caméra et ses sons
     │   ├── Armes.client.luau        tir, visée, rechargement, arme à l'écran
-    │   ├── Interface.client.luau    menu, réglages, interface, musique
+    │   ├── Interface.client.luau    menu, réglages, interface
     │   ├── Reglages.luau            réglages du joueur
     │   ├── Effets.client.luau       effets et sons 3D des autres joueurs, soins animés
     │   ├── EffetsVisuels.luau       traînées, impacts, explosions

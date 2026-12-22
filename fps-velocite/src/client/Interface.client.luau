@@ -1,7 +1,7 @@
 --!strict
 -- 🖥️ L'INTERFACE : menu principal, réglages, viseur, vie, munitions, vitesse, dash, grappin,
 -- fil des éliminations, séries, chrono et compte à rebours, podium, aide des touches (H),
--- et la musique qui suit la partie.
+-- et les sons de la partie.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -524,7 +524,7 @@ local etatSons = texte({
 local function majEtatSons()
 	local e = Sons.etat()
 	if e == "ok" then
-		etatSons.Text = "🔊 Sons et musique chargés · modèles et lumières faits dans Blender"
+		etatSons.Text = "🔊 Sons chargés · modèles et lumières faits dans Blender"
 		etatSons.TextColor3 = Color3.fromRGB(110, 200, 150)
 	elseif e == "chargement" then
 		etatSons.Text = "⏳ " .. Sons.explication()
@@ -650,10 +650,9 @@ curseur("Champ de vision", 110, 70, 110, 1, "fov", function(v)
 	return `{math.floor(v + 0.5)}°`
 end)
 curseur("Volume des effets", 150, 0, 1, 0.05, "volumeEffets", pourcent)
-curseur("Volume de la musique", 190, 0, 1, 0.05, "volumeMusique", pourcent)
-interrupteur("Sprint automatique", 232, "sprintAuto")
-interrupteur("Balancement de la tête", 272, "balancement")
-interrupteur("Secousses de caméra", 312, "secousses")
+interrupteur("Sprint automatique", 196, "sprintAuto")
+interrupteur("Balancement de la tête", 236, "balancement")
+interrupteur("Secousses de caméra", 276, "secousses")
 local boutonFermer = bouton("FERMER", UDim2.fromOffset(200, 42), UDim2.new(0.5, -100, 1, -62), panneau, MAGENTA)
 boutonFermer.Modal = true
 
@@ -902,7 +901,7 @@ RunService.RenderStepped:Connect(function(dt: number)
 	local scoreMax = (ReplicatedStorage:GetAttribute("ScoreVictoire") or Config.PARTIE.SCORE_VICTOIRE) :: number
 	objectif.Text = if meneur ~= "" then `Objectif {scoreMax} · En tête : {meneur}` else `Premier à {scoreMax} éliminations`
 
-	-- Compte à rebours, début et fin de partie, musique
+	-- Compte à rebours, début et fin de partie
 	if etat == "Depart" then
 		local n = math.ceil(reste)
 		if n ~= dernierCompte and n >= 1 and n <= 3 and not menuPrincipal then
@@ -920,7 +919,6 @@ RunService.RenderStepped:Connect(function(dt: number)
 	if etat == "Fin" and etatPrecedent ~= "Fin" and etatPrecedent ~= "" then
 		Sons.jouer("partie_fin", { groupe = "Interface" })
 	end
-	Sons.musique(if menuPrincipal or etat ~= "EnCours" then "musique_calme" else "musique_combat")
 
 	if etat == "Fin" then
 		podium.Visible = true
