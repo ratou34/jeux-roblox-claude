@@ -2,7 +2,7 @@
 import json, struct, sys, os
 ici = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'blender', 'export')
 r = {}
-for ident, nom in {'73733176316301': 'VelociteArmes', '2': 'VelociteSkins2', '3': 'VelociteSkins3', '4': 'VelociteSkins4', '5': 'VelociteSkins5', '101567248128422': 'VelociteDecors'}.items():
+for ident, nom in {'73733176316301': 'VelociteArmes', '2': 'VelociteSkins2', '3': 'VelociteSkins3', '4': 'VelociteSkins4', '5': 'VelociteSkins5', '6': 'VelociteSkins6', '7': 'VelociteSkins7', '101567248128422': 'VelociteDecors'}.items():
     with open(f'{ici}/{nom}.glb', 'rb') as f:
         f.read(12); l, _ = struct.unpack('<II', f.read(8)); d = json.loads(f.read(l))
     r[ident] = []

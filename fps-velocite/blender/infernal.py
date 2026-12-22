@@ -20,7 +20,7 @@ class Forge:
             for d in ob.data.attributes.new("mat", "INT", "FACE").data:
                 d.value = mat
         self.s.mobile = self.mobile
-        ranger = self.s.l if lueur else self.s.c
+        ranger = (self.s.c, self.s.l, self.s.g)[int(lueur)]
         if self.miroir:
             autre = lier(ob.copy())
             autre.data = ob.data.copy()
@@ -30,10 +30,13 @@ class Forge:
         return ob
 
     def c(self, ob, mat=OBSIDIENNE):
-        return self._poser(ob, mat, False)
+        return self._poser(ob, mat, 0)
 
     def l(self, ob):
-        return self._poser(ob, 0, True)
+        return self._poser(ob, 0, 1)
+
+    def g(self, ob):  # transparent : glace, verre, gelée
+        return self._poser(ob, 0, 2)
 
 
 def armure(points_zy, x, epaisseur=0.03, bord=0.016, creux=0.45, centre=None):

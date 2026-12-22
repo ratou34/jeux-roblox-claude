@@ -60,8 +60,10 @@ end
 --   VelociteSkins2.glb et 3 : les nouveaux skins (et leurs sculptures)
 --   VelociteSkins4.glb : les sculptures des skins qui étaient déjà là (tête du Dragon…)
 --   VelociteSkins5.glb : Infernal Wrath, et les lunettes en rectangle
+--   VelociteSkins6.glb et 7 : la collection (Frostbite, Cyber Core… Phantom Reaper)
 local PAQUET_RELIEFS = 4
-local DERNIER_PAQUET = 5
+local PAQUET_LUNETTES = 5
+local DERNIER_PAQUET = 7
 local function piecesDuPaquet(paquet: number): { [string]: boolean }
 	local noms: { [string]: boolean } = {}
 	for nom in Armes3D.armes do
@@ -80,7 +82,7 @@ local function piecesDuPaquet(paquet: number): { [string]: boolean }
 			end
 		end
 	end
-	if paquet == DERNIER_PAQUET then
+	if paquet == PAQUET_LUNETTES then
 		for _, pieces in Viseurs3D do
 			for _, piece in pieces do
 				noms[piece.nom] = true

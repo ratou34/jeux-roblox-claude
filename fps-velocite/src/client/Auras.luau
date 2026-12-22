@@ -1,7 +1,7 @@
 --!strict
 -- 🔥 LES AURAS AUTOUR DES ARMES
 -- Chaque skin a la sienne : braises et lueur rouge (Infernal Wrath), serpent de feu (Dragon),
--- ailes et halo (Céleste), planètes (Cosmos), tentacules (Abysses)… Plus le skin est rare,
+-- ailes et halo (Céleste), planètes (Cosmos), tentacules (Abysses), neige (Frostbite)… Plus le skin est rare,
 -- plus l'aura est forte. En visant, elle s'efface pour laisser voir la cible.
 --
 --   local aura = Auras.creer("Infernal", boite, { vue = true })
@@ -597,6 +597,197 @@ RECETTES.Infernal = {
 		particules(a, { texture = HALO, couleurs = { S, rgb(120, 0, 6) }, debit = 7, taille = { 0.25, 0.6, 0.4 }, vie = { 0.7, 1.3 }, vitesse = { 0, 0.15 }, transparence = { 1, 0.86, 1 } })
 		-- un peu de fumée noire
 		particules(a, { texture = FUMEE, couleurs = { rgb(60, 6, 8), rgb(12, 5, 7) }, debit = 6, taille = { 0.12, 0.35, 0.5 }, vie = { 0.7, 1.3 }, vitesse = { 0.2, 0.6 }, montee = 1.1, transparence = { 1, 0.8, 0.9, 1 }, emission = 0 })
+	end,
+}
+
+--------------------------------------------------------------------------------
+-- La collection : des auras légères, pour laisser voir les sculptures
+--------------------------------------------------------------------------------
+
+-- Un voile de lumière très doux autour de l'arme
+local function voile(a: Atelier, claire: Color3, sombre: Color3)
+	particules(a, { texture = HALO, couleurs = { claire, sombre }, debit = 6, taille = { 0.25, 0.6, 0.4 }, vie = { 0.7, 1.3 }, vitesse = { 0, 0.15 }, transparence = { 1, 0.87, 1 } })
+end
+
+RECETTES.Frostbite = {
+	lumiere = rgb(80, 195, 255),
+	eclat = 1.2,
+	contour = rgb(110, 205, 255),
+	creer = function(a: Atelier)
+		-- la neige tombe, l'air gelé coule sous l'arme
+		particules(a, { texture = ETINCELLE, couleurs = { BLANC, rgb(190, 235, 255), rgb(90, 190, 255) }, debit = 24, taille = { 0, 0.06, 0.045, 0 }, vie = { 0.9, 1.8 }, vitesse = { 0.05, 0.35 }, montee = -0.6, angle = 180, rotation = 120 })
+		particules(a, { texture = FUMEE, couleurs = { rgb(225, 245, 255), rgb(150, 210, 255) }, debit = 5, taille = { 0.15, 0.45, 0.6 }, vie = { 0.8, 1.4 }, vitesse = { 0.05, 0.3 }, montee = -1, transparence = { 1, 0.87, 0.93, 1 }, emission = 0.4 })
+		voile(a, rgb(120, 210, 255), rgb(20, 80, 220))
+	end,
+}
+
+RECETTES.CyberCore = {
+	lumiere = rgb(0, 225, 255),
+	eclat = 1.2,
+	contour = rgb(0, 220, 255),
+	creer = function(a: Atelier)
+		-- des données carrées remontent le long du canon, deux anneaux holographiques le parcourent
+		for k = 1, nombre(a, 7) do
+			local phase, cote = k * 0.37, if k % 2 == 0 then 1 else -1
+			piece(a, "Bloc", Vector3.new(0.012, 0.022, 0.05) * a.e, if k % 3 == 0 then BLANC else rgb(0, 225, 255), function(t: number): CFrame
+				local q = (phase + t * 0.45) % 1
+				return CFrame.new(a.c.X + cote * a.r * 0.95, a.c.Y + (math.floor(phase * 9) % 5 - 2) * 0.09 * a.e, a.c.Z + a.l * (0.45 - 0.9 * q))
+			end, { opacite = function(t: number): number
+				return math.sin(((phase + t * 0.45) % 1) * math.pi)
+			end })
+		end
+		for k = 0, 1 do
+			cercle(a, function(t: number): CFrame
+				return CFrame.new(a.c.X, a.c.Y, a.c.Z - a.l * (0.3 + 0.1 * math.sin(t * 1.3 + k * math.pi)))
+			end, a.r * (1 + 0.14 * k), 0.012 * a.e, rgb(120, 240, 255), 6, if k == 0 then 0.8 else -0.8, 0.35)
+		end
+		voile(a, rgb(60, 230, 255), rgb(0, 70, 160))
+	end,
+}
+
+RECETTES.AbyssGalaxy = {
+	lumiere = rgb(165, 85, 255),
+	eclat = 1.4,
+	contour = rgb(180, 110, 255),
+	creer = function(a: Atelier)
+		particules(a, { texture = ETINCELLE, couleurs = { BLANC, rgb(220, 180, 255), rgb(100, 120, 255) }, debit = 22, taille = { 0, 0.09, 0.03, 0 }, vie = { 0.7, 1.6 }, vitesse = { 0, 0.25 }, angle = 180, rotation = 30 })
+		-- deux anneaux d'astéroïdes, inclinés comme ceux de la planète
+		for k = 1, nombre(a, 12) do
+			local ang0, large = k * PI2 / 12, k % 2 == 0
+			piece(a, "Bloc", Vector3.one * (if large then 0.035 else 0.022) * a.e, if k % 3 == 0 then rgb(225, 200, 255) else rgb(120, 70, 220), function(t: number): CFrame
+				local ang = ang0 + t * (if large then 0.7 else 0.5)
+				return CFrame.new(a.c) * CFrame.Angles(0.35, 0, 0.3) * CFrame.new(math.cos(ang) * a.r * (if large then 1.5 else 1.25), 0, math.sin(ang) * a.l * 0.42) * CFrame.Angles(ang * 2, ang, 0)
+			end, { materiau = LISSE })
+		end
+		voile(a, rgb(190, 90, 255), rgb(50, 20, 160))
+	end,
+}
+
+RECETTES.GoldenSun = {
+	lumiere = rgb(255, 225, 150),
+	eclat = 1.5,
+	contour = rgb(255, 215, 120),
+	creer = function(a: Atelier)
+		particules(a, { texture = ETINCELLE, couleurs = { BLANC, rgb(255, 225, 140), rgb(255, 170, 40) }, debit = 24, taille = { 0, 0.08, 0.04, 0 }, vie = { 0.7, 1.5 }, vitesse = { 0.1, 0.6 }, montee = 0.7, angle = 60, rotation = 40 })
+		-- une couronne de rayons tourne autour du canon
+		for k = 1, 10 do
+			local long = k % 2 == 0
+			local l = (if long then 0.13 else 0.07) * a.e
+			piece(a, "Bloc", Vector3.new(l, 0.014 * a.e, 0.014 * a.e), if long then rgb(255, 200, 80) else rgb(255, 250, 225), function(t: number): CFrame
+				return CFrame.new(a.c.X, a.c.Y, a.c.Z - a.l * 0.36) * CFrame.Angles(0, 0, k * PI2 / 10 + t * 0.5) * CFrame.new(a.r * 1.05 + l / 2, 0, 0)
+			end, { transparence = 0.15 })
+		end
+		voile(a, rgb(255, 240, 190), rgb(255, 160, 40))
+	end,
+}
+
+RECETTES.ToxicMutation = {
+	lumiere = rgb(140, 255, 30),
+	eclat = 1.2,
+	contour = rgb(150, 255, 40),
+	creer = function(a: Atelier)
+		-- des bulles d'acide enflent et montent, des spores s'échappent
+		for k = 1, nombre(a, 7) do
+			local phase, ang = k * 0.31, k * 2.4
+			piece(a, "Boule", Vector3.one * (0.035 + 0.02 * (k % 3)) * a.e, if k % 2 == 0 then rgb(140, 255, 20) else rgb(215, 255, 120), function(t: number): CFrame
+				local q = (phase + t * 0.4) % 1
+				return CFrame.new(a.c.X + math.cos(ang) * a.r * 0.85, a.c.Y - a.h * 0.25 + q * a.h * 0.9, a.c.Z + math.sin(ang * 1.7) * a.l * 0.4) * CFrame.new(math.sin(t * 4 + phase * 9) * 0.03 * a.e, 0, 0)
+			end, { materiau = VERRE, transparence = 0.25, opacite = function(t: number): number
+				return math.sin(((phase + t * 0.4) % 1) * math.pi)
+			end })
+		end
+		particules(a, { texture = HALO, couleurs = { rgb(230, 255, 140), rgb(130, 255, 20), rgb(40, 110, 0) }, debit = 16, taille = { 0, 0.05, 0.03, 0 }, vie = { 0.8, 1.6 }, vitesse = { 0.1, 0.5 }, montee = 0.5, angle = 90 })
+		particules(a, { texture = FUMEE, couleurs = { rgb(120, 200, 40), rgb(30, 70, 10) }, debit = 5, taille = { 0.15, 0.4, 0.55 }, vie = { 0.7, 1.3 }, vitesse = { 0.05, 0.3 }, montee = -0.4, transparence = { 1, 0.85, 0.93, 1 }, emission = 0.2 })
+	end,
+}
+
+RECETTES.Steampunk = {
+	lumiere = rgb(255, 170, 80),
+	eclat = 1,
+	contour = rgb(255, 185, 90),
+	creer = function(a: Atelier)
+		-- la vapeur sort des cheminées, des étincelles de forge, deux roues tournent en l'air
+		particules(a, { texture = FUMEE, couleurs = { rgb(245, 240, 232), rgb(180, 172, 165) }, debit = 9, taille = { 0.08, 0.28, 0.5 }, vie = { 0.6, 1.2 }, vitesse = { 0.3, 0.9 }, montee = 1.4, transparence = { 1, 0.78, 0.9, 1 }, emission = 0.1 })
+		particules(a, { texture = ETINCELLE, couleurs = { rgb(255, 235, 180), rgb(255, 160, 50) }, debit = 12, taille = { 0.02, 0.06, 0 }, vie = { 0.4, 0.9 }, vitesse = { 0.2, 0.9 }, montee = -1.2, angle = 70 })
+		for cote = -1, 1, 2 do
+			local rayon = (if cote == 1 then 0.13 else 0.09) * a.e
+			local function centre(t: number): CFrame
+				return CFrame.new(a.c.X + cote * a.r * 1.25, a.c.Y + a.r * 0.5 + 0.02 * math.sin(t * 1.5 + cote), a.c.Z + cote * a.l * 0.16) * CFrame.Angles(0, math.pi / 2, 0)
+			end
+			cercle(a, centre, rayon, 0.022 * a.e, if cote == 1 then rgb(225, 165, 70) else rgb(205, 105, 55), 8, cote * 1.2)
+			for k = 1, 8 do
+				piece(a, "Bloc", Vector3.new(0.035, 0.03, 0.022) * a.e, if cote == 1 then rgb(225, 165, 70) else rgb(205, 105, 55), function(t: number): CFrame
+					return centre(t) * CFrame.Angles(0, 0, k * PI2 / 8 + cote * 1.2 * t) * CFrame.new(rayon * 1.2, 0, 0)
+				end, { materiau = METAL })
+			end
+		end
+	end,
+}
+
+RECETTES.Stormbreaker = {
+	lumiere = rgb(130, 155, 255),
+	eclat = 1.4,
+	contour = rgb(135, 160, 255),
+	creer = function(a: Atelier)
+		arcs(a, rgb(225, 232, 255), 2, 5, 0.014 * a.e, 11)
+		arcs(a, rgb(110, 135, 255), 1, 6, 0.018 * a.e, 8)
+		particules(a, { texture = ETINCELLE, couleurs = { BLANC, rgb(255, 215, 110), rgb(120, 140, 255) }, debit = 16, taille = { 0.02, 0.07, 0 }, vie = { 0.2, 0.6 }, vitesse = { 0.4, 1.6 }, angle = 180, rotation = 200 })
+		-- le nuage d'orage
+		particules(a, { texture = FUMEE, couleurs = { rgb(70, 76, 120), rgb(30, 32, 60) }, debit = 5, taille = { 0.2, 0.45, 0.6 }, vie = { 0.8, 1.4 }, vitesse = { 0.05, 0.25 }, montee = 0.3, transparence = { 1, 0.84, 0.92, 1 }, emission = 0.1 })
+	end,
+}
+
+RECETTES.CandyPop = {
+	lumiere = rgb(255, 150, 210),
+	eclat = 1,
+	contour = rgb(255, 150, 210),
+	creer = function(a: Atelier)
+		local BONBONS = { rgb(255, 80, 150), rgb(90, 225, 235), rgb(255, 220, 90), rgb(255, 250, 245), rgb(180, 120, 255) }
+		for k = 1, nombre(a, 9) do -- des bonbons tournent autour de l'arme
+			local pose = orbite(a, k, 9, a.r * 1.25, 0.7, 0.5)
+			piece(a, if k % 3 == 0 then "Bloc" else "Boule", (if k % 3 == 0 then Vector3.new(0.022, 0.022, 0.075) else Vector3.one * 0.05) * a.e, BONBONS[k % 5 + 1], function(t: number): CFrame
+				return pose(t) * CFrame.Angles(t * 1.5 + k, t + k, 0)
+			end, { materiau = LISSE })
+		end
+		particules(a, { texture = ETINCELLE, couleurs = { BLANC, rgb(255, 180, 220), rgb(120, 230, 240) }, debit = 18, taille = { 0, 0.07, 0.03, 0 }, vie = { 0.6, 1.3 }, vitesse = { 0.05, 0.4 }, montee = 0.4, angle = 180, rotation = 60 })
+	end,
+}
+
+RECETTES.JadeSerpent = {
+	lumiere = rgb(70, 240, 150),
+	eclat = 1.2,
+	contour = rgb(90, 245, 160),
+	creer = function(a: Atelier)
+		-- un petit serpent d'esprit ondule autour du canon
+		local n = nombre(a, 13)
+		for k = 1, n do
+			local q = k / n
+			piece(a, "Boule", Vector3.one * (if k == n then 0.075 else 0.02 + 0.035 * q) * a.e, (if k == n then rgb(255, 205, 90) elseif k % 3 == 0 then rgb(205, 255, 225) else rgb(50, 225, 130)), function(t: number): CFrame
+				local s = t * 0.9 + q * 1.5
+				return CFrame.new(a.c.X + math.cos(s * 2.6) * a.r * 1.15, a.c.Y + math.sin(s * 2.6) * a.r * 1.2, a.c.Z + math.sin(s * 0.6) * a.l * 0.4)
+			end, { transparence = 0.2 })
+		end
+		particules(a, { texture = HALO, couleurs = { rgb(225, 255, 235), rgb(255, 210, 100), rgb(40, 200, 120) }, debit = 16, taille = { 0, 0.05, 0.03, 0 }, vie = { 0.8, 1.6 }, vitesse = { 0.1, 0.5 }, montee = 0.6, angle = 60 })
+		voile(a, rgb(90, 245, 160), rgb(0, 110, 70))
+	end,
+}
+
+RECETTES.PhantomReaper = {
+	lumiere = rgb(50, 245, 200),
+	eclat = 1.1,
+	contour = rgb(60, 240, 200),
+	creer = function(a: Atelier)
+		-- la brume coule de l'arme, et des âmes tournent autour en laissant une traîne
+		particules(a, { texture = FUMEE, couleurs = { rgb(60, 110, 105), rgb(12, 22, 26) }, debit = 11, taille = { 0.15, 0.45, 0.65 }, vie = { 0.8, 1.6 }, vitesse = { 0.05, 0.3 }, montee = -0.7, transparence = { 1, 0.78, 0.9, 1 }, emission = 0.1 })
+		particules(a, { texture = HALO, couleurs = { rgb(215, 255, 245), rgb(40, 245, 195) }, debit = 10, taille = { 0, 0.06, 0.03, 0 }, vie = { 0.8, 1.6 }, vitesse = { 0.05, 0.4 }, montee = 0.8, angle = 60 })
+		for spectre = 1, 2 do
+			local pose = orbite(a, spectre, 2, a.r * 1.3, if spectre == 1 then 1.1 else -0.8, 0.7)
+			for k = 0, 3 do
+				piece(a, "Boule", Vector3.one * 0.075 * (1 - 0.2 * k) * a.e, if k == 0 then rgb(225, 255, 248) else rgb(40, 245, 195), function(t: number): CFrame
+					return pose(t - k * 0.07)
+				end, { transparence = 0.2 + 0.2 * k })
+			end
+		end
 	end,
 }
 

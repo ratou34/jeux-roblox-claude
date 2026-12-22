@@ -360,9 +360,10 @@ local function construireArme(nom: string, opts: Options): Model
 			local source = meshes[`{nomPiece}_{nom}_{skin.id}`]
 			if source then
 				local lueurs = string.sub(nomPiece, 1, 7) == "OrneLum"
+				local verre = string.sub(nomPiece, 1, 9) == "OrneVerre" -- glace, verre, gelée
 				local mesh = source:Clone()
 				for _, enfant in mesh:GetChildren() do
-					if lueurs or not enfant:IsA("SurfaceAppearance") then
+					if lueurs or verre or not enfant:IsA("SurfaceAppearance") then
 						enfant:Destroy()
 					end
 				end
@@ -373,10 +374,17 @@ local function construireArme(nom: string, opts: Options): Model
 				mesh.Size = morceau.taille
 				mesh.CFrame = CFrame.new(morceau.centre) * retournement
 				mesh.Transparency = 0
-				mesh.CastShadow = not lueurs
+				mesh.CastShadow = not (lueurs or verre)
 				if lueurs then
 					mesh.Material = Enum.Material.Neon
 					mesh.Color = skin.neon
+					pcall(function()
+						mesh.TextureID = ""
+					end)
+				elseif verre then
+					mesh.Material = Enum.Material.Glass
+					mesh.Color = skin.verre
+					mesh.Transparency = 0.38
 					pcall(function()
 						mesh.TextureID = ""
 					end)

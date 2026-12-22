@@ -15,7 +15,12 @@ def neon(nom, couleur, force):
     m = bpy.data.materials.new(nom); m.use_nodes = True
     b = m.node_tree.nodes['Principled BSDF']; b.inputs['Emission Color'].default_value = (*couleur, 1); b.inputs['Emission Strength'].default_value = force
     b.inputs['Base Color'].default_value = (*couleur, 1); return m
-rouge = neon('neon', (1.0, 0.03, 0.002), 3.2)
+import re  # les couleurs du skin (néon, verre) sont lues dans le jeu
+fiche = open(os.path.join(ici, '..', '..', 'src', 'shared', 'Armes3D.luau'), encoding='utf-8').read().split(f'id = "{skin}"')[1]
+def couleur(cle): return tuple((int(v) / 255) ** 2.2 for v in re.search(cle + r' = Color3.fromRGB\((\d+), (\d+), (\d+)\)', fiche).groups())
+rouge = neon('neon', couleur('neon'), 3.2 if skin == 'Infernal' else 1.6)
+glace = bpy.data.materials.new('glace'); glace.use_nodes = True
+_b = glace.node_tree.nodes['Principled BSDF']; _b.inputs['Base Color'].default_value = (*couleur('verre'), 1); _b.inputs['Alpha'].default_value = 0.6; _b.inputs['Roughness'].default_value = 0.06
 sc.render.engine = 'CYCLES'; sc.cycles.samples = 40; sc.cycles.use_denoising = True; sc.render.resolution_x, sc.render.resolution_y = larg, larg // 2
 sc.render.threads_mode = 'FIXED'; sc.render.threads = 2
 w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (0.05, 0.055, 0.07, 1); w.node_tree.nodes['Background'].inputs[1].default_value = 1.2
@@ -38,12 +43,13 @@ for i, a in enumerate(armes):
         elif n.endswith(f'_{a}_{skin}') and n.startswith('Orne'):
             montrer.append(o)
             if n.startswith('OrneLum'): o.data.materials.clear(); o.data.materials.append(rouge)
+            if n.startswith('OrneVerre'): o.data.materials.clear(); o.data.materials.append(glace)
     for o in montrer: o.hide_render = False; o.location = (0, 0, 0)
     bpy.context.view_layer.update()
     pts = [o.matrix_world @ Vector(c) for o in montrer for c in o.bound_box]
     c = Vector([(max(p[k] for p in pts) + min(p[k] for p in pts)) / 2 for k in range(3)])
     d = max(max(p[k] for p in pts) - min(p[k] for p in pts) for k in range(3))
-    ls = [lampe(c + Vector((3, -2, 4)), c, 260, 3, (1, .95, .9)), lampe(c + Vector((4, 3, 0.5)), c, 130, 3, (.75, .85, 1)), lampe(c + Vector((-3, 0, 3)), c, 200, 2, (1, .35, .2))]
+    ls = [lampe(c + Vector((3, -2, 4)), c, 260, 3, (1, .95, .9)), lampe(c + Vector((4, 3, 0.5)), c, 130, 3, (.75, .85, 1)), lampe(c + Vector((-3, 0, 3)), c, 200, 2, tuple(.4 + .6 * v for v in couleur('neon')))]
     for vue, dirv, recul in (('cote', Vector((1, 0.0, 0.06)), 1.75), ('trois_quarts', Vector((1, -0.62, 0.38)), 1.7)):
         cam.location = c + dirv.normalized() * d * recul; cam.rotation_euler = (c - cam.location).to_track_quat('-Z', 'Y').to_euler()
         sc.render.filepath = f'{sortie}/{skin}_{a}_{vue}.png'; bpy.ops.render.render(write_still=True)

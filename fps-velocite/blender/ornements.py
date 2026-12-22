@@ -11,7 +11,7 @@ import random as _rd
 
 class Sculpture:
     def __init__(self):
-        self.corps, self.lueurs = [], []
+        self.corps, self.lueurs, self.glaces = [], [], []
         self.mobile = False  # vrai pendant qu'on décore le chargeur (il bouge à la recharge)
 
     def _marquer(self, ob):
@@ -26,6 +26,10 @@ class Sculpture:
 
     def l(self, ob):
         self.lueurs.append(self._marquer(ob))
+        return ob
+
+    def g(self, ob):
+        self.glaces.append(self._marquer(ob))
         return ob
 
 
@@ -862,7 +866,7 @@ def fabriquer_ornement(arme_nom, skin_id):
     s = Sculpture()
     ORNEMENTS[skin_id][0](s, ANCRAGES[arme_nom])
     res = {}
-    for nom, liste in (("Orne", s.corps), ("OrneLum", s.lueurs)):
+    for nom, liste in (("Orne", s.corps), ("OrneLum", s.lueurs), ("OrneVerre", s.glaces)):
         liste = [o for o in liste if o]
         if not liste:
             continue
@@ -880,6 +884,8 @@ def fabriquer_ornement(arme_nom, skin_id):
         bm.to_mesh(ob.data)
         bm.free()
         nb = len(ob.data.polygons)
+        if nb > 13500:
+            print(f"  {arme_nom} {skin_id} {nom} : {nb} triangles avant allègement")
         limite = MAX_TRI_ORNEMENT if nom == "Orne" else MAX_TRI_LUEUR
         if nb > limite:
             d = ob.modifiers.new("allege", "DECIMATE")
@@ -889,9 +895,50 @@ def fabriquer_ornement(arme_nom, skin_id):
     return res
 
 
+def rattraper_miettes(ob, taille):
+    """Les triangles trop petits pour avoir un pixel à eux restent noirs : on leur prête la couleur
+    d'un grand triangle proche, fait de la même matière."""
+    att = ob.data.attributes.get("mat")
+    if not att:
+        return
+    uv = ob.data.uv_layers.active.data
+    grands, petits = {}, []
+    for p in ob.data.polygons:
+        t = [Vector(uv[i].uv) * taille for i in p.loop_indices]
+        aire = (t[1] - t[0]).cross(t[2] - t[0])
+        k = att.data[p.index].value
+        if abs(aire) > 24:
+            grands.setdefault(k, []).append((p.center.copy(), t))
+            continue
+        x0, x1 = min(q.x for q in t), max(q.x for q in t)
+        y0, y1 = min(q.y for q in t), max(q.y for q in t)
+        vu = False
+        for x in range(int(x0), int(x1) + 1):
+            for y in range(int(y0), int(y1) + 1):
+                c = Vector((x + 0.5, y + 0.5))
+                w = [(t[(i + 1) % 3] - t[i]).cross(c - t[i]) for i in range(3)]
+                vu = vu or min(w) >= 0 or max(w) <= 0
+        if not vu:
+            petits.append((p, k))
+    from mathutils import kdtree
+    arbres = {}
+    for k, liste in grands.items():
+        arbres[k] = kdtree.KDTree(len(liste))
+        for i, (c, _) in enumerate(liste):
+            arbres[k].insert(c, i)
+        arbres[k].balance()
+    for p, k in petits:
+        if k in arbres:
+            t = grands[k][arbres[k].find(p.center)[1]][1]
+            m = (t[0] + t[1] + t[2]) / 3
+            for i, q in zip(p.loop_indices, t):
+                uv[i].uv = (m + (q - m) * 0.25) / taille
+    print(f"  {len(petits)} miettes rattrapées")
+
+
 def cuire_ornement(objets, arme_nom, skin_id, taille):
     ob = objets["Orne"]
-    deplier_uv(ob)
+    deplier_uv(ob, 0.006 if skin_id not in COULEURS_COLLECTION else 0.0022)  # beaucoup de petites pièces : on serre
     nom = f"Orne_{arme_nom}_{skin_id}"
     mat, g, sorties = MATERIAUX_ORNEMENTS.get(skin_id, materiau_ornement)(nom + "_proc", ORNEMENTS[skin_id][1], masques_objet(ob, nom, taille))
     global TEX
@@ -910,6 +957,7 @@ def cuire_ornement(objets, arme_nom, skin_id, taille):
     a_.nom = f"Orne_{arme_nom}"
     images["metal_rugosite"] = combiner_metal_rugosite(a_, {"id": skin_id}, images)
     TEX = avant
+    rattraper_miettes(ob, taille)
     m = materiau_final(a_, {"id": skin_id}, images)
     ob.data.materials.clear()
     ob.data.materials.append(m)
@@ -918,8 +966,17 @@ def cuire_ornement(objets, arme_nom, skin_id, taille):
 
 DOSSIER_ORNEMENTS = os.path.join(DOSSIER_EXPORT, "ornements")
 FICHIER_ORNEMENTS = os.path.join(RACINE, "src", "shared", "Ornements3D.luau")
-TEX_ORNEMENT = 512
+TEX_ORNEMENT = next((int(a.split("=")[1]) for a in ARGS if a.startswith("--relief=")), 512)
 SEULE_ARME = next((a.split("=")[1] for a in ARGS if a.startswith("--arme=")), None)
+
+
+def materiau_glace(skin):
+    """La glace, le verre et la gelée des sculptures, comme Roblox les montre (Glass, à moitié transparent)."""
+    m = materiau_simple(f"Glace_{skin['id']}", tuple((c / 255) ** 2.2 for c in skin["verre"]))
+    b = m.node_tree.nodes["Principled BSDF"]
+    b.inputs["Alpha"].default_value = 0.6
+    b.inputs["Roughness"].default_value = 0.06
+    return m
 
 
 def materiau_du_cache(arme, skin):
@@ -955,6 +1012,9 @@ def cuire_ornements(demandes):
                 if "OrneLum" in obs:
                     obs["OrneLum"].data.materials.clear()
                     obs["OrneLum"].data.materials.append(neon)
+                if "OrneVerre" in obs:
+                    obs["OrneVerre"].data.materials.clear()
+                    obs["OrneVerre"].data.materials.append(materiau_glace(skin))
                 avant = dict(arme.objets)
                 arme.objets.update(obs)
                 preparer_rendu(24)
@@ -987,6 +1047,7 @@ def separer_mobile(ob, nom, suffixe):
     return res
 
 
+DERNIER_PAQUET = 7
 PAQUET_RELIEFS = 4  # les reliefs des skins du premier fichier (VelociteArmes.glb, déjà importé)
 
 
@@ -1035,11 +1096,11 @@ def lunettes_larges(objets):
 
 
 def exporter_paquets(numeros):
-    """Assemble VelociteSkins2/3/4/5.glb depuis ce qui est déjà cuit, et écrit src/shared/Ornements3D.luau."""
+    """Assemble les VelociteSkins<n>.glb depuis ce qui est déjà cuit, et écrit src/shared/Ornements3D.luau."""
     recharger_cuisson()
     ml = materiau_simple("Lumiere", (1.0, 1.0, 1.0), emission=4)
     boites = {}
-    for paquet in (2, 3, 4, 5):
+    for paquet in range(2, DERNIER_PAQUET + 1):
         skins = [s for s in TOUS_LES_SKINS if s["id"] in ORNEMENTS and s.get("paquet", PAQUET_RELIEFS) == paquet]
         objets = []
         for i, arme in enumerate(ARMES.values()):
@@ -1055,9 +1116,9 @@ def exporter_paquets(numeros):
                 with bpy.data.libraries.load(fichier) as (source, cible):
                     cible.objects = list(source.objects)
                 for ob in cible.objects:
-                    nom = "OrneLum" if ob.name.startswith("OrneLum_") else "Orne"
+                    nom = ob.name.split("_")[0]
                     lier(ob)
-                    if nom == "OrneLum":
+                    if nom != "Orne":
                         ob.data.materials.clear()
                         ob.data.materials.append(ml)
                     for piece, morceau in separer_mobile(ob, nom, suffixe):

@@ -234,7 +234,7 @@ connecteurs, **écrans de munitions** lumineux, culasses visibles, canons cannel
 cellules d'énergie, modules laser, mires repliées, prises « neurales »… (19 000 à 25 000 triangles par arme,
 découpées en plusieurs meshes pour respecter la limite de Roblox).
 
-Chaque arme a **17 skins**, peints en procédural puis **cuits en textures PBR** (couleur, métal, rugosité,
+Chaque arme a **27 skins**, peints en procédural puis **cuits en textures PBR** (couleur, métal, rugosité,
 relief), avec leurs **sculptures 3D** (`blender/ornements.py`) : cornes, crânes, cristaux, fleurs, engrenages…
 
 | Rareté     | Skins                                                  |
@@ -243,8 +243,8 @@ relief), avec leurs **sculptures 3D** (`blender/ornements.py`) : cornes, crânes
 | Rare       | Fibre de carbone, Fuite toxique, Mur de rue            |
 | Épique     | Néon digital, Givre éternel, Circuit vivant            |
 | Légendaire | Or royal, Fleur de cerisier, Machine à vapeur          |
-| Mythique   | Dragon, Cosmos, Abysses                                |
-| Ultime     | Infernal Wrath, Céleste                                |
+| Mythique   | Dragon, Cosmos, Abysses, Candy Pop                     |
+| Ultime     | Infernal Wrath, Céleste, Frostbite, Cyber Core, Abyss Galaxy, Golden Sun, Toxic Mutation, Steampunk, Stormbreaker, Jade Serpent, Phantom Reaper |
 
 ![Les sculptures](blender/apercus/Planche_reliefs.jpg)
 
@@ -266,8 +266,18 @@ Comète, le mouvement de l'arme, ses lumières et la hauteur du son. Les autres 
 | Or royal         | étoile à 8 branches, paillettes                          | étoile et éclats d'or           | anneaux et pluie d'or                  |
 | Dragon           | gueule de feu, flammes enroulées autour de la balle      | trois griffures brûlantes       | tornade de feu                         |
 | Infernal Wrath   | cercle rituel qui tourne au canon, éclair rouge          | sceau qui brûle sur le mur      | grand pentagramme et 5 piliers de feu  |
+| Frostbite        | flocon géant devant le canon                             | stalagmites de glace            | cercle de pics et flocon au sol        |
+| Cyber Core       | hexagones holographiques                                 | bouclier de tuiles              | hexagones empilés                      |
+| Abyss Galaxy     | petite galaxie qui tourne                                | planète et ses anneaux          | grande galaxie                         |
+| Golden Sun       | rayons de soleil                                         | soleil gravé                    | un astre se lève                       |
+| Toxic Mutation   | bulbes visqueux                                          | flaque et tentacules            | tentacules et bulles géantes           |
+| Steampunk        | deux engrenages emboîtés, vapeur                         | rouages et boulons              | grande horloge et jets de vapeur       |
+| Stormbreaker     | arcs électriques                                         | éclairs sur le mur              | la foudre tombe du ciel                |
+| Candy Pop        | sucette et bonbons                                       | taches de glaçage               | pluie de bonbons, anneaux arc-en-ciel  |
+| Jade Serpent     | serpent de lumière                                       | serpent et crocs d'or           | deux serpents géants                   |
+| Phantom Reaper   | coup de faux                                             | croix de faux, une âme s'envole | trois faux et des âmes                 |
 
-Les 11 autres skins ont aussi leurs effets (`src/client/StylesPlus.luau`). Le reste est dans `src/client/EffetsSkins.luau`.
+Les dix derniers sont dans `src/client/StylesCollection.luau`. Les 11 autres skins ont aussi leurs effets (`src/client/StylesPlus.luau`). Le reste est dans `src/client/EffetsSkins.luau`.
 
 ### Les animations de recharge
 
@@ -305,7 +315,7 @@ Tant que ce n'est pas fait, les armes sont des formes simples aux couleurs du sk
 
 ### Importer les nouveaux skins (une seule fois)
 
-Même méthode que pour les armes, avec quatre fichiers de plus :
+Même méthode que pour les armes, avec six fichiers de plus :
 
 | Fichier                            | Contenu                                                        | Où mettre l'ID       |
 | ---------------------------------- | -------------------------------------------------------------- | -------------------- |
@@ -313,11 +323,14 @@ Même méthode que pour les armes, avec quatre fichiers de plus :
 | `blender/export/VelociteSkins3.glb` | nouveaux skins (2e partie)                                     | `ID_SKINS[3]`        |
 | `blender/export/VelociteSkins4.glb` | sculptures de Carbone, Néon, Or et Dragon                      | `ID_SKINS[4]`        |
 | `blender/export/VelociteSkins5.glb` | **Infernal Wrath** et les lunettes en rectangle                | `ID_SKINS[5]`        |
+| `blender/export/VelociteSkins6.glb` | Frostbite, Cyber Core, Abyss Galaxy, Golden Sun, Toxic Mutation | `ID_SKINS[6]`        |
+| `blender/export/VelociteSkins7.glb` | Steampunk, Stormbreaker, Candy Pop, Jade Serpent, Phantom Reaper | `ID_SKINS[7]`        |
 
 **Importer 3D** → clic droit sur le modèle → **Enregistrer sur Roblox** → copie l'ID dans
-`Config.ARMES_3D.ID_SKINS` (ou dans les attributs `IdSkins2`, `IdSkins3`, `IdSkins4`, `IdSkins5` de ReplicatedStorage).
+`Config.ARMES_3D.ID_SKINS` (ou dans les attributs `IdSkins2` à `IdSkins7` de ReplicatedStorage).
 
 > ✅ **Déjà fait** : `76772061929357`, `89293941951365`, `125704890052906` et `78193664100579` sont dans `Config.luau`.
+> ⏳ **À faire** : `VelociteSkins6.glb` et `VelociteSkins7.glb`. En attendant, leurs dix skins ont une forme simple.
 
 ### Infernal Wrath
 
@@ -336,6 +349,39 @@ Les sculptures sont posées sur l'arme d'origine, qui n'est pas modifiée : mêm
 (`lunettes_larges` dans `ornements.py`). Sans ce fichier, le jeu garde les anciennes.
 
 Moins de 16 000 triangles par arme pour le skin, avec une seule texture de 512 pixels pour les sculptures.
+
+### La collection : dix skins sculptés
+
+![La collection](blender/apercus/Planche_Collection.jpg)
+
+Tout est dans `blender/collection.py`. Une fonction commune (`habiller`) pose les pièces au bon endroit sur chaque
+arme, et chaque skin décide de ses formes :
+
+| Skin           | Sculpture centrale                         | Autour                                              |
+| -------------- | ------------------------------------------ | --------------------------------------------------- |
+| Frostbite      | étoile de givre et cœur de glace           | cristaux transparents, neige, stalactites           |
+| Cyber Core     | réacteur holographique sous verre          | blindage, circuits et puces en relief               |
+| Abyss Galaxy   | planète et anneaux flottants               | constellations, éclats qui flottent                 |
+| Golden Sun     | masque du soleil                           | plaques d'ivoire, rayons d'or                       |
+| Toxic Mutation | œil mutant et tentacules                   | bulbes d'acide, chair, coulures                     |
+| Steampunk      | hibou mécanique aux yeux de verre          | engrenages, tuyaux, cheminées                       |
+| Stormbreaker   | éclair géant sur une bobine                | électrodes, plaques en éclair                       |
+| Candy Pop      | sucette et ourson                          | donuts, vermicelles, glaçage qui coule              |
+| Jade Serpent   | cobra au capuchon ouvert                   | son corps s'enroule le long du canon                |
+| Phantom Reaper | faucheur sous sa capuche, avec sa faux     | chaînes, lunes, voile de fantôme transparent        |
+
+Trois sortes de pièces : `Orne_…` (plein, texturé), `OrneLum_…` (néon) et `OrneVerre_…` (verre transparent, couleur
+`verre` du skin). Leurs auras sont volontairement légères et se coupent dans les réglages.
+
+Pour refaire un skin sans tout recuire (moins de 3 minutes par arme) :
+
+```bash
+cd blender
+python generer_armes.py -- --ornements=Pulsar:Frostbite                                     # la forme seule
+python generer_armes.py -- --paquet=6 --arme=Pulsar --skin=Frostbite --cuire-seulement      # la peinture
+python generer_armes.py -- --paquet=6 --arme=Pulsar --cuire-ornements=Frostbite             # la sculpture
+python generer_armes.py -- --exporter-paquets --numeros=6                                   # le fichier .glb
+```
 
 Pour modifier une arme ou un skin, change le script puis relance-le (environ 30 minutes, les textures
 sont cuites par Cycles) :
@@ -444,10 +490,11 @@ fps-velocite/
 │   ├── skins_plus.py           les 11 nouveaux skins
 │   ├── ornements.py            les sculptures 3D de chaque skin
 │   ├── infernal.py             le skin Infernal Wrath
+│   ├── collection.py           les dix skins de la collection (Frostbite… Phantom Reaper)
 │   ├── generer_decors.py       les décors 3D des cartes (textures cuites) → VelociteDecors.glb
 │   ├── decors_*.py             les modèles de chaque carte, et decors_outils.py (les formes de base)
 │   ├── generer_modeles.py      roquette, bras, arène et objets → FBX
-│   ├── export/                 VelociteArmes.glb, VelociteSkins2/3/4.glb, VelociteDecors.glb, FBX, OBJ, .blend, textures des skins
+│   ├── export/                 VelociteArmes.glb, VelociteSkins2 à 7.glb, VelociteDecors.glb, FBX, OBJ, .blend, textures des skins
 │   └── apercus/                rendus des modèles (armes/ : chaque arme dans chaque skin)
 ├── sons/
 │   ├── sources/                vrais enregistrements CC0 (voir SOURCES.md)
@@ -506,6 +553,7 @@ Le dossier `tests/` contient un faux Roblox qui fait tourner les vrais scripts d
 
 ```bash
 lune run tests/partie_complete.luau build/Velocite.rbxlx
+lune run tests/effets_skins.luau build/Velocite.rbxlx     # tous les effets de tir et les auras
 ```
 
 | Test                      | Ce qu'il vérifie                                                                 |

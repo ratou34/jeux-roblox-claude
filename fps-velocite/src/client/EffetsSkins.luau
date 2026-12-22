@@ -11,13 +11,15 @@
 --   Infernal    cercle rituel qui tourne devant le canon, éclair rouge, sceau brûlant à l'impact
 --
 -- Les 11 autres styles (Désert, Forêt, Toxique, Graffiti, Givre, Circuit, Sakura, Vapeur, Cosmos,
--- Abysses, Céleste) sont dans StylesPlus.luau. Les auras autour des armes sont dans Auras.luau.
+-- Abysses, Céleste) sont dans StylesPlus.luau, et les 10 de la collection (Frostbite, Cyber Core…) dans
+-- StylesCollection.luau. Les auras autour des armes sont dans Auras.luau.
 --
 -- Tout est local (sur l'écran du joueur) : rien ne gêne les tirs ni la physique.
 -- Un « repère » est une position + une direction : -Z = là où va le tir (ou la normale du mur).
 
 local RunService = game:GetService("RunService")
 
+local StylesCollection = require(script.Parent.StylesCollection)
 local StylesPlus = require(script.Parent.StylesPlus)
 
 local EffetsSkins = {}
@@ -915,11 +917,15 @@ local RECHARGES: { [string]: (r: Repere, cf: CFrame, etape: string) -> () } = {
 	end,
 }
 
-local PLUS = StylesPlus.creer({
+local outilsDessin = {
 	ajouter = ajouter, fixe = fixe, sortie = sortie, hasard = hasard, emettre = emettre,
 	coeur = coeur, etoile = etoile, anneau = anneau, jet = jet, eclats = eclats,
 	rayonDroit = rayonDroit, projectile = projectile,
-})
+}
+local PLUS = StylesPlus.creer(outilsDessin)
+for id, s in StylesCollection.creer(outilsDessin) do
+	PLUS[id] = s
+end
 for id, s in PLUS do
 	STYLES[id] = s
 	RECHARGES[id] = s.recharge

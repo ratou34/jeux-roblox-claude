@@ -1393,19 +1393,19 @@ def repartir_texels(ob):
     bm.free()
 
 
-def deplier_uv(ob):
+def deplier_uv(ob, marge=0.006):
     bpy.ops.object.select_all(action="DESELECT")
     bpy.context.view_layer.objects.active = ob
     ob.select_set(True)
     bpy.ops.object.mode_set(mode="EDIT")
     bpy.ops.mesh.select_all(action="SELECT")
-    bpy.ops.uv.smart_project(angle_limit=math.radians(55), island_margin=0.006, area_weight=0.0, scale_to_bounds=False)
+    bpy.ops.uv.smart_project(angle_limit=math.radians(55), island_margin=marge, area_weight=0.0, scale_to_bounds=False)
     bpy.ops.object.mode_set(mode="OBJECT")
     repartir_texels(ob)
     bpy.ops.object.mode_set(mode="EDIT")
     bpy.ops.mesh.select_all(action="SELECT")
     try:
-        bpy.ops.uv.pack_islands(margin=0.006, rotate=True)
+        bpy.ops.uv.pack_islands(margin=marge, rotate=True)
     except Exception:
         pass
     bpy.ops.object.mode_set(mode="OBJECT")
@@ -2221,6 +2221,8 @@ with open(os.path.join(ICI, "ornements.py"), encoding="utf-8") as _f:
     exec(compile(_f.read(), "ornements.py", "exec"))
 with open(os.path.join(ICI, "infernal.py"), encoding="utf-8") as _f:
     exec(compile(_f.read(), "infernal.py", "exec"))
+with open(os.path.join(ICI, "collection.py"), encoding="utf-8") as _f:
+    exec(compile(_f.read(), "collection.py", "exec"))
 CUIRE_ORNEMENTS = next((a.split("=")[1] for a in ARGS if a.startswith("--cuire-ornements=")), None)
 APERCU_ORNEMENTS = next((a.split("=")[1] for a in ARGS if a.startswith("--ornements=")), None)
 PAQUET = next((int(a.split("=")[1]) for a in ARGS if a.startswith("--paquet=")), 1)
@@ -2790,6 +2792,17 @@ def apercu_ornements(demandes):
         obs["Orne"].data.materials.clear(); obs["Orne"].data.materials.append(mo)
         if "OrneLum" in obs:
             obs["OrneLum"].data.materials.clear(); obs["OrneLum"].data.materials.append(ml)
+        if "OrneVerre" in obs:
+            obs["OrneVerre"].data.materials.clear(); obs["OrneVerre"].data.materials.append(materiau_glace(skin))
+        if sid in COULEURS_COLLECTION:  # les quatre matières, en couleurs simples
+            obs["Orne"].data.materials.clear()
+            for k, (sombre, clair, _a, met, rug) in enumerate(COULEURS_COLLECTION[sid]):
+                mk = materiau_simple(f"Mat{k}", tuple((a_ + b_) / 2 for a_, b_ in zip(sombre, clair)))
+                mk.node_tree.nodes["Principled BSDF"].inputs["Metallic"].default_value = met
+                mk.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = max(0.25, rug)
+                obs["Orne"].data.materials.append(mk)
+            for p_, d_ in zip(obs["Orne"].data.polygons, obs["Orne"].data.attributes["mat"].data):
+                p_.material_index = d_.value
         print(f"  {demande} : " + ", ".join(f"{k} {len(o.data.polygons)}" for k, o in obs.items()), flush=True)
         avant = dict(arme.objets)
         arme.objets.update(obs)
@@ -2860,7 +2873,7 @@ def main():
         print("OK")
         return
     if "--exporter-paquets" in ARGS:
-        exporter_paquets(tuple(int(n) for n in next((a.split("=")[1] for a in ARGS if a.startswith("--numeros=")), "2,3,4,5").split(",")))
+        exporter_paquets(tuple(int(n) for n in next((a.split("=")[1] for a in ARGS if a.startswith("--numeros=")), "2,3,4,5,6,7").split(",")))
         print("OK")
         return
     if PAQUET != 1:
