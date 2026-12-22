@@ -10,7 +10,7 @@ if len(A) > 4: i, n = map(int, A[4].split('/')); noms = noms[i::n]
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
 ici = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'blender', 'export')
 P = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1))); PI = P.inverted()
-FICH = {'73733176316301': 'VelociteArmes', '76772061929357': 'VelociteSkins2', '89293941951365': 'VelociteSkins3', '125704890052906': 'VelociteSkins4', '2': 'VelociteSkins2', '3': 'VelociteSkins3', '4': 'VelociteSkins4', '5': 'VelociteSkins5', '6': 'VelociteSkins6', '7': 'VelociteSkins7', '78193664100579': 'VelociteSkins5', '101567248128422': 'VelociteDecors'}
+FICH = {'130301752526858': 'VelociteSkins6', '107990179184664': 'VelociteSkins7', '73733176316301': 'VelociteArmes', '76772061929357': 'VelociteSkins2', '89293941951365': 'VelociteSkins3', '125704890052906': 'VelociteSkins4', '2': 'VelociteSkins2', '3': 'VelociteSkins3', '4': 'VelociteSkins4', '5': 'VelociteSkins5', '6': 'VelociteSkins6', '7': 'VelociteSkins7', '78193664100579': 'VelociteSkins5', '101567248128422': 'VelociteDecors'}
 besoin = {str(int(q['asset'])) for k in noms for q in (D[k]['parts'] or []) if q.get('asset')}
 besoin |= {f for f in FICH if len(f) > 1 and any(q.get('sa', '') and q['sa'].startswith('Skin_') for k in noms for q in (D[k]['parts'] or []))}
 MESH, MATS = {}, {}

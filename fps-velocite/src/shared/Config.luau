@@ -162,7 +162,7 @@ Config.ARMES_3D = {
 	--   5 = VelociteSkins5.glb (Infernal Wrath)
 	--   6 = VelociteSkins6.glb (Frostbite, Cyber Core, Abyss Galaxy, Golden Sun, Toxic Mutation)
 	--   7 = VelociteSkins7.glb (Steampunk, Stormbreaker, Candy Pop, Jade Serpent, Phantom Reaper)
-	ID_SKINS = { [2] = 76772061929357, [3] = 89293941951365, [4] = 125704890052906, [5] = 78193664100579 } :: { [number]: number },
+	ID_SKINS = { [2] = 76772061929357, [3] = 89293941951365, [4] = 125704890052906, [5] = 78193664100579, [6] = 130301752526858, [7] = 107990179184664 } :: { [number]: number },
 }
 
 Config.DECORS_3D = {

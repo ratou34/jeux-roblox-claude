@@ -329,8 +329,8 @@ Même méthode que pour les armes, avec six fichiers de plus :
 **Importer 3D** → clic droit sur le modèle → **Enregistrer sur Roblox** → copie l'ID dans
 `Config.ARMES_3D.ID_SKINS` (ou dans les attributs `IdSkins2` à `IdSkins7` de ReplicatedStorage).
 
-> ✅ **Déjà fait** : `76772061929357`, `89293941951365`, `125704890052906` et `78193664100579` sont dans `Config.luau`.
-> ⏳ **À faire** : `VelociteSkins6.glb` et `VelociteSkins7.glb`. En attendant, leurs dix skins ont une forme simple.
+> ✅ **Déjà fait** : `76772061929357`, `89293941951365`, `125704890052906`, `78193664100579`,
+> `130301752526858` et `107990179184664` sont dans `Config.luau`.
 
 ### Infernal Wrath
 
