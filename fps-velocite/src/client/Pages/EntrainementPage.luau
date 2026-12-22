@@ -8,6 +8,7 @@ local Parcours = require(ReplicatedStorage.Shared.Parcours)
 local Remotes = require(ReplicatedStorage.Shared.Reseau)
 local Etat = require(script.Parent.Parent.Etat)
 local ProfilLocal = require(script.Parent.Parent.ProfilLocal)
+local Icones = require(script.Parent.Parent.Icones)
 local UI = require(script.Parent.Parent.UI)
 
 local Page = {}
@@ -27,7 +28,7 @@ function Page.creer(parent: Frame, entrer: () -> ())
 	local rangee = UI.boite({ Size = UDim2.new(1, -128, 0, 520), Position = UDim2.fromOffset(64, 218) }, cadre)
 	UI.creer("UIGridLayout", { CellSize = UDim2.new(1 / 3, -14, 1, 0), CellPadding = UDim2.fromOffset(20, 0), SortOrder = Enum.SortOrder.LayoutOrder }, rangee)
 
-	type Ligne = { fond: Frame, etat: TextLabel }
+	type Ligne = { fond: Frame, etat: UI.Riche }
 	type Carte = { def: Parcours.Def, lignes: { Ligne }, moi: TextLabel, serveur: TextLabel, bouton: UI.Bouton }
 	local cartes: { Carte } = {}
 	for i, def in Parcours.liste do
@@ -42,11 +43,10 @@ function Page.creer(parent: Frame, entrer: () -> ())
 		for m, nom in Parcours.MEDAILLES do
 			local l = UI.cadre({ Size = UDim2.new(1, -48, 0, 46), Position = UDim2.fromOffset(24, 172 + (m - 1) * 52), BackgroundColor3 = UI.CLAIR }, c)
 			UI.arrondi(l)
-			local pastille = UI.cadre({ Size = UDim2.fromOffset(16, 16), Position = UDim2.fromOffset(14, 15), BackgroundColor3 = Parcours.COULEURS[m] }, l)
-			UI.arrondi(pastille, 100)
+			Icones.creer(l, "medaille", 28, Parcours.COULEURS[m], { Position = UDim2.fromOffset(8, 9) })
 			UI.texte({ Size = UDim2.fromOffset(90, 46), Position = UDim2.fromOffset(42, 0), Text = nom, TextSize = 20 }, l)
 			UI.texte({ Size = UDim2.fromOffset(110, 46), Position = UDim2.fromOffset(132, 0), Text = if def.temps[m] >= 600 then "arriver" else Parcours.format(def.temps[m]), Font = UI.TEXTE, TextSize = 20, TextColor3 = UI.GRIS }, l)
-			lignes[m] = { fond = l, etat = UI.texte({ Size = UDim2.fromOffset(110, 46), Position = UDim2.new(1, -14, 0, 0), AnchorPoint = Vector2.new(1, 0), TextSize = 20, TextColor3 = UI.JAUNE, TextXAlignment = DROITE }, l) }
+			lignes[m] = { fond = l, etat = UI.riche({ Size = UDim2.fromOffset(110, 46), Position = UDim2.new(1, -14, 0, 0), AnchorPoint = Vector2.new(1, 0), TextSize = 20, TextColor3 = UI.JAUNE, TextXAlignment = DROITE }, l) }
 		end
 		UI.texte({ Size = UDim2.fromOffset(200, 24), Position = UDim2.fromOffset(24, 344), Text = "Ton record", Font = UI.TEXTE, TextSize = 19, TextColor3 = UI.GRIS }, c)
 		UI.texte({ Size = UDim2.fromOffset(200, 24), Position = UDim2.fromOffset(24, 374), Text = "Record du serveur", Font = UI.TEXTE, TextSize = 19, TextColor3 = UI.GRIS }, c)
@@ -55,7 +55,7 @@ function Page.creer(parent: Frame, entrer: () -> ())
 			lignes = lignes,
 			moi = UI.texte({ Size = UDim2.new(0.6, 0, 0, 24), Position = UDim2.new(1, -24, 0, 344), AnchorPoint = Vector2.new(1, 0), TextSize = 22, TextXAlignment = DROITE }, c),
 			serveur = UI.texte({ Size = UDim2.new(0.6, 0, 0, 24), Position = UDim2.new(1, -24, 0, 374), AnchorPoint = Vector2.new(1, 0), TextSize = 19, TextXAlignment = DROITE, TextTruncate = Enum.TextTruncate.AtEnd }, c),
-			bouton = UI.bouton("COMMENCER", UDim2.new(1, -48, 0, 60), UDim2.new(0, 24, 1, -84), c, { plein = true, taille = 24, clic = function()
+			bouton = UI.bouton("COMMENCER", UDim2.new(1, -48, 0, 60), UDim2.new(0, 24, 1, -84), c, { plein = true, taille = 24, icone = "parcours", clic = function()
 				if Etat.entrainement ~= def.id then
 					Remotes.Entrainement:FireServer("entrer", def.id)
 				end
@@ -75,8 +75,8 @@ function Page.creer(parent: Frame, entrer: () -> ())
 			local gagnee = stats["medaille_" .. c.def.id] or 0 -- 3 = or, 2 = argent, 1 = bronze
 			for m, l in c.lignes do
 				local prise = 4 - m <= gagnee
-				l.etat.Text = if prise then "Obtenue" else `+{c.def.gains[m]} {Economie.SYMBOLE}`
-				l.etat.TextColor3 = if prise then UI.VERT else UI.JAUNE
+				l.etat:texte(if prise then "Obtenue" else `+{c.def.gains[m]} {Economie.SYMBOLE}`)
+				l.etat:couleur(if prise then UI.VERT else UI.JAUNE)
 			end
 			local ms = stats["temps_" .. c.def.id]
 			c.moi.Text = if ms then Parcours.format(ms / 1000) else "pas encore"

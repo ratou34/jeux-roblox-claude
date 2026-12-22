@@ -8,13 +8,14 @@ local Assembleur = require(ReplicatedStorage.Shared.Assembleur)
 local Economie = require(ReplicatedStorage.Shared.Economie)
 local Fiche = require(script.Parent.Parent.Fiche)
 local ProfilLocal = require(script.Parent.Parent.ProfilLocal)
+local Icones = require(script.Parent.Parent.Icones)
 local UI = require(script.Parent.Parent.UI)
 local Vignettes = require(script.Parent.Parent.Vignettes)
 local Vitrine = require(script.Parent.Parent.Vitrine)
 
 local Arsenal = {}
 
-type Categorie = { id: string, nom: string, sous: string }
+type Categorie = { id: string, nom: string, sous: string, icone: string }
 
 function Arsenal.creer(parent: Frame, message: (string, Color3?) -> ())
 	local cadre = UI.boite({ Size = UDim2.fromScale(1, 1), Visible = false }, parent)
@@ -23,11 +24,11 @@ function Arsenal.creer(parent: Frame, message: (string, Color3?) -> ())
 
 	local CATEGORIES: { Categorie } = {}
 	for i, nom in Armes.ORDRE do
-		table.insert(CATEGORIES, { id = nom, nom = Armes.liste[nom].affichage, sous = `Arme {i}` })
+		table.insert(CATEGORIES, { id = nom, nom = Armes.liste[nom].affichage, sous = `Arme {i}`, icone = nom })
 	end
-	table.insert(CATEGORIES, { id = "elim", nom = "ÉLIMINATION", sous = "Effet sur les adversaires" })
-	table.insert(CATEGORIES, { id = "trainee", nom = "TRAÎNÉE", sous = "Quand tu vas vite" })
-	table.insert(CATEGORIES, { id = "corde", nom = "GRAPPIN", sous = "La corde de ton grappin" })
+	table.insert(CATEGORIES, { id = "elim", nom = "ÉLIMINATION", sous = "Effet sur les adversaires", icone = "elim" })
+	table.insert(CATEGORIES, { id = "trainee", nom = "TRAÎNÉE", sous = "Quand tu vas vite", icone = "trainee" })
+	table.insert(CATEGORIES, { id = "corde", nom = "GRAPPIN", sous = "La corde de ton grappin", icone = "grappin" })
 
 	-- à droite : la collection
 	local droite = UI.panneau({ Size = UDim2.new(0, 472, 1, -104), Position = UDim2.new(1, 0, 0, 64), AnchorPoint = Vector2.new(1, 0) }, cadre)
@@ -127,7 +128,7 @@ function Arsenal.creer(parent: Frame, message: (string, Color3?) -> ())
 		if Armes.liste[categorie] then
 			Vignettes.arme(image, categorie, Assembleur.skinValide(nil), UI.BLANC)
 		else
-			UI.texte({ Size = UDim2.fromScale(1, 1), Text = "—", TextSize = 40, TextColor3 = UI.GRIS, TextXAlignment = Enum.TextXAlignment.Center }, image)
+			Vignettes.vide(image, categorie)
 		end
 		UI.texte({ Size = UDim2.new(1, -24, 0, 22), Position = UDim2.new(0, 14, 1, -50), Text = if Armes.liste[categorie] then "Usine" else "Aucun", TextSize = 18 }, c)
 		baseEtat = UI.texte({ Size = UDim2.new(1, -24, 0, 18), Position = UDim2.new(0, 12, 1, -28), TextSize = 16, TextXAlignment = Enum.TextXAlignment.Right }, c)
@@ -160,6 +161,7 @@ function Arsenal.creer(parent: Frame, message: (string, Color3?) -> ())
 	for i, c in CATEGORIES do
 		local b = UI.cadre({ Size = UDim2.fromOffset(226, 66), LayoutOrder = i }, gauche)
 		UI.texte({ Size = UDim2.new(1, -36, 0, 26), Position = UDim2.fromOffset(18, 10), Text = c.nom, TextSize = 22 }, b)
+		Icones.carre(b, c.icone, if Armes.liste[c.id] then 62 else 30, UI.BLANC, UDim2.new(1, -14, 0, if Armes.liste[c.id] then 26 else 33), Vector2.new(1, 0.5))
 		local sous = UI.texte({ Size = UDim2.new(1, -36, 0, 18), Position = UDim2.fromOffset(18, 36), Text = c.sous, Font = UI.TEXTE, TextSize = 16, TextColor3 = UI.GRIS }, b)
 		UI.zone(b, function()
 			if categorie ~= c.id then

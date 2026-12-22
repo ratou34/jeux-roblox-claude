@@ -36,7 +36,7 @@ function Boutique.creer(parent: Frame, message: (string, Color3?) -> (), aller: 
 		local image = UI.boite({ Size = UDim2.new(1, 0, 0, 136) }, b)
 		Vignettes.coffre(image, c.id)
 		UI.texte({ Size = UDim2.new(1, -20, 0, 20), Position = UDim2.fromOffset(14, 150), Text = c.nom, TextSize = 19 }, b)
-		UI.texte({ Size = UDim2.new(1, -20, 0, 18), Position = UDim2.fromOffset(14, 180), Text = `{UI.nombre(c.prix)} {Economie.SYMBOLE}`, TextSize = 18, TextColor3 = UI.JAUNE }, b)
+		UI.riche({ Size = UDim2.new(1, -20, 0, 18), Position = UDim2.fromOffset(14, 180), Text = `{UI.nombre(c.prix)} {Economie.SYMBOLE}`, TextSize = 18, TextColor3 = UI.JAUNE }, b)
 		compteurs[c.id] = UI.texte({ Size = UDim2.new(1, -28, 0, 18), Position = UDim2.fromOffset(14, 180), TextSize = 16, TextColor3 = UI.BLANC, TextXAlignment = Enum.TextXAlignment.Right }, b)
 		UI.zone(b, function()
 			aller("Coffres", c.id)
@@ -44,10 +44,10 @@ function Boutique.creer(parent: Frame, message: (string, Color3?) -> (), aller: 
 			b.BackgroundColor3 = if oui then UI.LIGNE else UI.CLAIR
 		end)
 	end
-	UI.texte({ Size = UDim2.new(1, -48, 0, 20), Position = UDim2.new(0, 24, 1, -52), Text = `Les {Economie.MONNAIE} ({Economie.SYMBOLE}) se gagnent en jouant. Rien ne s'achète avec de l'argent réel.`, Font = UI.TEXTE, TextSize = 16, TextColor3 = UI.GRIS }, droite)
+	UI.riche({ Size = UDim2.new(1, -48, 0, 20), Position = UDim2.new(0, 24, 1, -52), Text = `{Economie.SYMBOLE} Les {Economie.MONNAIE} se gagnent en jouant. Rien ne s'achète avec de l'argent réel.`, Font = UI.TEXTE, TextSize = 16, TextColor3 = UI.GRIS }, droite)
 
 	local fiche = Fiche.creer(cadre, UDim2.new(0, 64, 1, -44), UDim2.new(1, -64 - 772, 0, 164), message)
-	UI.bouton("VOIR TOUS LES OBJETS", UDim2.fromOffset(230, 44), UDim2.fromOffset(64, 104), cadre, { taille = 18, clic = function()
+	UI.bouton("VOIR TOUS LES OBJETS", UDim2.fromOffset(260, 44), UDim2.fromOffset(64, 104), cadre, { taille = 18, icone = "arsenal", clic = function()
 		aller("Arsenal")
 	end })
 

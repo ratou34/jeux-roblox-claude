@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
+local Economie = require(ReplicatedStorage.Shared.Economie)
 local Parcours = require(ReplicatedStorage.Shared.Parcours)
 local Remotes = require(ReplicatedStorage.Shared.Reseau)
 local Sons = require(ReplicatedStorage.Shared.Sons)
@@ -41,15 +42,17 @@ end
 
 -- la leçon : la touche, et ce qu'il faut faire
 local lecon = UI.panneau({ Size = UDim2.fromOffset(820, 62), Position = UDim2.new(0.5, 0, 0, 154), AnchorPoint = Vector2.new(0.5, 0), BackgroundTransparency = 0.12, Visible = false }, racine)
-local leconTouche = UI.texte({ Size = UDim2.fromOffset(150, 38), Position = UDim2.fromOffset(12, 12), TextSize = 21, BackgroundColor3 = UI.BLANC, TextColor3 = UI.FOND, TextXAlignment = AUCUN }, lecon)
-UI.arrondi(leconTouche)
+local leconFond = UI.cadre({ Size = UDim2.fromOffset(150, 38), Position = UDim2.fromOffset(12, 12), BackgroundColor3 = UI.BLANC }, lecon)
+UI.arrondi(leconFond)
+local leconTouche = UI.riche({ Size = UDim2.fromScale(1, 1), TextSize = 21, TextColor3 = UI.FOND, TextXAlignment = AUCUN }, leconFond)
 local leconTexte = UI.texte({ Size = UDim2.new(1, -190, 1, 0), Position = UDim2.fromOffset(178, 0), TextSize = 21, Font = UI.TEXTE, TextWrapped = true }, lecon)
 
 -- le résultat
 local bilan = UI.panneau({ Size = UDim2.fromOffset(520, 214), Position = UDim2.fromScale(0.5, 0.46), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundTransparency = 0.08, Visible = false }, racine)
 local bilanTitre = UI.texte({ Size = UDim2.new(1, 0, 0, 30), Position = UDim2.fromOffset(0, 20), TextSize = 25, TextXAlignment = AUCUN }, bilan)
 local bilanTemps = UI.texte({ Size = UDim2.new(1, 0, 0, 74), Position = UDim2.fromOffset(0, 52), Font = UI.TITRE, TextSize = 76, TextXAlignment = AUCUN }, bilan)
-local bilanDetail = UI.texte({ Size = UDim2.new(1, 0, 0, 26), Position = UDim2.fromOffset(0, 130), TextSize = 21, TextColor3 = UI.JAUNE, TextXAlignment = AUCUN }, bilan)
+local detail = "" -- la médaille gagnée, avant d'y ajouter ce qu'elle rapporte
+local bilanDetail = UI.riche({ Size = UDim2.new(1, 0, 0, 26), Position = UDim2.fromOffset(0, 130), TextSize = 21, TextColor3 = UI.JAUNE, TextXAlignment = AUCUN }, bilan)
 local bilanSuite = UI.texte({ Size = UDim2.new(1, 0, 0, 22), Position = UDim2.fromOffset(0, 172), TextSize = 18, Font = UI.TEXTE, TextColor3 = UI.GRIS, TextXAlignment = AUCUN }, bilan)
 
 local recommencer: () -> ()
@@ -142,8 +145,9 @@ local function majLecon()
 	lecon.Visible = texte ~= nil and not bilan.Visible
 	if p and texte then
 		local touche = if p.action and p.action ~= "" then Entrees.touche(p.action) else ""
-		leconTouche.Visible = touche ~= ""
-		leconTouche.Text = touche
+		leconFond.Visible = touche ~= ""
+		leconTouche:icone(if p.action then Entrees.icone(p.action) else nil)
+		leconTouche:texte(touche)
 		leconTexte.Text = texte
 		leconTexte.Position = UDim2.fromOffset(if touche ~= "" then 178 else 22, 0)
 		leconTexte.Size = UDim2.new(1, if touche ~= "" then -190 else -34, 1, 0)
@@ -289,7 +293,8 @@ local function arrivee(t: number)
 	bilanTitre.Text = if mieux and ancien then "NOUVEAU RECORD !" else d.nom
 	bilanTemps.Text = Parcours.format(t)
 	bilanTemps.TextColor3 = if m then Parcours.COULEURS[m] else UI.BLANC
-	bilanDetail.Text = if m then `Médaille {string.lower(Parcours.MEDAILLES[m])}` else `Il manque {Parcours.format(t - d.temps[3])} pour le bronze`
+	detail = if m then `Médaille {string.lower(Parcours.MEDAILLES[m])}` else `Il manque {Parcours.format(t - d.temps[3])} pour le bronze`
+	bilanDetail:texte(detail)
 	bilanSuite.Text = if Entrees.genre() == "Tactile" then "RECOMMENCER pour battre ce temps" elseif Entrees.genre() == "Manette" then "Croix bas pour battre ce temps" else "T pour battre ce temps"
 	bilan.Visible = true
 	majLecon()
@@ -444,7 +449,7 @@ end)
 Remotes.Entrainement.OnClientEvent:Connect(function(quoi: any, r: any)
 	if quoi == "resultat" and typeof(r) == "table" and def and r.id == def.id then
 		if typeof(r.gain) == "number" and r.gain > 0 then
-			bilanDetail.Text ..= `   +{r.gain} ◈`
+			bilanDetail:texte(`{detail}   +{r.gain} {Economie.SYMBOLE}`)
 		end
 		majButs()
 	end

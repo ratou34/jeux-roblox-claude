@@ -9,6 +9,7 @@ local Armes = require(ReplicatedStorage.Shared.Armes)
 local Entrees = require(script.Parent.Entrees)
 local Etat = require(script.Parent.Etat)
 local Reglages = require(script.Parent.Reglages)
+local Icones = require(script.Parent.Icones)
 local UI = require(script.Parent.UI)
 
 local camera = workspace.CurrentCamera
@@ -19,7 +20,7 @@ local gui = UI.creer("ScreenGui", {
 	ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 }, game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")) :: ScreenGui
 
-type Bouton = { nom: string, texte: string, objet: TextButton, contour: UIStroke, place: (number, Vector2) -> (UDim2, number), doigt: InputObject?, avant: Vector3 }
+type Bouton = { nom: string, icone: string, dessin: Icones.Icone, etiquette: TextLabel, objet: TextButton, contour: UIStroke, place: (number, Vector2) -> (UDim2, number), doigt: InputObject?, avant: Vector3 }
 local boutons: { Bouton } = {}
 
 local function commande(nom: string, debut: boolean)
@@ -30,13 +31,15 @@ local function commande(nom: string, debut: boolean)
 end
 
 -- `place(t, saut)` : où poser le bouton ; t = la taille du bouton de saut, saut = son centre depuis le coin bas droit
-local function bouton(nom: string, texte: string, place: (number, Vector2) -> (UDim2, number), viseAussi: boolean?, appui: (boolean) -> ())
+local function bouton(nom: string, icone: string, texte: string, place: (number, Vector2) -> (UDim2, number), viseAussi: boolean?, appui: (boolean) -> ())
 	local objet = UI.creer("TextButton", {
-		Name = nom, Text = texte, AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = UI.FOND, BackgroundTransparency = 0.55,
-		TextColor3 = UI.BLANC, TextTransparency = 0.1, FontFace = UI.GRAS, TextSize = 12, AutoButtonColor = false, BorderSizePixel = 0,
+		Name = nom, Text = "", AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = UI.FOND, BackgroundTransparency = 0.55,
+		AutoButtonColor = false, BorderSizePixel = 0,
 	}, gui) :: TextButton
 	UI.arrondi(objet, 100)
-	local b: Bouton = { nom = nom, texte = texte, objet = objet, contour = UI.contour(objet, UI.BLANC, 0.55, 2), place = place, doigt = nil, avant = Vector3.zero }
+	local dessin = Icones.creer(objet, icone, 20, UI.BLANC, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, if texte == "" then 0.5 else 0.4) })
+	local etiquette = UI.texte({ Text = texte, Size = UDim2.fromScale(1, 0.24), Position = UDim2.fromScale(0, 0.64), TextXAlignment = Enum.TextXAlignment.Center }, objet)
+	local b: Bouton = { nom = nom, icone = icone, dessin = dessin, etiquette = etiquette, objet = objet, contour = UI.contour(objet, UI.BLANC, 0.55, 2), place = place, doigt = nil, avant = Vector3.zero }
 	table.insert(boutons, b)
 	local function relacher()
 		if b.doigt then
@@ -83,50 +86,57 @@ local function autour(dx: number, dy: number, taille: number): (number, Vector2)
 	end
 end
 
-bouton("VelociteTir", "TIR", autour(-1.35, -0.1, 1.15), true, function(d)
+bouton("VelociteTir", "tir", "", autour(-1.35, -0.1, 1.15), true, function(d)
 	commande("VelociteTir", d)
 end)
 -- le même à gauche : on tire du pouce gauche en visant du droit
-bouton("VelociteTir", "TIR", function(t: number, _saut: Vector2)
+bouton("VelociteTir", "tir", "", function(t: number, _saut: Vector2)
 	return UDim2.new(0, t * 0.85, 0.48, 0), t * 0.9
 end, true, function(d)
 	commande("VelociteTir", d)
 end)
-local viser = bouton("VelociteVisee", "VISER", autour(-1.9, -1.2, 0.82), true, function(d)
+local viser = bouton("VelociteVisee", "arsenal", "", autour(-1.9, -1.2, 0.82), true, function(d)
 	if d then -- un appui vise, un autre arrête
 		commande("VelociteVisee", not Etat.vise)
 	end
 end)
-local dash = bouton("VelociteDash", "DASH 2", autour(0.05, -1.12, 0.86), false, function(d)
+local dash = bouton("VelociteDash", "dash", "2", autour(0.05, -1.12, 0.86), false, function(d)
 	commande("VelociteDash", d)
 end)
-local grappin = bouton("VelociteGrappin", "GRAPPIN", autour(-0.93, -1.2, 0.9), true, function(d)
+local grappin = bouton("VelociteGrappin", "grappin", "", autour(-0.93, -1.2, 0.9), true, function(d)
 	commande("VelociteGrappin", d)
 end)
-bouton("VelociteGlisser", "GLISSE", autour(-2.45, -0.05, 0.86), false, function(d)
+bouton("VelociteGlisser", "glisse", "", autour(-2.45, -0.05, 0.86), false, function(d)
 	commande("VelociteGlisser", d)
 end)
-local recharge = bouton("VelociteRecharge", "RECHARGE", autour(0.1, -2.05, 0.76), false, function(d)
+local recharge = bouton("VelociteRecharge", "recharge", "", autour(0.1, -2.05, 0.76), false, function(d)
 	commande("VelociteRecharge", d)
 end)
-local arme = bouton("ArmeSuivante", "ÉVENTAIL", autour(-0.85, -2.15, 0.8), false, function(d)
+local arme = bouton("ArmeSuivante", "Pulsar", "PULSAR", autour(-0.85, -2.15, 0.8), false, function(d)
 	if d then
 		commande("ArmeSuivante", true)
 	end
 end)
 -- en haut : scores et menu
-bouton("Scores", "SCORES", function(t: number)
+bouton("Scores", "scores", "", function(t: number)
 	return UDim2.new(1, -t * 1.45, 0, t * 0.5), t * 0.72
 end, false, function(d)
 	commande("Scores", d)
 end)
-bouton("Menu", "MENU", function(t: number)
+bouton("Menu", "menu", "", function(t: number)
 	return UDim2.new(1, -t * 0.6, 0, t * 0.5), t * 0.72
 end, false, function(d)
 	if d then
 		commande("Menu", true)
 	end
 end)
+
+-- l'icône occupe la moitié du bouton (une arme, plus longue, en prend les trois quarts)
+local function dimensionner(b: Bouton, taille: number)
+	local large = Armes.liste[b.icone] ~= nil
+	b.dessin.cadre.Size = if large then UDim2.fromOffset(taille * 0.78, taille * 0.36) else UDim2.fromOffset(taille * 0.48, taille * 0.48)
+	b.etiquette.TextSize = math.floor(taille * (if large then 0.15 else 0.2))
+end
 
 -- Le bouton de saut de Roblox : 70 pixels sur téléphone, 120 sur tablette
 local function placer()
@@ -138,13 +148,14 @@ local function placer()
 		local position, taille = b.place(t, saut)
 		b.objet.Position = position
 		b.objet.Size = UDim2.fromOffset(taille, taille)
-		b.objet.TextSize = math.floor(math.min(taille * 0.3, taille * 1.4 / #b.texte))
+		dimensionner(b, taille)
 	end
 end
 placer()
 camera:GetPropertyChangedSignal("ViewportSize"):Connect(placer)
 
 local prochain = 0
+local grappinPret = true
 RunService.RenderStepped:Connect(function()
 	local visible = Entrees.genre() == "Tactile" and not Etat.menuOuvert
 	if gui.Enabled ~= visible then
@@ -156,13 +167,25 @@ RunService.RenderStepped:Connect(function()
 	end
 	prochain = t + 0.1
 	-- l'état se lit sur les boutons : charges de dash, grappin prêt, arme en main
-	dash.objet.Text = if Etat.chargesDash > 0 then `DASH {Etat.chargesDash}` else "DASH"
-	dash.objet.TextTransparency = if Etat.chargesDash > 0 then 0.1 else 0.65
+	local charges = tostring(Etat.chargesDash)
+	if dash.etiquette.Text ~= charges then
+		dash.etiquette.Text = charges
+		dash.dessin:transparence(if Etat.chargesDash > 0 then 0.05 else 0.65)
+	end
 	local pret = Etat.grappinPretA <= t
-	grappin.objet.TextTransparency = if pret then 0.1 else 0.65
+	if pret ~= grappinPret then
+		grappinPret = pret
+		grappin.dessin:transparence(if pret then 0.05 else 0.65)
+	end
 	grappin.contour.Color = if pret and Etat.cibleGrappin then UI.JAUNE else UI.BLANC
 	viser.contour.Color = if Etat.vise then UI.JAUNE else UI.BLANC
 	recharge.contour.Color = if (Etat.munitions[Etat.arme] or 1) <= 0 then UI.ROUGE else UI.BLANC
 	local a = Armes.liste[Etat.arme]
-	arme.objet.Text = if a then a.affichage else "ARME"
+	if a and arme.icone ~= Etat.arme then
+		arme.icone = Etat.arme
+		arme.etiquette.Text = a.affichage
+		arme.dessin.cadre:Destroy()
+		arme.dessin = Icones.creer(arme.objet, Etat.arme, 20, UI.BLANC, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.4) })
+		dimensionner(arme, arme.objet.Size.X.Offset)
+	end
 end)

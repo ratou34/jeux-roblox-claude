@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Armes = require(ReplicatedStorage.Shared.Armes)
 local Combattants = require(ReplicatedStorage.Shared.Combattants)
 local Modes = require(ReplicatedStorage.Shared.Modes)
+local Icones = require(script.Parent.Icones)
 local UI = require(script.Parent.UI)
 
 local Scores = {}
@@ -33,7 +34,7 @@ local function but(): number
 end
 
 --------------------------------------------------------------------------------
--- Le portrait : la photo Roblox du joueur, ou l'initiale du bot sur sa couleur
+-- Le portrait : la photo Roblox du joueur, ou une tête de robot sur la couleur du bot
 --------------------------------------------------------------------------------
 
 type Portrait = { cadre: Frame, montrer: (c: Instance?, vivant: boolean) -> () }
@@ -41,6 +42,7 @@ type Portrait = { cadre: Frame, montrer: (c: Instance?, vivant: boolean) -> () }
 local function portrait(taille: number, position: UDim2, parent: Instance): Portrait
 	local cadre = UI.cadre({ Size = UDim2.fromOffset(taille, taille), Position = position, BackgroundColor3 = UI.CLAIR, ClipsDescendants = true }, parent)
 	local lettre = UI.texte({ Size = UDim2.fromScale(1, 1), Font = UI.TITRE, TextSize = math.floor(taille * 0.56), TextXAlignment = CENTRE }, cadre)
+	local robot = Icones.creer(cadre, "robot", math.floor(taille * 0.74), UI.BLANC, { Position = UDim2.fromScale(0.5, 0.48), AnchorPoint = MILIEU, Visible = false })
 	local image = UI.creer("ImageLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 2 }, cadre) :: ImageLabel
 	-- la croix des morts
 	local croix: { Frame } = {}
@@ -56,7 +58,8 @@ local function portrait(taille: number, position: UDim2, parent: Instance): Port
 				montre = c
 				etaitVivant = nil
 				if c then
-					lettre.Text = string.upper(string.sub(Combattants.nom(c), 1, 1))
+					robot.cadre.Visible = Combattants.estBot(c)
+					lettre.Text = if robot.cadre.Visible then "" else string.upper(string.sub(Combattants.nom(c), 1, 1))
 					image.Image = if c:IsA("Player") and c.UserId > 0 then `rbxthumb://type=AvatarHeadShot&id={c.UserId}&w=100&h=100` else ""
 				end
 			end
@@ -68,6 +71,7 @@ local function portrait(taille: number, position: UDim2, parent: Instance): Port
 			local vive = if typeof(couleur) == "Color3" then couleur else UI.ACCENT
 			cadre.BackgroundColor3 = vive:Lerp(UI.FOND, if vivant then 0.35 else 0.85)
 			lettre.TextTransparency = if vivant then 0 else 0.6
+			robot:transparence(if vivant then 0 else 0.65)
 			image.ImageTransparency = if vivant then 0 else 0.65
 			for _, b in croix do
 				b.Visible = not vivant

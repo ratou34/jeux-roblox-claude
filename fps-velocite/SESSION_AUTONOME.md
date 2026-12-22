@@ -63,7 +63,7 @@
   coûtait deux à quatre fois plus de calculs sans rien apporter, je l'ai retirée.
 - **23 h 15** : mode Surtension fini. Les tests de tir ont été adaptés, parce que les bots du simulateur
   bougent maintenant comme dans le jeu. Le simulateur range les murs dans une grille (tests plus rapides).
-- **23 h 45** : 15 cosmétiques ajoutés (`tests/cosmetiques.luau` les joue tous). Suite complète réussie avant cet ajout.
+- **23 h 24** : 15 cosmétiques ajoutés (`tests/cosmetiques.luau` les joue tous). Suite complète réussie avant cet ajout.
 
 ## Problèmes connus
 

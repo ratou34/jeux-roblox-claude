@@ -65,7 +65,7 @@ function Coffres.creer(parent: Frame, message: (string, Color3?) -> (), aller: (
 	UI.fondu(bandeau, 1, 0.1, 90)
 	local rRarete = UI.texte({ Size = UDim2.new(1, 0, 0, 24), Position = UDim2.new(0, 0, 1, -226), TextSize = 22, TextXAlignment = Enum.TextXAlignment.Center }, revelation)
 	local rNom = UI.texte({ Size = UDim2.new(1, 0, 0, 62), Position = UDim2.new(0, 0, 1, -204), Font = UI.TITRE, TextSize = 60, TextXAlignment = Enum.TextXAlignment.Center }, revelation)
-	local rDetail = UI.texte({ Size = UDim2.new(1, 0, 0, 22), Position = UDim2.new(0, 0, 1, -140), Font = UI.TEXTE, TextSize = 19, TextColor3 = UI.GRIS, TextXAlignment = Enum.TextXAlignment.Center }, revelation)
+	local rDetail = UI.riche({ Size = UDim2.new(1, 0, 0, 22), Position = UDim2.new(0, 0, 1, -140), Font = UI.TEXTE, TextSize = 19, TextColor3 = UI.GRIS, TextXAlignment = Enum.TextXAlignment.Center }, revelation)
 	local rBoutons = UI.boite({ Size = UDim2.fromOffset(760, 54), Position = UDim2.new(0.5, 0, 1, -96), AnchorPoint = milieu }, revelation)
 	local passer = UI.creer("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", Visible = false }, cadre) :: TextButton
 	local passerTexte = UI.texte({ Size = UDim2.new(1, 0, 0, 20), Position = UDim2.new(0, 0, 1, -50), Text = "Clique pour accélérer", Font = UI.TEXTE, TextSize = 18, TextColor3 = UI.GRIS, TextXAlignment = Enum.TextXAlignment.Center }, passer)
@@ -174,20 +174,21 @@ function Coffres.creer(parent: Frame, message: (string, Color3?) -> (), aller: (
 			rRarete.Text = `{UI.majuscules(ob.rarete)}  ·  {UI.majuscules(Vignettes.genre(ob))}`
 			rRarete.TextColor3 = rarete.couleur
 			rNom.Text = UI.majuscules(ob.nom)
-			rDetail.Text = if r.doublon then `Tu l'avais déjà : +{UI.nombre(r.doublon)} {Economie.SYMBOLE}` elseif r.garanti then "Garantie Légendaire ! " .. ob.description else ob.description
-			rDetail.TextColor3 = if r.doublon then UI.JAUNE else UI.GRIS
+			rDetail:texte(if r.doublon then `Tu l'avais déjà : +{UI.nombre(r.doublon)} {Economie.SYMBOLE}` elseif r.garanti then "Garantie Légendaire ! " .. ob.description else ob.description)
+			rDetail:couleur(if r.doublon then UI.JAUNE else UI.GRIS)
 			revelation.Visible = true
-			rNom.TextTransparency, rRarete.TextTransparency, rDetail.TextTransparency = 1, 1, 1
+			rNom.TextTransparency, rRarete.TextTransparency = 1, 1
+			rDetail:transparence(1)
 			UI.anim(rNom, 0.4, { TextTransparency = 0 })
 			UI.anim(rRarete, 0.4, { TextTransparency = 0 })
-			UI.anim(rDetail, 0.7, { TextTransparency = 0 })
+			rDetail:transparence(0, 0.7)
 			bEquiper:actif(ProfilLocal.equipe(ProfilLocal.emplacement(ob)) ~= ob.cle)
 			bEquiper:texte("ÉQUIPER")
 			maj()
 		end)
 	end
 
-	boutonOuvrir = UI.bouton("OUVRIR", UDim2.fromOffset(260, 60), UDim2.fromOffset(0, 0), boutons, { plein = true, taille = 24, clic = function()
+	boutonOuvrir = UI.bouton("OUVRIR", UDim2.fromOffset(260, 60), UDim2.fromOffset(0, 0), boutons, { plein = true, taille = 24, icone = "coffres", clic = function()
 		ouvrir()
 	end })
 	boutonUn = UI.bouton("", UDim2.fromOffset(240, 60), UDim2.fromOffset(272, 0), boutons, { clic = function()
@@ -222,7 +223,7 @@ function Coffres.creer(parent: Frame, message: (string, Color3?) -> (), aller: (
 		UI.arrondi(b)
 		Vignettes.coffre(UI.boite({ Size = UDim2.fromOffset(170, 130), Position = UDim2.fromOffset(4, 10) }, b), c.id)
 		UI.texte({ Size = UDim2.fromOffset(150, 50), Position = UDim2.fromOffset(172, 20), Text = c.nom, TextSize = 21, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top }, b)
-		UI.texte({ Size = UDim2.fromOffset(150, 20), Position = UDim2.fromOffset(172, 74), Text = `{UI.nombre(c.prix)} {Economie.SYMBOLE}`, TextSize = 19, TextColor3 = UI.JAUNE }, b)
+		UI.riche({ Size = UDim2.fromOffset(150, 20), Position = UDim2.fromOffset(172, 74), Text = `{UI.nombre(c.prix)} {Economie.SYMBOLE}`, TextSize = 19, TextColor3 = UI.JAUNE }, b)
 		local compte = UI.texte({ Size = UDim2.fromOffset(150, 28), Position = UDim2.fromOffset(172, 104), TextSize = 26 }, b)
 		lignes[c.id] = { fond = b, compte = compte }
 		UI.zone(b, function()

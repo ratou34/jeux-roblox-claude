@@ -14,6 +14,7 @@ local Sons = require(ReplicatedStorage.Shared.Sons)
 local Cartes = require(script.Parent.Parent.CartesUI)
 local Etat = require(script.Parent.Parent.Etat)
 local ProfilLocal = require(script.Parent.Parent.ProfilLocal)
+local Icones = require(script.Parent.Parent.Icones)
 local UI = require(script.Parent.Parent.UI)
 local Vitrine = require(script.Parent.Parent.Vitrine)
 
@@ -33,6 +34,16 @@ local ASTUCES = {
 	"Les auras s'effacent quand tu vises, pour ne jamais te gêner.",
 }
 
+-- L'icône d'un défi, selon ce qu'il compte
+local ICONES: { [string]: string } = {
+	elims = "tir", tetes = "tete", parties = "parties", podiums = "victoire", series = "serie", elims_air = "air", elims_style = "enchainement",
+	saut_mural = "mur", grappin = "grappin", glisse = "glisse", trampoline = "trampoline", parcours = "parcours", enchainements = "enchainement",
+}
+local function iconeDefi(mesure: string): string
+	local arme = string.match(mesure, "^elims_(.+)$")
+	return if arme and Armes.liste[arme] then arme else ICONES[mesure] or "record"
+end
+
 function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: () -> (), enPartie: () -> boolean, aller: (string) -> ())
 	local cadre = UI.boite({ Size = UDim2.fromScale(1, 1), Visible = false }, parent)
 
@@ -43,8 +54,8 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 	UI.texte({ Size = UDim2.fromOffset(600, 104), Position = UDim2.fromOffset(60, 92), Text = "VÉLOCITÉ", Font = UI.TITRE, TextSize = 122 }, cadre)
 	local lieu = UI.texte({ Size = UDim2.fromOffset(420, 32), Position = UDim2.fromOffset(64, 214), TextSize = 27 }, cadre)
 	local lieuDesc = UI.texte({ Size = UDim2.fromOffset(340, 48), Position = UDim2.fromOffset(64, 248), Font = UI.TEXTE, TextSize = 18, TextColor3 = UI.GRIS, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top }, cadre)
-	local boutonJouer = UI.bouton("JOUER", UDim2.fromOffset(340, 84), UDim2.fromOffset(64, 316), cadre, { plein = true, taille = 40, clic = jouer })
-	local boutonEntrainement = UI.bouton("ENTRAÎNEMENT", UDim2.fromOffset(340, 54), UDim2.fromOffset(64, 410), cadre, { taille = 21, clic = function()
+	local boutonJouer = UI.bouton("JOUER", UDim2.fromOffset(340, 84), UDim2.fromOffset(64, 316), cadre, { plein = true, taille = 40, icone = "jouer", clic = jouer })
+	local boutonEntrainement = UI.bouton("ENTRAÎNEMENT", UDim2.fromOffset(340, 54), UDim2.fromOffset(64, 410), cadre, { taille = 21, icone = "parcours", clic = function()
 		if Etat.entrainement then
 			Remotes.Entrainement:FireServer("quitter")
 			aller("")
@@ -120,7 +131,7 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 	local boutonsMode: { [string]: UI.Bouton } = {}
 	for i, id in Modes.ORDRE do
 		local mode = Modes.liste[id]
-		boutonsMode[id] = UI.bouton(mode.nom, UDim2.fromOffset(150, 34), UDim2.new(0, 64 + 588 + (i - 1) * 158, 1, -286), cadre, { taille = 17, plein = true, clic = function()
+		boutonsMode[id] = UI.bouton(mode.nom, UDim2.fromOffset(150, 34), UDim2.new(0, 64 + 588 + (i - 1) * 158, 1, -286), cadre, { taille = 17, plein = true, icone = if id == "Surtension" then "eclair" else "tir", clic = function()
 			if id == Modes.actuel().id then
 				message(`{mode.nom} : {mode.regle}`)
 			elseif #Players:GetPlayers() > 1 then
@@ -183,35 +194,36 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 	-- à droite, sur toute la hauteur : les défis, puis le cadeau
 	local droite = UI.panneau({ Size = UDim2.new(0, 392, 1, -144), Position = UDim2.new(1, -64, 0, 104), AnchorPoint = Vector2.new(1, 0) }, cadre)
 	UI.section("Défis du jour", UDim2.fromOffset(24, 20), droite)
-	type Ligne = { texte: TextLabel, gain: TextLabel, compte: TextLabel, jauge: UI.Jauge }
+	type Ligne = { texte: TextLabel, gain: UI.Riche, compte: TextLabel, jauge: UI.Jauge, icone: Frame, montre: string }
 	local lignes: { Ligne } = {}
 	for i = 1, 3 do
 		local l = UI.boite({ Size = UDim2.new(1, -48, 0, 92), Position = UDim2.fromOffset(24, 62 + (i - 1) * 100) }, droite)
 		UI.filet(UDim2.new(), UDim2.new(1, 0, 0, 1), l)
 		lignes[i] = {
-			texte = UI.texte({ Size = UDim2.new(1, -90, 0, 24), Position = UDim2.fromOffset(0, 16), Font = UI.TEXTE, TextSize = 19 }, l),
-			gain = UI.texte({ Size = UDim2.fromOffset(90, 24), Position = UDim2.new(1, 0, 0, 16), AnchorPoint = Vector2.new(1, 0), TextSize = 19, TextColor3 = UI.JAUNE, TextXAlignment = Enum.TextXAlignment.Right }, l),
-			compte = UI.texte({ Size = UDim2.fromOffset(90, 22), Position = UDim2.new(1, 0, 0, 50), AnchorPoint = Vector2.new(1, 0), TextSize = 17, TextColor3 = UI.GRIS, TextXAlignment = Enum.TextXAlignment.Right }, l),
-			jauge = UI.jauge(UDim2.new(1, -90, 0, 6), UDim2.fromOffset(0, 58), l, UI.BLANC),
+			montre = "",
+			icone = UI.cadre({ Size = UDim2.fromOffset(48, 48), Position = UDim2.fromOffset(0, 20), BackgroundColor3 = UI.CLAIR }, l),
+			texte = UI.texte({ Size = UDim2.new(1, -62, 0, 24), Position = UDim2.fromOffset(62, 14), Font = UI.TEXTE, TextSize = 18 }, l),
+			gain = UI.riche({ Size = UDim2.fromOffset(90, 24), Position = UDim2.new(1, 0, 0, 40), AnchorPoint = Vector2.new(1, 0), TextSize = 19, TextColor3 = UI.JAUNE, TextXAlignment = Enum.TextXAlignment.Right }, l),
+			compte = UI.texte({ Size = UDim2.fromOffset(90, 22), Position = UDim2.fromOffset(62, 41), TextSize = 17, TextColor3 = UI.GRIS }, l),
+			jauge = UI.jauge(UDim2.new(1, -62, 0, 5), UDim2.fromOffset(62, 69), l, UI.BLANC),
 		}
 	end
 
 	UI.section("Cadeau du jour", UDim2.new(0, 24, 1, -310), droite)
-	local cases: { { fond: Frame, jour: TextLabel, gain: TextLabel } } = {}
+	local cases: { { fond: Frame, jour: TextLabel, gain: UI.Riche } } = {}
 	for i, cadeau in Economie.CADEAUX do
 		local dernier = i == #Economie.CADEAUX
 		local c = UI.cadre({ Size = UDim2.fromOffset(if dernier then 168 else 80, 72), Position = UDim2.new(0, 24 + ((i - 1) % 4) * 88, 1, -268 + ((i - 1) // 4) * 80), BackgroundColor3 = UI.CLAIR }, droite)
 		UI.arrondi(c)
 		local j = UI.texte({ Size = UDim2.new(1, -16, 0, 18), Position = UDim2.fromOffset(9, 9), TextSize = 15, Font = UI.TEXTE, TextColor3 = UI.GRIS }, c)
-		local g = UI.texte({ Size = UDim2.new(1, -16, 0, 26), Position = UDim2.fromOffset(9, 32), Text = `{cadeau.eclats}`, TextSize = 24 }, c)
+		local g = UI.riche({ Size = UDim2.new(1, -16, 0, 26), Position = UDim2.fromOffset(9, 32), Text = `{cadeau.eclats} {Economie.SYMBOLE}`, TextSize = 21 }, c)
 		if cadeau.coffre then
-			UI.texte({ Size = UDim2.new(1, -16, 0, 16), Position = UDim2.fromOffset(9, 50), Text = "+ coffre", TextSize = 15, TextColor3 = UI.JAUNE }, c)
-			g.Position = UDim2.fromOffset(9, 25)
+			Icones.creer(c, "coffres", if dernier then 34 else 20, UI.JAUNE, { Position = UDim2.new(1, -8, 0, if dernier then 19 else 7), AnchorPoint = Vector2.new(1, 0) })
 		end
 		cases[i] = { fond = c, jour = j, gain = g }
 	end
 	local boutonCadeau: UI.Bouton
-	boutonCadeau = UI.bouton("", UDim2.new(1, -48, 0, 56), UDim2.new(0, 24, 1, -80), droite, { plein = true, couleur = UI.JAUNE, taille = 21, clic = function()
+	boutonCadeau = UI.bouton("", UDim2.new(1, -48, 0, 56), UDim2.new(0, 24, 1, -80), droite, { plein = true, couleur = UI.JAUNE, taille = 21, icone = "cadeau", clic = function()
 		boutonCadeau:actif(false)
 		local r = ProfilLocal.demander("cadeau")
 		if r.ok then
@@ -235,7 +247,7 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 			c.fond.BackgroundColor3 = if maintenant then UI.LIGNE else UI.CLAIR
 			c.fond.BackgroundTransparency = if pris then 0.6 else 0
 			c.jour.Text = if pris then "Pris" elseif maintenant then "Aujourd'hui" else `Jour {i}`
-			c.gain.TextColor3 = if pris then UI.GRIS else UI.BLANC
+			c.gain:couleur(if pris then UI.GRIS else UI.BLANC)
 		end
 		boutonCadeau:actif(d.cadeauDispo)
 		boutonCadeau:texte(if d.cadeauDispo then "RÉCUPÉRER MON CADEAU" elseif ProfilLocal.recu then "REVIENS DEMAIN !" else "…")
@@ -245,7 +257,13 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 			local fini = d.defisPris[defi.id] == true
 			l.texte.Text = defi.texte
 			l.texte.TextColor3 = if fini then UI.VERT else UI.BLANC
-			l.gain.Text = `+{defi.gain} {Economie.SYMBOLE}`
+			l.gain:texte(if fini then "" else `+{defi.gain} {Economie.SYMBOLE}`)
+			local icone = if fini then "coche" else iconeDefi(defi.mesure)
+			if l.montre ~= icone then
+				l.montre = icone
+				UI.vider(l.icone)
+				Icones.carre(l.icone, icone, if Armes.liste[icone] then 42 else 28, if fini then UI.VERT else UI.BLEU, UDim2.fromScale(0.5, 0.5), Vector2.new(0.5, 0.5))
+			end
 			l.compte.Text = if fini then "Fait" else `{fait} / {defi.but}`
 			l.compte.TextColor3 = if fini then UI.VERT else UI.GRIS
 			l.jauge.barre.BackgroundColor3 = if fini then UI.VERT else UI.BLANC

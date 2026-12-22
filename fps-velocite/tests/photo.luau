@@ -8,7 +8,7 @@ return function(F, fichier)
 local D = F.donnees
 local ecrans = {}
 -- enregistre l'interface visible, pour la dessiner avec tests/ecrans.js
-local PROPS = { "Size", "Position", "AnchorPoint", "BackgroundColor3", "BackgroundTransparency", "Visible", "ZIndex", "LayoutOrder", "ClipsDescendants", "Rotation", "Text", "TextColor3", "TextSize", "TextTransparency", "Font", "FontFace", "TextXAlignment", "TextYAlignment", "TextWrapped", "TextTruncate", "RichText", "CornerRadius", "Color", "Thickness", "Transparency", "FillDirection", "Padding", "HorizontalAlignment", "CellSize", "CellPadding", "PaddingTop", "PaddingLeft", "PaddingRight", "PaddingBottom", "Scale", "Enabled", "DisplayOrder", "CanvasSize" }
+local PROPS = { "Size", "Position", "AnchorPoint", "BackgroundColor3", "BackgroundTransparency", "Visible", "ZIndex", "LayoutOrder", "ClipsDescendants", "Rotation", "Text", "TextColor3", "TextSize", "TextTransparency", "Font", "FontFace", "TextXAlignment", "TextYAlignment", "TextWrapped", "TextTruncate", "RichText", "CornerRadius", "Color", "Thickness", "Transparency", "FillDirection", "Padding", "HorizontalAlignment", "VerticalAlignment", "AutomaticSize", "CellSize", "CellPadding", "PaddingTop", "PaddingLeft", "PaddingRight", "PaddingBottom", "Scale", "Enabled", "DisplayOrder", "CanvasSize" }
 local function valeur(v)
 	local t = typeof(v)
 	if t == "UDim2" then return { v.X.Scale, v.X.Offset, v.Y.Scale, v.Y.Offset }

@@ -10,6 +10,7 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Sons = require(ReplicatedStorage.Shared.Sons)
+local Icones = require(script.Parent.Icones)
 
 local UI = {}
 
@@ -152,6 +153,115 @@ function UI.anim(objet: Instance, duree: number, but: Proprietes, style: Enum.Ea
 end
 
 --------------------------------------------------------------------------------
+-- Texte avec icône et monnaie, sur une ligne
+--------------------------------------------------------------------------------
+
+export type Riche = {
+	cadre: Frame,
+	texte: (self: Riche, t: string) -> (),
+	couleur: (self: Riche, c: Color3, duree: number?) -> (),
+	transparence: (self: Riche, t: number, duree: number?) -> (),
+	icone: (self: Riche, nom: string?) -> (),
+}
+
+local PIECE = "◈" -- dans un texte, ce signe est remplacé par une vraie pièce d'or
+
+-- Mêmes propriétés qu'un texte (Size, Position, TextSize, TextXAlignment…), plus `Icone` : le nom d'une icône
+function UI.riche(proprietes: Proprietes, parent: Instance?): Riche
+	local p = table.clone(proprietes)
+	local taille: number, encre: Color3, police = p.TextSize or 16, p.TextColor3 or UI.BLANC, p.Font or UI.GRAS
+	local z: number = p.ZIndex or 1
+	local alignement: Enum.TextXAlignment = p.TextXAlignment or Enum.TextXAlignment.Left
+	local depart: string, nomIcone: string? = p.Text or "", p.Icone
+	local ombre = p.Ombre == true
+	for _, cle in { "TextSize", "TextColor3", "Font", "TextXAlignment", "Text", "Icone", "Ombre" } do
+		p[cle] = nil
+	end
+	local rang = UI.boite(p, parent)
+	UI.creer("UIListLayout", {
+		FillDirection = Enum.FillDirection.Horizontal,
+		HorizontalAlignment = if alignement == Enum.TextXAlignment.Center then Enum.HorizontalAlignment.Center elseif alignement == Enum.TextXAlignment.Right then Enum.HorizontalAlignment.Right else Enum.HorizontalAlignment.Left,
+		VerticalAlignment = Enum.VerticalAlignment.Center,
+		Padding = UDim.new(0, math.floor(taille * 0.32)),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+	}, rang)
+	local icone: Icones.Icone? = nil
+	local piece: Frame? = nil
+	local textes: { TextLabel } = {}
+	for i = 1, 2 do
+		textes[i] = UI.texte({ AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.new(0, 0, 1, 0), LayoutOrder = i * 2, TextSize = taille, TextColor3 = encre, Font = police, Text = "", ZIndex = z, Visible = false }, rang)
+		if ombre then
+			UI.ombre(textes[i])
+		end
+	end
+	local voile = 0
+	local r: Riche
+	r = {
+		cadre = rang,
+		texte = function(_: Riche, t: string)
+			local a, b = string.find(t, PIECE, 1, true)
+			local avant, apres = t, ""
+			if a and b then
+				avant, apres = string.sub(t, 1, a - 1), string.sub(t, b + 1)
+			end
+			for i, morceau in { avant, apres } do
+				-- les espaces au bord de la pièce sont remplacés par l'écart entre les éléments
+				local net = if a then (string.gsub(string.gsub(morceau, "^%s+", ""), "%s+$", "")) else morceau
+				textes[i].Text = net
+				textes[i].Visible = net ~= ""
+			end
+			if a and not piece then
+				piece = Icones.eclat(rang, math.floor(taille * 0.92), { LayoutOrder = 3, ZIndex = z })
+			end
+			if piece then
+				piece.Visible = a ~= nil and voile < 0.5
+			end
+		end,
+		couleur = function(_: Riche, c: Color3, duree: number?)
+			encre = c
+			for _, t in textes do
+				if duree and duree > 0 then
+					UI.anim(t, duree, { TextColor3 = c })
+				else
+					t.TextColor3 = c
+				end
+			end
+			if icone then
+				icone:couleur(c)
+			end
+		end,
+		transparence = function(_: Riche, v: number, duree: number?)
+			voile = v
+			for _, t in textes do
+				if duree and duree > 0 then
+					UI.anim(t, duree, { TextTransparency = v })
+				else
+					t.TextTransparency = v
+				end
+			end
+			if icone then
+				icone:transparence(v)
+			end
+			if piece then
+				piece.Visible = v < 0.5
+			end
+		end,
+		icone = function(_: Riche, nom: string?)
+			if icone then
+				icone.cadre:Destroy()
+				icone = nil
+			end
+			if nom then
+				icone = Icones.creer(rang, nom, math.floor(taille * 1.12), encre, { LayoutOrder = 1, ZIndex = z })
+			end
+		end,
+	}
+	r:icone(nomIcone)
+	r:texte(depart)
+	return r
+end
+
+--------------------------------------------------------------------------------
 -- Boutons
 --------------------------------------------------------------------------------
 
@@ -161,6 +271,7 @@ export type OptionsBouton = {
 	taille: number?, -- taille du texte
 	police: Font?,
 	ordre: number?,
+	icone: string?, -- une icône devant le texte
 	clic: (() -> ())?,
 }
 export type Bouton = {
@@ -178,14 +289,13 @@ function UI.bouton(libelle: string, taille: UDim2, position: UDim2, parent: Inst
 	local b = UI.creer("TextButton", {
 		Size = taille,
 		Position = position,
-		Text = libelle,
-		FontFace = o.police or UI.GRAS,
-		TextSize = o.taille or 20,
+		Text = "",
 		AutoButtonColor = false,
 		BorderSizePixel = 0,
 		LayoutOrder = o.ordre or 0,
 	}, parent) :: TextButton
 	UI.arrondi(b)
+	local ligne = UI.riche({ Size = UDim2.fromScale(1, 1), Text = libelle, Icone = o.icone, Font = o.police, TextSize = o.taille or 20, TextXAlignment = Enum.TextXAlignment.Center }, b)
 	local survol = false
 	local function peindre(duree: number)
 		local fond, encre = UI.CLAIR, UI.BLANC
@@ -198,7 +308,8 @@ function UI.bouton(libelle: string, taille: UDim2, position: UDim2, parent: Inst
 		elseif survol then
 			fond, encre = UI.BLANC, UI.FOND
 		end
-		UI.anim(b, duree, { BackgroundColor3 = fond, TextColor3 = encre })
+		UI.anim(b, duree, { BackgroundColor3 = fond })
+		ligne:couleur(encre, duree)
 	end
 	peindre(0)
 	b.MouseEnter:Connect(function()
@@ -223,7 +334,7 @@ function UI.bouton(libelle: string, taille: UDim2, position: UDim2, parent: Inst
 	return {
 		objet = b,
 		texte = function(_: Bouton, t: string)
-			b.Text = t
+			ligne:texte(t)
 		end,
 		actif = function(_: Bouton, oui: boolean)
 			actif = oui

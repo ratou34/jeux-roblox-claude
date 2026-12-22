@@ -23,6 +23,7 @@ local Entrees = require(script.Parent.Entrees)
 local Etat = require(script.Parent.Etat)
 local Reglages = require(script.Parent.Reglages)
 local Scores = require(script.Parent.Scores)
+local Icones = require(script.Parent.Icones)
 local UI = require(script.Parent.UI)
 local Viseur = require(script.Parent.Viseur)
 
@@ -193,8 +194,9 @@ local arcs: { Arc } = {}
 --------------------------------------------------------------------------------
 
 local blocVie = UI.boite({ Size = UDim2.fromOffset(340, 84), Position = UDim2.new(0, 40, 1, -36), AnchorPoint = Vector2.new(0, 1) }, racine)
-local vieChiffre = UI.ombre(UI.texte({ Size = UDim2.fromOffset(130, 60), Text = "100", Font = UI.TITRE, TextSize = 66 }, blocVie))
-local vieAide = UI.ombre(UI.texte({ Size = UDim2.fromOffset(210, 22), Position = UDim2.fromOffset(126, 34), TextSize = 17, Font = UI.TEXTE }, blocVie))
+Icones.creer(blocVie, "vie", 30, UI.BLANC, { Position = UDim2.fromOffset(0, 22) })
+local vieChiffre = UI.ombre(UI.texte({ Size = UDim2.fromOffset(130, 60), Position = UDim2.fromOffset(40, 0), Text = "100", Font = UI.TITRE, TextSize = 66 }, blocVie))
+local vieAide = UI.ombre(UI.texte({ Size = UDim2.fromOffset(210, 22), Position = UDim2.fromOffset(166, 34), TextSize = 17, Font = UI.TEXTE }, blocVie))
 local vieFond = UI.cadre({ Size = UDim2.fromOffset(340, 10), Position = UDim2.fromOffset(0, 70), BackgroundColor3 = NOIR, BackgroundTransparency = 0.45 }, blocVie)
 local viePerte = UI.cadre({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = UI.ROUGE }, vieFond)
 local viePleine = UI.cadre({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = UI.BLANC }, vieFond)
@@ -209,14 +211,15 @@ local DROITE = Enum.TextXAlignment.Right
 local blocArme = UI.boite({ Size = UDim2.fromOffset(340, 250), Position = UDim2.new(1, -40, 1, -36), AnchorPoint = Vector2.new(1, 1) }, racine)
 local chargeur = UI.ombre(UI.texte({ Size = UDim2.fromOffset(60, 30), Position = UDim2.new(1, 0, 1, -40), AnchorPoint = Vector2.new(1, 0), TextSize = 28, TextXAlignment = DROITE }, blocArme))
 local munitions = UI.ombre(UI.texte({ Size = UDim2.fromOffset(150, 70), Position = UDim2.new(1, -62, 1, -72), AnchorPoint = Vector2.new(1, 0), Font = UI.TITRE, TextSize = 80, TextXAlignment = DROITE }, blocArme))
-type Case = { cadre: Frame, texte: TextLabel, numero: TextLabel, reste: TextLabel }
+type Case = { cadre: Frame, icone: Icones.Icone, texte: TextLabel, numero: TextLabel, reste: TextLabel, montre: boolean? }
 local cases: { [string]: Case } = {}
 for i, nom in Armes.ORDRE do
-	local c = UI.cadre({ Size = UDim2.fromOffset(212, 32), Position = UDim2.new(1, 0, 0, 24 + (i - 1) * 35), AnchorPoint = Vector2.new(1, 0), BackgroundColor3 = NOIR, BackgroundTransparency = 0.6 }, blocArme)
+	local c = UI.cadre({ Size = UDim2.fromOffset(236, 32), Position = UDim2.new(1, 0, 0, 24 + (i - 1) * 35), AnchorPoint = Vector2.new(1, 0), BackgroundColor3 = NOIR, BackgroundTransparency = 0.6 }, blocArme)
 	local numero = UI.texte({ Size = UDim2.fromOffset(20, 32), Position = UDim2.fromOffset(10, 0), Text = tostring(i), TextSize = 16, Font = UI.TEXTE }, c)
-	local t = UI.texte({ Size = UDim2.new(1, -90, 1, 0), Position = UDim2.fromOffset(32, 0), Text = Armes.liste[nom].affichage, TextSize = 19 }, c)
+	local icone = Icones.creer(c, nom, 22, UI.BLANC, { Position = UDim2.fromOffset(28, 5) })
+	local t = UI.texte({ Size = UDim2.new(1, -140, 1, 0), Position = UDim2.fromOffset(88, 0), Text = Armes.liste[nom].affichage, TextSize = 19 }, c)
 	local reste = UI.texte({ Size = UDim2.new(1, -10, 1, 0), TextSize = 17, Font = UI.TEXTE, TextXAlignment = DROITE }, c)
-	cases[nom] = { cadre = c, texte = t, numero = numero, reste = reste }
+	cases[nom] = { cadre = c, icone = icone, texte = t, numero = numero, reste = reste, montre = nil }
 end
 
 --------------------------------------------------------------------------------
@@ -231,8 +234,9 @@ for i = 1, Config.MOUVEMENT.DASH_CHARGES do
 	dashs[i] = UI.jauge(UDim2.fromOffset(64, 7), UDim2.fromOffset((i - 1) * 68, 60), blocVitesse, UI.BLANC)
 end
 local jaugeGrappin = UI.jauge(UDim2.fromOffset(132, 7), UDim2.fromOffset(288, 60), blocVitesse, UI.BLANC)
-local dashTexte = UI.ombre(UI.texte({ Size = UDim2.fromOffset(132, 22), Position = UDim2.fromOffset(0, 33), Text = `{Entrees.touche("dash")}  Dash`, TextSize = 19 }, blocVitesse))
-local grappinTexte = UI.ombre(UI.texte({ Size = UDim2.fromOffset(132, 22), Position = UDim2.fromOffset(288, 33), TextSize = 19, TextXAlignment = DROITE }, blocVitesse))
+local dashTexte = UI.riche({ Size = UDim2.fromOffset(132, 24), Position = UDim2.fromOffset(0, 31), Icone = "dash", TextSize = 20, Ombre = true }, blocVitesse)
+local grappinTexte = UI.riche({ Size = UDim2.fromOffset(132, 24), Position = UDim2.fromOffset(288, 31), Icone = "grappin", TextSize = 20, TextXAlignment = DROITE, Ombre = true }, blocVitesse)
+local grappinEcrit = ""
 local MODES: { [string]: string } = { Glissade = "Glissade", Mur = "Course murale", Dash = "Dash", Grappin = "Grappin", Escalade = "Escalade" }
 
 -- L'enchaînement : le nombre, son palier, et la barre qui se vide avant qu'il se perde
@@ -363,20 +367,23 @@ end
 local function ajouterAuFil(info: any, moi: boolean)
 	ordreFil += 1
 	local arme = NOMS_ARMES[info.arme] or tostring(info.arme)
+	local silhouette = Armes.liste[tostring(info.arme)] ~= nil
 	local t1, t2 = tostring(info.nomTueur or ""), tostring(info.nomVictime or "")
 	local seul = info.nomTueur == nil or info.tueur == info.victime
 	if seul then
 		t1 = ""
 	end
-	local l1, lA, l2 = if seul then 0 else largeur(t1, 19), largeur(arme, 16) + (if info.tete then 20 else 0), largeur(t2, 19)
+	local l1, lA, l2 = if seul then 0 else largeur(t1, 19), (if silhouette then 48 else largeur(arme, 16)) + (if info.tete then 22 else 0), largeur(t2, 19)
 	local fond = if not moi then NOIR elseif info.tueur == joueur then UI.ACCENT else Color3.fromRGB(196, 48, 38)
 	local ligne = UI.cadre({ Size = UDim2.fromOffset(l1 + lA + l2 + 44, 32), LayoutOrder = -ordreFil, BackgroundColor3 = fond, BackgroundTransparency = if moi then 0.1 else 0.5 }, fil)
 	UI.texte({ Size = UDim2.new(0, l1, 1, 0), Position = UDim2.fromOffset(12, 0), Text = t1, TextSize = 19 }, ligne)
-	UI.texte({ Size = UDim2.new(0, lA, 1, 0), Position = UDim2.fromOffset(l1 + 22, 0), Text = arme, TextSize = 16, Font = UI.TEXTE, TextColor3 = if moi then UI.BLANC else UI.GRIS }, ligne)
+	if silhouette then
+		Icones.creer(ligne, tostring(info.arme), 20, UI.BLANC, { Position = UDim2.fromOffset(l1 + 22, 6) })
+	else
+		UI.texte({ Size = UDim2.new(0, lA, 1, 0), Position = UDim2.fromOffset(l1 + 22, 0), Text = arme, TextSize = 16, Font = UI.TEXTE, TextColor3 = if moi then UI.BLANC else UI.GRIS }, ligne)
+	end
 	if info.tete then -- une petite cible : tir dans la tête
-		local r = UI.boite({ Size = UDim2.fromOffset(10, 10), Position = UDim2.new(0, l1 + lA + 10, 0.5, -5) }, ligne)
-		UI.arrondi(r, 6)
-		UI.contour(r, UI.JAUNE, 0, 2)
+		Icones.creer(ligne, "tete", 18, UI.JAUNE, { Position = UDim2.fromOffset(l1 + lA + 6, 7) })
 	end
 	UI.texte({ Size = UDim2.new(0, l2, 1, 0), Position = UDim2.fromOffset(l1 + lA + 32, 0), Text = t2, TextSize = 19 }, ligne)
 	task.delay(6, function()
@@ -438,16 +445,16 @@ Remotes.Gain.OnClientEvent:Connect(function(genre: any, t: any, valeur: any)
 		Sons.jouer("partie_fin", { groupe = "Interface", volume = 0.7 })
 		return
 	elseif genre == "defi" then
-		annoncer("DÉFI RÉUSSI", `{t}   +{valeur} {Economie.SYMBOLE}`, UI.VERT, 3)
+		annoncer("DÉFI RÉUSSI", `{t}   +{valeur} {Economie.MONNAIE}`, UI.VERT, 3)
 		Sons.jouer("serie", { groupe = "Interface" })
 		return
 	end
 	ordreGain += 1
 	local l = UI.boite({ Size = UDim2.fromOffset(320, 22), LayoutOrder = ordreGain }, gains)
-	local a = UI.texte({ Size = UDim2.fromOffset(80, 24), Text = `+{valeur} {Economie.SYMBOLE}`, TextSize = 20, TextColor3 = UI.JAUNE }, l)
+	local a = UI.riche({ Size = UDim2.fromOffset(80, 24), Text = `+{valeur} {Economie.SYMBOLE}`, TextSize = 20, TextColor3 = UI.JAUNE, Ombre = true }, l)
 	local b = UI.texte({ Size = UDim2.fromOffset(230, 22), Position = UDim2.fromOffset(84, 0), Text = tostring(t), TextSize = 18, Font = UI.TEXTE }, l)
 	task.delay(1.9, function()
-		UI.anim(a, 0.35, { TextTransparency = 1 })
+		a:transparence(1, 0.35)
 		UI.anim(b, 0.35, { TextTransparency = 1 })
 		task.wait(0.4)
 		l:Destroy()
@@ -493,24 +500,25 @@ local lignesAide = UI.boite({ Size = UDim2.fromScale(1, 1) }, aide)
 local function ecrireAide()
 	UI.vider(lignesAide)
 	local E = Entrees.touche
-	local lignes = {
-		{ E("courir"), "courir" },
-		{ E("saut"), "saut, double saut" },
+	local lignes: { { string } } = {
+		{ E("courir"), "courir", "courir" },
+		{ E("saut"), "saut, double saut", "saut" },
 		{ `{E("saut")} tenu`, "sauts enchaînés" },
 		{ "Longer un mur", "course murale" },
 		{ `{E("saut")} au mur`, "saut mural" },
-		{ E("glisser"), "glisser, plonger" },
-		{ E("dash"), "dash" },
-		{ E("grappin"), "grappin (illimité en l'air)" },
-		{ E("viser"), "viser (en l'air, on plane)" },
-		{ E("armes"), "changer d'arme" },
-		{ E("recharger"), "recharger" },
-		{ E("scores"), "scores" },
-		{ E("menu"), "menu, arsenal, boutique" },
+		{ E("glisser"), "glisser, plonger", "glisser" },
+		{ E("dash"), "dash", "dash" },
+		{ E("grappin"), "grappin (illimité en l'air)", "grappin" },
+		{ E("viser"), "viser (en l'air, on plane)", "viser" },
+		{ E("armes"), "changer d'arme", "armes" },
+		{ E("recharger"), "recharger", "recharger" },
+		{ E("scores"), "scores", "scores" },
+		{ E("menu"), "menu, arsenal, boutique", "menu" },
 	}
 	for i, l in lignes do
 		local y = 54 + (i - 1) * 30
-		UI.texte({ Size = UDim2.fromOffset(126, 26), Position = UDim2.fromOffset(20, y), Text = l[1], TextSize = 18 }, lignesAide)
+		local ligne = UI.riche({ Size = UDim2.fromOffset(126, 26), Position = UDim2.fromOffset(20, y), Text = l[1], TextSize = 18 }, lignesAide)
+		ligne:icone(if l[3] then Entrees.icone(l[3]) else nil)
 		UI.texte({ Size = UDim2.fromOffset(212, 26), Position = UDim2.fromOffset(150, y), Text = l[2], TextSize = 18, Font = UI.TEXTE, TextColor3 = UI.GRIS }, lignesAide)
 	end
 end
@@ -527,7 +535,7 @@ local function placerSelonEntree()
 	for _, c in cases do
 		c.cadre.Visible = not tactile
 	end
-	dashTexte.Text = if tactile then "Dash" else `{Entrees.touche("dash")}  Dash`
+	dashTexte:texte(if tactile then "Dash" else Entrees.touche("dash"))
 	ecrireAide()
 end
 Entrees.surChangement(placerSelonEntree)
@@ -706,7 +714,11 @@ local function majArme(t: number)
 		c.cadre.BackgroundColor3 = if actif then UI.BLANC else NOIR
 		c.cadre.BackgroundTransparency = if actif then 0.05 else 0.6
 		local encre = if actif then UI.FOND else UI.BLANC
-		c.texte.TextColor3, c.numero.TextColor3, c.reste.TextColor3 = encre, encre, encre
+		if c.montre ~= actif then
+			c.montre = actif
+			c.texte.TextColor3, c.numero.TextColor3, c.reste.TextColor3 = encre, encre, encre
+			c.icone:couleur(encre)
+		end
 		c.reste.Text = tostring(Etat.munitions[nom] or 0)
 	end
 end
@@ -732,7 +744,11 @@ local function majMouvement(t: number)
 	local attente = Etat.grappinPretA - t
 	jaugeGrappin:regler(if attente > 0 then 1 - attente / Config.MOUVEMENT.GRAPPIN_RECHARGE else 1)
 	jaugeGrappin.barre.BackgroundTransparency = if attente > 0 then 0.5 else 0
-	grappinTexte.Text = (if Entrees.genre() == "Tactile" then "Grappin" else `{Entrees.touche("grappin")}  Grappin`) .. (if attente <= 0 and Etat.mode ~= "Sol" and Etat.mode ~= "Glissade" then "  ∞" else "")
+	local ecrit = (if Entrees.genre() == "Tactile" then "Grappin" else Entrees.touche("grappin")) .. (if attente <= 0 and Etat.mode ~= "Sol" and Etat.mode ~= "Glissade" then "  ∞" else "")
+	if ecrit ~= grappinEcrit then
+		grappinEcrit = ecrit
+		grappinTexte:texte(ecrit)
+	end
 end
 
 local function majVie(dt: number, vie: number, max: number)

@@ -13,6 +13,7 @@ local Sons = require(ReplicatedStorage.Shared.Sons)
 local CartesUI = require(script.Parent.CartesUI)
 local Etat = require(script.Parent.Etat)
 local ProfilLocal = require(script.Parent.ProfilLocal)
+local Icones = require(script.Parent.Icones)
 local UI = require(script.Parent.UI)
 
 local joueur = Players.LocalPlayer
@@ -32,14 +33,16 @@ UI.section("TA PARTIE", UDim2.new(), moi)
 local place = UI.texte({ Size = UDim2.fromScale(1, 0) + UDim2.fromOffset(0, 26), TextSize = 21, TextXAlignment = Enum.TextXAlignment.Right }, moi)
 local valeurs: { TextLabel } = {}
 local noms: { TextLabel } = {}
+local ICONES = { "tir", "elim", "tete", "serie" }
 for i, nom in { "Éliminations", "Morts", "Tirs dans la tête", "Meilleure série" } do
 	local c = UI.boite({ Size = UDim2.new(0.25, -12, 0, 100), Position = UDim2.new((i - 1) / 4, 0, 0, 40) }, moi)
 	UI.filet(UDim2.new(), UDim2.new(1, 0, 0, 1), c)
-	valeurs[i] = UI.texte({ Size = UDim2.new(1, 0, 0, 56), Position = UDim2.fromOffset(0, 12), TextSize = 56 }, c)
+	valeurs[i] = UI.texte({ Size = UDim2.new(1, -48, 0, 56), Position = UDim2.fromOffset(48, 12), TextSize = 56 }, c)
+	Icones.creer(c, ICONES[i], 36, UI.BLEU, { Position = UDim2.fromOffset(0, 24) })
 	noms[i] = UI.texte({ Size = UDim2.new(1, 0, 0, 22), Position = UDim2.fromOffset(0, 70), Text = nom, Font = UI.TEXTE, TextSize = 18, TextColor3 = UI.GRIS }, c)
 end
 UI.filet(UDim2.fromOffset(0, 176), UDim2.new(1, -12, 0, 1), moi)
-local gagnes = UI.texte({ Size = UDim2.new(1, 0, 0, 48), Position = UDim2.fromOffset(0, 192), TextSize = 42, TextColor3 = UI.JAUNE }, moi)
+local gagnes = UI.riche({ Size = UDim2.new(1, 0, 0, 48), Position = UDim2.fromOffset(0, 192), TextSize = 42, TextColor3 = UI.JAUNE }, moi)
 local niveau = UI.texte({ Size = UDim2.new(1, 0, 0, 24), Position = UDim2.fromOffset(0, 250), Font = UI.TEXTE, TextSize = 19 }, moi)
 local jauge = UI.jauge(UDim2.new(1, -12, 0, 6), UDim2.fromOffset(0, 284), moi, UI.BLANC)
 
@@ -109,15 +112,15 @@ end)
 
 --------------------------------------------------------------------------------
 
-local function compter(texte: TextLabel, vers: number, duree: number, format: (number) -> string)
+local function compter(texte: UI.Riche, vers: number, duree: number, format: (number) -> string)
 	task.spawn(function()
 		local debut = os.clock()
 		while os.clock() - debut < duree do
 			local q = (os.clock() - debut) / duree
-			texte.Text = format(vers * (1 - (1 - q) ^ 3))
+			texte:texte(format(vers * (1 - (1 - q) ^ 3)))
 			task.wait()
 		end
-		texte.Text = format(vers)
+		texte:texte(format(vers))
 	end)
 end
 

@@ -693,6 +693,7 @@ function Faux.creer(chemin)
 				local b = if donnees[o].classe == "TextButton" then o else nil
 				local p = donnees[o].parent
 				while p and not b and donnees[p].classe ~= "ScreenGui" do
+					if donnees[p].classe == "TextButton" then b = p break end
 					for _, e in donnees[p].enfants do if donnees[e].classe == "TextButton" and e.Text == "" and donnees[e].props.ZIndex == 20 then b = e end end
 					p = donnees[p].parent
 				end

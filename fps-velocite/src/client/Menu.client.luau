@@ -67,19 +67,19 @@ local contenu = UI.boite({ Name = "Pages", Size = UDim2.fromScale(1, 1) }, racin
 local barre = UI.cadre({ Name = "Barre", Size = UDim2.new(1, 0, 0, 64), ZIndex = 5 }, racine)
 
 local ONGLETS = {
-	{ id = "Accueil", nom = "JOUER", largeur = 112 },
-	{ id = "Arsenal", nom = "ARSENAL", largeur = 124 },
-	{ id = "Boutique", nom = "BOUTIQUE", largeur = 130 },
-	{ id = "Coffres", nom = "COFFRES", largeur = 130 },
-	{ id = "Profil", nom = "PROFIL", largeur = 112 },
-	{ id = "Reglages", nom = "RÉGLAGES", largeur = 132 },
+	{ id = "Accueil", nom = "JOUER", icone = "jouer", largeur = 118 },
+	{ id = "Arsenal", nom = "ARSENAL", icone = "arsenal", largeur = 140 },
+	{ id = "Boutique", nom = "BOUTIQUE", icone = "boutique", largeur = 146 },
+	{ id = "Coffres", nom = "COFFRES", icone = "coffres", largeur = 140 },
+	{ id = "Profil", nom = "PROFIL", icone = "profil", largeur = 124 },
+	{ id = "Reglages", nom = "RÉGLAGES", icone = "reglages", largeur = 148 },
 }
-type Onglet = { texte: TextLabel, fond: Frame, badge: TextLabel }
+type Onglet = { texte: UI.Riche, fond: Frame, badge: TextLabel }
 local onglets: { [string]: Onglet } = {}
 local aller: (string, any?) -> ()
 
 -- les onglets commencent après les boutons de Roblox
-local zoneOnglets = UI.boite({ Size = UDim2.fromOffset(740, 64), ZIndex = 6 }, barre)
+local zoneOnglets = UI.boite({ Size = UDim2.fromOffset(816, 64), ZIndex = 6 }, barre)
 local function placerOnglets()
 	zoneOnglets.Position = UDim2.fromOffset(math.max(64, (UI.boutonsRoblox()) + 14), 0)
 end
@@ -93,7 +93,7 @@ local x = 0
 for _, d in ONGLETS do
 	local b = UI.cadre({ Size = UDim2.fromOffset(d.largeur, 64), Position = UDim2.fromOffset(x, 0), BackgroundColor3 = UI.ACCENT, BackgroundTransparency = 1, ZIndex = 6 }, zoneOnglets)
 	x += d.largeur
-	local t = UI.texte({ Size = UDim2.fromScale(1, 1), Text = d.nom, TextSize = 21, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 6 }, b)
+	local t = UI.riche({ Size = UDim2.fromScale(1, 1), Text = d.nom, Icone = d.icone, TextSize = 20, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 6 }, b)
 	local badge = UI.texte({ Size = UDim2.fromOffset(24, 20), Position = UDim2.new(1, -20, 0, 8), TextSize = 15, BackgroundColor3 = UI.ROUGE, TextXAlignment = Enum.TextXAlignment.Center, Visible = false, ZIndex = 7 }, b)
 	UI.arrondi(badge)
 	onglets[d.id] = { texte = t, fond = b, badge = badge }
@@ -101,19 +101,19 @@ for _, d in ONGLETS do
 		aller(d.id)
 	end, function(oui)
 		if ouverte ~= d.id then
-			t.TextColor3 = if oui then UI.BLANC else UI.GRIS
+			t:couleur(if oui then UI.BLANC else UI.GRIS)
 		end
 	end)
 end
 
 -- à droite : fermer, Éclats, niveau
-local boutonFermer = UI.bouton("RETOUR AU JEU", UDim2.fromOffset(172, 40), UDim2.new(1, -64, 0, 12), barre, { couleur = UI.BLANC, plein = true, taille = 19, clic = function()
+local boutonFermer = UI.bouton("RETOUR AU JEU", UDim2.fromOffset(172, 40), UDim2.new(1, -64, 0, 12), barre, { couleur = UI.BLANC, plein = true, taille = 19, icone = "jouer", clic = function()
 	aller("")
 end })
 boutonFermer.objet.AnchorPoint = Vector2.new(1, 0)
 boutonFermer.objet.ZIndex = 6
 local bourse = UI.boite({ Size = UDim2.fromOffset(150, 64), AnchorPoint = Vector2.new(1, 0), ZIndex = 6 }, barre)
-local eclats = UI.texte({ Size = UDim2.fromScale(1, 1), TextSize = 24, TextColor3 = UI.JAUNE, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 6 }, bourse)
+local eclats = UI.riche({ Size = UDim2.fromScale(1, 1), TextSize = 24, TextColor3 = UI.JAUNE, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 6 }, bourse)
 local blocNiveau = UI.boite({ Size = UDim2.fromOffset(130, 64), AnchorPoint = Vector2.new(1, 0), ZIndex = 6 }, barre)
 local niveau = UI.texte({ Size = UDim2.new(1, 0, 0, 22), Position = UDim2.fromOffset(0, 16), TextSize = 18, ZIndex = 6 }, blocNiveau)
 local jaugeXp = UI.jauge(UDim2.new(1, 0, 0, 4), UDim2.fromOffset(0, 42), blocNiveau, UI.BLANC)
@@ -167,7 +167,7 @@ local function majBarre()
 	onglets.Coffres.badge.Text = tostring(math.min(coffres, 99))
 	onglets.Accueil.badge.Visible = ProfilLocal.donnees.cadeauDispo
 	onglets.Accueil.badge.Text = "!"
-	onglets.Accueil.texte.Text = if enPartie then "MENU" else "JOUER"
+	onglets.Accueil.texte:texte(if enPartie then "MENU" else "JOUER")
 end
 
 aller = function(id: string, arg: any?)
@@ -192,7 +192,7 @@ aller = function(id: string, arg: any?)
 	blocNiveau.Position = UDim2.new(1, if enPartie then -430 else -232, 0, 0)
 	boutonFermer.objet.Visible = enPartie
 	for nom, o in onglets do
-		o.texte.TextColor3 = if nom == id then UI.BLANC else UI.GRIS
+		o.texte:couleur(if nom == id then UI.BLANC else UI.GRIS)
 		o.fond.BackgroundTransparency = if nom == id then 0 else 1
 	end
 	if page then
@@ -291,7 +291,7 @@ RunService.RenderStepped:Connect(function(dt: number)
 	local vrai = ProfilLocal.eclats()
 	if montres ~= vrai then
 		montres = if montres < 0 or math.abs(vrai - montres) < 2 then vrai else montres + (vrai - montres) * math.min(1, dt * 9)
-		eclats.Text = `{UI.nombre(montres)} {Economie.SYMBOLE}`
+		eclats:texte(`{UI.nombre(montres)} {Economie.SYMBOLE}`)
 	end
 	-- avant la partie : la caméra tourne autour de la carte, où les bots s'affrontent déjà
 	if not enPartie and not Vitrine.active then

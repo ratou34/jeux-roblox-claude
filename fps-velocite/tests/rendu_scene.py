@@ -84,7 +84,7 @@ for nom in noms:
     l = bpy.data.lights.new('soleil', 'SUN'); l.energy = 2.5 if vig else 1.2; o = bpy.data.objects.new('soleil', l); sc.collection.objects.link(o)
     o.matrix_world = cam.matrix_world @ Matrix.Rotation(math.radians(-35), 4, 'X') @ Matrix.Rotation(math.radians(25), 4, 'Y')
     sc.render.film_transparent = vig
-    sc.render.resolution_x, sc.render.resolution_y = (300, 190) if vig else ((640, 360) if os.environ.get('RENDU_PETIT') else (1200, 675))
+    sc.render.resolution_x, sc.render.resolution_y = ((300, 150) if nom.startswith('Icone') else (300, 190)) if vig else ((640, 360) if os.environ.get('RENDU_PETIT') else (1200, 675))
     if vig: cam.data.angle = 2 * math.atan(math.tan(math.radians(d['cam']['fov']) / 2))
     sc.render.filepath = f"{sortie}/{'v' if vig else 's'}_{nom}.png"; bpy.ops.render.render(write_still=True)
 print('OK', len(noms))

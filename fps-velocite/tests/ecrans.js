@@ -50,7 +50,12 @@ function dessiner(ecrans, W, H, polices, images, fond) {
     if (pad) { const v = (q, l) => q ? q[0] * l + q[1] : 0; px = v(pad.PaddingLeft, w); py = v(pad.PaddingTop, h); pw = w - px - v(pad.PaddingRight, w); ph = h - py - v(pad.PaddingBottom, h); }
     const liste = trouver(o, 'UIListLayout'), grille = trouver(o, 'UIGridLayout');
     const enfants = o.e.filter(e => e.Size && e.c !== 'Folder');
-    const taille = e => [e.Size[0] * pw + e.Size[1], e.Size[2] * ph + e.Size[3]];
+    const largeurTexte = e => { // AutomaticSize = X
+      const F = e.FontFace, c = (window.crayon = window.crayon || document.createElement('canvas').getContext('2d'));
+      c.font = `${F && F[2] === 'Italic' ? 'italic ' : ''}${F && F[1] === 'Regular' ? 400 : 700} ${e.TextSize * 0.853}px '${F ? F[0].replace(/([a-z])([A-Z])/g, '$1 $2') : 'Montserrat'}'`;
+      return Math.ceil(c.measureText(e.Text || '').width) + 1;
+    };
+    const taille = e => [e.AutomaticSize === 'X' ? largeurTexte(e) : e.Size[0] * pw + e.Size[1], e.Size[2] * ph + e.Size[3]];
     if (liste || grille) {
       const ord = enfants.map((e, i) => [e, i]).sort((a, b) => (a[0].LayoutOrder || 0) - (b[0].LayoutOrder || 0) || a[1] - b[1]).map(a => a[0]);
       if (liste) {
@@ -58,7 +63,7 @@ function dessiner(ecrans, W, H, polices, images, fond) {
         const total = ord.reduce((t, e) => t + taille(e)[vert ? 1 : 0] + ec, -ec); let pos = 0;
         if (!vert) pos = { Left: 0, Center: (pw - total) / 2, Right: pw - total }[liste.HorizontalAlignment || 'Left'];
         else pos = { Top: 0, Center: (ph - total) / 2, Bottom: ph - total }[liste.VerticalAlignment || 'Top'];
-        for (const e of ord) { const [a, b] = taille(e); const cx = { Left: 0, Center: (pw - a) / 2, Right: pw - a }[liste.HorizontalAlignment || 'Left']; boite(e, px + (vert ? cx : pos), py + (vert ? pos : 0), a, b, d); pos += (vert ? b : a) + ec; }
+        for (const e of ord) { const [a, b] = taille(e); const cx = { Left: 0, Center: (pw - a) / 2, Right: pw - a }[liste.HorizontalAlignment || 'Left'], cy = { Top: 0, Center: (ph - b) / 2, Bottom: ph - b }[liste.VerticalAlignment || 'Top']; boite(e, px + (vert ? cx : pos), py + (vert ? pos : cy), a, b, d); pos += (vert ? b : a) + ec; }
       } else {
         const cw = grille.CellSize[0] * pw + grille.CellSize[1], ch = grille.CellSize[2] * ph + grille.CellSize[3], gx = grille.CellPadding[0] * pw + grille.CellPadding[1], gy = grille.CellPadding[2] * ph + grille.CellPadding[3];
         const n = Math.max(1, Math.floor((pw + gx + 0.01) / (cw + gx)));

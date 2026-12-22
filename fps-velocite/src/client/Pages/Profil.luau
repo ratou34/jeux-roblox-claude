@@ -8,6 +8,7 @@ local Armes = require(ReplicatedStorage.Shared.Armes)
 local Assembleur = require(ReplicatedStorage.Shared.Assembleur)
 local Economie = require(ReplicatedStorage.Shared.Economie)
 local ProfilLocal = require(script.Parent.Parent.ProfilLocal)
+local Icones = require(script.Parent.Parent.Icones)
 local UI = require(script.Parent.Parent.UI)
 local Vignettes = require(script.Parent.Parent.Vignettes)
 
@@ -24,36 +25,36 @@ function Profil.creer(parent: Frame, aller: (string, any?) -> ())
 	UI.texte({ Size = UDim2.fromOffset(600, 44), Position = UDim2.fromOffset(150, 14), Text = Players.LocalPlayer.DisplayName, TextSize = 40 }, haut)
 	local xp = UI.texte({ Size = UDim2.fromOffset(600, 22), Position = UDim2.fromOffset(150, 60), Font = UI.TEXTE, TextSize = 19, TextColor3 = UI.GRIS }, haut)
 	local jaugeXp = UI.jauge(UDim2.fromOffset(560, 6), UDim2.fromOffset(150, 94), haut, UI.BLANC)
-	local eclats = UI.texte({ Size = UDim2.fromOffset(300, 50), Position = UDim2.new(1, 0, 0, 12), AnchorPoint = Vector2.new(1, 0), TextSize = 42, TextColor3 = UI.JAUNE, TextXAlignment = Enum.TextXAlignment.Right }, haut)
+	local eclats = UI.riche({ Size = UDim2.fromOffset(300, 50), Position = UDim2.new(1, 0, 0, 12), AnchorPoint = Vector2.new(1, 0), TextSize = 42, TextColor3 = UI.JAUNE, TextXAlignment = Enum.TextXAlignment.Right }, haut)
 	local sauvegarde = UI.texte({ Size = UDim2.fromOffset(400, 20), Position = UDim2.new(1, 0, 0, 66), AnchorPoint = Vector2.new(1, 0), Font = UI.TEXTE, TextSize = 17, TextColor3 = UI.GRIS, TextXAlignment = Enum.TextXAlignment.Right }, haut)
 
 	-- statistiques
 	local stats = UI.boite({ Size = UDim2.new(0.5, -88, 1, -304), Position = UDim2.fromOffset(64, 256) }, cadre)
 	UI.section("STATISTIQUES", UDim2.fromOffset(0, 0), stats)
-	type Stat = { nom: string, lire: () -> string }
+	type Stat = { nom: string, icone: string, lire: () -> string }
 	local function brut(cle: string): () -> string
 		return function()
 			return UI.nombre(d.stats[cle] or 0)
 		end
 	end
 	local STATS: { Stat } = {
-		{ nom = "Éliminations", lire = brut("elims") },
-		{ nom = "Ratio élim. / morts", lire = function()
+		{ nom = "Éliminations", icone = "tir", lire = brut("elims") },
+		{ nom = "Ratio élim. / morts", icone = "ratio", lire = function()
 			return (string.gsub(string.format("%.2f", (d.stats.elims or 0) / math.max(1, d.stats.morts or 0)), "%.", ","))
 		end },
-		{ nom = "Tirs dans la tête", lire = brut("tetes") },
-		{ nom = "Élim. en l'air", lire = brut("elims_air") },
-		{ nom = "Victoires", lire = brut("victoires") },
-		{ nom = "Podiums", lire = brut("podiums") },
-		{ nom = "Parties jouées", lire = brut("parties") },
-		{ nom = "Minutes de jeu", lire = brut("minutes") },
-		{ nom = "Meilleure série", lire = brut("meilleure_serie") },
-		{ nom = "Record sur une partie", lire = brut("record_elims") },
-		{ nom = "Élim. en enchaînement", lire = brut("elims_style") },
-		{ nom = "Plus long enchaînement", lire = brut("meilleur_enchainement") },
-		{ nom = "Sauts muraux", lire = brut("saut_mural") },
-		{ nom = "Coffres ouverts", lire = brut("coffres") },
-		{ nom = "Arme préférée", lire = function()
+		{ nom = "Tirs dans la tête", icone = "tete", lire = brut("tetes") },
+		{ nom = "Élim. en l'air", icone = "air", lire = brut("elims_air") },
+		{ nom = "Victoires", icone = "victoire", lire = brut("victoires") },
+		{ nom = "Podiums", icone = "scores", lire = brut("podiums") },
+		{ nom = "Parties jouées", icone = "parties", lire = brut("parties") },
+		{ nom = "Minutes de jeu", icone = "temps", lire = brut("minutes") },
+		{ nom = "Meilleure série", icone = "serie", lire = brut("meilleure_serie") },
+		{ nom = "Record sur une partie", icone = "record", lire = brut("record_elims") },
+		{ nom = "Élim. en enchaînement", icone = "enchainement", lire = brut("elims_style") },
+		{ nom = "Plus long enchaînement", icone = "dash", lire = brut("meilleur_enchainement") },
+		{ nom = "Sauts muraux", icone = "mur", lire = brut("saut_mural") },
+		{ nom = "Coffres ouverts", icone = "coffres", lire = brut("coffres") },
+		{ nom = "Arme préférée", icone = "arsenal", lire = function()
 			local meilleure, combien = "—", 0
 			for _, nom in Armes.ORDRE do
 				local n = d.stats["elims_" .. nom] or 0
@@ -70,8 +71,9 @@ function Profil.creer(parent: Frame, aller: (string, any?) -> ())
 	for i, s in STATS do
 		local c = UI.boite({ LayoutOrder = i }, grille)
 		UI.filet(UDim2.new(), UDim2.new(1, 0, 0, 1), c)
-		valeurs[i] = UI.texte({ Size = UDim2.new(1, 0, 0, 44), Position = UDim2.fromOffset(0, 8), TextSize = 34 }, c)
-		UI.texte({ Size = UDim2.new(1, 0, 0, 22), Position = UDim2.fromOffset(0, 50), Text = s.nom, Font = UI.TEXTE, TextSize = 18, TextColor3 = UI.GRIS }, c)
+		Icones.creer(c, s.icone, 34, UI.BLEU, { Position = UDim2.fromOffset(2, 22) })
+		valeurs[i] = UI.texte({ Size = UDim2.new(1, -52, 0, 44), Position = UDim2.fromOffset(52, 8), TextSize = 34 }, c)
+		UI.texte({ Size = UDim2.new(1, -52, 0, 22), Position = UDim2.fromOffset(52, 50), Text = s.nom, Font = UI.TEXTE, TextSize = 18, TextColor3 = UI.GRIS }, c)
 	end
 
 	-- équipement et collection
@@ -96,7 +98,7 @@ function Profil.creer(parent: Frame, aller: (string, any?) -> ())
 		niveau.Text = tostring(n)
 		xp.Text = `{UI.nombre(dans)} / {UI.nombre(pour)} XP avant le niveau {n + 1}`
 		jaugeXp:regler(dans / math.max(1, pour), 0.4)
-		eclats.Text = `{UI.nombre(ProfilLocal.eclats())} {Economie.SYMBOLE}`
+		eclats:texte(`{UI.nombre(ProfilLocal.eclats())} {Economie.SYMBOLE}`)
 		sauvegarde.Text = if d.sauvegarde then "Profil sauvegardé" else "Profil non sauvegardé (jeu pas encore publié)"
 		for i, s in STATS do
 			valeurs[i].Text = s.lire()
