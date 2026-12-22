@@ -50,9 +50,10 @@
 | 5 | Centre d'entraînement : tutoriel et 2 parcours chronométrés | ✅ |
 | 6 | Bots : cible partagée, fuite, soins, dash, glissade, niveau qui s'adapte | ✅ |
 | 7 | Mode **Surtension** (le noyau : plus on va vite, plus on marque) | ✅ |
-| 8 | Nouvelle carte | à faire |
+| 8 | Nouvelle carte **Base boréale** (canyon de glace, brise-glace, luge) | ✅ jouable ; décors Blender en cours |
 | 9 | 15 nouveaux cosmétiques : 6 éliminations, 5 traînées, 4 cordes | ✅ |
 | 10 | README, bilan, tests complets | à faire |
+| 11 | Toutes les icônes refaites (45 dessins, scènes 3D, pièce d'or) | ✅ |
 
 ## Journal
 
@@ -64,6 +65,8 @@
 - **23 h 15** : mode Surtension fini. Les tests de tir ont été adaptés, parce que les bots du simulateur
   bougent maintenant comme dans le jeu. Le simulateur range les murs dans une grille (tests plus rapides).
 - **23 h 24** : 15 cosmétiques ajoutés (`tests/cosmetiques.luau` les joue tous). Suite complète réussie avant cet ajout.
+- **23 h 43** : icônes refaites partout (demande du propriétaire).
+- **23 h 55** : 6e carte construite avec des formes simples. Bots, apparitions, mouvement : OK dans le simulateur.
 
 ## Problèmes connus
 
@@ -71,5 +74,6 @@
 
 ## Prochaine action
 
-1. Tâche 8 : nouvelle carte (Kit.luau + décors déjà importés).
-2. README (27 skins, Surtension, entraînement, tactile), puis `BILAN_SESSION.md`.
+1. Décors Blender de la Base boréale dans un nouveau fichier `VelociteDecors2.glb` (à importer par le propriétaire ;
+   sans lui, la carte garde ses formes simples).
+2. README (27 skins, Surtension, entraînement, tactile, 6 cartes), puis `BILAN_SESSION.md`.

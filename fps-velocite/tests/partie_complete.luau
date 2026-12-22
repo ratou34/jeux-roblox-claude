@@ -79,7 +79,7 @@ F.cliquer("JOUER") F.avancer(0.5)
 F.cliquer("JOUER") F.avancer(1.5)
 verifier(F.joueur.Character ~= nil, "le personnage apparaît")
 photo("12_jeu_debut") F.avancer(5) photo("13_jeu")
-verifier(contient("Dash") and not contient("COLLECTION"), "l'affichage de jeu est là, le menu est fermé")
+verifier(contient("Premier à") and not contient("COLLECTION"), "l'affichage de jeu est là, le menu est fermé")
 
 -- on tire avec chaque arme, on bouge, on ouvre les menus en jeu
 for i, code in { "One", "Two", "Three", "Four" } do

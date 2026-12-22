@@ -177,7 +177,7 @@ essai("course murale puis saut mural", function()
 	local trouve = nil
 	for _, s in monde.solides do
 		local t = s.part.Size
-		if s.part.CFrame.UpVector.Y > 0.99 and t.Y > 14 and math.max(t.X, t.Z) > 24 and math.min(t.X, t.Z) < 12 then
+		if s.part.ClassName == "Part" and s.part.CFrame.UpVector.Y > 0.99 and t.Y > 14 and math.max(t.X, t.Z) > 24 and math.min(t.X, t.Z) < 12 then
 			local long = if t.X > t.Z then s.part.CFrame.RightVector else s.part.CFrame.LookVector
 			local n = if t.X > t.Z then s.part.CFrame.LookVector else s.part.CFrame.RightVector
 			for _, sens in { 1, -1 } do

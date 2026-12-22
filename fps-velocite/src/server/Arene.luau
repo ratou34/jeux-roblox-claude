@@ -269,8 +269,9 @@ local CARTES: { [string]: any } = {
 	Forge = require(Cartes.Forge),
 	Orbite = require(Cartes.Orbite),
 	Temple = require(Cartes.Temple),
+	Glacier = require(Cartes.Glacier),
 }
-local ORDRE = { "Neon", "Toits", "Forge", "Orbite", "Temple" }
+local ORDRE = { "Neon", "Toits", "Forge", "Orbite", "Temple", "Glacier" }
 
 export type Lumiere = {
 	ClockTime: number,

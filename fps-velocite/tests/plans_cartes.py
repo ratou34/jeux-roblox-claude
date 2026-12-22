@@ -5,7 +5,7 @@ MAX, DEMI = 120, 262
 sortie = ['--!strict', '-- 🗺️ LES PLANS DES CARTES, vus du dessus. Fichier généré par tests/plans_cartes.py : ne pas modifier à la main.',
           '-- Chaque forme : { x, z, largeur, longueur, rotation, ombre (0 = sol, 1 = le plus haut), rond }', '',
           'local Plans: { [string]: { { number } } } = {}', '']
-for nom in ('Neon', 'Toits', 'Forge', 'Orbite', 'Temple'):
+for nom in ('Neon', 'Toits', 'Forge', 'Orbite', 'Temple', 'Glacier'):
     formes = []
     for p in json.load(open(f'{sys.argv[1]}/carte_{nom}.json')):
         if not p.get('k') or p['a'] > 0.6: continue

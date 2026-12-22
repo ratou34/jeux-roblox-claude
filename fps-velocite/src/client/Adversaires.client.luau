@@ -21,6 +21,7 @@ local CONTOURS: { [string]: Color3 } = {
 	Neon = Color3.fromRGB(255, 236, 40), -- violet, rose et bleu
 	Orbite = Color3.fromRGB(255, 48, 60), -- blanc, bleu et noir
 	Temple = Color3.fromRGB(255, 40, 90), -- pierre et feuilles vertes
+	Glacier = Color3.fromRGB(255, 34, 60), -- neige et glace bleue
 }
 local CHOIX: { [string]: Color3 } = {
 	Rouge = Color3.fromRGB(255, 48, 60), Cyan = Color3.fromRGB(40, 235, 255), Vert = Color3.fromRGB(120, 255, 40), Jaune = Color3.fromRGB(255, 236, 40), Rose = Color3.fromRGB(255, 70, 220),

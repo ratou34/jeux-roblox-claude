@@ -116,7 +116,7 @@ Config.PARTIE = {
 }
 
 Config.MODE_DEPART = "Melee" -- Melee ou Surtension ; ensuite les deux alternent
-Config.CARTE_DEPART = "Toits" -- Neon, Toits, Forge, Orbite ou Temple ; ensuite les joueurs votent
+Config.CARTE_DEPART = "Toits" -- Neon, Toits, Forge, Orbite, Temple ou Glacier ; ensuite les joueurs votent
 
 Config.BOTS = {
 	COMBATTANTS_MIN = 10, -- des bots complètent la partie jusqu'à ce nombre (0 = jamais de bots)
