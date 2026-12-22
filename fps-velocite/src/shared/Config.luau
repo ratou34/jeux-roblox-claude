@@ -112,7 +112,7 @@ Config.ARMES_3D = {
 	--    Le jeu trouve tout seul le modèle « VelociteArmes » (dans Workspace ou ReplicatedStorage).
 	-- 2) Pour qu'il reste pour toujours : clic droit sur le modèle > Enregistrer sur Roblox,
 	--    puis colle son ID ici (ou dans l'attribut « IdArmes » de ReplicatedStorage).
-	ID_MODELE = 0,
+	ID_MODELE = 114926219462195,
 	NOM_MODELE = "VelociteArmes",
 }
 

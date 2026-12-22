@@ -706,7 +706,7 @@ local centreApercu = Vector3.zero
 local nomSkin = texte({ Size = UDim2.fromOffset(540, 30), Position = UDim2.fromOffset(24, 442), Text = "", TextXAlignment = Enum.TextXAlignment.Left, TextSize = 26, TextScaled = false, Font = Enum.Font.GothamBlack }, panneauSkins)
 local rareteSkin = texte({ Size = UDim2.fromOffset(200, 20), Position = UDim2.fromOffset(24, 474), Text = "", TextXAlignment = Enum.TextXAlignment.Left, TextScaled = false, TextSize = 16 }, panneauSkins)
 local descSkin = texte({ Size = UDim2.fromOffset(540, 36), Position = UDim2.fromOffset(24, 494), Text = "", TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextWrapped = true, TextScaled = false, TextSize = 14, Font = POLICE_FINE, TextColor3 = GRIS }, panneauSkins)
-local avisImport = texte({ Size = UDim2.fromOffset(520, 18), Position = UDim2.fromOffset(34, 410), Text = "", TextXAlignment = Enum.TextXAlignment.Left, TextScaled = false, TextSize = 13, Font = POLICE_FINE, TextColor3 = JAUNE, ZIndex = 3 }, panneauSkins)
+local avisImport = texte({ Size = UDim2.fromOffset(520, 36), Position = UDim2.fromOffset(34, 394), Text = "", TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextScaled = false, TextSize = 13, Font = POLICE_FINE, TextColor3 = JAUNE, ZIndex = 3 }, panneauSkins)
 
 local function skinDe(id: string): Armes3D.Skin
 	for _, sk in Armes3D.skins do
@@ -738,7 +738,11 @@ local function majApercu()
 	rareteSkin.Text = string.upper(sk.rarete)
 	rareteSkin.TextColor3 = sk.couleurRarete
 	descSkin.Text = sk.description
-	avisImport.Text = if Assembleur.armesDetaillees() then "" else "⚠ Armes détaillées pas encore importées : aperçu simplifié (voir le README)."
+	local erreur = ReplicatedStorage:GetAttribute("ErreurArmes")
+	avisImport.Text = if Assembleur.armesDetaillees()
+		then ""
+		elseif typeof(erreur) == "string" then "⚠ " .. erreur
+		else "⚠ Armes détaillées pas encore importées : aperçu simplifié (voir le README)."
 end
 
 local function majCartes()

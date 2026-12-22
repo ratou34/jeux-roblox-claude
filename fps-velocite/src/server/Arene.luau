@@ -58,14 +58,17 @@ function Arene.rangerArmesImportees()
 	end)
 	if not ok or not resultat then
 		warn(`[Velocite] Impossible de charger les armes (ID {id}) : {resultat}`)
+		-- affiché dans le menu SKINS
+		ReplicatedStorage:SetAttribute("ErreurArmes", `Roblox refuse l'ID {id} : {string.sub(tostring(resultat), 1, 120)}`)
 		return
 	end
-	local modele = resultat:FindFirstChild(nom) or resultat:FindFirstChildWhichIsA("Model") or resultat
-	modele.Name = nom
-	modele.Parent = ReplicatedStorage
-	if modele ~= resultat then
-		resultat:Destroy()
+	-- on garde tout ce que contient l'ID : les pièces sont retrouvées par leur nom, même rangées plus bas
+	resultat.Name = nom
+	if not resultat:FindFirstChild("Pulsar_Corps", true) then
+		warn(`[Velocite] L'ID {id} se charge, mais ne contient pas les armes (pièce « Pulsar_Corps » introuvable).`)
+		ReplicatedStorage:SetAttribute("ErreurArmes", `L'ID {id} ne contient pas les armes : enregistre le modèle VelociteArmes en entier.`)
 	end
+	resultat.Parent = ReplicatedStorage
 end
 
 function Arene.construire(): Infos
