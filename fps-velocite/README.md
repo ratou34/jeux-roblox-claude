@@ -112,6 +112,10 @@ existe aussi à part dans `sons/separes/` pour l'écouter.
 
 ### Activer les sons dans ton jeu (une seule fois)
 
+> **Déjà fait** pour la version actuelle : audio `127187450218427`, déjà mis dans
+> `default.project.json` (attribut IdAudio) et `Config.SONS.ID_AUDIO`. Refais ces étapes seulement
+> si tu modifies les sons et que tu réimportes le fichier.
+
 1. Dans Studio : **Fenêtre > Gestionnaire de ressources** (*Asset Manager*) > **Importer**
    (ou sur [create.roblox.com](https://create.roblox.com/) > Créations > **Audio** > Importer).
 2. Choisis `sons/VelociteAudio.ogg`. Une fois l'audio validé par Roblox, fais clic droit > **Copier l'ID**.
