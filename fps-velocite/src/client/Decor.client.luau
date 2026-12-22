@@ -5,10 +5,12 @@
 -- Les croix de soin tournent et flottent aussi ; elles s'effacent quand elles viennent d'être prises.
 
 local CollectionService = game:GetService("CollectionService")
+local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Sons = require(ReplicatedStorage.Shared.Sons)
+local Reglages = require(script.Parent.Reglages)
 
 local camera = workspace.CurrentCamera
 
@@ -126,6 +128,45 @@ end
 
 local prochainesLampes = 0
 
+-- Réglage « effets réduits » (petits ordinateurs) : on éteint les lumières lointaines et les ombres
+local eteintes: { [Light]: boolean } = {}
+local prochainTri = 0
+local reduit = false
+local function trierLumieres(oeil: Vector3)
+	if Reglages.valeurs.effetsReduits ~= reduit then
+		reduit = Reglages.valeurs.effetsReduits
+		Lighting.GlobalShadows = not reduit
+		if not reduit then
+			for l in eteintes do
+				l.Enabled = true
+			end
+			table.clear(eteintes)
+		end
+	end
+	local arene = workspace:FindFirstChild("Arene")
+	if not reduit or not arene then
+		return
+	end
+	for l in eteintes do
+		if not l.Parent then
+			eteintes[l] = nil
+		end
+	end
+	for _, l in arene:GetDescendants() do
+		if l:IsA("Light") then
+			local porteur = l.Parent
+			local loin = porteur ~= nil and porteur:IsA("BasePart") and (porteur.Position - oeil).Magnitude > 65
+			if loin and l.Enabled then
+				eteintes[l] = true
+				l.Enabled = false
+			elseif not loin and eteintes[l] then
+				eteintes[l] = nil
+				l.Enabled = true
+			end
+		end
+	end
+end
+
 RunService.RenderStepped:Connect(function()
 	local t = os.clock()
 	local oeil = camera.CFrame.Position
@@ -148,6 +189,10 @@ RunService.RenderStepped:Connect(function()
 		if modele.Parent and (s.base.Position - oeil).Magnitude < 220 then
 			modele:PivotTo(s.base * CFrame.new(0, math.sin(t * 2 + s.phase) * 0.4, 0) * CFrame.Angles(0, t * 1.6, 0))
 		end
+	end
+	if t >= prochainTri then
+		prochainTri = t + 1
+		trierLumieres(oeil)
 	end
 	if t >= prochainesLampes then
 		prochainesLampes = t + 0.05

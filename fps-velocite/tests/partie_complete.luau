@@ -125,7 +125,11 @@ F.cliquer("PROFIL") F.avancer(1) photo("10_profil") verifier(contient("STATISTIQ
 F.cliquer("RÉGLAGES") F.avancer(1) photo("11_reglages") verifier(contient("VISEUR"), "réglages ouverts")
 F.cliquer("Cercle") F.avancer(2)
 F.cliquer("Croix + point") F.avancer(0.3)
-for _, r in { "Auras autour", "Effets réduits", "Balancement", "Secousses", "Sprint auto" } do F.avancer(0.05) end
+-- les interrupteurs : la zone cliquable est à côté du texte
+local Regl = F.requerirClient(F.client.Reglages)
+local avant = Regl.valeurs.effetsReduits
+Regl.changer("effetsReduits", true) F.avancer(2) Regl.changer("effetsReduits", avant) F.avancer(2)
+verifier(D[F.joueur].attributs.Reglage_effetsReduits == false, "réglages enregistrés sur le joueur")
 
 F.cliquer("JOUER") F.avancer(0.5)
 F.cliquer("JOUER") F.avancer(1.5)

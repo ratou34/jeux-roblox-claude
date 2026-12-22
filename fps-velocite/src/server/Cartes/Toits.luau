@@ -47,7 +47,7 @@ local function immeuble(k: K, x: number, z: number, large: number, long: number,
 			end
 			for i = 1, 9 do
 				local yy = -5 - i * 8
-				local fenetre = if (i * 7 + x) % 3 < 1 then S(255, 210, 140, M.Neon, 0.25) else S(70, 110, 160, M.Neon, 0.55)
+				local fenetre = if (i * 7 + x) % 3 < 1 then S(198, 164, 114, M.Neon) else S(46, 62, 92, M.Neon)
 				for _, sx in { -1, 1 } do
 					k:bloc(V(0.2, 2.6, long * 0.86), CFrame.new(sx * (large / 2 + 0.05), yy, 0), fenetre)
 					k:bloc(V(large * 0.86, 2.6, 0.2), CFrame.new(0, yy, sx * (long / 2 + 0.05)), fenetre)
@@ -343,7 +343,7 @@ function Toits.construire(k: K)
 			local neon = NEONS[i % 6 + 1]
 			k:bloc(V(0.4, h * 0.7, 1.2), cf * CFrame.new(-l / 2 - 0.3, 0, (i % 5 - 2) * 3), neon)
 			for q = 1, 3 do
-				k:bloc(V(0.4, 1.6, l * 0.8), cf * CFrame.new(-l / 2 - 0.2, h / 2 - q * 14, 0), S(255, 205, 140, M.Neon, 0.35))
+				k:bloc(V(0.4, 1.6, l * 0.8), cf * CFrame.new(-l / 2 - 0.2, h / 2 - q * 14, 0), S(178, 144, 104, M.Neon))
 			end
 		end
 		-- Mer de nuages violets

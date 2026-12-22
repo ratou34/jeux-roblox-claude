@@ -177,6 +177,7 @@ function Faux.creer(chemin)
 	local LIBRES = { AssemblyLinearVelocity = true, AssemblyAngularVelocity = true, LocalTransparencyModifier = true, Character = true, WorldPosition = true, WorldCFrame = true, OnServerInvoke = true, OnClientInvoke = true, RespawnTime = true, SelectedObject = true, UserId = true, DisplayName = true, Shape = true, TimePosition = true, SourceAssetId = true, MouseIconEnabled = true, MouseDeltaSensitivity = true, MouseBehavior = true, TextureID = true, FocusBehavior = true, WalkSpeed = true }
 	meta.__newindex = function(o, k, v)
 		local d = donnees[o]
+		if F.compteurs and k ~= "Parent" then F.compteurs.ecrits += 1 local c = d.classe .. "." .. k F.compteurs[c] = (F.compteurs[c] or 0) + 1 end
 		assert(not d.detruit or k == "Parent" and v == nil or d.classe ~= "RemoteEvent", "objet détruit")
 		if k == "Parent" then
 			if d.detruit then if v ~= nil then error(`{d.nom} est détruit : Parent verrouillé`, 2) end return end
@@ -518,7 +519,7 @@ function Faux.creer(chemin)
 	local base = Sim.serveur(place).commun
 	local commun = table.clone(base)
 	commun.game, commun.workspace, commun.task = jeu, ws, task
-	commun.Instance = { new = function(c, p) if not modele(c) then error(`classe inconnue : {c}`, 2) end return nouveau(c, p) end }
+	commun.Instance = { new = function(c, p) if F.compteurs then F.compteurs.crees += 1 F.compteurs["new:" .. c] = (F.compteurs["new:" .. c] or 0) + 1 end if not modele(c) then error(`classe inconnue : {c}`, 2) end return nouveau(c, p) end }
 	commun.os = setmetatable({ clock = function() return F.horloge end, time = function() return 1766400000 + math.floor(F.horloge) end }, { __index = os })
 	commun.TweenInfo = { new = function(d) return { duree = d or 1 } end }
 	commun.RaycastParams = { new = function() return {} end }

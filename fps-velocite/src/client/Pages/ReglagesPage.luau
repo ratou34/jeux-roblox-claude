@@ -109,7 +109,7 @@ function ReglagesPage.creer(parent: Frame)
 		return `{math.floor(v + 0.5)}°`
 	end)
 	interrupteur("Auras autour des armes", nil, "auras")
-	interrupteur("Effets réduits", "Moins de particules, si le jeu rame", "effetsReduits")
+	interrupteur("Effets réduits", "Si le jeu rame : moins de particules, d'ombres et de lumières", "effetsReduits")
 	interrupteur("Balancement de la tête", nil, "balancement")
 	interrupteur("Secousses de caméra", nil, "secousses")
 	section("SON", UI.VERT)

@@ -577,6 +577,7 @@ local etatPrecedent = ""
 local dernierCompte = -1
 local prochainLent = 0
 local premiereFois = true
+local lignesVisibles = false
 
 local function majScore()
 	local but = tonumber(ReplicatedStorage:GetAttribute("ScoreVictoire")) or Config.PARTIE.SCORE_VICTOIRE
@@ -593,6 +594,7 @@ local function majScore()
 	campAutre.jauge:regler(if rival then Combattants.score(rival, "Élims") / but else 0, 0.2)
 end
 
+local prochaineCase, derniereCase = 0, ""
 local function majArme(t: number)
 	local arme = Armes.liste[Etat.arme]
 	if not arme then
@@ -611,6 +613,10 @@ local function majArme(t: number)
 	if Etat.enRecharge then
 		recharge:regler((t - Etat.debutRecharge) / math.max(0.05, Etat.finRecharge - Etat.debutRecharge))
 	end
+	if t < prochaineCase and arme.nom == derniereCase then
+		return
+	end
+	prochaineCase, derniereCase = t + 0.2, arme.nom
 	for nom, c in cases do
 		local actif = nom == arme.nom
 		c.cadre.BackgroundTransparency = if actif then 0 else 0.55
@@ -780,11 +786,14 @@ RunService.RenderStepped:Connect(function(dt: number)
 	end
 
 	-- lignes de vitesse et voiles
-	for _, l in lignesVitesse do
-		l.phase = (l.phase + dt * (1.2 + forceVitesse * 3)) % 1
-		local r = 0.36 + l.phase * 0.18
-		l.cadre.Position = UDim2.fromScale(0.5 + math.cos(l.angle) * r, 0.5 + math.sin(l.angle) * r)
-		l.cadre.BackgroundTransparency = 1 - forceVitesse * 0.45 * (1 - l.phase)
+	if forceVitesse > 0 or lignesVisibles then
+		for _, l in lignesVitesse do
+			l.phase = (l.phase + dt * (1.2 + forceVitesse * 3)) % 1
+			local r = 0.36 + l.phase * 0.18
+			l.cadre.Position = UDim2.fromScale(0.5 + math.cos(l.angle) * r, 0.5 + math.sin(l.angle) * r)
+			l.cadre.BackgroundTransparency = 1 - forceVitesse * 0.45 * (1 - l.phase)
+		end
+		lignesVisibles = forceVitesse > 0
 	end
 	majVoile(voileDegats, dt, faible * (0.35 + 0.12 * math.sin(t * 6)))
 	majVoile(voileSoin, dt, 0)
