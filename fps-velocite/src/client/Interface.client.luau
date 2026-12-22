@@ -541,6 +541,34 @@ end
 Sons.surEtat(majEtatSons)
 majEtatSons()
 
+-- État des armes détaillées : dit clairement pourquoi on ne les voit pas
+local etatArmes = texte({
+	Size = UDim2.fromOffset(760, 40),
+	Position = UDim2.new(0.07, 0, 1, -118),
+	Text = "",
+	TextScaled = false,
+	TextSize = 15,
+	TextWrapped = true,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	TextYAlignment = Enum.TextYAlignment.Bottom,
+	Font = POLICE_FINE,
+}, menu)
+local function messageArmes(): (string, string)
+	local forme = Assembleur.problemeForme()
+	if forme then
+		return "probleme", forme
+	end
+	local etat, message = ReplicatedStorage:GetAttribute("EtatArmes"), ReplicatedStorage:GetAttribute("MessageArmes")
+	return if typeof(etat) == "string" then etat else "chargement", if typeof(message) == "string" then message else "Chargement des armes…"
+end
+local function majEtatArmes()
+	local etat, message = messageArmes()
+	etatArmes.Text = (if etat == "ok" then "🔫 " elseif etat == "chargement" then "⏳ " else "⚠ ") .. message
+	etatArmes.TextColor3 = if etat == "ok" then Color3.fromRGB(110, 200, 150) elseif etat == "chargement" then GRIS else JAUNE
+end
+ReplicatedStorage:GetAttributeChangedSignal("EtatArmes"):Connect(majEtatArmes)
+majEtatArmes()
+
 local ASTUCES = {
 	"Astuce : glisse dans les descentes, tu accélères au lieu de ralentir.",
 	"Astuce : garde Espace enfoncé pour enchaîner les sauts sans perdre ta vitesse.",
@@ -738,11 +766,9 @@ local function majApercu()
 	rareteSkin.Text = string.upper(sk.rarete)
 	rareteSkin.TextColor3 = sk.couleurRarete
 	descSkin.Text = sk.description
-	local erreur = ReplicatedStorage:GetAttribute("ErreurArmes")
-	avisImport.Text = if Assembleur.armesDetaillees()
-		then ""
-		elseif typeof(erreur) == "string" then "⚠ " .. erreur
-		else "⚠ Armes détaillées pas encore importées : aperçu simplifié (voir le README)."
+	local etat, message = messageArmes()
+	avisImport.Text = if etat == "ok" then "" else "⚠ " .. message
+	majEtatArmes()
 end
 
 local function majCartes()

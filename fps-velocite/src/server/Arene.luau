@@ -2,12 +2,14 @@
 -- 🏟️ L'ARÈNE
 -- Construit l'arène à partir de la disposition faite dans Blender, et règle l'éclairage.
 
+local AssetService = game:GetService("AssetService")
 local CollectionService = game:GetService("CollectionService")
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local InsertService = game:GetService("InsertService")
 local ServerStorage = game:GetService("ServerStorage")
 
+local Armes3D = require(ReplicatedStorage.Shared.Armes3D)
 local Assembleur = require(ReplicatedStorage.Shared.Assembleur)
 local Config = require(ReplicatedStorage.Shared.Config)
 
@@ -34,41 +36,124 @@ function Arene.rangerModelesImportes()
 	warn("[Velocite] Pas de modèle « ModelesBlender » : l'arène utilise les formes simples. Voir le README pour importer le FBX.")
 end
 
--- Les armes détaillées (VelociteArmes.glb importé dans Studio) : on range le modèle dans
--- ReplicatedStorage, ou on le charge depuis Roblox avec son ID s'il a été enregistré.
-function Arene.rangerArmesImportees()
-	local nom = Config.ARMES_3D.NOM_MODELE
-	if ReplicatedStorage:FindFirstChild(nom) then
-		return
-	end
-	for _, lieu in { workspace, ServerStorage } :: { Instance } do
-		local trouve = lieu:FindFirstChild(nom)
-		if trouve then
-			trouve.Parent = ReplicatedStorage
-			return
+-- Toutes les pièces d'armes attendues (Pulsar_Corps, Skin_Pulsar_Demon…)
+local function piecesAttendues(): { [string]: boolean }
+	local noms: { [string]: boolean } = {}
+	for nom, def in Armes3D.armes do
+		for _, piece in def.pieces do
+			noms[piece.nom] = true
 		end
+		for i, skin in Armes3D.skins do
+			if i > 1 then
+				noms[`Skin_{nom}_{skin.id}`] = true
+			end
+		end
+	end
+	return noms
+end
+
+-- Cherche les pièces d'armes dans les endroits donnés et les range ensemble dans ReplicatedStorage.
+-- Peu importe le nom du modèle importé, ou s'il est rangé dans des sous-dossiers.
+local function rassembler(lieux: { Instance }): (number, number)
+	local attendues = piecesAttendues()
+	local trouvees: { [string]: MeshPart } = {}
+	local nb, total = 0, 0
+	for _ in attendues do
+		total += 1
+	end
+	for _, lieu in lieux do
+		for _, d in lieu:GetDescendants() do
+			if d:IsA("MeshPart") then
+				local nom = Assembleur.nomPieceArme(d.Name)
+				if attendues[nom] then
+					if trouvees[nom] then
+						d.Transparency = 1 -- importé deux fois : on ne garde que la première copie
+						d.CanCollide = false
+					else
+						trouvees[nom] = d
+						nb += 1
+					end
+				end
+			end
+		end
+	end
+	if nb > 0 then
+		local modele = Instance.new("Model")
+		modele.Name = Config.ARMES_3D.NOM_MODELE
+		for nom, piece in trouvees do
+			piece.Name = nom
+			piece.Anchored = true
+			piece.Parent = modele
+		end
+		for _, ancien in ReplicatedStorage:GetChildren() do
+			if ancien.Name == modele.Name then
+				ancien:Destroy()
+			end
+		end
+		modele.Parent = ReplicatedStorage
+	end
+	return nb, total
+end
+
+-- L'état des armes, affiché dans le menu du jeu (« ok », « chargement », « probleme »)
+local function dire(etat: string, message: string)
+	ReplicatedStorage:SetAttribute("MessageArmes", message)
+	ReplicatedStorage:SetAttribute("EtatArmes", etat)
+	if etat == "probleme" then
+		warn("[Velocite] " .. message)
+	end
+end
+
+local function bilan(nb: number, total: number, origine: string)
+	if nb >= total then
+		dire("ok", `Armes détaillées chargées ({origine})`)
+	else
+		dire("probleme", `Armes incomplètes ({origine}) : {nb} pièces sur {total}. Réimporte VelociteArmes.glb.`)
+	end
+end
+
+-- Les armes détaillées : importées dans Studio (n'importe où), sinon chargées avec leur ID.
+-- Le chargement par ID ne bloque pas le jeu ; `fini` est appelé quand les armes arrivent.
+function Arene.rangerArmesImportees(fini: () -> ())
+	local nb, total = rassembler({ workspace, ServerStorage, ReplicatedStorage })
+	if nb > 0 then
+		bilan(nb, total, "importées dans Studio")
+		return
 	end
 	local id = tonumber(ReplicatedStorage:GetAttribute("IdArmes")) or Config.ARMES_3D.ID_MODELE
 	if not id or id <= 0 then
-		warn("[Velocite] Armes détaillées pas encore importées : formes simples utilisées. Voir le README (Importer 3D > VelociteArmes.glb).")
+		dire("probleme", "Armes détaillées pas encore importées : Importer 3D > VelociteArmes.glb.")
 		return
 	end
-	local ok, resultat = pcall(function()
-		return InsertService:LoadAsset(id)
+	dire("chargement", "Chargement des armes…")
+	task.spawn(function()
+		local ok, resultat: any = pcall(function(): any
+			return InsertService:LoadAsset(id)
+		end)
+		if not ok then
+			local premiere = tostring(resultat)
+			ok, resultat = pcall(function(): any
+				return AssetService:LoadAssetAsync(id)
+			end)
+			if not ok then
+				dire("probleme", `Roblox refuse l'ID {id} : {string.sub(premiere, 1, 140)}`)
+				return
+			end
+		end
+		local trouvees, attendues = rassembler({ resultat })
+		if trouvees == 0 then
+			local contenu: { string } = {}
+			for _, d in resultat:GetDescendants() do
+				if #contenu < 4 then
+					table.insert(contenu, `{d.Name} ({d.ClassName})`)
+				end
+			end
+			dire("probleme", `L'ID {id} ne contient pas les armes. Dedans : {table.concat(contenu, ", ")}`)
+			return
+		end
+		bilan(trouvees, attendues, "avec leur ID")
+		fini()
 	end)
-	if not ok or not resultat then
-		warn(`[Velocite] Impossible de charger les armes (ID {id}) : {resultat}`)
-		-- affiché dans le menu SKINS
-		ReplicatedStorage:SetAttribute("ErreurArmes", `Roblox refuse l'ID {id} : {string.sub(tostring(resultat), 1, 120)}`)
-		return
-	end
-	-- on garde tout ce que contient l'ID : les pièces sont retrouvées par leur nom, même rangées plus bas
-	resultat.Name = nom
-	if not resultat:FindFirstChild("Pulsar_Corps", true) then
-		warn(`[Velocite] L'ID {id} se charge, mais ne contient pas les armes (pièce « Pulsar_Corps » introuvable).`)
-		ReplicatedStorage:SetAttribute("ErreurArmes", `L'ID {id} ne contient pas les armes : enregistre le modèle VelociteArmes en entier.`)
-	end
-	resultat.Parent = ReplicatedStorage
 end
 
 function Arene.construire(): Infos

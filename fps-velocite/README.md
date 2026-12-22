@@ -196,6 +196,10 @@ tourner en 3D, puis **ÉQUIPER**. Tout le monde voit ton skin, et il est gardé 
 > ✅ **Déjà fait** : l'ID `114926219462195` est dans `Config.luau`. Le jeu charge les armes tout seul,
 > à condition d'être ouvert avec le **compte Roblox qui possède ce modèle**.
 
+Le menu principal affiche l'état des armes (🔫 chargées, ⏳ en cours, ⚠ avec l'explication). Le jeu retrouve
+les pièces par leur nom : peu importe le nom du modèle importé ou le dossier où il est rangé.
+Si l'ID est refusé, tu peux aussi poser le modèle dans Workspace depuis la **Boîte à outils** (Inventaire > Mes modèles).
+
 Tant que ce n'est pas fait, les armes sont des formes simples aux couleurs du skin choisi.
 
 Pour modifier une arme ou un skin, change le script puis relance-le (environ 30 minutes, les textures

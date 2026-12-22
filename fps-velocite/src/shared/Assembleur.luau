@@ -119,6 +119,8 @@ local cacheArmes: { [string]: MeshPart } = {}
 local armesCompletes = false
 local dernierEssai = -math.huge
 
+local problemeForme: string? = nil
+
 local function nomPropre(nom: string): string
 	-- Studio ajoute parfois un suffixe : « Pulsar_Corps.001 », « Pulsar_Corps_1 »…
 	local n = string.gsub(nom, "%.%d+$", "")
@@ -242,7 +244,9 @@ local function construireArme(nom: string, opts: Options): Model
 	local avecMeshes = if corpsSource then proportionsOk(corpsSource, def.pieces.Corps.taille) else false
 	if corpsSource and not avecMeshes and not avertis[nom] then
 		avertis[nom] = true
-		warn(`[Velocite] L'arme « {nom} » importée n'a pas les bonnes proportions (import tourné ?) : formes simples utilisées.`)
+		local t = corpsSource.MeshSize
+		problemeForme = string.format("%s importé de travers (%.2f × %.2f × %.2f) : formes simples utilisées.", nom, t.X, t.Y, t.Z)
+		warn("[Velocite] " .. tostring(problemeForme))
 	end
 
 	if avecMeshes then
@@ -352,6 +356,16 @@ end
 -- Indique si les armes détaillées (.glb) sont disponibles.
 function Assembleur.armesDetaillees(): boolean
 	return next(meshesArmes()) ~= nil
+end
+
+-- « Pulsar_Corps.001 » -> « Pulsar_Corps »
+function Assembleur.nomPieceArme(nom: string): string
+	return nomPropre(nom)
+end
+
+-- Si une arme importée a une forme inattendue, l'explication (pour l'afficher dans le menu).
+function Assembleur.problemeForme(): string?
+	return problemeForme
 end
 
 -- Un point d'accroche défini dans Blender (bouche du canon, main gauche…), dans le repère du modèle.

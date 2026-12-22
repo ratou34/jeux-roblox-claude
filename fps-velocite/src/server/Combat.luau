@@ -435,6 +435,13 @@ function Combat.rafraichirVisuel(joueur: Player, nomArme: string)
 	end
 end
 
+-- Les armes détaillées viennent d'arriver : on refait celles que tout le monde tient.
+function Combat.rafraichirTout()
+	for joueur, etat in etats do
+		equiperVisuel(joueur, etat.arme)
+	end
+end
+
 function Combat.demarrer()
 	majFiltreDecor()
 	Remotes.Tirer.OnServerEvent:Connect(surTir)

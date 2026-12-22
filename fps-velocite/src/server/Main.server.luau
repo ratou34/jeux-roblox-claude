@@ -8,7 +8,7 @@ local Partie = require(script.Parent.Partie)
 local Skins = require(script.Parent.Skins)
 
 Arene.rangerModelesImportes()
-Arene.rangerArmesImportees()
+Arene.rangerArmesImportees(Combat.rafraichirTout)
 local infos = Arene.construire()
 Arene.eclairage()
 Combat.demarrer()
