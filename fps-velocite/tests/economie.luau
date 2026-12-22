@@ -1,0 +1,88 @@
+-- 💎 Vérifie la boutique, les coffres et la sauvegarde :  lune run tests/economie.luau build/Velocite.rbxlx
+local process = require("@lune/process")
+local Faux = require("./faux_roblox")
+local rate = 0
+local function verifier(ok, quoi) print((if ok then "  ✅ " else "  ❌ ") .. quoi) if not ok then rate += 1 end end
+local magasin = {}
+local function demarrer(studio)
+	local F = Faux.creer(process.args[1])
+	F.magasin, F.studio = magasin, studio
+	F.demarrerServeur() F.connecter() F.avancer(2)
+	return F
+end
+local F = demarrer(false)
+local RS = F.service("ReplicatedStorage")
+local E = F.requerirServeur(RS.Shared.Economie)
+-- les chances
+for _, c in E.coffres() do
+	local somme = 0
+	for _, v in c.chances do somme += v end
+	verifier(math.abs(somme - 100) < 1e-6, `{c.nom} : les chances font {somme} %`)
+	local n, compte = 40000, {}
+	for _ = 1, n do local o = E.tirer(c, false, math.random) compte[o.rarete] = (compte[o.rarete] or 0) + 1 end
+	local bon, texte = true, ""
+	for r, v in c.chances do
+		local vu = (compte[r] or 0) / n * 100
+		if math.abs(vu - v) > 1 then bon = false end
+		texte ..= string.format(" %s %.1f/%.1f", r, vu, v)
+	end
+	verifier(bon, `{c.nom} : 40 000 tirages =` .. texte)
+	for _ = 1, 300 do assert(E.rarete(E.tirer(c, true, math.random).rarete).ordre >= 4, "garantie non respectée") end
+end
+local ids = {}
+for _, o in E.objets() do assert(not ids[o.id], "objet en double " .. o.id) ids[o.id] = true end
+-- le jour change les offres et les défis
+local vues, defis = {}, {}
+for j = 1, 60 do
+	local offres = E.offres(j)
+	assert(#offres == 6, #offres .. " offres")
+	local dedans = {}
+	for _, o in offres do assert(not dedans[o.objet.id], "offre en double") dedans[o.objet.id] = true vues[o.objet.id] = true assert(o.prix < E.prix(o.objet)) end
+	local d = E.defis(j) assert(#d == 3) assert(d[1].id ~= d[2].id and d[2].id ~= d[3].id and d[1].id ~= d[3].id) for _, x in d do defis[x.id] = true end
+end
+local nv, nd = 0, 0 for _ in vues do nv += 1 end for _ in defis do nd += 1 end
+verifier(nv > 40 and nd >= 6, `60 jours : {nv} objets différents en offre, {nd} défis différents`)
+-- niveaux
+local avant = 0
+for xp = 0, 60000, 37 do local n, dans, pour = E.niveau(xp) assert(n >= avant and dans >= 0 and dans < pour, "niveau") avant = n end
+verifier(true, `les niveaux montent toujours (niveau {avant} à 60 000 XP)`)
+-- un vrai joueur, hors Studio : 600 éclats et un coffre
+local J = F.joueur
+verifier(J:GetAttribute("Eclats") == 600, `nouveau joueur : {J:GetAttribute("Eclats")} éclats`)
+local rep = nil
+local function demande(F2, ...) local a = { ... } rep = nil F2.requerirClient(F2.client.ProfilLocal) local P = F2.requerirClient(F2.client.ProfilLocal)
+	coroutine.wrap(function() rep = P.demander(table.unpack(a)) end)() F2.avancer(0.4) return rep or {} end
+verifier(demande(F, "acheter", "skin:Pulsar:Demon").ok == false, "trop cher : refusé")
+verifier(demande(F, "equiper", "Pulsar", "Demon").ok == false, "équiper sans posséder : refusé")
+verifier(demande(F, "acheterCoffre", "Arene", -5).ok ~= nil and J:GetAttribute("Eclats") >= 0, "quantité négative : pas de triche")
+verifier(demande(F, "acheterCoffre", "Arene", 0 / 0) ~= nil and J:GetAttribute("Eclats") >= 0, "quantité NaN : pas de triche")
+verifier(demande(F, "ouvrir", "Rituel").ok == false, "ouvrir un coffre qu'on n'a pas : refusé")
+local r = demande(F, "ouvrir", "Arene")
+verifier(r.ok == true and E.objet(r.objet) ~= nil, `coffre ouvert : {r.objet}`)
+local P = F.requerirServeur(F.service("ServerScriptService"):FindFirstChild("Profil", true))
+local d = P.donnees(J)
+P.gagner(J, 40000, "test")
+local max = 0
+for _ = 1, 25 do
+	demande(F, "acheterCoffre", "Arene", 1)
+	local x = demande(F, "ouvrir", "Arene")
+	max = math.max(max, d.garantie.Arene or 0)
+	assert(x.ok, x.message)
+end
+verifier(max < E.GARANTIE, `garantie : jamais plus de {max} coffres sans Légendaire`)
+demande(F, "acheter", "skin:Pulsar:Demon") demande(F, "equiper", "Pulsar", "Demon")
+demande(F, "reglages", { sensibilite = 1.7, viseur = "Cercle", pirate = {}, fov = 1e9 })
+verifier(d.reglages.pirate == nil and d.reglages.fov ~= 1e9, "réglages : seules les bonnes valeurs passent")
+local eclats, nb = d.eclats, 0 for _ in d.objets do nb += 1 end
+-- le joueur part, puis revient
+J.Parent = nil F.signalDe(F.service("Players"), "PlayerRemoving"):tirer(J) F.avancer(1)
+verifier(next(magasin) ~= nil, "profil sauvegardé en partant")
+local F2 = demarrer(false)
+local d2 = F2.requerirServeur(F2.service("ServerScriptService"):FindFirstChild("Profil", true)).donnees(F2.joueur)
+local nb2 = 0 for _ in d2.objets do nb2 += 1 end
+verifier(d2.eclats == eclats and nb2 == nb and F2.joueur:GetAttribute("Skin_Pulsar") == "Demon", `au retour : {d2.eclats} éclats, {nb2} objets, skin équipé`)
+local R2 = F2.requerirClient(F2.client.Reglages)
+verifier(R2.valeurs.sensibilite == 1.7 and R2.valeurs.viseur == "Cercle", "les réglages reviennent aussi")
+for _, x in { F, F2 } do for i, e in x.erreurs do if type(i) == "number" then print("💥", e) rate += 1 end end end
+print(if rate == 0 then "OK" else `{rate} problèmes`)
+if rate > 0 then process.exit(1) end

@@ -108,14 +108,14 @@ local function essai(nom, f)
 end
 local depart = infos.apparitions[1].Position
 local centre = Vector3.new(0, depart.Y, 0)
--- Un endroit plat et dégagé, avec 45 studs de course devant
+-- Un endroit plat et dégagé, avec 62 studs sans mur devant (les sauts enchaînés en parcourent une cinquantaine)
 local plat, platDir = nil, nil
 for k = 1, 4000 do
 	local x, z = (k * 37 % 181) - 90, (k * 53 % 173) - 86
 	local a = k % 8 * math.pi / 4
 	local d = Vector3.new(math.cos(a), 0, math.sin(a))
 	local sol = monde:rayon(Vector3.new(x, 30, z), Vector3.new(0, -60, 0))
-	if sol and sol.Normal.Y > 0.99 and not monde:rayon(sol.Position + Vector3.new(0, 2, 0), d * 45) then
+	if sol and sol.Normal.Y > 0.99 and not monde:rayon(sol.Position + Vector3.new(0, 2, 0), d * 62) and not monde:rayon(sol.Position + Vector3.new(0, 4, 0), d * 62) then
 		local bon = true
 		for q = 5, 45, 5 do
 			local s = monde:rayon(sol.Position + Vector3.new(0, 3, 0) + d * q, Vector3.new(0, -4, 0))

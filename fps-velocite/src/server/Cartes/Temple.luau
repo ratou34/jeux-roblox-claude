@@ -186,6 +186,8 @@ function Temple.construire(k: K)
 
 	-- La pyramide : cinq degrés, un tunnel en croix au rez-de-chaussée
 	local degres = { { 78, 12 }, { 62, 9 }, { 46, 9 }, { 32, 9 } }
+	-- le socle : le tunnel est au même niveau que les chemins (2 centièmes plus bas, pour ne pas scintiller)
+	k:bloc(V(78, 2.38, 78), CFrame.new(0, -1.21, 0), PIERRE)
 	-- premier degré : quatre blocs, avec le tunnel en croix entre eux
 	for _, sx in { -1, 1 } do
 		for _, sz in { -1, 1 } do

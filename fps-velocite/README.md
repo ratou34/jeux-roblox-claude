@@ -1,16 +1,19 @@
 # ⚡ VÉLOCITÉ (nom provisoire)
 
 Un **FPS Roblox basé sur le mouvement** : glissades, courses sur les murs, double saut, dash,
-grappin, escalade, frappe au sol, bunny hop et rocket jump, dans une arène néon où celui qui
+grappin, escalade, frappe au sol, bunny hop et rocket jump, sur **5 cartes** où celui qui
 bouge le mieux gagne.
+
+- **17 skins par arme**, avec leurs sculptures 3D, leurs effets de tir et leur **aura** animée.
+- **Boutique, coffres, niveaux, défis du jour** : tout se gagne **en jouant** (pas d'argent réel).
+- **Des bots** complètent la partie quand il n'y a pas assez de joueurs.
 
 - **Tous les modèles 3D et toutes les lumières de l'arène sont faits dans Blender**, par un script
   Python (`blender/generer_modeles.py`).
-- **Tous les sons sont fabriqués par un script** (`sons/generer_sons.py`) : 37 bruitages futuristes
-  (64 variantes), rien d'enregistré, rangés dans **un seul fichier** à importer. Pas de musique :
-  on entend mieux les ennemis arriver.
-- Menu principal, réglages (sensibilité, champ de vision, volume des effets…), compte à rebours, séries
-  d'éliminations, podium.
+- **Les sons** viennent de vrais enregistrements libres de droits, mixés par `sons/generer_sons.py` et
+  rangés dans **un seul fichier**. Pas de musique : on entend mieux les ennemis arriver.
+
+![Les écrans du jeu](blender/apercus/Planche_ecrans.jpg)
 
 ![Vue aérienne de l'arène](blender/apercus/Arene_vue_aerienne.png)
 
@@ -32,11 +35,13 @@ L'aide à l'écran (touche H) affiche toujours les bonnes lettres pour ton clavi
 | 1 2 3 4, molette       | changer d'arme                                                          |
 | R                      | recharger                                                               |
 | H                      | afficher / cacher l'aide                                                |
-| P                      | réglages (aussi dans le menu)                                           |
-| K                      | **skins d'armes** (aussi dans le menu)                                  |
+| Tab                    | tableau des scores                                                      |
+| M                      | menu (et retour au jeu)                                                 |
+| K / B / P              | arsenal / boutique / réglages                                           |
+| 1 2 3 à la fin         | voter pour la carte suivante                                            |
 
 Manette : A saut, B glissade, X dash, Y grappin, L3 sprint, gâchettes tir / visée, R1/L1 armes,
-croix gauche recharge, Start réglages. Sur mobile, boutons Glisse / Dash / Grappin / Tir à l'écran.
+croix gauche recharge, Start menu. Sur mobile, boutons Glisse / Dash / Grappin / Tir à l'écran.
 
 ## Les techniques de mouvement
 
@@ -64,6 +69,7 @@ grappin, escalade) : tu ne perds jamais ton élan en changeant de technique, tou
 - **Dash** : un coup de vitesse dans la direction où tu vas, même en l'air (il garde ton altitude).
 - **Grappin** : vise près d'un **point jaune** : il s'accroche tout seul (un losange ◆ le montre).
   Sinon il s'accroche à la surface visée (un petit trait jaune sous le viseur = à portée).
+  **Tant que tu ne touches pas le sol, il n'a aucune recharge** : enchaîne-les ! Après le sol, 1,5 s.
 - **Rocket jump** : tire une roquette de la Comète à tes pieds en sautant (ça ne coûte qu'un peu de vie).
 - **Trampolines** (ronds verts) : ils t'envoient vers la tour centrale, les plateformes hautes ou le centre.
 
@@ -78,15 +84,47 @@ grappin, escalade) : tu ne perds jamais ton élan en changeant de technique, tou
 
 ## La partie
 
-- Le jeu commence sur le **menu principal** (JOUER · RÉGLAGES · COMMENT JOUER), la caméra
-  tourne autour de l'arène.
+- Le jeu commence sur le **menu principal** (jouer, arsenal, boutique, coffres, profil, réglages),
+  la caméra tourne autour de la carte.
 - **Chacun pour soi** : le premier à **25 éliminations** gagne (ou le meilleur au bout de 8 minutes).
 - Chaque partie commence par un **compte à rebours** (3, 2, 1, GO !) : on peut déjà bouger.
 - **Séries** : double / triple élimination, « inarrêtable » à 5 éliminations sans mourir…
-- Podium à la fin, puis une nouvelle partie démarre automatiquement.
+- Podium à la fin, puis **vote** entre 3 cartes. Seul sur le serveur, tu changes de carte depuis le menu.
+- **Bots** : ils complètent la partie jusqu'à 6 combattants (`Config.BOTS`) et rapportent moitié moins.
 - Réapparition en 3 s, loin des autres joueurs, avec 2 s de protection.
 - La vie remonte toute seule après 5 s sans dégâts ; les **croix vertes** soignent de 50.
 - Tomber dans une **fosse** élimine (et compte pour le dernier joueur qui t'a touché !).
+
+## Les cartes
+
+| Carte             | Ce qui la rend spéciale                                                  |
+| ----------------- | ------------------------------------------------------------------------ |
+| Arène Néon        | l'arène d'origine : murs à courir, trampolines et points de grappin      |
+| Toits de Néo-Cité | des gratte-ciel, des panneaux géants et le vide en dessous               |
+| Forge infernale   | un volcan, des chaînes, une enclume géante ; la lave tue                 |
+| Station orbitale  | gravité faible : on vole de module en module au-dessus d'une planète     |
+| Temple perdu      | une pyramide dans la jungle, des cascades et un passage secret           |
+
+Chaque carte est un fichier de `src/server/Cartes/`. La carte de départ se choisit dans `Config.CARTE_DEPART`.
+
+## Éclats, boutique et coffres
+
+- Les **Éclats** ◈ se gagnent **uniquement en jouant** : éliminations (20, moitié pour un bot), tirs dans la
+  tête, séries, victoire (180), podium, temps de jeu, niveaux, 3 défis par jour et le cadeau du jour.
+- **Boutique** : 6 offres en promotion chaque jour ; tout le reste s'achète dans l'arsenal.
+- **Arsenal** : skins, effets d'élimination, traînées et cordes de grappin, avec un essai avant d'acheter.
+- **Coffres** : les chances affichées sont exactement celles du tirage. Au bout de 10 coffres du même type
+  sans Légendaire (ou mieux), le suivant en donne un. Un doublon rend des Éclats.
+
+| Coffre      | Prix  | Commun | Rare | Épique | Légendaire | Mythique | Ultime |
+| ----------- | ----- | ------ | ---- | ------ | ---------- | -------- | ------ |
+| d'arène     | 600   | 45 %   | 33 % | 15 %   | 5,5 %      | 1,2 %    | 0,3 %  |
+| de la forge | 1 600 | –      | 52 % | 32 %   | 12 %       | 3,2 %    | 0,8 %  |
+| du rituel   | 4 000 | –      | –    | 56 %   | 31 %       | 10 %     | 3 %    |
+
+Dans Studio, tu reçois une fois 60 000 Éclats et 3 coffres de chaque pour tout essayer
+(`Config.ECONOMIE.BONUS_STUDIO`). La progression n'est **sauvegardée** que si le jeu est **publié**
+(pour la tester dans Studio : Game Settings > Security > *Enable Studio Access to API Services*).
 
 ## Les sons
 
@@ -162,24 +200,24 @@ connecteurs, **écrans de munitions** lumineux, culasses visibles, canons cannel
 cellules d'énergie, modules laser, mires repliées, prises « neurales »… (19 000 à 25 000 triangles par arme,
 découpées en plusieurs meshes pour respecter la limite de Roblox).
 
-Chaque arme a **6 skins**, peints en procédural puis **cuits en textures PBR** (couleur, métal, rugosité,
-relief) avec usure sur les arêtes, saleté dans les creux, lignes de panneaux, rivets et marquages :
+Chaque arme a **17 skins**, peints en procédural puis **cuits en textures PBR** (couleur, métal, rugosité,
+relief), avec leurs **sculptures 3D** (`blender/ornements.py`) : cornes, crânes, cristaux, fleurs, engrenages…
 
-| Skin              | Rareté     | Look                                                                         |
-| ----------------- | ---------- | ---------------------------------------------------------------------------- |
-| Usine             | Commun     | aluminium anodisé gris acier, poignée granuleuse, néons cyan                 |
-| Fibre de carbone  | Rare       | tissage carbone verni, titane brossé, liserés orange                         |
-| Néon digital      | Épique     | camouflage urbain pixelisé écaillé, touches magenta                          |
-| Or royal          | Légendaire | or poli gravé de rinceaux, chrome noir, crosse en noyer                      |
-| Dragon            | Mythique   | écailles rouge sang, acier martelé, cuir, liserés d'or gravé                 |
-| Démoniaque        | Ultime     | acier calciné fendu de lave, crosse en os, **cercle rituel** (pentagramme, couronne de runes) et rangées de runes qui brûlent sur les flancs |
+| Rareté     | Skins                                                  |
+| ---------- | ------------------------------------------------------ |
+| Commun     | Usine, Tempête de sable, Tigre des forêts              |
+| Rare       | Fibre de carbone, Fuite toxique, Mur de rue            |
+| Épique     | Néon digital, Givre éternel, Circuit vivant            |
+| Légendaire | Or royal, Fleur de cerisier, Machine à vapeur          |
+| Mythique   | Dragon, Cosmos, Abysses                                |
+| Ultime     | Démoniaque, Céleste                                    |
 
-![Les skins](blender/apercus/armes/Planche_skins.png)
-![Démoniaque](blender/apercus/armes/Detail_Pulsar_Demon.png)
+![Les sculptures](blender/apercus/Planche_reliefs.jpg)
 
-Dans le jeu : menu **SKINS D'ARMES** (ou touche **K**) → choisis l'arme, clique sur un skin pour le voir
-tourner en 3D, puis **ÉQUIPER**. Tout le monde voit ton skin, et il est gardé d'une partie à l'autre
-(si le jeu est publié).
+Dans le jeu : **ARSENAL** (touche **K**) → choisis l'arme, clique sur un skin pour le voir tourner en 3D,
+puis achète-le ou équipe-le. Tout le monde voit ton skin.
+
+Chaque skin a aussi son **aura** autour de l'arme (`src/client/Auras.luau`) ; on peut la couper dans les réglages.
 
 ### Des effets de tir pour chaque skin
 
@@ -195,7 +233,7 @@ Comète, le mouvement de l'arme, ses lumières et la hauteur du son. Les autres 
 | Dragon           | gueule de feu, flammes enroulées autour de la balle      | trois griffures brûlantes       | tornade de feu                         |
 | Démoniaque       | cercle rituel qui tourne au canon, éclair rouge          | sceau qui brûle sur le mur      | grand pentagramme et 5 piliers de feu  |
 
-Tout est dans `src/client/EffetsSkins.luau` (table `STYLES`).
+Les 11 autres skins ont aussi leurs effets (`src/client/StylesPlus.luau`). Le reste est dans `src/client/EffetsSkins.luau`.
 
 ### Les animations de recharge
 
@@ -230,6 +268,19 @@ les pièces par leur nom : peu importe le nom du modèle importé ou le dossier 
 Si l'ID est refusé, tu peux aussi poser le modèle dans Workspace depuis la **Boîte à outils** (Inventaire > Mes modèles).
 
 Tant que ce n'est pas fait, les armes sont des formes simples aux couleurs du skin choisi.
+
+### Importer les nouveaux skins (une seule fois)
+
+Même méthode que pour les armes, avec trois fichiers de plus :
+
+| Fichier                            | Contenu                                                        | Où mettre l'ID       |
+| ---------------------------------- | -------------------------------------------------------------- | -------------------- |
+| `blender/export/VelociteSkins2.glb` | nouveaux skins (1re partie)                                    | `ID_SKINS[2]`        |
+| `blender/export/VelociteSkins3.glb` | nouveaux skins (2e partie)                                     | `ID_SKINS[3]`        |
+| `blender/export/VelociteSkins4.glb` | sculptures de Carbone, Néon, Or, Dragon et Démoniaque          | `ID_SKINS[4]`        |
+
+**Importer 3D** → clic droit sur le modèle → **Enregistrer sur Roblox** → copie l'ID dans
+`Config.ARMES_3D.ID_SKINS` (ou dans les attributs `IdSkins2`, `IdSkins3`, `IdSkins4` de ReplicatedStorage).
 
 Pour modifier une arme ou un skin, change le script puis relance-le (environ 30 minutes, les textures
 sont cuites par Cycles) :
@@ -319,20 +370,26 @@ Bon à savoir :
 | L'ID du fichier audio, les réglages par défaut         | `src/shared/Config.luau` (SONS, REGLAGES) |
 | Les sons                                               | `sons/generer_sons.py`                |
 | Les lumières de l'arène                                | `blender/generer_modeles.py`          |
-| Ciel, brume, halo, couleurs                            | `src/server/Arene.luau` (eclairage)   |
+| Ciel, brume, halo, couleurs d'une carte                | `src/server/Cartes/<carte>.luau`      |
 | Les armes (dégâts, cadence, chargeur, dispersion…)     | `src/shared/Armes.luau`               |
 | Les modèles 3D et la disposition de l'arène            | `blender/generer_modeles.py`          |
 | Le comportement du mouvement                           | `src/client/Mouvement.client.luau`    |
-| L'interface (menu, réglages, viseur, vie, podium…)     | `src/client/Interface.client.luau`    |
+| Les menus                                              | `src/client/Menu.client.luau` et `src/client/Pages/` |
+| L'affichage en jeu (vie, viseur, scores…) / la fin     | `src/client/HUD.client.luau` / `Bilan.client.luau` |
+| Prix, gains, chances des coffres, défis                | `src/shared/Economie.luau`            |
+| Les bots (nombre, précision, dégâts)                   | `src/shared/Config.luau` (BOTS)       |
+| Une carte                                              | `src/server/Cartes/`                  |
 
 ## Organisation du code
 
 ```
 fps-velocite/
 ├── blender/
-│   ├── generer_armes.py        les 4 armes détaillées + les 6 skins (textures cuites) → .glb
+│   ├── generer_armes.py        les 4 armes détaillées + les skins (textures cuites) → .glb
+│   ├── skins_plus.py           les 11 nouveaux skins
+│   ├── ornements.py            les sculptures 3D de chaque skin
 │   ├── generer_modeles.py      roquette, bras, arène et objets → FBX
-│   ├── export/                 VelociteArmes.glb, FBX, OBJ, .blend, textures des skins
+│   ├── export/                 VelociteArmes.glb, VelociteSkins2/3/4.glb, FBX, OBJ, .blend, textures des skins
 │   └── apercus/                rendus des modèles (armes/ : chaque arme dans chaque skin)
 ├── sons/
 │   ├── sources/                vrais enregistrements CC0 (voir SOURCES.md)
@@ -345,20 +402,32 @@ fps-velocite/
     │   ├── Armes.luau           les 4 armes
     │   ├── Modeles3D.luau       manifeste généré par Blender (ne pas modifier à la main)
     │   ├── Armes3D.luau         manifeste des armes détaillées et des skins (généré)
+    │   ├── Ornements3D.luau     manifeste des sculptures (généré)
+    │   ├── Economie.luau        prix, raretés, coffres, offres et défis du jour, niveaux
+    │   ├── Combattants.luau     joueurs et bots vus de la même façon
     │   ├── Assembleur.luau      construit un modèle (meshes Blender ou formes simples) + ses lumières
     │   ├── Sons.luau            joue les sons (variantes du fichier unique), boucles
     │   ├── SonsAtlas.luau       position de chaque son dans le fichier (généré)
     │   └── Reseau.luau          les RemoteEvents
     ├── server/   (ServerScriptService > Serveur)
     │   ├── Main.server.luau     démarre tout
-    │   ├── Arene.luau           construit l'arène, éclairage néon
+    │   ├── Arene.luau           charge une carte et son éclairage
+    │   ├── Cartes/              les 5 cartes, et Kit.luau (les briques communes)
+    │   ├── Bots.luau            les bots : chemins, combat
     │   ├── Combat.luau          tirs vérifiés (anti-triche), roquettes, dégâts, sons des mouvements
-    │   ├── Skins.luau           skins choisis (vérifiés, sauvegardés)
-    │   └── Partie.luau          menu → arène, compte à rebours, score, séries, vie, soins
+    │   ├── Profil.luau          Éclats, objets, coffres, défis, statistiques (vérifiés, sauvegardés)
+    │   └── Partie.luau          menu → arène, compte à rebours, score, séries, vie, soins, vote
     ├── client/   (StarterPlayerScripts > Client)
     │   ├── Mouvement.client.luau    tout le mouvement, la caméra et ses sons
     │   ├── Armes.client.luau        tir, visée, rechargement, arme à l'écran
-    │   ├── Interface.client.luau    menu, réglages, interface
+    │   ├── Menu.client.luau         le menu, avec ses pages dans Pages/
+    │   ├── HUD.client.luau          l'affichage pendant la partie
+    │   ├── Bilan.client.luau        podium, résultats et vote
+    │   ├── UI.luau                  boutons, panneaux et couleurs communs
+    │   ├── Vitrine.luau             la scène 3D de l'arsenal et des coffres
+    │   ├── Auras.luau               l'aura de chaque skin
+    │   ├── Eliminations.luau        les effets d'élimination
+    │   ├── Decor.client.luau        le décor animé des cartes, les soins
     │   ├── Reglages.luau            réglages du joueur
     │   ├── Effets.client.luau       effets et sons 3D des autres joueurs, soins animés
     │   ├── AnimationsArmes.luau     recharges, pompe, verrou et culasse
@@ -368,9 +437,27 @@ fps-velocite/
     └── personnage/Health.server.luau  désactive la régénération par défaut de Roblox
 ```
 
+## Les tests (sans Roblox)
+
+Le dossier `tests/` contient un faux Roblox qui fait tourner les vrais scripts du jeu, avec [Lune](https://github.com/lune-org/lune) :
+
+```bash
+lune run tests/partie_complete.luau build/Velocite.rbxlx
+```
+
+| Test                      | Ce qu'il vérifie                                                                 |
+| ------------------------- | -------------------------------------------------------------------------------- |
+| `partie_complete.luau`    | une session entière : menus, achats, coffres, combat, bots, mort, fin, vote       |
+| `economie.luau`           | chances des coffres, garantie, triche, sauvegarde                                 |
+| `mouvement.luau`          | course, sauts, glissade, dash, grappins enchaînés, murs, jeu au hasard             |
+| `cartes.luau`, `bots.luau` | apparitions, soins, blocs qui flottent ; bots qui se déplacent partout             |
+| `performances.luau`       | nombre d'objets par carte et travail à chaque image                               |
+| `ecrans.js`, `rendu_scene.py` | dessinent les écrans et les scènes 3D de la partie simulée                    |
+
+Ils ne remplacent pas un essai dans Roblox : la physique, les lumières et le réseau y sont imités.
+
 ## Idées pour la suite
 
 - Mode **par équipes** et mode **capture de drapeau** (parfait pour le mouvement).
 - **Classement des vitesses** et contre-la-montre sur un parcours.
-- Débloquer les skins en jouant (pour l'instant ils sont tous disponibles).
 - Commandes tactiles complètes pour mobile.

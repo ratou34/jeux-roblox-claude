@@ -107,7 +107,7 @@ Config.BOTS = {
 	COMBATTANTS_MIN = 6, -- des bots complètent la partie jusqu'à ce nombre (0 = jamais de bots)
 	DEGATS = 0.55, -- leurs dégâts, par rapport à ceux d'un joueur
 	REACTION = { 0.35, 0.75 }, -- secondes avant de tirer sur quelqu'un qu'ils découvrent
-	PRECISION = { 1.4, 4.2 }, -- degrés d'erreur (le meilleur bot, le moins bon)
+	PRECISION = { 2.0, 5.2 }, -- degrés d'erreur (le meilleur bot, le moins bon)
 	VITESSE = 27,
 	PORTEE_VUE = 170,
 }

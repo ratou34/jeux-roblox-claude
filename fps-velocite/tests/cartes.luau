@@ -41,6 +41,27 @@ for _, id in Arene.ordre do
 		local p = s:GetPivot().Position
 		if not sol(p + Vector3.new(0, 0.5, 0), 8) then table.insert(soucis, `soin sans sol ({p})`) end
 	end
+	-- gros blocs posés dans le vide : un jour de plus de 0,45 entre leur dessous et le sol (moins, ce sont des pieds)
+	for _, d in solides do
+		local bas = d.CFrame.Position - Vector3.new(0, d.Size.Y / 2, 0)
+		if d.ClassName == "Part" and d.CFrame.UpVector.Y > 0.999 and d.Transparency < 0.5 and d.Size.Y >= 3 and math.min(d.Size.X, d.Size.Z) >= 3 then
+			local jour, points = 0, 0
+			for _, c in { { 0, 0 }, { 0.45, 0.45 }, { -0.45, 0.45 }, { 0.45, -0.45 }, { -0.45, -0.45 } } do
+				local de = bas + d.CFrame.RightVector * (d.Size.X * c[1]) + d.CFrame.LookVector * (d.Size.Z * c[2]) - Vector3.new(0, 0.02, 0)
+				local t = sol(de, 4)
+				-- posé sur (ou enfoncé dans) un autre bloc : ce n'est pas un trou
+				local pose = false
+				for _, o in solides do
+					if o ~= d then
+						local l = o.CFrame:PointToObjectSpace(de - Vector3.new(0, 0.1, 0))
+						if math.abs(l.X) <= o.Size.X / 2 and math.abs(l.Y) <= o.Size.Y / 2 and math.abs(l.Z) <= o.Size.Z / 2 then pose = true break end
+					end
+				end
+				if t and not pose and t.Distance > 0.45 then jour = math.max(jour, t.Distance) points += 1 end
+			end
+			if points >= 3 then table.insert(soucis, `bloc {d.Size} à {string.format("%.1f", jour)} du sol ({d.CFrame.Position})`) end
+		end
+	end
 	local nbT, nbG = 0, 0
 	for _, t in contexte.tags("Trampoline") do
 		if t:IsDescendantOf(arene) then

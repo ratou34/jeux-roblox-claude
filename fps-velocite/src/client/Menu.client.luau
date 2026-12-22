@@ -192,6 +192,9 @@ aller = function(id: string, arg: any?)
 		else
 			Vitrine.fermer()
 		end
+		if avant == nil then
+			Remotes.Profil:FireServer() -- on arrive du jeu : statistiques et défis à jour
+		end
 		page.cadre.Visible = true
 		page.ouvrir(arg)
 		UserInputService.MouseIconEnabled = true
