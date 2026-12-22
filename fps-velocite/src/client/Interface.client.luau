@@ -11,6 +11,8 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Armes = require(ReplicatedStorage.Shared.Armes)
+local Armes3D = require(ReplicatedStorage.Shared.Armes3D)
+local Assembleur = require(ReplicatedStorage.Shared.Assembleur)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Sons = require(ReplicatedStorage.Shared.Sons)
 local Etat = require(script.Parent.Etat)
@@ -99,8 +101,8 @@ local function arrondi(objet: Instance, rayon: number?)
 	creer("UICorner", { CornerRadius = UDim.new(0, rayon or 6) }, objet)
 end
 
-local function contour(objet: Instance, couleur: Color3, transparence: number?)
-	creer("UIStroke", { Color = couleur, Thickness = 1.5, Transparency = transparence or 0.4, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, objet)
+local function contour(objet: Instance, couleur: Color3, transparence: number?): UIStroke
+	return creer("UIStroke", { Color = couleur, Thickness = 1.5, Transparency = transparence or 0.4, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, objet)
 end
 
 local ecran = creer("ScreenGui", {
@@ -348,7 +350,7 @@ local lignesAide = {
 	{ "Clic gauche / droit", "tirer / viser" },
 	{ "1 2 3 4 · molette", "armes" },
 	{ touche(Enum.KeyCode.R), "recharger" },
-	{ `{touche(Enum.KeyCode.H)} · {touche(Enum.KeyCode.P)}`, "aide · réglages" },
+	{ `{touche(Enum.KeyCode.H)} · {touche(Enum.KeyCode.P)} · {touche(Enum.KeyCode.K)}`, "aide · réglages · skins" },
 }
 for i, ligne in lignesAide do
 	local y = 12 + (i - 1) * 23
@@ -506,8 +508,10 @@ texte({ Size = UDim2.fromOffset(620, 26), Position = UDim2.new(0.07, 4, 0.2, 124
 local boutonJouer = bouton("JOUER", UDim2.fromOffset(320, 58), UDim2.new(0.07, 0, 0.2, 190), menu)
 boutonJouer.TextSize = 28
 boutonJouer.Modal = true
-local boutonReglages = bouton("RÉGLAGES", UDim2.fromOffset(320, 46), UDim2.new(0.07, 0, 0.2, 262), menu, MAGENTA)
-local boutonAide = bouton("COMMENT JOUER", UDim2.fromOffset(320, 46), UDim2.new(0.07, 0, 0.2, 320), menu, JAUNE)
+local ORANGE = Color3.fromRGB(255, 130, 30)
+local boutonSkins = bouton("SKINS D'ARMES", UDim2.fromOffset(320, 46), UDim2.new(0.07, 0, 0.2, 262), menu, ORANGE)
+local boutonReglages = bouton("RÉGLAGES", UDim2.fromOffset(320, 46), UDim2.new(0.07, 0, 0.2, 320), menu, MAGENTA)
+local boutonAide = bouton("COMMENT JOUER", UDim2.fromOffset(320, 46), UDim2.new(0.07, 0, 0.2, 378), menu, JAUNE)
 local astuce = texte({ Size = UDim2.fromOffset(640, 20), Position = UDim2.new(0.07, 0, 1, -70), Text = "", TextXAlignment = Enum.TextXAlignment.Left, Font = POLICE_FINE, TextColor3 = GRIS }, menu)
 -- État des sons : dit clairement pourquoi on n'entend rien
 local etatSons = texte({
@@ -656,14 +660,194 @@ interrupteur("Secousses de caméra", 276, "secousses")
 local boutonFermer = bouton("FERMER", UDim2.fromOffset(200, 42), UDim2.new(0.5, -100, 1, -62), panneau, MAGENTA)
 boutonFermer.Modal = true
 
+
+--------------------------------------------------------------------------------
+-- Panneau des SKINS : onglets d'armes, aperçu 3D qui tourne, cartes de skins, ÉQUIPER
+--------------------------------------------------------------------------------
+local panneauSkins = cadre({ Size = UDim2.fromOffset(900, 540), Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundTransparency = 0.05, Visible = false }, menuEcran)
+arrondi(panneauSkins, 12)
+contour(panneauSkins, ORANGE, 0.3)
+-- le panneau rétrécit sur les petits écrans
+local echelleSkins = creer("UIScale", {}, panneauSkins) :: UIScale
+local function majEchelleSkins()
+	local v = camera.ViewportSize
+	echelleSkins.Scale = math.clamp(math.min(v.X / 940, v.Y / 580), 0.35, 1.25)
+end
+majEchelleSkins()
+camera:GetPropertyChangedSignal("ViewportSize"):Connect(majEchelleSkins)
+texte({ Size = UDim2.new(1, 0, 0, 34), Position = UDim2.fromOffset(0, 14), Text = "SKINS D'ARMES", TextColor3 = ORANGE }, panneauSkins)
+
+local armeSkins = Armes.ORDRE[1]
+local skinApercu = Armes3D.skins[1].id
+local onglets: { [string]: TextButton } = {}
+local cartes: { [string]: { cadre: TextButton, equipe: TextLabel, contour: UIStroke } } = {}
+
+-- aperçu 3D
+local vueSkins = creer("ViewportFrame", {
+	Size = UDim2.fromOffset(540, 330),
+	Position = UDim2.fromOffset(24, 104),
+	BackgroundColor3 = Color3.fromRGB(14, 16, 28),
+	BackgroundTransparency = 0,
+	Ambient = Color3.fromRGB(120, 120, 135),
+	LightColor = Color3.fromRGB(255, 248, 235),
+	LightDirection = Vector3.new(-0.6, -1, -0.5),
+}, panneauSkins) :: ViewportFrame
+arrondi(vueSkins, 10)
+creer("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(70, 74, 100), Color3.fromRGB(20, 20, 30)) }, vueSkins)
+local cameraSkins = Instance.new("Camera")
+cameraSkins.FieldOfView = 32
+cameraSkins.Parent = vueSkins
+vueSkins.CurrentCamera = cameraSkins
+local mondeSkins = Instance.new("WorldModel")
+mondeSkins.Parent = vueSkins
+local modeleApercu: Model? = nil
+local centreApercu = Vector3.zero
+
+local nomSkin = texte({ Size = UDim2.fromOffset(540, 30), Position = UDim2.fromOffset(24, 442), Text = "", TextXAlignment = Enum.TextXAlignment.Left, TextSize = 26, TextScaled = false, Font = Enum.Font.GothamBlack }, panneauSkins)
+local rareteSkin = texte({ Size = UDim2.fromOffset(200, 20), Position = UDim2.fromOffset(24, 474), Text = "", TextXAlignment = Enum.TextXAlignment.Left, TextScaled = false, TextSize = 16 }, panneauSkins)
+local descSkin = texte({ Size = UDim2.fromOffset(540, 36), Position = UDim2.fromOffset(24, 494), Text = "", TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextWrapped = true, TextScaled = false, TextSize = 14, Font = POLICE_FINE, TextColor3 = GRIS }, panneauSkins)
+local avisImport = texte({ Size = UDim2.fromOffset(520, 18), Position = UDim2.fromOffset(34, 410), Text = "", TextXAlignment = Enum.TextXAlignment.Left, TextScaled = false, TextSize = 13, Font = POLICE_FINE, TextColor3 = JAUNE, ZIndex = 3 }, panneauSkins)
+
+local function skinDe(id: string): Armes3D.Skin
+	for _, sk in Armes3D.skins do
+		if sk.id == id then
+			return sk
+		end
+	end
+	return Armes3D.skins[1]
+end
+
+local function skinEquipe(nom: string): string
+	return Assembleur.skinValide(joueur:GetAttribute("Skin_" .. nom))
+end
+
+local function majApercu()
+	if modeleApercu then
+		modeleApercu:Destroy()
+	end
+	local m = Assembleur.construire(armeSkins, { ancre = true, collisions = false, skin = skinApercu })
+	local def = Armes3D.armes[armeSkins]
+	centreApercu = if def then def.pieces.Corps.centre else Vector3.zero
+	local taille = if def then def.pieces.Corps.taille else Vector3.new(1, 1, 3)
+	local distance = math.max(taille.Z, taille.Y * 2.2) * 1.65 + 0.6
+	cameraSkins.CFrame = CFrame.lookAt(Vector3.new(0, distance * 0.18, distance), Vector3.zero)
+	m.Parent = mondeSkins
+	modeleApercu = m
+	local sk = skinDe(skinApercu)
+	nomSkin.Text = string.upper(sk.nom) .. "  ·  " .. string.upper(Armes.liste[armeSkins].affichage)
+	rareteSkin.Text = string.upper(sk.rarete)
+	rareteSkin.TextColor3 = sk.couleurRarete
+	descSkin.Text = sk.description
+	avisImport.Text = if Assembleur.armesDetaillees() then "" else "⚠ Armes détaillées pas encore importées : aperçu simplifié (voir le README)."
+end
+
+local function majCartes()
+	local equipe = skinEquipe(armeSkins)
+	for id, c in cartes do
+		c.equipe.Visible = id == equipe
+		c.contour.Transparency = if id == skinApercu then 0 else 0.7
+		c.contour.Thickness = if id == skinApercu then 2 else 1
+	end
+	for nom, b in onglets do
+		b.BackgroundColor3 = if nom == armeSkins then ORANGE else FOND
+		b.TextColor3 = if nom == armeSkins then FOND else BLANC
+	end
+end
+
+-- onglets des armes
+for i, nom in Armes.ORDRE do
+	local b = creer("TextButton", {
+		Size = UDim2.fromOffset(196, 36),
+		Position = UDim2.fromOffset(24 + (i - 1) * 216, 56),
+		Text = string.upper(Armes.liste[nom].affichage),
+		Font = POLICE,
+		TextSize = 18,
+		TextColor3 = BLANC,
+		BackgroundColor3 = FOND,
+		AutoButtonColor = false,
+		BorderSizePixel = 0,
+	}, panneauSkins) :: TextButton
+	arrondi(b, 8)
+	contour(b, ORANGE, 0.4)
+	b.MouseButton1Click:Connect(function()
+		Sons.jouer("menu_clic", { groupe = "Interface" })
+		armeSkins = nom
+		skinApercu = skinEquipe(nom)
+		majApercu()
+		majCartes()
+	end)
+	onglets[nom] = b
+end
+
+-- cartes des skins
+local liste = creer("ScrollingFrame", {
+	Size = UDim2.fromOffset(300, 370),
+	Position = UDim2.fromOffset(580, 104),
+	BackgroundTransparency = 1,
+	BorderSizePixel = 0,
+	ScrollBarThickness = 4,
+	CanvasSize = UDim2.fromOffset(0, #Armes3D.skins * 62),
+}, panneauSkins) :: ScrollingFrame
+creer("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, liste)
+for i, sk in Armes3D.skins do
+	local carte = creer("TextButton", {
+		Size = UDim2.new(1, -8, 0, 56),
+		LayoutOrder = i,
+		Text = "",
+		BackgroundColor3 = Color3.fromRGB(18, 20, 34),
+		AutoButtonColor = false,
+		BorderSizePixel = 0,
+	}, liste) :: TextButton
+	arrondi(carte, 8)
+	local trait = contour(carte, sk.couleurRarete, 0.7)
+	creer("UIGradient", { Color = ColorSequence.new(sk.couleurRarete:Lerp(Color3.new(0, 0, 0), 0.65), Color3.fromRGB(18, 20, 34)) }, carte)
+	local pastille = cadre({ Size = UDim2.fromOffset(6, 40), Position = UDim2.fromOffset(8, 8), BackgroundColor3 = sk.couleurRarete, BackgroundTransparency = 0 }, carte)
+	arrondi(pastille, 3)
+	local lueur = cadre({ Size = UDim2.fromOffset(14, 14), Position = UDim2.new(1, -24, 0, 10), BackgroundColor3 = sk.neon, BackgroundTransparency = 0 }, carte)
+	arrondi(lueur, 7)
+	texte({ Size = UDim2.new(1, -60, 0, 22), Position = UDim2.fromOffset(24, 7), Text = string.upper(sk.nom), TextXAlignment = Enum.TextXAlignment.Left, TextScaled = false, TextSize = 18 }, carte)
+	texte({ Size = UDim2.new(1, -60, 0, 16), Position = UDim2.fromOffset(24, 31), Text = sk.rarete, TextColor3 = sk.couleurRarete, TextXAlignment = Enum.TextXAlignment.Left, TextScaled = false, TextSize = 14, Font = POLICE_FINE }, carte)
+	local equipe = texte({ Size = UDim2.fromOffset(80, 16), Position = UDim2.new(1, -10, 1, -8), AnchorPoint = Vector2.new(1, 1), Text = "✔ ÉQUIPÉ", TextColor3 = Color3.fromRGB(120, 255, 160), TextXAlignment = Enum.TextXAlignment.Right, TextScaled = false, TextSize = 13, Visible = false }, carte)
+	carte.MouseEnter:Connect(function()
+		Sons.jouer("menu_survol", { groupe = "Interface" })
+	end)
+	carte.MouseButton1Click:Connect(function()
+		Sons.jouer("menu_clic", { groupe = "Interface" })
+		skinApercu = sk.id
+		majApercu()
+		majCartes()
+	end)
+	cartes[sk.id] = { cadre = carte, equipe = equipe, contour = trait }
+end
+
+local boutonEquiper = bouton("ÉQUIPER", UDim2.fromOffset(300, 46), UDim2.fromOffset(580, 478), panneauSkins, ORANGE)
+local boutonFermerSkins = bouton("✕", UDim2.fromOffset(40, 40), UDim2.new(1, -54, 0, 12), panneauSkins, ORANGE)
+boutonEquiper.MouseButton1Click:Connect(function()
+	Remotes.ChoisirSkin:FireServer(armeSkins, skinApercu)
+end)
+joueur.AttributeChanged:Connect(function(attribut)
+	if string.sub(attribut, 1, 5) == "Skin_" and panneauSkins.Visible then
+		majCartes()
+	end
+end)
+
+-- l'arme tourne doucement dans l'aperçu
+RunService.RenderStepped:Connect(function()
+	local m = modeleApercu
+	if m and panneauSkins.Visible then
+		local angle = os.clock() * 0.6
+		m:PivotTo(CFrame.Angles(0.12, angle, 0) * CFrame.new(-centreApercu))
+	end
+end)
+
 local function majEtatMenu()
-	Etat.menuOuvert = menuPrincipal or panneau.Visible
+	Etat.menuOuvert = menuPrincipal or panneau.Visible or panneauSkins.Visible
 	Etat.reglagesOuverts = panneau.Visible
 	menu.Visible = menuPrincipal
 	ecran.Enabled = not menuPrincipal
 	UserInputService.MouseIconEnabled = Etat.menuOuvert
 	if Etat.menuOuvert and UserInputService.GamepadEnabled then
-		GuiService.SelectedObject = if panneau.Visible then boutonFermer else boutonJouer
+		GuiService.SelectedObject = if panneau.Visible then boutonFermer elseif panneauSkins.Visible then boutonEquiper else boutonJouer
 	end
 end
 
@@ -671,6 +855,20 @@ local function ouvrirReglages(ouvert: boolean)
 	panneau.Visible = ouvert
 	for _, f in afficheurs do
 		f()
+	end
+	majEtatMenu()
+end
+
+local function ouvrirSkins(ouvert: boolean)
+	panneauSkins.Visible = ouvert
+	if ouvert then
+		panneau.Visible = false
+		skinApercu = skinEquipe(armeSkins)
+		majApercu()
+		majCartes()
+	elseif modeleApercu then
+		modeleApercu:Destroy()
+		modeleApercu = nil
 	end
 	majEtatMenu()
 end
@@ -718,7 +916,14 @@ end
 
 boutonJouer.MouseButton1Click:Connect(jouer)
 boutonReglages.MouseButton1Click:Connect(function()
+	ouvrirSkins(false)
 	ouvrirReglages(true)
+end)
+boutonSkins.MouseButton1Click:Connect(function()
+	ouvrirSkins(true)
+end)
+boutonFermerSkins.MouseButton1Click:Connect(function()
+	ouvrirSkins(false)
 end)
 boutonAide.MouseButton1Click:Connect(function()
 	if aide.Visible then
@@ -743,6 +948,8 @@ UserInputService.InputBegan:Connect(function(entree, traite)
 		end
 	elseif entree.KeyCode == Enum.KeyCode.P and not menuPrincipal then
 		ouvrirReglages(not panneau.Visible)
+	elseif entree.KeyCode == Enum.KeyCode.K and not menuPrincipal then
+		ouvrirSkins(not panneauSkins.Visible)
 	elseif entree.KeyCode == Enum.KeyCode.ButtonStart and not menuPrincipal then
 		ouvrirReglages(not panneau.Visible)
 	end

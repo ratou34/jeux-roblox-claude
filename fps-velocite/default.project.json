@@ -23,7 +23,8 @@
         "Elimination": { "$className": "RemoteEvent" },
         "Mouvement": { "$className": "RemoteEvent" },
         "MouvementAutre": { "$className": "RemoteEvent" },
-        "Rejoindre": { "$className": "RemoteEvent" }
+        "Rejoindre": { "$className": "RemoteEvent" },
+        "ChoisirSkin": { "$className": "RemoteEvent" }
       }
     },
     "ServerScriptService": {

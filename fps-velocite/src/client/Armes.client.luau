@@ -14,6 +14,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Armes = require(ReplicatedStorage.Shared.Armes)
 local Assembleur = require(ReplicatedStorage.Shared.Assembleur)
+local Config = require(ReplicatedStorage.Shared.Config)
 local Sons = require(ReplicatedStorage.Shared.Sons)
 local Effets = require(script.Parent.EffetsVisuels)
 local Etat = require(script.Parent.Etat)
@@ -78,7 +79,12 @@ local function construireVue(nom: string)
 	end
 	local modele = Instance.new("Model")
 	modele.Name = "VueArme"
-	local a = Assembleur.construire(nom, { ancre = true, collisions = false })
+	local skin = joueur:GetAttribute("Skin_" .. nom)
+	local a = Assembleur.construire(nom, {
+		ancre = true,
+		collisions = false,
+		skin = if typeof(skin) == "string" then skin else nil,
+	})
 	local bd = Assembleur.construire("BrasDroit", { ancre = true, collisions = false })
 	local bg = Assembleur.construire("BrasGauche", { ancre = true, collisions = false })
 	for _, m in { a, bd, bg } do
@@ -165,6 +171,23 @@ local function changerArme(nom: string, force: boolean?)
 	end
 	Remotes.ChangerArme:FireServer(nom)
 end
+
+-- Skin changé dans le menu : on refait l'arme en main
+joueur.AttributeChanged:Connect(function(attribut)
+	if attribut == "Skin_" .. armeActuelle and vue then
+		construireVue(armeActuelle)
+	end
+end)
+
+-- Les armes détaillées arrivent parfois après le joueur (chargées par leur ID) : on refait l'arme en main
+ReplicatedStorage.ChildAdded:Connect(function(enfant)
+	if enfant.Name == Config.ARMES_3D.NOM_MODELE then
+		task.wait(1.5)
+		if vue then
+			construireVue(armeActuelle)
+		end
+	end
+end)
 
 local function armeVoisine(sens: number)
 	local index = table.find(Armes.ORDRE, armeActuelle) or 1

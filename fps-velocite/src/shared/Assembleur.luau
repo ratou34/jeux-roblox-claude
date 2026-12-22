@@ -13,11 +13,14 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Manifeste = require(script.Parent.Modeles3D)
+local Armes3D = require(script.Parent.Armes3D)
+local Config = require(script.Parent.Config)
 
 export type Options = {
 	ancre: boolean?, -- true pour les éléments du décor, false pour ce qui bouge (armes portées)
 	collisions: boolean?, -- false pour ne jamais créer de collisions
 	lumieres: boolean?, -- false pour ne pas créer les lumières placées dans Blender
+	skin: string?, -- pour les armes : l'id du skin (« Standard », « Carbone », « Demon »…)
 }
 
 local Assembleur = {}
@@ -103,12 +106,260 @@ local function creerPrimitive(prim: any, piece: any, visible: boolean, collision
 	return part
 end
 
+--------------------------------------------------------------------------------
+-- ARMES DÉTAILLÉES ET SKINS
+-- Les armes viennent du fichier VelociteArmes.glb (meshes + textures PBR cuites dans Blender).
+-- Dans Studio, « Importer 3D » crée un modèle « VelociteArmes » avec des MeshParts :
+--   Pulsar_Corps (avec sa SurfaceAppearance = skin Usine), Pulsar_Lumieres, Pulsar_Verre…
+--   Skin_Pulsar_Carbone, Skin_Pulsar_Demon… : des petits carrés qui « portent » la texture de
+--   chaque skin. Pour changer de skin, on recopie leur SurfaceAppearance sur le corps.
+--------------------------------------------------------------------------------
+
+local cacheArmes: { [string]: MeshPart } = {}
+local armesCompletes = false
+local dernierEssai = -math.huge
+
+local function nomPropre(nom: string): string
+	-- Studio ajoute parfois un suffixe : « Pulsar_Corps.001 », « Pulsar_Corps_1 »…
+	local n = string.gsub(nom, "%.%d+$", "")
+	n = string.gsub(n, "_%d+$", "")
+	return n
+end
+
+local function meshesArmes(): { [string]: MeshPart }
+	-- tant que tout n'est pas arrivé (import en cours, réplication…), on recherche de temps en temps
+	if armesCompletes or os.clock() - dernierEssai < 0.5 then
+		return cacheArmes
+	end
+	dernierEssai = os.clock()
+	local trouves: { [string]: MeshPart } = {}
+	local nomModele = Config.ARMES_3D.NOM_MODELE
+	for _, lieu in { ReplicatedStorage, workspace } :: { Instance } do
+		local modele = lieu:FindFirstChild(nomModele)
+		if modele then
+			for _, d in modele:GetDescendants() do
+				if d:IsA("MeshPart") then
+					local n = nomPropre(d.Name)
+					if not trouves[n] then
+						trouves[n] = d
+					end
+				end
+			end
+		end
+	end
+	cacheArmes = trouves
+	armesCompletes = true
+	for nom, def in Armes3D.armes do
+		for _, piece in def.pieces do
+			armesCompletes = armesCompletes and not not trouves[piece.nom]
+		end
+		for i, skin in Armes3D.skins do
+			armesCompletes = armesCompletes and (i == 1 or not not trouves[`Skin_{nom}_{skin.id}`])
+		end
+	end
+	return trouves
+end
+
+-- Dans Blender, l'Éventail est rangé 4 unités à droite du Pulsar. Si on le retrouve à gauche,
+-- c'est que l'import a fait demi-tour aux meshes : on les remet à l'endroit.
+local function importInverse(meshes: { [string]: MeshPart }): boolean
+	local a: MeshPart?, b: MeshPart? = meshes["Pulsar_Corps"], meshes["Eventail_Corps"]
+	if a and b then
+		return a.CFrame:PointToObjectSpace(b.CFrame.Position).X < -0.01
+	end
+	return false
+end
+
+local function skinParId(id: string?): Armes3D.Skin
+	for _, s in Armes3D.skins do
+		if s.id == id then
+			return s
+		end
+	end
+	return Armes3D.skins[1]
+end
+
+local function apparenceDe(part: MeshPart?): SurfaceAppearance?
+	return if part then part:FindFirstChildOfClass("SurfaceAppearance") else nil
+end
+
+-- Habille le corps de l'arme avec le skin (texture PBR complète si possible).
+local function habillerCorps(corps: MeshPart, nom: string, skin: Armes3D.Skin, meshes: { [string]: MeshPart })
+	corps.Color = Color3.new(1, 1, 1)
+	if skin.id == Armes3D.skins[1].id then
+		return
+	end
+	local porteur: MeshPart? = meshes[`Skin_{nom}_{skin.id}`]
+	-- si l'import a fait d'abord un sous-modèle, la SurfaceAppearance peut être un niveau plus bas
+	if porteur and not apparenceDe(porteur) then
+		local d = porteur:FindFirstChildWhichIsA("SurfaceAppearance", true)
+		if d then
+			d:Clone().Parent = porteur
+		end
+	end
+	local apparence = apparenceDe(porteur)
+	if apparence then
+		local ancienne = corps:FindFirstChildOfClass("SurfaceAppearance")
+		if ancienne then
+			ancienne:Destroy()
+		end
+		apparence:Clone().Parent = corps
+		return
+	end
+	-- Pas de SurfaceAppearance : l'import a peut-être mis la texture dans TextureID
+	local ok = porteur ~= nil and pcall(function()
+		local p = porteur :: MeshPart
+		if p.TextureID ~= "" then
+			corps.TextureID = p.TextureID
+		else
+			error("pas de texture")
+		end
+	end)
+	if not ok then
+		corps.Color = skin.secours[1].couleur
+	end
+end
+
+local function construireArme(nom: string, opts: Options): Model
+	local def = Armes3D.armes[nom]
+	local skin = skinParId(opts.skin)
+	local ancre = opts.ancre ~= false
+	local meshes = meshesArmes()
+
+	local modele = Instance.new("Model")
+	modele.Name = nom
+	modele:SetAttribute("Skin", skin.id)
+	local racine = Instance.new("Part")
+	racine.Name = "Racine"
+	racine.Size = Vector3.new(0.2, 0.2, 0.2)
+	racine.Transparency = 1
+	racine.CFrame = CFrame.identity
+	regler(racine, ancre, false)
+	racine.Parent = modele
+	modele.PrimaryPart = racine
+
+	local corpsSource: MeshPart? = meshes[def.pieces.Corps.nom]
+	local avecMeshes = if corpsSource then proportionsOk(corpsSource, def.pieces.Corps.taille) else false
+	if corpsSource and not avecMeshes and not avertis[nom] then
+		avertis[nom] = true
+		warn(`[Velocite] L'arme « {nom} » importée n'a pas les bonnes proportions (import tourné ?) : formes simples utilisées.`)
+	end
+
+	if avecMeshes then
+		local retournement = if importInverse(meshes) then CFrame.Angles(0, math.pi, 0) else CFrame.identity
+		for nomPiece, piece in def.pieces do
+			local source = meshes[piece.nom]
+			if not source then
+				continue
+			end
+			-- les grosses pièces sont découpées : Corps, Corps2, Corps3… (même texture)
+			local genre = if string.sub(nomPiece, 1, 5) == "Corps"
+				then "Corps"
+				elseif string.sub(nomPiece, 1, 8) == "Lumieres" then "Lumieres"
+				else "Verre"
+			local mesh = source:Clone()
+			for _, enfant in mesh:GetChildren() do
+				if not (genre == "Corps" and enfant:IsA("SurfaceAppearance")) then
+					enfant:Destroy()
+				end
+			end
+			mesh.Name = nomPiece
+			mesh.Size = piece.taille
+			mesh.CFrame = CFrame.new(piece.centre) * retournement
+			mesh.Transparency = 0
+			if genre == "Corps" then
+				habillerCorps(mesh, nom, skin, meshes)
+				mesh.CastShadow = true
+			elseif genre == "Lumieres" then
+				mesh.Material = Enum.Material.Neon
+				mesh.Color = skin.neon
+				mesh.CastShadow = false
+				pcall(function()
+					mesh.TextureID = ""
+				end)
+			else
+				mesh.Material = Enum.Material.Glass
+				mesh.Color = skin.verre
+				mesh.Transparency = 0.35
+				mesh.CastShadow = false
+			end
+			regler(mesh, ancre, false)
+			mesh.Parent = modele
+		end
+	else
+		-- Formes simples aux couleurs du skin (si le .glb n'a pas encore été importé)
+		for i, prim in def.secours do
+			local part = Instance.new("Part")
+			if prim.forme == "Cylindre" then
+				part.Shape = Enum.PartType.Cylinder
+			end
+			local palette = skin.secours[prim.zone + 1] or skin.secours[1]
+			part.Name = `Forme{i}`
+			part.Size = prim.taille
+			part.CFrame = prim.cf
+			part.Color = palette.couleur
+			part.Material = materiau(palette.materiau)
+			regler(part, ancre, false)
+			part.Parent = modele
+		end
+	end
+
+	-- une lueur douce de la couleur du skin
+	local attache = Instance.new("Attachment")
+	attache.Name = "Lueur"
+	attache.Position = def.pieces.Corps.centre
+	local lueur = Instance.new("PointLight")
+	lueur.Color = skin.neon
+	lueur.Brightness = 0.5
+	lueur.Range = 3.5
+	lueur.Shadows = false
+	lueur.Parent = attache
+	attache.Parent = racine
+
+	if not ancre then
+		for _, part in modele:GetDescendants() do
+			if part:IsA("BasePart") and part ~= racine then
+				local soudure = Instance.new("WeldConstraint")
+				soudure.Part0 = racine
+				soudure.Part1 = part
+				soudure.Parent = part
+			end
+		end
+	end
+	return modele
+end
+
 function Assembleur.existe(nom: string): boolean
-	return Manifeste.assets[nom] ~= nil
+	return Manifeste.assets[nom] ~= nil or Armes3D.armes[nom] ~= nil
+end
+
+-- La liste des skins (dans l'ordre du menu) et l'id d'un skin valide.
+function Assembleur.skins(): { Armes3D.Skin }
+	return Armes3D.skins
+end
+
+function Assembleur.skinValide(id: any): string
+	if typeof(id) == "string" then
+		for _, s in Armes3D.skins do
+			if s.id == id then
+				return id
+			end
+		end
+	end
+	return Armes3D.skins[1].id
+end
+
+-- Indique si les armes détaillées (.glb) sont disponibles.
+function Assembleur.armesDetaillees(): boolean
+	return next(meshesArmes()) ~= nil
 end
 
 -- Un point d'accroche défini dans Blender (bouche du canon, main gauche…), dans le repère du modèle.
 function Assembleur.point(nom: string, point: string): Vector3?
+	local arme = Armes3D.armes[nom]
+	if arme then
+		return arme.points[point]
+	end
 	local def = Manifeste.assets[nom]
 	return def and def.points[point]
 end
@@ -121,9 +372,12 @@ end
 -- Construit le modèle à l'origine (son pivot = l'origine du modèle dans Blender).
 -- Déplace-le ensuite avec modele:PivotTo(cframe).
 function Assembleur.construire(nom: string, options: Options?): Model
+	local opts: Options = options or {}
+	if Armes3D.armes[nom] then
+		return construireArme(nom, opts)
+	end
 	local def = Manifeste.assets[nom]
 	assert(def, "Modèle inconnu : " .. tostring(nom))
-	local opts: Options = options or {}
 	local ancre = opts.ancre ~= false
 	local solide = def.solide and opts.collisions ~= false
 	local meshes = meshesImportes()

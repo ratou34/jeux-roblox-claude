@@ -5,9 +5,11 @@
 local CollectionService = game:GetService("CollectionService")
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local InsertService = game:GetService("InsertService")
 local ServerStorage = game:GetService("ServerStorage")
 
 local Assembleur = require(ReplicatedStorage.Shared.Assembleur)
+local Config = require(ReplicatedStorage.Shared.Config)
 
 export type Infos = {
 	apparitions: { CFrame },
@@ -30,6 +32,40 @@ function Arene.rangerModelesImportes()
 		end
 	end
 	warn("[Velocite] Pas de modèle « ModelesBlender » : l'arène utilise les formes simples. Voir le README pour importer le FBX.")
+end
+
+-- Les armes détaillées (VelociteArmes.glb importé dans Studio) : on range le modèle dans
+-- ReplicatedStorage, ou on le charge depuis Roblox avec son ID s'il a été enregistré.
+function Arene.rangerArmesImportees()
+	local nom = Config.ARMES_3D.NOM_MODELE
+	if ReplicatedStorage:FindFirstChild(nom) then
+		return
+	end
+	for _, lieu in { workspace, ServerStorage } :: { Instance } do
+		local trouve = lieu:FindFirstChild(nom)
+		if trouve then
+			trouve.Parent = ReplicatedStorage
+			return
+		end
+	end
+	local id = tonumber(ReplicatedStorage:GetAttribute("IdArmes")) or Config.ARMES_3D.ID_MODELE
+	if not id or id <= 0 then
+		warn("[Velocite] Armes détaillées pas encore importées : formes simples utilisées. Voir le README (Importer 3D > VelociteArmes.glb).")
+		return
+	end
+	local ok, resultat = pcall(function()
+		return InsertService:LoadAsset(id)
+	end)
+	if not ok or not resultat then
+		warn(`[Velocite] Impossible de charger les armes (ID {id}) : {resultat}`)
+		return
+	end
+	local modele = resultat:FindFirstChild(nom) or resultat:FindFirstChildWhichIsA("Model") or resultat
+	modele.Name = nom
+	modele.Parent = ReplicatedStorage
+	if modele ~= resultat then
+		resultat:Destroy()
+	end
 end
 
 function Arene.construire(): Infos

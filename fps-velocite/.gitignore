@@ -3,3 +3,12 @@ build/
 *.rbxlx
 sourcemap.json
 *.blend1
+# Textures cuites : déjà incluses dans VelociteArmes.glb (refaites par blender/generer_armes.py)
+blender/export/textures_armes/
+blender/export/VelociteArmes.blend
+blender/apercus/armes/forme_*.png
+# Rendus individuels (la planche et les gros plans suffisent)
+blender/apercus/armes/Pulsar_*.png
+blender/apercus/armes/Eventail_*.png
+blender/apercus/armes/Comete_*.png
+blender/apercus/armes/Aiguille_*.png

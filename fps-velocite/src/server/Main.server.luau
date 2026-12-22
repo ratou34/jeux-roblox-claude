@@ -5,9 +5,12 @@
 local Arene = require(script.Parent.Arene)
 local Combat = require(script.Parent.Combat)
 local Partie = require(script.Parent.Partie)
+local Skins = require(script.Parent.Skins)
 
 Arene.rangerModelesImportes()
+Arene.rangerArmesImportees()
 local infos = Arene.construire()
 Arene.eclairage()
 Combat.demarrer()
+Skins.demarrer(Combat.rafraichirVisuel)
 Partie.demarrer(infos)

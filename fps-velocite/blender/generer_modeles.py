@@ -313,95 +313,8 @@ def materiau_blender(cle):
 #                                LES ARMES
 #   Origine = la main droite (poignée). Le canon pointe vers -Z, le haut vers +Y.
 # ===========================================================================
-def arme_pulsar():
-    a = Asset("Pulsar")
-    coque, metal, neon = a.piece("Coque", "Blanc"), a.piece("Metal", "Sombre"), a.piece("Neon", "NeonCyan")
-    coque.boite((0.32, 0.38, 1.5), (0, 0.28, -0.35), biseau=0.05)
-    coque.boite((0.28, 0.26, 0.72), (0, 0.24, -1.22), biseau=0.05)
-    coque.boite((0.2, 0.28, 0.62), (0, 0.2, 0.66), biseau=0.05)
-    metal.boite((0.22, 0.36, 0.08), (0, 0.18, 1.0), biseau=0.02)
-    metal.boite((0.16, 0.44, 0.22), (0, -0.08, 0.02), rot=(-15, 0, 0), biseau=0.04)
-    metal.boite((0.14, 0.52, 0.26), (0, -0.1, -0.56), rot=(12, 0, 0), biseau=0.03)
-    metal.cylindre(0.065, 0.9, (0, 0.33, -1.95), rot=(0, 90, 0), segments=14)
-    metal.cylindre(0.09, 0.14, (0, 0.33, -2.38), rot=(0, 90, 0), segments=14, biseau=0.02)
-    metal.boite((0.12, 0.06, 0.9), (0, 0.5, -0.4))
-    metal.boite((0.18, 0.18, 0.26), (0, 0.62, -0.18), biseau=0.03)
-    metal.boite((0.2, 0.06, 0.34), (0, 0.38, -0.95))
-    neon.boite((0.11, 0.09, 0.02), (0, 0.63, -0.32), collision=False)
-    neon.boite((0.02, 0.05, 1.05), (0.165, 0.3, -0.42), collision=False)
-    neon.boite((0.02, 0.05, 1.05), (-0.165, 0.3, -0.42), collision=False)
-    neon.cylindre(0.085, 0.05, (0, 0.33, -1.62), rot=(0, 90, 0), segments=14)
-    a.point("Bouche", (0, 0.33, -2.47))
-    a.point("MainGauche", (0, 0.1, -1.2))
-    a.point("Viseur", (0, 0.665, -0.3))
-
-
-def arme_eventail():
-    a = Asset("Eventail")
-    metal, coque, neon = a.piece("Metal", "Sombre"), a.piece("Coque", "Orange"), a.piece("Neon", "NeonOrange")
-    metal.boite((0.38, 0.44, 1.25), (0, 0.26, -0.3), biseau=0.06)
-    for x in (-0.1, 0.1):
-        metal.cylindre(0.095, 1.35, (x, 0.38, -1.5), rot=(0, 90, 0), segments=16)
-        metal.cylindre(0.11, 0.08, (x, 0.38, -2.15), rot=(0, 90, 0), segments=16)
-    coque.boite((0.36, 0.26, 0.62), (0, 0.15, -1.2), biseau=0.06)
-    for z in (-1.0, -1.15, -1.3, -1.45):
-        metal.boite((0.38, 0.04, 0.05), (0, 0.15, z), secours=False)
-    coque.boite((0.24, 0.34, 0.7), (0, 0.16, 0.62), biseau=0.06)
-    metal.boite((0.26, 0.42, 0.1), (0, 0.13, 1.0), biseau=0.03)
-    metal.boite((0.17, 0.46, 0.24), (0, -0.09, 0.02), rot=(-15, 0, 0), biseau=0.04)
-    metal.boite((0.1, 0.1, 0.2), (0, 0.53, -0.1))
-    neon.boite((0.02, 0.07, 0.9), (0.195, 0.3, -0.35), collision=False)
-    neon.boite((0.02, 0.07, 0.9), (-0.195, 0.3, -0.35), collision=False)
-    neon.boite((0.06, 0.04, 0.04), (0, 0.6, -0.1))
-    a.point("Bouche", (0, 0.38, -2.2))
-    a.point("MainGauche", (0, 0.02, -1.2))
-    a.point("Viseur", (0, 0.62, -0.1))
-
-
-def arme_comete():
-    a = Asset("Comete")
-    metal, coque, neon = a.piece("Metal", "Sombre"), a.piece("Coque", "Blanc"), a.piece("Neon", "NeonMagenta")
-    metal.cylindre(0.3, 3.0, (0, 0.46, -0.55), rot=(0, 90, 0), segments=24)
-    metal.cylindre(0.38, 0.34, (0, 0.46, -2.05), rot=(0, 90, 0), segments=24, biseau=0.04)
-    metal.cylindre(0.36, 0.26, (0, 0.46, 1.0), rot=(0, 90, 0), segments=24, biseau=0.04)
-    coque.boite((0.5, 0.36, 1.3), (0.0, 0.62, -0.4), biseau=0.08)
-    coque.boite((0.22, 0.3, 0.5), (0.3, 0.42, -0.2), biseau=0.05)
-    metal.boite((0.17, 0.46, 0.24), (0, -0.04, 0.02), rot=(-12, 0, 0), biseau=0.04)
-    metal.boite((0.16, 0.44, 0.2), (0, 0.06, -1.1), rot=(8, 0, 0), biseau=0.04)
-    metal.boite((0.14, 0.24, 0.3), (0, 0.9, -0.6), biseau=0.03)
-    for z in (-1.5, -1.25, -1.0):
-        neon.cylindre(0.315, 0.05, (0, 0.46, z), rot=(0, 90, 0), segments=24)
-    neon.boite((0.1, 0.07, 0.02), (0, 0.92, -0.76), collision=False)
-    neon.boite((0.02, 0.06, 1.0), (0.252, 0.64, -0.4), collision=False)
-    a.point("Bouche", (0, 0.46, -2.25))
-    a.point("MainGauche", (0, -0.12, -1.12))
-    a.point("Viseur", (0, 0.95, -0.7))
-
-
-def arme_aiguille():
-    a = Asset("Aiguille")
-    metal, coque, neon = a.piece("Metal", "Sombre"), a.piece("Coque", "Acier"), a.piece("Neon", "NeonVert")
-    coque.boite((0.28, 0.36, 1.6), (0, 0.25, -0.3), biseau=0.05)
-    metal.boite((0.08, 0.1, 1.9), (0, 0.38, -1.95), biseau=0.02)
-    metal.boite((0.08, 0.1, 1.9), (0, 0.16, -1.95), biseau=0.02)
-    for z in (-1.3, -1.9, -2.5):
-        metal.boite((0.12, 0.34, 0.08), (0, 0.27, z), biseau=0.02)
-    neon.boite((0.04, 0.07, 1.85), (0, 0.27, -1.95), collision=False)
-    metal.cylindre(0.12, 0.95, (0, 0.62, -0.35), rot=(0, 90, 0), segments=18)
-    metal.cylindre(0.15, 0.12, (0, 0.62, -0.86), rot=(0, 90, 0), segments=18)
-    metal.cylindre(0.14, 0.12, (0, 0.62, 0.15), rot=(0, 90, 0), segments=18)
-    metal.boite((0.08, 0.16, 0.08), (0, 0.48, -0.1))
-    metal.boite((0.08, 0.16, 0.08), (0, 0.48, -0.6))
-    neon.cylindre(0.1, 0.02, (0, 0.62, -0.93), rot=(0, 90, 0), segments=18)
-    coque.boite((0.2, 0.32, 0.8), (0, 0.18, 0.75), biseau=0.05)
-    metal.boite((0.22, 0.4, 0.1), (0, 0.14, 1.18), biseau=0.03)
-    metal.boite((0.16, 0.44, 0.22), (0, -0.08, 0.02), rot=(-15, 0, 0), biseau=0.04)
-    metal.boite((0.14, 0.3, 0.34), (0, 0.0, -0.6), biseau=0.03)
-    neon.boite((0.02, 0.05, 1.2), (0.145, 0.25, -0.3), collision=False)
-    neon.boite((0.02, 0.05, 1.2), (-0.145, 0.25, -0.3), collision=False)
-    a.point("Bouche", (0, 0.27, -2.95))
-    a.point("MainGauche", (0, 0.06, -1.25))
-    a.point("Viseur", (0, 0.62, -0.35))
+# Les armes (Pulsar, Éventail, Comète, Aiguille) sont maintenant dans generer_armes.py :
+# modèles très détaillés + skins texturés.
 
 
 def roquette():
@@ -915,7 +828,7 @@ def rendus(col_cat, col_arene, objets_catalogue):
         rayon = max((mx - mn).length / 2, 0.5)
         sol.location = Vector((centre.x, centre.y, mn.z - 0.001))
         sol.scale = Vector((rayon * 30, rayon * 30, 1))
-        est_arme = nom in ("Pulsar", "Eventail", "Comete", "Aiguille", "Roquette", "BrasDroit", "BrasGauche")
+        est_arme = nom in ("Roquette", "BrasDroit", "BrasGauche")
         direction = Vector((1.0, 0.55, 0.42) if est_arme else (1.0, -1.25, 0.85)).normalized()
         cam_data.lens = 60
         dist = rayon / math.tan(cam_data.angle / 2) * 1.15
@@ -957,10 +870,6 @@ def rendus(col_cat, col_arene, objets_catalogue):
 
 def main():
     vider_scene()
-    arme_pulsar()
-    arme_eventail()
-    arme_comete()
-    arme_aiguille()
     roquette()
     bras()
     modules_arene()

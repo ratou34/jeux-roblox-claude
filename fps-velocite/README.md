@@ -33,6 +33,7 @@ L'aide à l'écran (touche H) affiche toujours les bonnes lettres pour ton clavi
 | R                      | recharger                                                               |
 | H                      | afficher / cacher l'aide                                                |
 | P                      | réglages (aussi dans le menu)                                           |
+| K                      | **skins d'armes** (aussi dans le menu)                                  |
 
 Manette : A saut, B glissade, X dash, Y grappin, L3 sprint, gâchettes tir / visée, R1/L1 armes,
 croix gauche recharge, Start réglages. Sur mobile, boutons Glisse / Dash / Grappin / Tir à l'écran.
@@ -155,22 +156,70 @@ Le reste (ciel étoilé, brume, halo, couleurs) est réglé dans `src/server/Are
 
 ![Vue de joueur](blender/apercus/Arene_vue_joueur.png)
 
+## Les armes détaillées et les skins
+
+Le script `blender/generer_armes.py` modélise les 4 armes dans Blender, façon **futuriste réaliste /
+cyberpunk** : boîtiers à pans coupés, **plaques de blindage vissées**, nervures, **câbles gainés** avec
+connecteurs, **écrans de munitions** lumineux, culasses visibles, canons cannelés, dissipateurs à ailettes,
+cellules d'énergie, modules laser, mires repliées, prises « neurales »… (19 000 à 25 000 triangles par arme,
+découpées en plusieurs meshes pour respecter la limite de Roblox).
+
+Chaque arme a **6 skins**, peints en procédural puis **cuits en textures PBR** (couleur, métal, rugosité,
+relief) avec usure sur les arêtes, saleté dans les creux, lignes de panneaux, rivets et marquages :
+
+| Skin              | Rareté     | Look                                                                         |
+| ----------------- | ---------- | ---------------------------------------------------------------------------- |
+| Usine             | Commun     | aluminium anodisé gris acier, poignée granuleuse, néons cyan                 |
+| Fibre de carbone  | Rare       | tissage carbone verni, titane brossé, liserés orange                         |
+| Néon digital      | Épique     | camouflage urbain pixelisé écaillé, touches magenta                          |
+| Or royal          | Légendaire | or poli gravé de rinceaux, chrome noir, crosse en noyer                      |
+| Dragon            | Mythique   | écailles rouge sang, acier martelé, cuir, liserés d'or gravé                 |
+| Démoniaque        | Ultime     | acier calciné fendu de lave, crosse en os, **cercle rituel** (pentagramme, couronne de runes) et rangées de runes qui brûlent sur les flancs |
+
+![Les skins](blender/apercus/armes/Planche_skins.png)
+![Démoniaque](blender/apercus/armes/Detail_Pulsar_Demon.png)
+
+Dans le jeu : menu **SKINS D'ARMES** (ou touche **K**) → choisis l'arme, clique sur un skin pour le voir
+tourner en 3D, puis **ÉQUIPER**. Tout le monde voit ton skin, et il est gardé d'une partie à l'autre
+(si le jeu est publié).
+
+### Importer les armes dans Studio (une seule fois)
+
+1. Onglet **Accueil** : **Importer 3D** → choisis `blender/export/VelociteArmes.glb` → **Importer**
+   (garde les réglages par défaut).
+2. C'est tout : le modèle **`VelociteArmes`** apparaît dans Workspace, le jeu le trouve tout seul
+   et le range dans ReplicatedStorage. Appuie sur **Play**.
+3. Pour qu'il reste même si tu rouvres un nouveau fichier du jeu : clic droit sur `VelociteArmes` →
+   **Enregistrer sur Roblox**, puis mets l'ID dans `Config.ARMES_3D.ID_MODELE`
+   (ou dans l'attribut **`IdArmes`** de ReplicatedStorage).
+
+Tant que ce n'est pas fait, les armes sont des formes simples aux couleurs du skin choisi.
+
+Pour modifier une arme ou un skin, change le script puis relance-le (environ 30 minutes, les textures
+sont cuites par Cycles) :
+
+```bash
+blender --background --python blender/generer_armes.py
+```
+
+(`-- --modeles-seuls` pour ne refaire que les formes, avec des rendus rapides.)
+
 ## Les modèles Blender
 
-Le script `blender/generer_modeles.py` fabrique tout avec du code Blender :
+Le script `blender/generer_modeles.py` fabrique le reste avec du code Blender :
 
-- les **4 armes**, la **roquette** et les **bras** vus à la première personne ;
+- la **roquette** et les **bras** vus à la première personne ;
 - les **modules de l'arène** : dalle, mur de course, pilier, bloc, rampe, plateforme, caisse, barrière ;
 - les **objets de jeu** : trampoline, point de grappin, soin (croix + socle), zone d'apparition ;
 - la **disposition complète de l'arène** (189 éléments) et ses **131 lumières**.
 
-![Les modèles](blender/apercus/Pulsar.png)
+![Une arme](blender/apercus/armes/Detail_Eventail_Demon.png)
 
 Il exporte :
 
 | Fichier                                  | Contenu                                                      |
 | ---------------------------------------- | ------------------------------------------------------------ |
-| `blender/export/VelociteModeles.fbx`     | les 55 meshes, à importer dans Roblox Studio                 |
+| `blender/export/VelociteModeles.fbx`     | les 43 meshes, à importer dans Roblox Studio                 |
 | `blender/export/VelociteModeles.obj`     | les mêmes meshes au format OBJ (si le FBX pose problème)      |
 | `blender/export/VelociteModeles.blend`   | la scène Blender : le catalogue des modèles et l'arène montée |
 | `src/shared/Modeles3D.luau`              | le « manifeste » lu par le jeu (tailles, couleurs, lumières, arène…) |
@@ -206,10 +255,11 @@ Ensuite réimporte le FBX dans Studio (voir plus bas).
 
 1. Dans Studio, onglet **Accueil** (ou **Avatar**) : **Importer 3D** (*Import 3D*).
 2. Choisis `blender/export/VelociteModeles.fbx` et garde les réglages par défaut
-   (ne coche pas d'option qui **fusionne** les meshes : il faut garder les 55 pièces séparées).
+   (ne coche pas d'option qui **fusionne** les meshes : il faut garder les 43 pièces séparées).
 3. Le modèle importé apparaît dans **Workspace**. Renomme-le **`ModelesBlender`**
    et glisse-le dans **ReplicatedStorage** (s'il reste dans Workspace, le jeu l'y range tout seul).
-4. **Play** : l'arène, les armes, les bras et les objets utilisent maintenant les vrais meshes Blender.
+4. **Play** : l'arène, les bras et les objets utilisent maintenant les vrais meshes Blender
+   (les armes, elles, viennent de `VelociteArmes.glb` : voir plus haut).
 
 Bon à savoir :
 
@@ -244,9 +294,10 @@ Bon à savoir :
 ```
 fps-velocite/
 ├── blender/
-│   ├── generer_modeles.py      fabrique tous les modèles + l'arène et exporte tout
-│   ├── export/                 FBX, OBJ et .blend
-│   └── apercus/                rendus des modèles
+│   ├── generer_armes.py        les 4 armes détaillées + les 6 skins (textures cuites) → .glb
+│   ├── generer_modeles.py      roquette, bras, arène et objets → FBX
+│   ├── export/                 VelociteArmes.glb, FBX, OBJ, .blend, textures des skins
+│   └── apercus/                rendus des modèles (armes/ : chaque arme dans chaque skin)
 ├── sons/
 │   ├── generer_sons.py         fabrique tous les sons
 │   ├── VelociteAudio.ogg       le fichier unique à importer dans Roblox
@@ -256,6 +307,7 @@ fps-velocite/
     │   ├── Config.luau          réglages
     │   ├── Armes.luau           les 4 armes
     │   ├── Modeles3D.luau       manifeste généré par Blender (ne pas modifier à la main)
+    │   ├── Armes3D.luau         manifeste des armes détaillées et des skins (généré)
     │   ├── Assembleur.luau      construit un modèle (meshes Blender ou formes simples) + ses lumières
     │   ├── Sons.luau            joue les sons (variantes du fichier unique), boucles
     │   ├── SonsAtlas.luau       position de chaque son dans le fichier (généré)
@@ -264,6 +316,7 @@ fps-velocite/
     │   ├── Main.server.luau     démarre tout
     │   ├── Arene.luau           construit l'arène, éclairage néon
     │   ├── Combat.luau          tirs vérifiés (anti-triche), roquettes, dégâts, sons des mouvements
+    │   ├── Skins.luau           skins choisis (vérifiés, sauvegardés)
     │   └── Partie.luau          menu → arène, compte à rebours, score, séries, vie, soins
     ├── client/   (StarterPlayerScripts > Client)
     │   ├── Mouvement.client.luau    tout le mouvement, la caméra et ses sons
@@ -280,6 +333,6 @@ fps-velocite/
 
 - Mode **par équipes** et mode **capture de drapeau** (parfait pour le mouvement).
 - **Classement des vitesses** et contre-la-montre sur un parcours.
-- Skins d'armes (couleurs du néon) à débloquer.
+- Débloquer les skins en jouant (pour l'instant ils sont tous disponibles).
 - Animations des bras (rechargement détaillé) faites dans Blender.
 - Commandes tactiles complètes pour mobile.

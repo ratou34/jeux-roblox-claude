@@ -123,7 +123,12 @@ local function equiperVisuel(joueur: Player, nom: string)
 	if ancien then
 		ancien:Destroy()
 	end
-	local modele = Assembleur.construire(nom, { ancre = false, collisions = false })
+	local skin = joueur:GetAttribute("Skin_" .. nom)
+	local modele = Assembleur.construire(nom, {
+		ancre = false,
+		collisions = false,
+		skin = if typeof(skin) == "string" then skin else nil,
+	})
 	local outil = Instance.new("Tool")
 	outil.Name = "ArmeVisible"
 	outil.CanBeDropped = false
@@ -420,6 +425,14 @@ function Combat.preparerPersonnage(joueur: Player)
 	etats[joueur] = etat
 	agressions[joueur] = nil
 	equiperVisuel(joueur, etat.arme)
+end
+
+-- Le joueur a changé le skin d'une arme : on refait l'arme qu'il tient si c'est elle.
+function Combat.rafraichirVisuel(joueur: Player, nomArme: string)
+	local etat = etats[joueur]
+	if etat and etat.arme == nomArme then
+		equiperVisuel(joueur, nomArme)
+	end
 end
 
 function Combat.demarrer()

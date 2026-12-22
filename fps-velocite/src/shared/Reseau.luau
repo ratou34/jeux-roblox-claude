@@ -26,4 +26,5 @@ return {
 	Mouvement = remote("Mouvement"), -- joueur → serveur : saut, dash, glissade… (pour les sons)
 	MouvementAutre = remote("MouvementAutre"), -- serveur → autres : le mouvement d'un joueur
 	Rejoindre = remote("Rejoindre"), -- joueur → serveur : « JOUER » dans le menu
+	ChoisirSkin = remote("ChoisirSkin"), -- joueur → serveur : skin choisi pour une arme
 }
