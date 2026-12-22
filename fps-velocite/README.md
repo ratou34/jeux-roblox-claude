@@ -222,7 +222,7 @@ ogive séparés). Avec la première, tout marche, mais la main apporte une cellu
    **Enregistrer sur Roblox**, puis mets l'ID dans `Config.ARMES_3D.ID_MODELE`
    (ou dans l'attribut **`IdArmes`** de ReplicatedStorage).
 
-> ✅ L'ID `114926219462195` (première version des armes) est dans `Config.luau`. Le jeu charge les armes tout seul,
+> ✅ L'ID `73733176316301` (deuxième version, pièces mobiles séparées) est dans `Config.luau`. Le jeu charge les armes tout seul,
 > à condition d'être ouvert avec le **compte Roblox qui possède ce modèle**.
 
 Le menu principal affiche l'état des armes (🔫 chargées, ⏳ en cours, ⚠ avec l'explication). Le jeu retrouve
