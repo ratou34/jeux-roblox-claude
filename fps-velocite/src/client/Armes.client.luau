@@ -16,6 +16,7 @@ local Armes = require(ReplicatedStorage.Shared.Armes)
 local Assembleur = require(ReplicatedStorage.Shared.Assembleur)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Sons = require(ReplicatedStorage.Shared.Sons)
+local Animations = require(script.Parent.AnimationsArmes)
 local EffetsSkins = require(script.Parent.EffetsSkins)
 local Etat = require(script.Parent.Etat)
 local Reglages = require(script.Parent.Reglages)
@@ -39,6 +40,8 @@ type Vue = {
 	skin: string,
 	neon: Color3,
 	lumieres: { BasePart }, -- les pièces lumineuses, qui vivent et s'embrasent au tir
+	mobiles: { [string]: { { part: BasePart, base: CFrame } } }, -- chargeur, pompe, culasse…
+	objet: Model?, -- cartouche, roquette ou cellule tenue par la main gauche pendant la recharge
 }
 
 local vue: Vue? = nil
@@ -57,6 +60,9 @@ local tempsPas = 0
 local progressionVisee = 0
 local progressionSprint = 0
 local apparition = 0
+local tirAnime = -10 -- moment du dernier tir de l'arme en main (pompe, culasse…)
+local evenementsFaits = 0 -- sons et effets de la recharge déjà joués
+local munitionEnMain = CFrame.identity -- où se trouve la nouvelle munition, dans le repère de l'arme
 local coteTir = 1 -- change à chaque tir, pour que l'arme ne bouge pas toujours pareil
 
 for nom, arme in Armes.liste do
@@ -76,6 +82,40 @@ end
 -- Vue à la première personne
 --------------------------------------------------------------------------------
 
+-- Ce que la main gauche apporte : une cartouche (Éventail), une roquette (Comète), ou une cellule
+-- d'énergie si le fichier d'armes importé n'a pas encore de chargeur séparé.
+local function construireMunition(nom: string, neon: Color3, chargeurSepare: boolean): Model?
+	if nom == "Comete" then
+		return Assembleur.construire("Roquette", { ancre = true, collisions = false })
+	elseif nom ~= "Eventail" and chargeurSepare then
+		return nil
+	end
+	local modele = Instance.new("Model")
+	modele.Name = "Munition"
+	local function morceau(taille: Vector3, cf: CFrame, couleur: Color3, materiau: Enum.Material, rond: boolean): Part
+		local p = Instance.new("Part")
+		p.Shape = if rond then Enum.PartType.Cylinder else Enum.PartType.Block
+		p.Size = taille
+		p.CFrame = cf
+		p.Color = couleur
+		p.Material = materiau
+		p.Anchored = true
+		p.CanTouch = false
+		p.Parent = modele
+		return p
+	end
+	if nom == "Eventail" then
+		local couche = CFrame.Angles(0, math.pi / 2, 0) -- le cylindre dans le sens du canon
+		modele.PrimaryPart = morceau(Vector3.new(0.24, 0.1, 0.1), couche, neon, Enum.Material.Neon, true)
+		morceau(Vector3.new(0.07, 0.112, 0.112), CFrame.new(0, 0, 0.12) * couche, Color3.fromRGB(205, 160, 70), Enum.Material.Metal, true)
+		morceau(Vector3.new(0.03, 0.108, 0.108), CFrame.new(0, 0, -0.11) * couche, Color3.fromRGB(40, 42, 50), Enum.Material.Metal, true)
+	else
+		modele.PrimaryPart = morceau(Vector3.new(0.19, 0.42, 0.24), CFrame.identity, Color3.fromRGB(35, 37, 44), Enum.Material.Metal, false)
+		morceau(Vector3.new(0.2, 0.28, 0.1), CFrame.identity, neon, Enum.Material.Neon, false)
+	end
+	return modele
+end
+
 local function construireVue(nom: string)
 	if vue then
 		vue.modele:Destroy()
@@ -92,14 +132,41 @@ local function construireVue(nom: string)
 		end
 	end
 	local lumieres: { BasePart } = {}
+	local mobiles: { [string]: { { part: BasePart, base: CFrame } } } = {}
 	for _, part in a:GetDescendants() do
-		if part:IsA("BasePart") and string.sub(part.Name, 1, 8) == "Lumieres" then
-			table.insert(lumieres, part)
+		if part:IsA("BasePart") then
+			if string.sub(part.Name, 1, 8) == "Lumieres" then
+				table.insert(lumieres, part)
+			end
+			local mobile = part:GetAttribute("Mobile")
+			if typeof(mobile) == "string" then
+				mobiles[mobile] = mobiles[mobile] or {}
+				table.insert(mobiles[mobile], { part = part, base = part.CFrame })
+			end
 		end
 	end
+	local objet = construireMunition(nom, neon, mobiles.Chargeur ~= nil)
 	local bd = Assembleur.construire("BrasDroit", { ancre = true, collisions = false })
 	local bg = Assembleur.construire("BrasGauche", { ancre = true, collisions = false })
-	for _, m in { a, bd, bg } do
+	-- la manche continue hors de l'écran, même quand le bras se tend loin (recharge)
+	for cote, bras in { [-1] = bg, [1] = bd } :: { [number]: Model } do
+		local axe = Vector3.new(0.3367 * cote, -0.3189, 0.886)
+		local milieu = Vector3.new(0.2724 * cote, -0.3096, 0.8379) + axe * 1.6
+		local rallonge = Instance.new("Part")
+		rallonge.Name = "Rallonge"
+		rallonge.Size = Vector3.new(0.355, 0.355, 2)
+		rallonge.CFrame = CFrame.lookAt(milieu, milieu + axe)
+		rallonge.Color = Color3.fromRGB(44, 52, 70)
+		rallonge.Material = Enum.Material.Fabric
+		rallonge.Anchored = true
+		rallonge.CanTouch = false
+		rallonge.Parent = bras
+	end
+	local modeles = { a, bd, bg }
+	if objet then
+		table.insert(modeles, objet)
+	end
+	for _, m in modeles do
 		for _, part in m:GetDescendants() do
 			if part:IsA("BasePart") then
 				part.CastShadow = false
@@ -135,6 +202,8 @@ local function construireVue(nom: string)
 		skin = skin,
 		neon = neon,
 		lumieres = lumieres,
+		mobiles = mobiles,
+		objet = objet,
 	}
 	apparition = 1
 end
@@ -143,6 +212,20 @@ end
 local function repereBouche(): CFrame?
 	local v = vue
 	return if v then v.arme:GetPivot() * CFrame.new(v.bouche) else nil
+end
+
+-- Milieu du chargeur (ou de l'entrée des munitions) de chaque arme
+local CENTRES_MUNITION: { [string]: CFrame } = {
+	Pulsar = CFrame.new(0, -0.2, -0.52),
+	Eventail = CFrame.new(0, 0.05, -0.62),
+	Comete = CFrame.new(0, 0.506, -2.3),
+	Aiguille = CFrame.new(0, -0.06, -0.53),
+}
+
+-- Repère de la munition pendant la recharge, tourné vers le haut (pour les effets du skin)
+local function repereMunition(): CFrame?
+	local v = vue
+	return if v then v.arme:GetPivot() * munitionEnMain * CFrame.Angles(math.pi / 2, 0, 0) else nil
 end
 
 local function positionBouche(): Vector3
@@ -168,7 +251,7 @@ local function recharger()
 	jetonRecharge += 1
 	local jeton = jetonRecharge
 	Remotes.Recharger:FireServer()
-	Sons.jouer("rechargement", { vitesse = math.clamp(1.6 / a.rechargement, 0.75, 1.1) })
+	evenementsFaits = 0 -- les sons et effets sont joués pendant l'animation, au bon moment
 	task.delay(a.rechargement, function()
 		if jeton == jetonRecharge then
 			Etat.munitions[a.nom] = a.chargeur
@@ -184,6 +267,7 @@ local function changerArme(nom: string, force: boolean?)
 	armeActuelle = nom
 	Etat.arme = nom
 	Etat.enRecharge = false
+	tirAnime = -10
 	jetonRecharge += 1
 	pretA = os.clock() + 0.3
 	construireVue(nom)
@@ -237,6 +321,7 @@ local function tirer()
 	local a = arme()
 	local t = os.clock()
 	Etat.dernierTir = t
+	tirAnime = t
 	pretA = t + 1 / a.cadence
 	Etat.munitions[a.nom] -= 1
 
@@ -301,6 +386,15 @@ local function tirer()
 		EffetsSkins.tir(skin, a.nom, repereBouche, "moi", 1 - 0.5 * progressionVisee)
 	end
 	Sons.jouer(string.lower(a.nom) .. "_tir", { vitesse = EffetsSkins.hauteurSon(skin), variation = 0.05 })
+	-- la pompe ou le verrou, juste après le tir
+	local mecanique = Animations.SONS_TIR[a.nom]
+	if mecanique and Etat.munitions[a.nom] > 0 then
+		task.delay(mecanique.retard, function()
+			if armeActuelle == a.nom and tirAnime == t then
+				Sons.jouer(mecanique.son, { variation = 0.04, volume = 0.8 })
+			end
+		end)
+	end
 	reculAngle += a.recul
 	reculRecul += 0.06 + a.recul * 0.025
 	Etat.secousse += Vector2.new(a.recul * 0.35, (math.random() - 0.5) * a.recul * 0.25)
@@ -377,11 +471,32 @@ local function animer(dt: number)
 	elseif Etat.mode == "Mur" then
 		roulis = -Etat.coteMur * 0.25
 	end
-	local baisse = 0
+	-- recharge et mécanique : poses calculées par AnimationsArmes
+	local repos = CFrame.new(v.mainGauche)
+	local pose: Animations.Pose
+	local figure = CFrame.identity
 	if Etat.enRecharge then
-		local p = math.clamp((os.clock() - Etat.debutRecharge) / math.max(0.01, Etat.finRecharge - Etat.debutRecharge), 0, 1)
-		baisse = math.sin(p * math.pi)
+		local p = math.clamp((t - Etat.debutRecharge) / math.max(0.01, Etat.finRecharge - Etat.debutRecharge), 0, 1)
+		pose = Animations.recharge(a.nom, p, repos)
+		figure = Animations.figure(v.skin, p, v.bouche.Y)
+		local liste = Animations.evenements(a.nom)
+		while evenementsFaits < #liste and p >= liste[evenementsFaits + 1].p do
+			evenementsFaits += 1
+			local e = liste[evenementsFaits]
+			if e.son then
+				Sons.jouer(e.son, { variation = 0.03 })
+			end
+			if e.choc then
+				Etat.secousse += Vector2.new(-0.5 * e.choc, (math.random() - 0.5) * 0.4 * e.choc)
+			end
+			if e.effet then
+				EffetsSkins.recharge(v.skin, repereMunition, e.effet)
+			end
+		end
+	else
+		pose = Animations.tir(a.nom, t - tirAnime, repos, Etat.munitions[a.nom] <= 0)
 	end
+	munitionEnMain = pose.objet or ((pose.pieces.Chargeur or CFrame.identity) * CENTRES_MUNITION[a.nom])
 	apparition = math.max(0, apparition - dt * 4)
 
 	-- l'arme « tombe » un peu à l'atterrissage
@@ -398,11 +513,11 @@ local function animer(dt: number)
 	local cf = camera.CFrame
 		* base
 		* sprintCf
-		* CFrame.new(bobX, bobY - baisse * 0.35 - apparition * 0.6 - chocAtterrissage * 0.18 + flottement, reculRecul)
+		* CFrame.new(bobX, bobY - apparition * 0.6 - chocAtterrissage * 0.18 + flottement, reculRecul)
 		* CFrame.Angles(
-			balancement.Y + math.rad(reculAngle) - baisse * 0.6 - apparition * 0.8 - chocAtterrissage * 0.12,
+			balancement.Y + math.rad(reculAngle) - apparition * 0.8 - chocAtterrissage * 0.12,
 			balancement.X,
-			roulis + baisse * 0.5
+			roulis
 		)
 		-- le mouvement propre au skin, plus discret en visant
 		* CFrame.identity:Lerp(EffetsSkins.mouvement(v.skin, t - Etat.dernierTir, EffetsSkins.force(a.nom), coteTir), 1 - 0.7 * progressionVisee)
@@ -419,9 +534,28 @@ local function animer(dt: number)
 		end
 	end
 
-	v.arme:PivotTo(cf)
-	v.brasDroit:PivotTo(cf)
-	v.brasGauche:PivotTo(cf * CFrame.new(v.mainGauche))
+	cf *= pose.arme
+	local cfArme = cf * figure
+	v.arme:PivotTo(cfArme)
+	v.brasDroit:PivotTo(cf * pose.droite)
+	v.brasGauche:PivotTo(cf * pose.gauche)
+	for nom, liste in v.mobiles do
+		local decalage = pose.pieces[nom] or CFrame.identity
+		local cachee = cacher or pose.caches[nom] == true
+		for _, m in liste do
+			m.part.CFrame = cfArme * decalage * m.base
+			m.part.LocalTransparencyModifier = if cachee then 1 else 0
+		end
+	end
+	local objet = v.objet
+	if objet then
+		-- sans chargeur séparé, la cellule n'apparaît que quand la main la tient
+		local tenue = pose.objet
+		if not tenue and Etat.enRecharge and pose.pieces.Chargeur and pose.pieces.Chargeur.Position.Magnitude > 0.02 then
+			tenue = pose.pieces.Chargeur * CENTRES_MUNITION[a.nom]
+		end
+		objet:PivotTo(if tenue then cfArme * tenue else cf * CFrame.new(0, -40, 0))
+	end
 
 	-- On cache notre propre arme « troisième personne » (vue seulement par les autres).
 	local outil = perso and perso:FindFirstChild("ArmeVisible")

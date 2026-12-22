@@ -90,32 +90,30 @@ grappin, escalade) : tu ne perds jamais ton élan en changeant de technique, tou
 
 ## Les sons
 
-`sons/generer_sons.py` fabrique tout par synthèse (numpy + scipy), dans un style **arène
-futuriste qui claque**. Chaque son est fait de **couches**, comme dans un vrai jeu : une attaque
-très courte (la précision), un coup de basse (le poids), une couche d'énergie (filtres résonants,
-FM), une couche mécanique (métal synthétisé) et l'écho de l'arène. Les graves, médiums et aigus
-sont équilibrés pour que ça claque aussi sur des haut-parleurs d'ordinateur ou de téléphone.
+Tous les bruitages viennent de **vrais enregistrements libres de droits (CC0)** : de vraies armes
+enregistrées au stand de tir (AR-15, AK-47, fusils à pompe, Mosin-Nagant), de vrais mécanismes, des pas,
+des chocs et du métal. La liste des sources est dans `sons/sources/SOURCES.md`. `sons/generer_sons.py` les découpe,
+les superpose et les mixe : claquement réel + grave d'une plus grosse arme + écho de l'arène.
+Aucune note qui monte ou descend (« piou », « boing »).
 
-- **armes** : tirs des 4 armes, explosion, sifflement de la roquette, rechargement, changement, chargeur vide ;
-- **mouvement** : pas (bottes sur le métal), saut, double saut, atterrissage, glissade, course
-  murale, saut mural, dash, grappin (tir + traction), trampoline, escalade, frappe au sol, vent ;
+- **armes** : tirs des 4 armes, explosion, moteur de la roquette, chargeur vide, changement d'arme ;
+- **recharge** : chargeur retiré, enclenché, culasse, verrou, pompe, cartouche, roquette, chacun joué
+  **au bon moment de l'animation** ;
+- **mouvement** : pas, saut, double saut, atterrissage, glissade, course murale, saut mural, dash,
+  grappin, trampoline, escalade, frappe au sol, vent ;
 - **combat et interface** : touche, tir dans la tête, élimination, dégâts, soin, séries,
   compte à rebours, début et fin de partie, menus.
 
-Les sons joués souvent ont **plusieurs variantes** (4 tirs de Pulsar, 6 pas, 4 impacts…) : le jeu
-en tire une au hasard, en plus d'une petite variation de hauteur, pour ne jamais répéter
-exactement le même son. On entend aussi **les pas des autres joueurs**, en 3D.
+Les sons joués souvent ont **plusieurs variantes** (6 tirs de Pulsar, 8 pas, 6 impacts…) : le jeu
+en tire une au hasard. On entend aussi **les pas des autres joueurs**, en 3D.
 
-Tout est rangé dans **un seul fichier**, `sons/VelociteAudio.ogg` (1 min 11) ; chaque variante en
-est une « région » (`src/shared/SonsAtlas.luau`). Les sons des autres joueurs sont en 3D (on
-entend d'où viennent les tirs, les dashs, les pas…), les tiens sont « dans la tête ». Chaque son
-existe aussi à part dans `sons/separes/` pour l'écouter.
+Tout est rangé dans **un seul fichier**, `sons/VelociteAudio.ogg` (1 min 13) ; chaque variante en
+est une « région » (`src/shared/SonsAtlas.luau`). Chaque son existe aussi à part dans `sons/separes/`.
 
 ### Activer les sons dans ton jeu (une seule fois)
 
-> **Déjà fait** pour la version actuelle : audio `127187450218427`, déjà mis dans
-> `default.project.json` (attribut IdAudio) et `Config.SONS.ID_AUDIO`. Refais ces étapes seulement
-> si tu modifies les sons et que tu réimportes le fichier.
+> **À faire** : les sons ont été refaits, il faut importer le nouveau `VelociteAudio.ogg` (l'ancien audio
+> ne correspond plus).
 
 1. Dans Studio : **Fenêtre > Gestionnaire de ressources** (*Asset Manager*) > **Importer**
    (ou sur [create.roblox.com](https://create.roblox.com/) > Créations > **Audio** > Importer).
@@ -199,6 +197,21 @@ Comète, le mouvement de l'arme, ses lumières et la hauteur du son. Les autres 
 
 Tout est dans `src/client/EffetsSkins.luau` (table `STYLES`).
 
+### Les animations de recharge
+
+Chaque arme a sa vraie recharge à la première personne (`src/client/AnimationsArmes.luau`, décrite avec des clés) :
+
+- **Pulsar** : la main retire le chargeur, en remet un, puis tire le levier ;
+- **Éventail** : trois cartouches glissées une par une, puis un coup de pompe ;
+- **Comète** : une nouvelle roquette poussée dans le tube, puis un quart de tour pour la verrouiller ;
+- **Aiguille** : chargeur changé, puis verrou manœuvré de la main droite.
+
+La pompe, le verrou et la culasse bougent aussi **après chaque tir**. Chaque skin ajoute sa touche : le chargeur
+Démoniaque sort d'un cercle rituel, le Néon se forme en pixels, l'arme en Or fait un tour sur elle-même…
+
+Pour voir bouger les chargeurs, il faut la **deuxième version** de `VelociteArmes.glb` (chargeur, pompe, culasse et
+ogive séparés). Avec la première, tout marche, mais la main apporte une cellule à la place.
+
 ### Importer les armes dans Studio (une seule fois)
 
 1. Onglet **Accueil** : **Importer 3D** → choisis `blender/export/VelociteArmes.glb` → **Importer**
@@ -209,7 +222,7 @@ Tout est dans `src/client/EffetsSkins.luau` (table `STYLES`).
    **Enregistrer sur Roblox**, puis mets l'ID dans `Config.ARMES_3D.ID_MODELE`
    (ou dans l'attribut **`IdArmes`** de ReplicatedStorage).
 
-> ✅ **Déjà fait** : l'ID `114926219462195` est dans `Config.luau`. Le jeu charge les armes tout seul,
+> ✅ L'ID `114926219462195` (première version des armes) est dans `Config.luau`. Le jeu charge les armes tout seul,
 > à condition d'être ouvert avec le **compte Roblox qui possède ce modèle**.
 
 Le menu principal affiche l'état des armes (🔫 chargées, ⏳ en cours, ⚠ avec l'explication). Le jeu retrouve
@@ -322,7 +335,8 @@ fps-velocite/
 │   ├── export/                 VelociteArmes.glb, FBX, OBJ, .blend, textures des skins
 │   └── apercus/                rendus des modèles (armes/ : chaque arme dans chaque skin)
 ├── sons/
-│   ├── generer_sons.py         fabrique tous les sons
+│   ├── sources/                vrais enregistrements CC0 (voir SOURCES.md)
+│   ├── generer_sons.py         les découpe, les superpose et les mixe
 │   ├── VelociteAudio.ogg       le fichier unique à importer dans Roblox
 │   └── separes/                chaque son à part
 └── src/
@@ -347,6 +361,7 @@ fps-velocite/
     │   ├── Interface.client.luau    menu, réglages, interface
     │   ├── Reglages.luau            réglages du joueur
     │   ├── Effets.client.luau       effets et sons 3D des autres joueurs, soins animés
+    │   ├── AnimationsArmes.luau     recharges, pompe, verrou et culasse
     │   ├── EffetsSkins.luau         effets de tir de chaque skin (éclair, balle, impact, explosion, lumières)
     │   ├── EffetsVisuels.luau       corde de grappin des autres joueurs
     │   └── Etat.luau                état partagé entre les scripts du joueur
@@ -358,5 +373,4 @@ fps-velocite/
 - Mode **par équipes** et mode **capture de drapeau** (parfait pour le mouvement).
 - **Classement des vitesses** et contre-la-montre sur un parcours.
 - Débloquer les skins en jouant (pour l'instant ils sont tous disponibles).
-- Animations des bras (rechargement détaillé) faites dans Blender.
 - Commandes tactiles complètes pour mobile.

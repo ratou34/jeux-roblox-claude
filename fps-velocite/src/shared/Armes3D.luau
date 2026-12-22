@@ -7,6 +7,7 @@ export type Secours = { forme: string, taille: Vector3, cf: CFrame, zone: number
 export type Arme = {
 	affichage: string,
 	pieces: { [string]: Piece },
+	anciennes: { [string]: Piece }, -- boîtes de la première version du .glb (sans pièces mobiles)
 	points: { [string]: Vector3 },
 	secours: { Secours },
 	triangles: number,
@@ -27,6 +28,15 @@ local armes: { [string]: Arme } = {
 		affichage = "PULSAR",
 		triangles = 24824,
 		pieces = {
+			Corps = { nom = "Pulsar_Corps", taille = Vector3.new(0.4944, 1.2762, 3.9831), centre = Vector3.new(0.0674, 0.2331, -0.6705) },
+			Corps2 = { nom = "Pulsar_Corps2", taille = Vector3.new(0.3328, 0.6655, 3.751), centre = Vector3.new(-0.0179, 0.3107, -0.6985) },
+			CorpsChargeur = { nom = "Pulsar_CorpsChargeur", taille = Vector3.new(0.3132, 0.8807, 0.6039), centre = Vector3.new(0.0329, -0.1649, -0.582) },
+			CorpsCulasse = { nom = "Pulsar_CorpsCulasse", taille = Vector3.new(0.0594, 0.0825, 0.297), centre = Vector3.new(0.1265, 0.407, -0.176) },
+			Lumieres = { nom = "Pulsar_Lumieres", taille = Vector3.new(0.4296, 0.6385, 2.6235), centre = Vector3.new(0.0536, 0.4518, -0.6111) },
+			LumieresChargeur = { nom = "Pulsar_LumieresChargeur", taille = Vector3.new(0.209, 0.275, 0.165), centre = Vector3.new(0, -0.1925, -0.4455) },
+			Verre = { nom = "Pulsar_Verre", taille = Vector3.new(0.451, 0.5731, 2.0966), centre = Vector3.new(0.0616, 0.5495, -0.8349) },
+		},
+		anciennes = {
 			Corps = { nom = "Pulsar_Corps", taille = Vector3.new(0.4944, 1.4764, 3.9831), centre = Vector3.new(0.0674, 0.133, -0.6705) },
 			Corps2 = { nom = "Pulsar_Corps2", taille = Vector3.new(0.3685, 1.1552, 3.751), centre = Vector3.new(0, 0.0659, -0.6985) },
 			Lumieres = { nom = "Pulsar_Lumieres", taille = Vector3.new(0.4296, 1.1011, 2.6235), centre = Vector3.new(0.0536, 0.2205, -0.6111) },
@@ -53,6 +63,14 @@ local armes: { [string]: Arme } = {
 		triangles = 18942,
 		pieces = {
 			Corps = { nom = "Eventail_Corps", taille = Vector3.new(0.5088, 1.2635, 3.8181), centre = Vector3.new(-0.0096, 0.2494, -0.5879) },
+			CorpsCulasse = { nom = "Eventail_CorpsCulasse", taille = Vector3.new(0.0814, 0.11, 0.33), centre = Vector3.new(0.1617, 0.396, -0.352) },
+			CorpsPompe = { nom = "Eventail_CorpsPompe", taille = Vector3.new(0.2422, 0.22, 0.814), centre = Vector3.new(0, 0.231, -1.331) },
+			Lumieres = { nom = "Eventail_Lumieres", taille = Vector3.new(0.4703, 0.6209, 3.0602), centre = Vector3.new(-0.0355, 0.4717, -0.9064) },
+			LumieresCulasse = { nom = "Eventail_LumieresCulasse", taille = Vector3.new(0.066, 0.0643, 0.154), centre = Vector3.new(0.165, 0.407, -0.341) },
+			Verre = { nom = "Eventail_Verre", taille = Vector3.new(0.2574, 0.4664, 0.4763), centre = Vector3.new(0.0737, 0.6083, -0.0963) },
+		},
+		anciennes = {
+			Corps = { nom = "Eventail_Corps", taille = Vector3.new(0.5088, 1.2635, 3.8181), centre = Vector3.new(-0.0096, 0.2494, -0.5879) },
 			Lumieres = { nom = "Eventail_Lumieres", taille = Vector3.new(0.4703, 0.6209, 3.0602), centre = Vector3.new(-0.0355, 0.4717, -0.9064) },
 			Verre = { nom = "Eventail_Verre", taille = Vector3.new(0.2574, 0.4664, 0.4763), centre = Vector3.new(0.0737, 0.6083, -0.0963) },
 		},
@@ -76,6 +94,14 @@ local armes: { [string]: Arme } = {
 		triangles = 20340,
 		pieces = {
 			Corps = { nom = "Comete_Corps", taille = Vector3.new(0.902, 1.4469, 3.85), centre = Vector3.new(0, 0.462, -0.539) },
+			Corps2 = { nom = "Comete_Corps2", taille = Vector3.new(0.6138, 0.6138, 2.0372), centre = Vector3.new(0, 0.506, -0.583) },
+			CorpsOgive = { nom = "Comete_CorpsOgive", taille = Vector3.new(0.44, 0.44, 0.2255), centre = Vector3.new(0, 0.506, -2.2467) },
+			Lumieres = { nom = "Comete_Lumieres", taille = Vector3.new(0.7728, 0.9738, 2.7368), centre = Vector3.new(-0.0327, 0.7157, -0.6996) },
+			LumieresOgive = { nom = "Comete_LumieresOgive", taille = Vector3.new(0.4334, 0.4334, 0.011), centre = Vector3.new(0, 0.506, -2.167) },
+			Verre = { nom = "Comete_Verre", taille = Vector3.new(0.4246, 0.5566, 0.2398), centre = Vector3.new(0.1441, 0.8129, -0.44) },
+		},
+		anciennes = {
+			Corps = { nom = "Comete_Corps", taille = Vector3.new(0.902, 1.4469, 3.85), centre = Vector3.new(0, 0.462, -0.539) },
 			Corps2 = { nom = "Comete_Corps2", taille = Vector3.new(0.6138, 0.6138, 2.0592), centre = Vector3.new(0, 0.506, -0.572) },
 			Lumieres = { nom = "Comete_Lumieres", taille = Vector3.new(0.7728, 0.9738, 2.8413), centre = Vector3.new(-0.0327, 0.7157, -0.7519) },
 			Verre = { nom = "Comete_Verre", taille = Vector3.new(0.4246, 0.5566, 0.2398), centre = Vector3.new(0.1441, 0.8129, -0.44) },
@@ -97,6 +123,14 @@ local armes: { [string]: Arme } = {
 		affichage = "AIGUILLE",
 		triangles = 21672,
 		pieces = {
+			Corps = { nom = "Aiguille_Corps", taille = Vector3.new(0.3868, 1.2844, 4.6607), centre = Vector3.new(-0.0146, 0.2488, -0.8772) },
+			Corps2 = { nom = "Aiguille_Corps2", taille = Vector3.new(0.2888, 0.1643, 0.4806), centre = Vector3.new(0.0344, 0.1729, -0.8377) },
+			CorpsChargeur = { nom = "Aiguille_CorpsChargeur", taille = Vector3.new(0.209, 0.3905, 0.3889), centre = Vector3.new(0, -0.0633, -0.5261) },
+			CorpsCulasse = { nom = "Aiguille_CorpsCulasse", taille = Vector3.new(0.132, 0.0748, 0.132), centre = Vector3.new(0.209, 0.462, 0.22) },
+			Lumieres = { nom = "Aiguille_Lumieres", taille = Vector3.new(0.3608, 0.6628, 3.4003), centre = Vector3.new(-0.0248, 0.5222, -1.4939) },
+			Verre = { nom = "Aiguille_Verre", taille = Vector3.new(0.2486, 0.605, 1.2705), centre = Vector3.new(0.0341, 0.5621, -0.3382) },
+		},
+		anciennes = {
 			Corps = { nom = "Aiguille_Corps", taille = Vector3.new(0.483, 1.2844, 4.6607), centre = Vector3.new(0.0335, 0.2488, -0.8772) },
 			Corps2 = { nom = "Aiguille_Corps2", taille = Vector3.new(0.3245, 0.3128, 1.6301), centre = Vector3.new(0.0165, 0.2472, -0.263) },
 			Lumieres = { nom = "Aiguille_Lumieres", taille = Vector3.new(0.3608, 0.6628, 3.4003), centre = Vector3.new(-0.0248, 0.5222, -1.4939) },

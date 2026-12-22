@@ -128,6 +128,12 @@ local function nomPropre(nom: string): string
 	return n
 end
 
+-- Le premier fichier d'armes n'avait pas de chargeur, de pompe… séparés : on le reconnaît,
+-- les armes s'affichent pareil mais ces pièces ne bougent pas.
+function Assembleur.piecesDe(def: Armes3D.Arme, meshes: { [string]: any }): { [string]: Armes3D.Piece }
+	return if meshes["Pulsar_CorpsChargeur"] then def.pieces else def.anciennes
+end
+
 local function meshesArmes(): { [string]: MeshPart }
 	-- tant que tout n'est pas arrivé (import en cours, réplication…), on recherche de temps en temps
 	if armesCompletes or os.clock() - dernierEssai < 0.5 then
@@ -150,9 +156,11 @@ local function meshesArmes(): { [string]: MeshPart }
 		end
 	end
 	cacheArmes = trouves
-	armesCompletes = true
+	-- le serveur note la version du fichier quand il a tout rangé
+	local modele = ReplicatedStorage:FindFirstChild(nomModele)
+	armesCompletes = modele ~= nil and modele:GetAttribute("Version") ~= nil
 	for nom, def in Armes3D.armes do
-		for _, piece in def.pieces do
+		for _, piece in Assembleur.piecesDe(def, trouves) do
 			armesCompletes = armesCompletes and not not trouves[piece.nom]
 		end
 		for i, skin in Armes3D.skins do
@@ -240,8 +248,9 @@ local function construireArme(nom: string, opts: Options): Model
 	racine.Parent = modele
 	modele.PrimaryPart = racine
 
-	local corpsSource: MeshPart? = meshes[def.pieces.Corps.nom]
-	local avecMeshes = if corpsSource then proportionsOk(corpsSource, def.pieces.Corps.taille) else false
+	local pieces = Assembleur.piecesDe(def, meshes)
+	local corpsSource: MeshPart? = meshes[pieces.Corps.nom]
+	local avecMeshes = if corpsSource then proportionsOk(corpsSource, pieces.Corps.taille) else false
 	if corpsSource and not avecMeshes and not avertis[nom] then
 		avertis[nom] = true
 		local t = corpsSource.MeshSize
@@ -251,7 +260,7 @@ local function construireArme(nom: string, opts: Options): Model
 
 	if avecMeshes then
 		local retournement = if importInverse(meshes) then CFrame.Angles(0, math.pi, 0) else CFrame.identity
-		for nomPiece, piece in def.pieces do
+		for nomPiece, piece in pieces do
 			local source = meshes[piece.nom]
 			if not source then
 				continue
@@ -268,6 +277,11 @@ local function construireArme(nom: string, opts: Options): Model
 				end
 			end
 			mesh.Name = nomPiece
+			-- « CorpsChargeur » → pièce mobile « Chargeur » (les numéros ne comptent pas : « Corps2 »)
+			local mobile = string.match(nomPiece, "^%u%l+(%u%l+)$")
+			if mobile then
+				mesh:SetAttribute("Mobile", mobile)
+			end
 			mesh.Size = piece.taille
 			mesh.CFrame = CFrame.new(piece.centre) * retournement
 			mesh.Transparency = 0

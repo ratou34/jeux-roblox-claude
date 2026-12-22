@@ -1,14 +1,13 @@
 """
-VÉLOCITÉ — générateur de tous les bruitages (synthèse en Python, rien d'enregistré)
+VÉLOCITÉ — fabrique tous les bruitages à partir de VRAIS ENREGISTREMENTS
 
-Style : arène futuriste qui claque. Chaque son est construit en COUCHES, comme dans un vrai jeu :
-  - une attaque (clic très court) pour la précision ;
-  - un corps grave (coup de basse qui descend) pour le poids ;
-  - une couche « énergie » (filtre résonant, FM) pour le côté futuriste ;
-  - une couche mécanique (métal synthétisé par modes de résonance) ;
-  - une queue d'arène (réverbération + échos) pour donner un lieu au son.
-La plupart des sons ont plusieurs VARIANTES : le jeu en tire une au hasard, pour ne jamais
-entendre deux fois exactement le même tir ou le même pas.
+Les sons viennent du dossier sources/ : de vraies armes enregistrées au stand de tir, de vrais
+mécanismes, pas, chocs et métaux, tous libres de droits (CC0, voir sources/SOURCES.md).
+Ici on les découpe, on les superpose et on les mixe, comme pour un vrai jeu de tir :
+  - un tir = le coup de feu réel + le grave d'une arme plus grosse + son écho ;
+  - la mécanique (pompe, verrou, chargeur) est jouée à part, calée sur les animations ;
+  - AUCUNE note qui monte ou descend (« piou », « boing ») : que des bruits.
+La plupart des sons ont plusieurs VARIANTES : le jeu en tire une au hasard.
 
 Produit :
   - sons/VelociteAudio.ogg        : UN SEUL fichier qui contient tous les sons
@@ -77,15 +76,6 @@ def courbe(d, points):
     return np.interp(t_(d), ts, vs)
 
 
-def rampe(a, b, duree, total=None, forme="exp"):
-    """Glissement de a vers b en `duree`, puis on tient b jusqu'à `total`."""
-    total = duree if total is None else total
-    t = np.clip(t_(total) / max(duree, 1e-6), 0, 1)
-    if forme == "exp":
-        return a * (b / a) ** t
-    return a + (b - a) * t
-
-
 def ajuster(f, n):
     if np.ndim(f) == 0:
         return np.full(n, float(f))
@@ -93,42 +83,6 @@ def ajuster(f, n):
     if len(f) >= n:
         return f[:n]
     return np.concatenate([f, np.full(n - len(f), f[-1])])
-
-
-def osc(freq, d, forme="sin", phase=None):
-    """Oscillateur. Les formes riches (dents de scie, carré) sont calculées 4× plus finement puis
-    redescendues : pas de sifflements numériques (aliasing), le son reste propre."""
-    n = n_(d)
-    f = ajuster(freq, n)
-    ph0 = rng.uniform(0, 2 * np.pi) if phase is None else phase
-    if forme in ("sin", "tri"):
-        ph = 2 * np.pi * np.cumsum(f) / SR + ph0
-        if forme == "sin":
-            return np.sin(ph)
-        return 2 * np.abs(2 * ((ph / (2 * np.pi)) % 1) - 1) - 1
-    f4 = np.repeat(f, 4)
-    ph = 2 * np.pi * np.cumsum(f4) / (SR * 4) + ph0
-    if forme == "saw":
-        x = 2 * ((ph / (2 * np.pi)) % 1) - 1
-    elif forme == "carre":
-        x = np.sign(np.sin(ph))
-    else:
-        raise ValueError(forme)
-    return signal.resample_poly(x, 1, 4)[:n]
-
-
-def supersaw(freq, d, voix=7, ecart=0.012):
-    return sum(osc(freq * (1 + ecart * (k / (voix - 1) - 0.5) * 2), d, "saw") for k in range(voix)) / voix
-
-
-def fm(porteuse, rapport, indice, d):
-    """Synthèse FM : timbres métalliques / électriques. indice peut évoluer dans le temps."""
-    n = n_(d)
-    fc = ajuster(porteuse, n)
-    ind = ajuster(indice, n)
-    ph_c = 2 * np.pi * np.cumsum(fc) / SR
-    ph_m = 2 * np.pi * np.cumsum(fc * rapport) / SR
-    return np.sin(ph_c + ind * np.sin(ph_m))
 
 
 # --- filtres (biquads « RBJ », avec résonance, fréquence fixe ou qui bouge) ---
@@ -177,57 +131,6 @@ def mix(*pistes):
 def a(secondes, x):
     """Place x à partir de `secondes`."""
     return np.concatenate([np.zeros(n_(secondes) if secondes > 0 else 0), x])
-
-
-def lisse_aleatoire(d, vitesse, profondeur):
-    """Modulation lente et irrégulière (1 ± profondeur), pour que rien ne sonne trop parfait."""
-    pts = max(3, int(d * vitesse) + 2)
-    v = rng.uniform(-1, 1, pts)
-    x = np.interp(np.linspace(0, pts - 1, n_(d)), np.arange(pts), v)
-    return 1 + profondeur * x
-
-
-# --- couches réutilisées ---
-def attaque(d=0.006, couleur=3000, demi_vie=0.0009):
-    """Le « clic » du tout début : c'est lui qui rend un son précis et percutant."""
-    return flt(bruit(d), "haut", couleur) * dec(d, demi_vie, 0.0001) * 2.2
-
-
-def coup(f0, f1, glisse, d, demi_vie, force=1.6):
-    """Coup de basse qui descend : le poids d'un tir, d'un pas, d'une explosion."""
-    return sat(osc(rampe(f0, f1, glisse, d), d) * dec(d, demi_vie, 0.0008), force)
-
-
-def metal(f0, d, demi_vie, rapports=(1.0, 2.32, 4.25, 6.63, 9.38), poids=None):
-    """Pièce métallique frappée, par addition de ses modes de résonance (inharmoniques)."""
-    poids = poids or [1.0, 0.6, 0.4, 0.25, 0.15]
-    x = np.zeros(n_(d))
-    for k, (r, p) in enumerate(zip(rapports, poids)):
-        fr = f0 * r * alea(0.985, 1.015)
-        if fr > SR * 0.45:
-            continue
-        x += p * osc(fr, d) * dec(d, demi_vie / (1 + 0.7 * k), 0.0002)
-    return x / sum(poids)
-
-
-def etincelles(d, densite, debut=0.0, fin=None, couleur=3500, decroit=True):
-    """Petits crépitements aléatoires (plasma, débris, étincelles)."""
-    fin = d if fin is None else fin
-    x = np.zeros(n_(d))
-    nb = int((fin - debut) * densite)
-    for _ in range(nb):
-        t0 = alea(debut, fin)
-        amp = alea(0.3, 1.0) * ((1 - (t0 - debut) / (fin - debut + 1e-9)) if decroit else 1)
-        g = attaque(0.004, couleur * alea(0.7, 1.4), alea(0.0004, 0.001)) * amp
-        i = n_(t0)
-        j = min(len(x), i + len(g))
-        x[i:j] += g[: j - i]
-    return x
-
-
-def souffle(d, f0, f1, glisse, q, env):
-    """Souffle filtré qui balaie (dash, jets, sauts)."""
-    return flt(bruit(d), "bande", rampe(f0, f1, glisse, d), q) * courbe(d, env) * 2.5
 
 
 def arene(x, duree=1.0, humide=0.25, sombre=5000, echos=()):
@@ -282,7 +185,7 @@ def equilibrer(x, grave_max=0.55, aigu_min=0.12, aigu_max=0.45):
     return x
 
 
-def finir(x, densite=1.4, crete=0.89, equilibre=(0.55, 0.12, 0.45)):
+def finir(x, densite=1.4, crete=0.89, equilibre=(0.55, 0.12, 0.45), puissance=0.0):
     """Mastering : retire le très grave inutile, équilibre, densifie (comme un compresseur), normalise."""
     x = flt(flt(x, "haut", 42), "haut", 42)  # le très grave inaudible prend de la place pour rien
     if equilibre:
@@ -293,6 +196,14 @@ def finir(x, densite=1.4, crete=0.89, equilibre=(0.55, 0.12, 0.45)):
     x[-m:] *= np.linspace(1, 0, m) ** 2
     x[: n_(0.0008)] *= np.linspace(0, 1, n_(0.0008))
     x = x / (np.max(np.abs(x)) + 1e-9)
+    if puissance:
+        # puissance = niveau moyen visé pendant les 120 premières millisecondes
+        debut = x[: n_(0.12)]
+        for _ in range(12):
+            if np.sqrt(np.mean(debut ** 2)) >= puissance:
+                break
+            x = np.tanh(x * 1.35) / np.tanh(1.35)
+            debut = x[: n_(0.12)]
     if densite:
         x = sat(x, densite)
     return x / (np.max(np.abs(x)) + 1e-9) * crete
@@ -321,446 +232,391 @@ def boucle_parfaite(x, fondu_s=0.12):
 SONS = {}  # nom -> {"variantes": [signal, ...], "boucle": bool, "volume": float}
 
 
-def son(nom, volume=1.0, variantes=1, boucle=False, densite=1.4, equilibre=(0.55, 0.12, 0.45)):
+def son(nom, volume=1.0, variantes=1, boucle=False, densite=1.4, equilibre=(0.55, 0.12, 0.45), puissance=0.0):
     def deco(fn):
         liste = []
         for k in range(variantes):
             x = fn(k)
             if boucle:
                 x = boucle_parfaite(flt(x, "haut", 28))
-                x = x / (np.max(np.abs(x)) + 1e-9) * 0.9
+                x = x / (np.quantile(np.abs(x), 0.995) + 1e-9)  # boucle bien pleine, sans pics isolés
+                x = np.tanh(x * 0.9) * 0.85
             else:
-                x = couper_silence(finir(x, densite, equilibre=equilibre))
+                x = couper_silence(finir(x, densite, equilibre=equilibre, puissance=puissance))
             liste.append(x.astype(np.float32))
         SONS[nom] = {"variantes": liste, "boucle": boucle, "volume": volume}
         return fn
     return deco
 
 
+# ===================== VRAIS SONS =====================
+_CACHE = {}
+
+
+def src(nom, vitesse=1.0, debut=0.0, duree=None, gain=1.0):
+    """Un enregistrement du dossier sources/. vitesse < 1 : plus lent et plus grave (arme plus grosse)."""
+    if nom not in _CACHE:
+        x, sr = sf.read(os.path.join(ICI, "sources", nom + ".flac"))
+        assert sr == SR
+        # le son commence pile sur son attaque : aucune latence dans le jeu
+        if nom != "aspiration":
+            depart = int(np.argmax(np.abs(x) > 0.07 * np.max(np.abs(x))))
+            x = x[max(0, depart - n_(0.002)):]
+        _CACHE[nom] = x
+    x = _CACHE[nom][int(debut * SR):]
+    if vitesse != 1.0:
+        n = int(len(x) / vitesse)
+        x = np.interp(np.arange(n) * vitesse, np.arange(len(x)), x)
+    if duree is not None:
+        x = x[: n_(duree)].copy()
+        m = min(len(x) // 3, n_(0.06))
+        x[-m:] *= np.linspace(1, 0, m) ** 1.5
+    return x * gain
+
+
+def bas(x, f, q=0.707):
+    return flt(flt(x, "bas", f, q), "bas", f, q)
+
+
+def haut(x, f, q=0.707):
+    return flt(flt(x, "haut", f, q), "haut", f, q)
+
+
+def fondu(x, demi_vie, tenue=0.0):
+    """Raccourcit la fin d'un son : tenue, puis décroissance."""
+    t = np.maximum(0, np.arange(len(x)) / SR - tenue)
+    return x * np.exp(-t * np.log(2) / demi_vie)
+
+
+def compresser(x, seuil=0.12, rapport=4.0, relache=0.09, attaque=0.004):
+    """Rapproche l'écho et le corps du claquement : le tir paraît énorme sans être plus fort."""
+    e = np.abs(x) / (np.max(np.abs(x)) + 1e-9)
+    # suiveur d'enveloppe par blocs (assez précis et rapide)
+    bloc = 16
+    m = len(e) // bloc + 1
+    pics = np.max(np.pad(e, (0, m * bloc - len(e))).reshape(m, bloc), axis=1)
+    env = np.zeros(m)
+    v = 0.0
+    ca, cr = np.exp(-bloc / (attaque * SR)), np.exp(-bloc / (relache * SR))
+    for i, p in enumerate(pics):
+        c = ca if p > v else cr
+        v = c * v + (1 - c) * p
+        env[i] = v
+    env = np.interp(np.arange(len(x)) / bloc, np.arange(m), env)
+    gain = np.where(env > seuil, (env / seuil) ** (1 / rapport - 1), 1.0)
+    return x / (np.max(np.abs(x)) + 1e-9) * gain
+
+
+def nappe(noms, d, vitesse=1.0, grain=0.11, coupe=(120, 6000)):
+    """Texture continue faite de centaines de petits morceaux de vrais sons (glissade, câble…)."""
+    x = np.zeros(n_(d + grain))
+    fen = np.hanning(n_(grain))
+    for t0 in np.arange(0, d, grain / 5):
+        s = src(noms[rng.integers(len(noms))], vitesse * alea(0.92, 1.08))
+        k = int(alea(0, max(1, len(s) * 0.6 - len(fen))))
+        g = s[k:k + len(fen)]
+        g = g / (np.sqrt(np.mean(g ** 2)) + 1e-3)
+        i = n_(t0) if t0 > 0 else 0
+        x[i:i + len(g)] += g * fen[: len(g)] * alea(0.6, 1.0)
+    x = x[: n_(d)]
+    return bas(haut(x, coupe[0]), coupe[1])
+
+
+def coup_de_feu(crack, corps, duree, grave=0.5, vitesse=1.0, echo=0.16, demi_vie=0.16):
+    """Assemble un tir : claquement réel + corps d'une plus grosse arme + écho naturel de l'arène."""
+    c = src(crack, vitesse, duree=duree)
+    g = bas(src(corps, vitesse * 0.55, duree=duree), 230) * 2.6
+    x = mix(compresser(c), compresser(g, 0.2, 3) * grave)
+    x = fondu(x, demi_vie, 0.05)
+    return arene(x, 0.9, echo, 4200)[: n_(duree)]
+
+
 # ===================== ARMES =====================
+TIR = dict(densite=1.5, equilibre=(0.42, 0.16, 0.4), puissance=0.34)
 
-@son("pulsar_tir", volume=0.5, variantes=4)
+
+@son("pulsar_tir", volume=0.5, variantes=6, **TIR)
 def _(k):
-    """Fusil à énergie automatique : sec, nerveux, court (il tire 10 fois par seconde)."""
-    p = alea(0.95, 1.05)
-    d = 0.42
-    corps = coup(240 * p, 78, 0.06, d, 0.028, 2.2)
-    zap = flt(osc(rampe(1150 * p, 230 * p, 0.11, d), d, "saw"), "bas", rampe(10000, 650, 0.12, d), 5.0)
-    zap *= dec(d, 0.035)
-    gresil = fm(rampe(3300 * p, 1300, 0.05, d), 1.41, rampe(7, 0.1, 0.05, d, "lin"), d) * dec(d, 0.011)
-    claque = flt(bruit(d), "bande", 4600 * p, 0.9) * dec(d, 0.006)
-    x = mix(attaque(0.006, 2600), corps * 1.0, zap * 0.6, gresil * 0.32, claque * 0.9)
-    return arene(sat(x, 2.0), 0.45, 0.14, 6500)
+    # AR-15 + corps d'AK-47 : sec, court (10 tirs par seconde)
+    x = coup_de_feu(f"tir_ar15_{(2, 3, 4)[k % 3]}", f"tir_ak47_{k % 4 + 1}", 0.62, 0.55, alea(0.97, 1.03), 0.1, 0.075)
+    return mix(x, haut(src(f"tir_ak47_{(k + 1) % 4 + 1}", 1.04, duree=0.25), 900) * 0.5)
 
 
-@son("eventail_tir", volume=0.85, variantes=3)
+@son("eventail_tir", volume=0.85, variantes=4, **TIR)
 def _(k):
-    """Fusil à pompe plasma : gros souffle, basses énormes, puis le « pompage » mécanique."""
-    p = alea(0.95, 1.05)
-    d = 0.75
-    boum = coup(150 * p, 50, 0.12, d, 0.085, 3.0)
-    blast = flt(bruit_colore(d, 1), "bas", rampe(12000, 550, 0.28, d), 1.3) * dec(d, 0.06, 0.0008)
-    plasma = fm(rampe(950 * p, 190, 0.22, d), 2.7, rampe(9, 0.5, 0.25, d, "lin"), d) * dec(d, 0.07)
-    crepite = etincelles(d, 90, 0.0, 0.28, 4200)
-    tir = sat(mix(attaque(0.008, 2200) * 1.2, boum * 1.25, blast * 1.0, plasma * 0.3, crepite * 0.35), 2.6)
-    # pompage : un servomoteur, puis deux claquements métalliques
-    servo = flt(osc(rampe(360, 820, 0.12, 0.15), 0.15, "saw"), "bas", 2600) * courbe(0.15, [(0, 0), (0.02, 1), (0.15, 0)])
-    clac1 = mix(attaque(0.005, 2500), metal(1480 * p, 0.18, 0.022) * 0.9)
-    clac2 = mix(attaque(0.005, 1800), metal(990 * p, 0.25, 0.03) * 1.0, coup(200, 90, 0.03, 0.1, 0.02) * 0.4)
-    pompe = mix(servo * 0.22, a(0.06, clac1 * 0.55), a(0.17, clac2 * 0.6))
-    x = mix(tir, a(0.42, pompe))
-    return arene(x, 1.3, 0.22, 4500, echos=[(0.23, 0.18), (0.52, 0.08)])
+    # deux fusils à pompe superposés
+    x = coup_de_feu(f"tir_pompe_{k + 1}", f"tir_pompe_{(k + 2) % 5 + 1}", 1.25, 0.85, 0.94, 0.16, 0.17)
+    return mix(x, fondu(src("tir_pompe2_1", 0.9, duree=0.6), 0.1) * 0.6)
 
 
-@son("comete_tir", volume=0.8, variantes=2)
+@son("aiguille_tir", volume=0.9, variantes=3, **TIR)
 def _(k):
-    """Lance-roquettes : « thoump » de lancement + jet de propulsion qui s'éloigne."""
-    p = alea(0.95, 1.05)
-    d = 1.0
-    thoump = coup(130 * p, 52, 0.15, d, 0.065, 2.4)
-    jet = souffle(d, 380, 3600, 0.35, 2.2, [(0, 0), (0.012, 1), (0.25, 0.55), (1.0, 0)])
-    sifflement = flt(bruit(d), "haut", 5500) * courbe(d, [(0, 0), (0.04, 0.5), (0.6, 0.2), (1.0, 0)])
-    claque = mix(attaque(0.006, 1800), metal(720 * p, 0.2, 0.03) * 0.7)
-    x = sat(mix(claque, thoump * 1.2, jet * 0.75, sifflement * 0.5), 1.9)
-    return arene(x, 1.1, 0.2, 4500, echos=[(0.27, 0.12)])
+    # Mosin-Nagant + carabine de précision : claque et résonne loin
+    x = coup_de_feu(f"tir_mosin_{k + 1}", f"tir_sniper_{k % 3 + 1}", 2.0, 0.9, 0.92, 0.24, 0.3)
+    return mix(x, a(0.012, haut(src("tir_ar15_4", 1.1, duree=0.3), 1500) * 0.55), a(0.16, bas(src("tir_mosin_2", 0.8, duree=1.4), 1200) * 0.16))
 
 
-@son("aiguille_tir", volume=0.8, variantes=2)
+@son("comete_tir", volume=0.85, variantes=2, densite=1.5, equilibre=(0.5, 0.1, 0.35), puissance=0.32)
 def _(k):
-    """Fusil à rail (sniper) : craquement énorme, « tiou » électrique qui plonge, écho dans l'arène."""
-    p = alea(0.96, 1.04)
-    d = 1.2
-    craque = flt(bruit(0.06), "haut", 1800) * dec(0.06, 0.004, 0.0001) * 2.5
-    rail = flt(osc(rampe(7200 * p, 130, 0.5, d), d, "saw"), "bas", rampe(15000, 380, 0.5, d), 8.0) * dec(d, 0.12)
-    eclair = fm(rampe(2500 * p, 280, 0.3, d), 3.01, rampe(11, 0, 0.35, d, "lin"), d) * dec(d, 0.07)
-    sub = coup(115 * p, 46, 0.25, d, 0.12, 2.6)
-    anneau = metal(1850 * p, d, 0.1) * 0.7
-    x = sat(mix(attaque(0.006, 2500) * 1.3, craque, rail * 0.55, eclair * 0.3, sub * 1.2, anneau * 0.22), 2.2)
-    return arene(x, 2.0, 0.3, 4500, echos=[(0.19, 0.28), (0.43, 0.16), (0.72, 0.08)])
+    # départ lourd + souffle du moteur qui s'éloigne
+    depart = compresser(bas(src(f"tir_mosin_{k + 1}", 0.55, duree=0.7), 1500), 0.15, 4)
+    jet = bas(src("air_2", 0.75, duree=0.95), 4200) * 0.45
+    gaz = flt(bruit(1.0), "bande", 900, 0.5) * courbe(1.0, [(0, 0), (0.03, 1), (0.25, 0.5), (1, 0)]) * 0.4
+    return fondu(arene(mix(depart * 1.3, jet, gaz, src("choc_4", 0.7) * 0.4), 0.9, 0.14, 3500), 0.22, 0.12)[: n_(1.3)]
 
 
-@son("explosion", volume=1.0, variantes=2, equilibre=(0.65, 0.08, 0.4))
+@son("explosion", volume=1.0, variantes=3, densite=1.5, equilibre=(0.55, 0.08, 0.35), puissance=0.36)
 def _(k):
-    """Explosion de roquette : choc, grondement, débris métalliques, queue énorme."""
-    d = 1.9
-    sub = coup(95, 36, 0.5, d, 0.28, 2.6)
-    gronde = flt(bruit_colore(d, 2), "bas", rampe(7500, 110, 1.3, d), 0.9) * dec(d, 0.32, 0.002)
-    gronde *= lisse_aleatoire(d, 40, 0.45)
-    debris = etincelles(d, 22, 0.05, 1.3, 3000)
-    for _ in range(6):
-        t0 = alea(0.08, 1.1)
-        debris = mix(debris, a(t0, metal(alea(900, 2600), 0.25, 0.03) * alea(0.15, 0.4)))
-    energie = fm(rampe(1900, 180, 0.8, d), 1.5, rampe(5, 0, 0.8, d, "lin"), d) * dec(d, 0.13)
-    x = sat(mix(attaque(0.01, 1500) * 1.5, sub * 1.3, gronde * 1.4, debris * 0.35, energie * 0.22), 2.6)
-    return arene(x, 2.2, 0.28, 3000, echos=[(0.31, 0.2), (0.68, 0.1)])
+    boum = compresser(src(f"tir_pompe_{k + 1}", 0.38, duree=1.9), 0.1, 5, 0.2)
+    corps = compresser(src("explosion", (0.6, 0.55, 0.66)[k], duree=1.0), 0.15, 4) * 0.9
+    ciel = a(0.08, bas(src("tonnerre", 1.1, duree=1.9), 900)) * 0.6
+    debris = a(0.22, fondu(src(("gravats", "gravats_2", "roche")[k], 0.85), 0.5)) * 0.35
+    x = arene(mix(fondu(boum, 0.16, 0.1), fondu(corps, 0.12, 0.05), fondu(ciel, 0.35, 0.1), debris), 1.4, 0.16, 3000)
+    return fondu(x, 0.32, 0.15)[: n_(2.2)]
 
 
 @son("roquette_vol", volume=0.45, boucle=True)
 def _(k):
     d = 1.6
-    rugit = flt(bruit_colore(d, 2), "bas", 1400) * lisse_aleatoire(d, 25, 0.25)
-    jet = flt(bruit(d), "bande", 1300, 0.8) * lisse_aleatoire(d, 60, 0.3) * 1.5
-    moteur = flt(osc(75, d, "saw"), "bas", 420) * 0.35
-    return mix(rugit, jet * 0.6, moteur)
+    return bas(haut(bruit(d), 180), 2600) * 1.2 + flt(bruit(d), "bande", 420, 1.2) + nappe(["air_1", "air_2"], d, 0.9) * 0.12
 
 
-@son("rechargement", volume=0.6)
+# ===================== RECHARGE (calée sur les animations) =====================
+MECA = dict(densite=1.7, equilibre=(0.3, 0.2, 0.6))
+
+
+@son("recharge_sortie", volume=0.6, variantes=2, **MECA)
 def _(k):
-    """Recharge futuriste : éjection de la cellule, nouvelle cellule, montée en charge, verrouillage."""
-    ejection = mix(attaque(0.005, 2500), metal(1250, 0.16, 0.025) * 0.8,
-                   flt(osc(rampe(700, 300, 0.18, 0.2), 0.2, "saw"), "bas", 1800) * dec(0.2, 0.06) * 0.2)
-    glisse = flt(bruit(0.14), "bande", 1500, 1.0) * courbe(0.14, [(0, 0), (0.03, 1), (0.14, 0)]) * 1.2
-    insertion = mix(attaque(0.005, 1500), coup(170, 80, 0.03, 0.12, 0.02) * 0.6, metal(900, 0.22, 0.03) * 0.7)
-    d = 0.58
-    charge = (osc(rampe(220, 1350, 0.55, d), d) + 0.35 * osc(rampe(440, 2700, 0.55, d), d))
-    charge *= courbe(d, [(0, 0), (0.1, 0.4), (0.52, 1), (0.58, 0)]) * (1 + 0.3 * np.sin(2 * np.pi * 19 * t_(d)))
-    charge = mix(charge * 0.16, souffle(d, 500, 4000, 0.55, 1.5, [(0, 0), (0.5, 0.6), (0.58, 0)]) * 0.3)
-    verrou = mix(attaque(0.005, 3000) * 1.2, metal(1720, 0.3, 0.03) * 0.9, metal(2310, 0.3, 0.025) * 0.5,
-                 coup(240, 110, 0.03, 0.15, 0.02) * 0.4)
-    pret = fm(2637, 3.5, 0.8, 0.25) * dec(0.25, 0.05) * 0.12
-    return mix(ejection, a(0.28, glisse), a(0.52, insertion), a(0.62, charge), a(1.2, verrou), a(1.24, pret))
+    # bouton pressé, chargeur qui glisse hors du puits
+    return mix(src("outil_11", 1.1, duree=0.12) * 0.5, a(0.035, src("chargeur_entre_2", (0.86, 0.92)[k])), a(0.09, src("tissu_glisse", 1.2, duree=0.25) * 0.25))
 
 
-@son("changer_arme", volume=0.5)
+@son("recharge_entree", volume=0.75, variantes=2, **MECA)
 def _(k):
-    d = 0.3
-    vent = souffle(d, 600, 2600, 0.18, 1.2, [(0, 0), (0.06, 1), (0.2, 0)]) * 0.5
-    servo = flt(osc(rampe(480, 920, 0.07, 0.09), 0.09, "saw"), "bas", 2200) * dec(0.09, 0.03) * 0.15
-    clac = mix(attaque(0.005, 2000), metal(1100, 0.2, 0.025) * 0.8, coup(190, 90, 0.03, 0.1, 0.02) * 0.3)
-    return mix(vent, a(0.04, servo), a(0.12, clac))
+    # le chargeur claque en place
+    return mix(src("chargeur_entre_1", (0.95, 1.0)[k]), a(0.012, src("pistolet_1", 0.9, duree=0.2) * 0.7), a(0.004, bas(src("choc_1", 0.9, duree=0.2), 500) * 0.8))
 
 
-@son("vide", volume=0.5)
+@son("recharge_culasse", volume=0.7, variantes=2, **MECA)
 def _(k):
-    """Gâchette sans munitions : clic sec + petite panne électrique."""
-    clic = mix(attaque(0.004, 3000), metal(2250, 0.07, 0.008) * 0.5)
-    panne = flt(osc(92, 0.09, "saw"), "bas", 650) * courbe(0.09, [(0, 0), (0.005, 1), (0.09, 0)]) * 0.35
-    return mix(clic, a(0.018, panne))
+    return src("culasse_fusil", (1.0, 1.06)[k])
 
 
-# ===================== IMPACTS & RETOURS DE TIR =====================
-
-@son("impact", volume=0.4, variantes=4)
+@son("recharge_verrou", volume=0.7, variantes=2, **MECA)
 def _(k):
-    """Balle d'énergie qui touche une surface."""
-    d = 0.3
-    claque = flt(bruit(d), "bande", alea(3000, 5200), 1.1) * dec(d, 0.006)
-    gresil = fm(alea(1800, 2800), 1.73, rampe(5, 0, 0.04, d, "lin"), d) * dec(d, 0.016)
-    choc = coup(alea(280, 340), 120, 0.03, d, 0.014, 1.5)
-    x = mix(attaque(0.004, 3000), claque * 1.1, gresil * 0.35, choc * 0.6, etincelles(d, 40, 0.01, 0.12, 5000) * 0.3)
-    return arene(x, 0.35, 0.12, 6000)
+    # verrou de sniper : lever, tirer, pousser, rabattre
+    return mix(src("outil_11", 0.95, duree=0.15) * 0.6, a(0.1, src("pompe_arriere", 1.12) * 0.8), a(0.27, src("pompe_avant", 1.15) * 0.85), a(0.34, src("culasse_2", 1.0, duree=0.2) * 0.5))
 
 
-@son("touche", volume=0.55, variantes=2, equilibre=(0.55, 0.12, 0.55))
+@son("recharge_pompe", volume=0.75, variantes=2, **MECA)
 def _(k):
-    """Marqueur de touche : un « tic » métallique net, pas un bip."""
-    d = 0.12
-    tic = metal(alea(2300, 2500), d, 0.014, rapports=(1.0, 1.47, 2.09, 2.56), poids=[1, 0.7, 0.5, 0.3])
-    return mix(attaque(0.003, 2800, 0.0007) * 1.0, tic * 0.7, coup(950, 420, 0.01, d, 0.006) * 0.25)
+    v = (1.0, 0.96)[k]
+    return mix(src("pompe_arriere", v), a(0.16, src("pompe_avant", v)), a(0.17, bas(src("choc_1", 1.0, duree=0.15), 600) * 0.4))
 
 
-@son("touche_tete", volume=0.6, equilibre=(0.55, 0.12, 0.65))
+@son("recharge_cartouche", volume=0.6, variantes=3, **MECA)
 def _(k):
-    """Tir dans la tête : « tink » cristallin + craquement."""
-    d = 0.5
-    cloche = fm(2093, 3.5, rampe(3, 0.2, 0.2, d, "lin"), d) * dec(d, 0.1)
-    plaque = metal(2637, d, 0.08)
-    craque = sat(flt(bruit(d), "bande", 2500, 0.9) * dec(d, 0.014) * 2, 2.5)
-    return mix(attaque(0.004, 4000) * 1.2, cloche * 0.5, plaque * 0.35, craque * 0.6)
+    return mix(src("cartouche", (0.95, 1.0, 1.06)[k]), a(0.07, src("outil_12", 1.2, duree=0.1) * 0.35))
 
 
-@son("elimination", volume=0.6, equilibre=(0.55, 0.12, 0.5))
+@son("recharge_roquette", volume=0.75, **MECA)
 def _(k):
-    """Élimination confirmée : coup sourd + deux tintements métalliques."""
-    d = 0.8
-    choc = coup(160, 60, 0.09, d, 0.07, 2.4)
-    t1 = fm(1046.5, 2.0, rampe(2.5, 0, 0.3, d, "lin"), d) * dec(d, 0.15)
-    t2 = fm(1568, 2.0, rampe(2.5, 0, 0.3, d, "lin"), d) * dec(d, 0.2)
-    brille = flt(bruit(d), "haut", 6500) * dec(d, 0.12) * 0.5
-    x = mix(attaque(0.005, 2500), choc * 0.9, t1 * 0.3, a(0.07, t2 * 0.32), brille * 0.25)
-    return arene(x, 0.7, 0.2, 7000)
+    # la roquette racle le tube puis bute au fond
+    racle = nappe(["metal_ferme", "outil_7"], 0.24, 0.8, 0.05, (250, 4500)) * courbe(0.24, [(0, 0), (0.05, 0.5), (0.24, 0.9)]) * 0.07
+    return mix(racle, a(0.21, src("metal_claque", 0.75) * 1.0), a(0.215, bas(src("choc_5", 0.7), 400)))
 
 
-@son("degats", volume=0.6, variantes=3)
+@son("changer_arme", volume=0.5, variantes=2, **MECA)
 def _(k):
-    """Tu prends des dégâts : choc sourd sur le bouclier + grésillement."""
-    d = 0.4
-    choc = coup(alea(125, 145), 62, 0.07, d, 0.045, 2.6)
-    bouclier = fm(rampe(alea(550, 700), 150, 0.2, d), 1.7, rampe(6, 0, 0.2, d, "lin"), d) * dec(d, 0.05)
-    etouffe = flt(bruit_colore(d, 1), "bas", 1200) * dec(d, 0.03)
-    return sat(mix(choc, bouclier * 0.35, etouffe * 0.8), 2.4)
+    return mix(src("tissu_glisse", (1.3, 1.45)[k]) * 0.8, a(0.13, src(("pistolet_2", "outil_8")[k], 1.0, duree=0.22) * 0.6))
+
+
+@son("vide", volume=0.55, variantes=2, **MECA)
+def _(k):
+    return src(("outil_11", "outil_12")[k], 1.15, duree=0.14)
+
+
+# ===================== IMPACTS ET DÉGÂTS =====================
+@son("impact", volume=0.42, variantes=6, densite=1.8, equilibre=(0.3, 0.2, 0.55))
+def _(k):
+    # balle dans le métal ou le béton
+    base = src(("ferraille_1", "ferraille_2", "ferraille_5", "metal_4", "metal_5", "metal_2")[k], alea(1.05, 1.25), duree=0.3)
+    return mix(fondu(base, 0.05, 0.015), fondu(src("pierre", 1.3, duree=0.2), 0.04) * 0.6, fondu(haut(src("tir_ak47_1", 1.3, duree=0.08), 2500), 0.015) * 0.4)
+
+
+@son("touche", volume=0.6, variantes=3, densite=1.6, equilibre=(0.3, 0.2, 0.55), puissance=0.2)
+def _(k):
+    # confirmation : un « tac » sec et mat
+    return mix(fondu(src(f"coup_{(3, 5, 12)[k]}", 1.3, duree=0.12), 0.022), fondu(src("outil_12", 1.35, duree=0.06), 0.012) * 0.6)
+
+
+@son("touche_tete", volume=0.7, variantes=2, densite=1.6, equilibre=(0.3, 0.25, 0.6), puissance=0.22)
+def _(k):
+    # plus sec, avec un éclat de casque
+    return mix(fondu(src("coup_5", 1.2, duree=0.14), 0.03), fondu(haut(src(("metal_2", "metal_1")[k], 1.3, duree=0.25), 1200), 0.045) * 0.8)
+
+
+@son("elimination", volume=0.75, variantes=2, densite=2.0, equilibre=(0.5, 0.12, 0.4))
+def _(k):
+    return arene(mix(src(f"coup_{(1, 8)[k]}", 0.8, duree=0.5), bas(src("choc_6", 0.6, duree=0.5), 300), a(0.02, src("chair_1", 0.9, duree=0.3) * 0.5), fondu(src("metal_4", 0.8, duree=0.4), 0.08) * 0.35), 0.5, 0.12, 3000)[: n_(0.7)]
+
+
+@son("degats", volume=0.65, variantes=3, densite=1.9, equilibre=(0.45, 0.1, 0.35))
+def _(k):
+    return mix(fondu(src(("chair_1", "chair_2", "chair_1")[k], (0.9, 1.0, 1.1)[k], duree=0.3), 0.07), bas(src(f"coup_{(11, 3, 12)[k]}", 0.8, duree=0.3), 700) * 0.7)
 
 
 # ===================== MOUVEMENT =====================
+PAS = dict(densite=1.6, equilibre=(0.45, 0.12, 0.4))
 
-@son("pas", volume=0.32, variantes=6, equilibre=(0.55, 0.1, 0.4))
+
+def un_pas(k, v=1.0):
+    """Une vraie semelle sur un sol dur."""
+    return fondu(src(f"pas_{k % 5 + 1}", v * alea(0.94, 1.06), duree=0.3), 0.07, 0.07)
+
+
+@son("pas", volume=0.34, variantes=8, **PAS)
 def _(k):
-    """Botte blindée sur un sol métallique."""
-    d = 0.2
-    talon = attaque(0.004, alea(2500, 3500), 0.0008) * 0.5
-    choc = coup(alea(115, 140), 78, 0.035, d, 0.024, 1.8)
-    resonance = metal(alea(380, 540), d, 0.025) * 0.18
-    frotte = flt(bruit(d), "bande", alea(2000, 3200), 0.8) * courbe(d, [(0, 0), (0.008, 1), (0.05, 0)]) * 0.4
-    return mix(talon, choc * 0.8, resonance, frotte)
+    return mix(un_pas(k), bas(src(f"coup_{(3, 11, 12, 8)[k % 4]}", 0.85, duree=0.14), 260) * 0.35)
 
 
-@son("saut", volume=0.4, variantes=3)
+@son("saut", volume=0.42, variantes=3, **PAS)
 def _(k):
-    """Impulsion des bottes + petit jet d'air."""
-    d = 0.32
-    pousse = coup(alea(140, 165), 68, 0.05, d, 0.025, 1.6)
-    jet = souffle(d, 700, alea(2000, 2600), 0.15, 1.6, [(0, 0), (0.015, 1), (0.26, 0)])
-    return mix(attaque(0.004, 2500) * 0.4, pousse * 0.6, jet * 0.6)
+    # appui + tissu
+    return mix(un_pas(k + 1, 0.9), a(0.03, src(f"swish_{(1, 3, 8)[k]}", 0.55) * 0.4), a(0.02, src("tissu", 1.1) * 0.5))
 
 
-@son("double_saut", volume=0.55, variantes=2)
+@son("double_saut", volume=0.55, variantes=2, densite=1.7, equilibre=(0.35, 0.15, 0.5))
 def _(k):
-    """Propulseurs dorsaux : explosion d'air + petit allumage."""
-    d = 0.45
-    jet = flt(bruit(d), "bande", np.concatenate([rampe(450, 4200, 0.1), rampe(4200, 1200, d - 0.1)]), 2.8)
-    jet *= courbe(d, [(0, 0), (0.008, 1), (0.12, 0.6), (0.42, 0)]) * 2.5
-    allumage = etincelles(d, 120, 0.0, 0.08, 4500)
-    choc = coup(135, 65, 0.05, d, 0.035, 2.0)
-    phase = fm(rampe(300, 900, 0.1, d), 0.5, rampe(4, 0, 0.12, d, "lin"), d) * dec(d, 0.05)
-    return sat(mix(attaque(0.005, 2200) * 0.6, jet * 0.7, allumage * 0.4, choc * 0.7, phase * 0.2), 1.6)
+    # bouffée d'air comprimé des bottes
+    return mix(fondu(src("air_3", (0.7, 0.78)[k]), 0.08, 0.04), a(0.02, src("souffle_vif", 0.8) * 0.5), bas(src("choc_4", 0.8, duree=0.2), 350) * 0.6)
 
 
-@son("atterrissage", volume=0.6, variantes=3)
+@son("atterrissage", volume=0.6, variantes=3, densite=1.8, equilibre=(0.5, 0.1, 0.35))
 def _(k):
-    """Réception lourde sur un sol métallique."""
-    d = 0.6
-    choc = coup(alea(135, 155), 60, 0.055, d, 0.06, 2.4)
-    sol = metal(alea(220, 270), d, 0.07, rapports=(1.0, 1.59, 2.14, 2.65, 3.6)) * 0.3
-    gravier = flt(bruit(d), "bas", 2600) * dec(d, 0.02) * 0.8
-    return mix(attaque(0.005, 2000) * 0.8, choc, sol, gravier)
+    return mix(un_pas(k, 0.8), a(0.018, un_pas(k + 2, 0.86)) * 0.8, bas(src(f"choc_{(1, 5, 6)[k]}", 0.75, duree=0.35), 420) * 0.9, a(0.02, src("tissu", 1.0) * 0.4))
 
 
-@son("glissade", volume=0.35, boucle=True)
+@son("glissade", volume=0.38, boucle=True)
 def _(k):
-    """Glisser sur du métal : frottement rugueux + étincelles."""
-    d = 1.8
-    frottement = flt(bruit(d), "bande", 1500, 0.8) * lisse_aleatoire(d, 30, 0.3) * 2
-    raclement = flt(bruit(d), "bande", 1400, 12) * lisse_aleatoire(d, 8, 0.4) * 1.5
-    grave = flt(bruit_colore(d, 2), "bas", 400) * 1.2
-    eti = etincelles(d, 28, 0, d, 4000, decroit=False) * 0.3
-    return flt(mix(frottement, raclement * 0.4, grave, eti), "bas", 6000)
+    # semelles et tissu qui raclent le sol
+    d = 1.5
+    return nappe(["tissu_glisse", "gravier", "gravats_2"], d, 0.8, 0.09, (160, 3800)) * 0.5 + bas(haut(bruit(d), 90), 500) * 0.9
 
 
-@son("course_murale", volume=0.4, boucle=True)
+@son("course_murale", volume=0.42, boucle=True)
 def _(k):
-    """Course sur le mur : pas rapides magnétiques + bourdonnement des bottes."""
-    pas_s = 0.16
-    d = pas_s * 4 + 0.12  # + la durée du fondu de bouclage
-    x = np.zeros(n_(d))
-    for i in range(4):
-        p = mix(attaque(0.004, 2800, 0.0007) * 0.4, coup(alea(150, 175), 80, 0.03, 0.12, 0.018, 1.4) * 0.6,
-                metal(alea(500, 620), 0.12, 0.018) * 0.2)
-        x = mix(x, a(0.12 + i * pas_s, p))[: n_(d)]
-    bourdon = flt(osc(110, d, "saw"), "bas", 500) * 0.07 + osc(220, d) * 0.03
-    air = flt(bruit(d), "bande", 3000, 0.7) * 0.12
-    return x + bourdon + air
+    # pas rapides sur du métal ; 0,12 s de marge pour le raccord de la boucle
+    d = 1.12
+    x = np.zeros(n_(d + 0.4))
+    for i in range(5):
+        p = mix(un_pas(i, 1.05), fondu(bas(src("metal_ferme", 0.9, duree=0.25), 1200), 0.05) * 0.4)
+        j = n_(0.06 + i * 0.2)
+        x[j:j + len(p)] += p[: len(x) - j]
+    return x[: n_(d)] + bas(haut(bruit(d), 200), 1500) * 0.05
 
 
-@son("saut_mural", volume=0.6, variantes=2)
+@son("saut_mural", volume=0.6, variantes=2, **PAS)
 def _(k):
-    d = 0.4
-    impulsion = mix(attaque(0.005, 2200), coup(alea(170, 200), 80, 0.04, d, 0.035, 1.8) * 0.8,
-                    metal(alea(310, 360), d, 0.05) * 0.35)
-    jet = souffle(d, 800, 3800, 0.14, 1.8, [(0, 0), (0.012, 1), (0.32, 0)])
-    return mix(impulsion, jet * 0.7)
+    return mix(un_pas(k + 2, 0.85), fondu(bas(src("metal_ferme", 0.85, duree=0.3), 1500), 0.06) * 0.5, a(0.03, src(f"swish_{(7, 9)[k]}", 0.6) * 0.5))
 
 
-@son("dash", volume=0.65, variantes=2)
+@son("dash", volume=0.65, variantes=3, densite=1.7, equilibre=(0.35, 0.15, 0.5))
 def _(k):
-    """Dash : explosion d'air qui balaie + « phase » électrique."""
-    d = 0.55
-    fc = np.concatenate([rampe(300, alea(5500, 6500), 0.08), rampe(6000, 900, d - 0.08)])
-    rafale = flt(bruit(d), "bande", fc, 2.5) * courbe(d, [(0, 0), (0.008, 1), (0.12, 0.7), (0.5, 0)]) * 2.5
-    choc = coup(105, 60, 0.09, d, 0.05, 2.2)
-    phase = fm(rampe(400, 1800, 0.1, d), 0.5, rampe(4, 0, 0.12, d, "lin"), d) * dec(d, 0.06)
-    return sat(mix(attaque(0.006, 2000) * 0.8, rafale * 0.8, choc * 0.8, phase * 0.25), 1.8)
+    # air déchiré, sans aucune note
+    return mix(src("souffle_vif", (0.72, 0.78, 0.68)[k]), a(0.02, src(f"swish_{(7, 9, 3)[k]}", 0.5) * 0.6), fondu(src("air_3", 0.85), 0.05) * 0.5, bas(src("choc_4", 0.7, duree=0.22), 300) * 0.7)
 
 
-@son("grappin_tir", volume=0.55)
+@son("grappin_tir", volume=0.6, **MECA)
 def _(k):
-    """Grappin : lanceur, câble qui file, crochet qui s'accroche."""
-    lanceur = mix(attaque(0.005, 1800), coup(165, 70, 0.04, 0.2, 0.03, 1.8) * 0.8, metal(800, 0.12, 0.02) * 0.5)
-    cable = flt(bruit(0.26), "bande", rampe(1500, 5200, 0.22, 0.26), 6) * courbe(0.26, [(0, 0), (0.02, 1), (0.22, 0.6), (0.26, 0)]) * 2.5
-    cable = mix(cable, flt(osc(rampe(600, 1800, 0.22, 0.26), 0.26, "saw"), "bas", 3000) * 0.1)
-    accroche = mix(attaque(0.005, 2500) * 1.1, metal(1320, 0.3, 0.035) * 0.8, coup(220, 100, 0.03, 0.15, 0.02) * 0.5)
-    return mix(lanceur, a(0.02, cable * 0.6), a(0.24, accroche))
+    # pistolet à air + câble qui file
+    file_ = nappe(["cliquet"], 0.4, 1.6, 0.04, (700, 7000)) * courbe(0.4, [(0, 0), (0.03, 1), (0.4, 0)]) * 0.05
+    return mix(fondu(src("air_3", 1.1), 0.05), src("choc_5", 1.1, duree=0.15) * 0.5, a(0.03, file_), src("culasse_2", 1.1, duree=0.2) * 0.4)
 
 
 @son("grappin_traction", volume=0.35, boucle=True)
 def _(k):
-    """Treuil du grappin : moteur + cliquet + câble tendu."""
-    d = 1.0 + 0.12  # + la durée du fondu de bouclage
-    t = t_(d)
-    moteur = flt(osc(82, d, "saw") + osc(164.5, d, "saw") * 0.6, "bas", 900, 2.0) * 0.3
-    sifflement = np.sin(2 * np.pi * 740 * t + 0.6 * np.sin(2 * np.pi * 6 * t)) * 0.06
-    cliquet = np.zeros(n_(d))
-    for i in range(25):
-        c = metal(alea(2400, 2900), 0.03, 0.004) * alea(0.6, 1.0)
-        j = n_(i / 22)
-        if j < len(cliquet):
-            cliquet[j:j + len(c)] += c[: len(cliquet) - j]
-    cable = flt(bruit(d), "bande", 3000, 0.8) * 0.15
-    return mix(moteur, sifflement, cliquet * 0.2, cable)
+    # treuil : cliquets rapides
+    d = 1.12
+    x = np.zeros(n_(d + 0.2))
+    for i in range(28):
+        c = fondu(src("outil_11", alea(1.2, 1.35), duree=0.05), 0.01) * alea(0.6, 1)
+        j = n_(0.005 + i * 0.04)
+        x[j:j + len(c)] += c
+    return x[: n_(d)] * 0.6 + bas(haut(bruit(d), 250), 1800) * 0.2
 
 
-@son("trampoline", volume=0.65)
+@son("trampoline", volume=0.65, variantes=2, densite=1.8, equilibre=(0.45, 0.12, 0.45))
 def _(k):
-    """Plateforme de saut : propulsion d'énergie qui monte."""
-    d = 0.9
-    boum = coup(90, 52, 0.25, d, 0.09, 2.2)
-    montee = flt(mix(osc(rampe(80, 420, 0.5, d), d, "saw") * 0.5, bruit(d) * 0.8), "bas", rampe(300, 8500, 0.45, d), 6.0)
-    montee *= courbe(d, [(0, 0), (0.02, 1), (0.6, 0)])
-    brille = fm(rampe(600, 2400, 0.5, d), 2.0, 1.2, d) * courbe(d, [(0, 0), (0.1, 0.4), (0.5, 0.3), (0.8, 0)])
-    x = mix(attaque(0.006, 2000), boum, montee * 0.6, brille * 0.15)
-    return arene(x, 0.8, 0.2, 6000)
+    # vérin pneumatique : choc + décharge d'air
+    return mix(src("choc_6", 0.75, duree=0.35), src("metal_claque", 0.8, duree=0.35) * 0.4, a(0.02, src("air_2", (0.9, 0.98)[k], duree=0.6) * 0.9), a(0.02, src("souffle_moyen", 0.95) * 0.5))
 
 
 @son("vent", volume=0.5, boucle=True)
 def _(k):
-    """Vent de la vitesse (monte avec ta vitesse)."""
-    d = 3.0
-    corps = flt(bruit_colore(d, 1), "bande", 650, 0.6) * lisse_aleatoire(d, 2.5, 0.35)
-    sifflet = flt(bruit(d), "bande", 950 * lisse_aleatoire(d, 1.5, 0.15), 14) * 0.6
-    souffle_aigu = flt(bruit(d), "bande", 3200, 0.7) * lisse_aleatoire(d, 4, 0.4) * 0.12
-    return flt(mix(corps * 1.3, sifflet * 0.3, souffle_aigu), "bas", 4500)
+    d = 2.6
+    x = bas(haut(bruit(d), 140), 900) + bas(haut(bruit(d), 700), 3200) * 0.35
+    t = np.arange(len(x)) / SR
+    return x * (1 + 0.18 * np.sin(2 * np.pi * t / 1.24) + 0.1 * np.sin(2 * np.pi * t / 0.62 + 1))
 
 
-@son("escalade", volume=0.5, variantes=2)
+@son("escalade", volume=0.5, variantes=2, **PAS)
 def _(k):
-    """Agripper un rebord et se hisser."""
-    d = 0.4
-    main = mix(attaque(0.004, 2200) * 0.7, metal(alea(560, 660), 0.15, 0.02) * 0.5)
-    tissu = souffle(d, 700, 2600, 0.2, 1.2, [(0, 0), (0.05, 1), (0.25, 0)]) * 0.4
-    hisse = coup(145, 70, 0.04, 0.2, 0.03, 1.6) * 0.5
-    return mix(main, tissu, a(0.2, hisse))
+    # la main attrape le rebord, le corps suit
+    return mix(src(f"coup_{(11, 12)[k]}", 1.0, duree=0.15) * 0.7, a(0.08, src("tissu_glisse", 1.1) * 0.7), a(0.2, un_pas(k, 0.95) * 0.7))
 
 
-@son("frappe_sol", volume=0.9, equilibre=(0.65, 0.08, 0.4))
+@son("frappe_sol", volume=0.95, variantes=2, densite=1.5, equilibre=(0.55, 0.08, 0.35), puissance=0.4)
 def _(k):
-    """Frappe au sol : choc énorme, onde de choc, le sol qui résonne."""
-    d = 1.4
-    sub = coup(115, 38, 0.35, d, 0.18, 2.8)
-    onde = flt(bruit_colore(d, 2), "bas", rampe(9000, 150, 0.6, d), 1.0) * dec(d, 0.12, 0.001) * 1.5
-    sol = metal(175, d, 0.2, rapports=(1.0, 1.59, 2.14, 2.65, 3.6)) * 0.3
-    debris = etincelles(d, 30, 0.03, 0.6, 3000)
-    x = sat(mix(attaque(0.01, 1500) * 1.5, sub * 1.3, onde, sol, debris * 0.3), 2.4)
-    return arene(x, 1.5, 0.25, 3500, echos=[(0.26, 0.15)])
+    return arene(mix(compresser(src("choc_1", 0.5, duree=0.9), 0.15, 4), compresser(bas(src(f"tir_pompe_{k + 2}", 0.4, duree=0.9), 500), 0.15, 4) * 0.9, a(0.06, src(("roche", "gravats")[k], 0.85, duree=0.9) * 0.45)), 0.9, 0.16, 2500)[: n_(1.3)]
 
 
-@son("chute_rapide", volume=0.55)
+@son("chute_rapide", volume=0.55, equilibre=(0.35, 0.12, 0.45))
 def _(k):
-    """Début de la frappe au sol : on plonge, propulseurs vers le haut."""
-    d = 0.5
-    jet = souffle(d, 4200, 600, 0.45, 3.0, [(0, 0), (0.03, 1), (0.5, 0)])
-    sifflet = flt(osc(rampe(950, 280, 0.45, d), d, "saw"), "bas", 2200) * courbe(d, [(0, 0), (0.05, 1), (0.5, 0)]) * 0.12
-    return mix(coup(130, 60, 0.05, 0.25, 0.03) * 0.5, jet * 0.8, sifflet)
+    return src("souffle_lent", 1.25)
 
 
-# ===================== OBJETS DE L'ARÈNE =====================
-
-@son("soin", volume=0.6, equilibre=(0.5, 0.08, 0.4))
+# ===================== PARTIE ET INTERFACE =====================
+@son("soin", volume=0.55, equilibre=(0.3, 0.15, 0.5))
 def _(k):
-    """Ramasser un soin : énergie absorbée, accord qui scintille."""
-    d = 1.0
-    notes = []
-    for i, f in enumerate([523.25, 659.25, 783.99, 1046.5]):
-        di = d - i * 0.045
-        notes.append(a(i * 0.045, fm(f, 3.0, rampe(1.2, 0.1, 0.4, di, "lin"), di) * dec(di, 0.16)))
-    accord = mix(*notes)
-    chaleur = flt(bruit_colore(d, 1), "bas", rampe(400, 5000, 0.3, d)) * courbe(d, [(0, 0), (0.15, 1), (0.6, 0)]) * 0.5
-    whoum = osc(130.8, d) * courbe(d, [(0, 0), (0.05, 1), (0.5, 0)]) * 0.5
-    return arene(mix(accord * 0.3, chaleur, whoum), 0.9, 0.3, 7000)
+    # seringue : clic, piston, souffle
+    return mix(src("pistolet_1", 1.1, duree=0.15) * 0.6, a(0.1, fondu(src("air_2", 1.3, duree=0.45), 0.12, 0.1) * 0.6), a(0.3, src("outil_12", 1.1, duree=0.12) * 0.4))
 
 
-@son("apparition", volume=0.5, equilibre=(0.5, 0.06, 0.4))
+@son("apparition", volume=0.55, equilibre=(0.45, 0.1, 0.4))
 def _(k):
-    """Un soin réapparaît : bourdonnement qui monte puis tintement."""
-    d = 1.1
-    nappe = sum(osc(f * alea(0.997, 1.003), d, "saw") for f in (110, 165, 220, 330))
-    nappe = flt(nappe, "bas", rampe(200, 3500, 0.8, d), 2.0) * courbe(d, [(0, 0), (0.75, 1), (0.85, 0)]) * 0.25
-    tinte = fm(1760, 3.0, rampe(2, 0, 0.3, 0.3, "lin"), 0.3) * dec(0.3, 0.08)
-    return arene(mix(nappe, a(0.78, tinte * 0.4)), 0.9, 0.3, 7000)
+    return mix(src("aspiration", 1.2) * 0.7, a(0.42, bas(src("choc_6", 0.7, duree=0.5), 900)), a(0.42, src("tissu", 0.95) * 0.5))
 
 
-# ===================== PARTIE & MENU =====================
-
-@son("compte", volume=0.55, equilibre=(0.55, 0.08, 0.4))
+@son("compte", volume=0.6, variantes=1, equilibre=(0.45, 0.12, 0.4))
 def _(k):
-    """3, 2, 1 : un « tock » grave + un tic métallique."""
-    d = 0.4
-    tock = coup(230, 110, 0.03, d, 0.04, 1.8)
-    tic = metal(1760, d, 0.07, rapports=(1.0, 2.0, 3.01, 4.1), poids=[1, 0.4, 0.2, 0.1])
-    return arene(mix(attaque(0.004, 3000) * 0.7, tock * 0.7, tic * 0.35), 0.6, 0.2, 7000)
+    # métronome sourd et mécanique
+    return mix(src("interrupteur", 0.85, duree=0.16), bas(src("cine_tambour", 1.6, duree=0.35), 220) * 0.9)
 
 
-@son("partie_debut", volume=0.75, equilibre=(0.6, 0.1, 0.4))
+@son("partie_debut", volume=0.8, densite=2.0, equilibre=(0.5, 0.1, 0.35))
 def _(k):
-    """GO ! : énorme impact + accord de synthé tranchant."""
-    d = 1.6
-    sub = coup(120, 42, 0.3, d, 0.18, 2.6)
-    accord = sum(supersaw(f, d) for f in (220, 261.63, 329.63, 493.88))
-    accord = flt(accord, "bas", rampe(7000, 900, 0.6, d), 1.2) * dec(d, 0.32, 0.002) * 0.6
-    souffle_bas = flt(bruit(d), "bas", rampe(9000, 300, 0.6, d)) * dec(d, 0.15) * 0.8
-    x = sat(mix(attaque(0.01, 1500) * 1.4, sub * 1.2, accord, souffle_bas), 2.0)
-    return arene(x, 1.6, 0.25, 5000)
+    return arene(mix(src("cine_metal", 1.1, duree=1.5), src("metal_claque", 0.7) * 0.6, compresser(bas(src("tir_mosin_1", 0.5, duree=1.0), 700)) * 0.5), 1.2, 0.2, 3000)[: n_(1.7)]
 
 
-@son("partie_fin", volume=0.75, equilibre=(0.6, 0.06, 0.4))
+@son("partie_fin", volume=0.8, densite=2.0, equilibre=(0.5, 0.08, 0.35))
 def _(k):
-    """Fin de partie : tout « s'éteint » en descendant."""
-    d = 2.2
-    chute = rampe(1.0, 0.5, 1.8, d)
-    accord = sum(supersaw(f * chute, d, 5) for f in (220, 277.18, 329.63, 440))
-    accord = flt(accord, "bas", rampe(6000, 180, 1.8, d), 2.0) * courbe(d, [(0, 0), (0.01, 1), (1.6, 0.4), (2.2, 0)]) * 0.5
-    x = sat(mix(attaque(0.01, 1500), coup(110, 40, 0.4, d, 0.2, 2.4) * 1.1, accord), 1.8)
-    return arene(x, 1.6, 0.25, 4000)
+    return arene(mix(src("cine_choc", 1.0, duree=2.0), src("metal_ferme", 0.55) * 0.5, a(0.05, bas(src("tonnerre", 0.9, duree=1.8), 700) * 0.5)), 1.4, 0.2, 2500)[: n_(2.3)]
 
 
-@son("serie", volume=0.6)
+@son("serie", volume=0.65, densite=1.9, equilibre=(0.5, 0.1, 0.4))
 def _(k):
-    """Série d'éliminations : souffle qui monte puis double impact métallique."""
-    montee = souffle(0.25, 500, 5000, 0.25, 2.0, [(0, 0), (0.23, 1), (0.25, 0)]) * 0.5
-    impact = mix(attaque(0.006, 2500), coup(160, 50, 0.08, 0.5, 0.07, 2.0) * 0.8,
-                 metal(1568, 0.5, 0.12) * 0.4, metal(2093, 0.5, 0.1) * 0.3)
-    return arene(mix(montee, a(0.24, impact)), 0.8, 0.22, 7000)
+    return arene(mix(src("cine_tambour", 1.15, duree=0.8), a(0.0, src("acier", 0.8, duree=0.3) * 0.5), a(0.14, src("cine_tambour", 1.3, duree=0.7) * 0.9)), 0.7, 0.14, 3000)[: n_(1.0)]
 
 
-@son("menu_clic", volume=0.45)
+@son("menu_clic", volume=0.5, **MECA)
 def _(k):
-    d = 0.1
-    return mix(attaque(0.004, 3000, 0.0007) * 0.6, coup(320, 150, 0.01, d, 0.008, 1.3) * 0.5,
-               metal(2400, d, 0.006) * 0.2)
+    return mix(src("outil_11", 1.05, duree=0.1), src("clic_bouton", 1.0) * 0.5)
 
 
-@son("menu_survol", volume=0.25)
+@son("menu_survol", volume=0.22, **MECA)
 def _(k):
-    d = 0.05
-    return mix(flt(bruit(d), "bande", 5000, 2.0) * dec(d, 0.003) * 1.5, osc(1800, d) * dec(d, 0.004) * 0.2)
+    return fondu(src("outil_12", 1.5, duree=0.05), 0.01)
 
 
 # ---------------------------------------------------------------------------

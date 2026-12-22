@@ -49,10 +49,6 @@ local SECOURS: { [string]: string } = {
 	frappe_sol = "rbxasset://sounds/action_jump_land.mp3",
 	escalade = "rbxasset://sounds/action_get_up.mp3",
 	vent = "rbxasset://sounds/action_falling.mp3",
-	touche = "rbxasset://sounds/electronicpingshort.wav",
-	touche_tete = "rbxasset://sounds/electronicpingshort.wav",
-	elimination = "rbxasset://sounds/electronicpingshort.wav",
-	menu_clic = "rbxasset://sounds/electronicpingshort.wav",
 }
 
 -- Accepte l'ID sous toutes ses formes : 1234567890, "1234567890", "rbxassetid://1234567890",
@@ -283,7 +279,7 @@ function Sons.precharger()
 		if not s.IsLoaded or statut == Enum.AssetFetchStatus.Failure then
 			changerEtat("refuse")
 			warn("[Velocite] " .. Sons.explication())
-		elseif math.abs(s.TimeLength - Atlas.duree) > 1.5 then
+		elseif math.abs(s.TimeLength - Atlas.duree) > 0.6 then
 			changerEtat("mauvais")
 			warn(`[Velocite] {Sons.explication()} (durée lue : {math.floor(s.TimeLength)} s)`)
 		else

@@ -11,6 +11,7 @@ local Armes = require(ReplicatedStorage.Shared.Armes)
 local Assembleur = require(ReplicatedStorage.Shared.Assembleur)
 local Sons = require(ReplicatedStorage.Shared.Sons)
 local Effets = require(script.Parent.EffetsVisuels)
+local Animations = require(script.Parent.AnimationsArmes)
 local EffetsSkins = require(script.Parent.EffetsSkins)
 local Etat = require(script.Parent.Etat)
 
@@ -47,6 +48,12 @@ Remotes.EffetTir.OnClientEvent:Connect(function(tireur: Player, nomArme: string,
 		end, tireur)
 	end
 	Sons.jouer(string.lower(nomArme) .. "_tir", { position = depart, vitesse = EffetsSkins.hauteurSon(skin), variation = 0.06, portee = 500 })
+	local mecanique = Animations.SONS_TIR[nomArme]
+	if mecanique and not loin then
+		task.delay(mecanique.retard, function()
+			Sons.jouer(mecanique.son, { position = depart, volume = 0.6, portee = 90 })
+		end)
+	end
 	local premier = fins[1]
 	if typeof(premier) == "Vector3" then
 		Sons.jouer("impact", { position = premier, variation = 0.15, volume = 0.6, portee = 120 })

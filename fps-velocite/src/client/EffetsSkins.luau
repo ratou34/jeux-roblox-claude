@@ -539,7 +539,7 @@ STYLES.Standard = {
 
 STYLES.Carbone = {
 	couleurs = { rgb(255, 120, 20), rgb(255, 200, 120) },
-	son = 0.96,
+	son = 0.99,
 	tir = function(r: Repere, cf: CFrame, f: number, _: any)
 		coeur(r, rgb(255, 235, 200), 0.22 * f, 0.06)
 		jet(r, rgb(255, 150, 40), 1.5 * f, 0.14 * f, 0.08)
@@ -579,7 +579,7 @@ STYLES.Carbone = {
 
 STYLES.Neon = {
 	couleurs = { MAGENTA, CYAN },
-	son = 1.12,
+	son = 1.03,
 	tir = function(r: Repere, _cf: CFrame, f: number, _: any)
 		-- carré qui s'ouvre + pixels qui jaillissent par à-coups
 		anneau(r, MAGENTA, 0.12 * f, 0.5 * f, 0.05 * f, 0.12, 4, 0.3 * f, math.pi / 2)
@@ -638,7 +638,7 @@ STYLES.Neon = {
 
 STYLES.Or = {
 	couleurs = { OR, OR_CLAIR },
-	son = 1.04,
+	son = 1.01,
 	tir = function(r: Repere, cf: CFrame, f: number, _: any)
 		coeur(r, OR_CLAIR, 0.28 * f, 0.09)
 		etoile(r, OR, 0.95 * f, 8, 0.15, 0.7, 0.06 * f)
@@ -680,7 +680,7 @@ STYLES.Or = {
 
 STYLES.Dragon = {
 	couleurs = { rgb(255, 100, 15), rgb(255, 210, 90) },
-	son = 0.92,
+	son = 0.97,
 	tir = function(r: Repere, cf: CFrame, f: number, _: any)
 		coeur(r, rgb(255, 225, 130), 0.3 * f, 0.1)
 		jet(r, rgb(255, 110, 15), 1.9 * f, 0.22 * f, 0.13)
@@ -753,7 +753,7 @@ STYLES.Dragon = {
 
 STYLES.Demon = {
 	couleurs = { SANG, BRAISE },
-	son = 0.84,
+	son = 0.94,
 	tir = function(r: Repere, cf: CFrame, f: number, cle: any)
 		coeur(r, rgb(255, 90, 50), 0.26 * f, 0.09)
 		jet(r, SANG, 1.4 * f, 0.13 * f, 0.1)
@@ -821,6 +821,59 @@ STYLES.Demon = {
 		end
 	end,
 	trainee = { "feu_infernal", "fumee_noire" },
+}
+
+-- Les effets quand la nouvelle munition apparaît puis s'enclenche. Le repère regarde vers le haut (-Z = haut).
+local RECHARGES: { [string]: (r: Repere, cf: CFrame, etape: string) -> () } = {
+	Standard = function(r: Repere, cf: CFrame, etape: string)
+		if etape == "insertion" then
+			anneau(r, CYAN, 0.1, 0.42, 0.025, 0.25, 14)
+			emettre("plasma", cf, 8)
+		end
+	end,
+	Carbone = function(_r: Repere, cf: CFrame, etape: string)
+		if etape == "insertion" then
+			for _, cote in { -1, 1 } do
+				emettre("gaz", cf * CFrame.Angles(0, cote * math.rad(80), 0), 4)
+			end
+			emettre("etincelles", cf, 7)
+		end
+	end,
+	Neon = function(r: Repere, _cf: CFrame, etape: string)
+		-- les pixels se rassemblent pour former la munition, puis volent en éclats
+		local arrive = etape == "apparition"
+		for _ = 1, 14 do
+			local depart = Vector3.new(hasard(-0.6, 0.6), hasard(-0.6, 0.6), hasard(-0.5, 0.5))
+			local taille = hasard(0.03, 0.08)
+			ajouter("Bloc", PIXELS[math.random(1, #PIXELS)], hasard(0.18, 0.34), r, function(_: number, p: number): (CFrame, Vector3, number)
+				local pas = math.floor(p * 6) / 6
+				return CFrame.new(depart * (if arrive then 1 - pas else pas)), Vector3.one * taille, if arrive then 0 else pas * 0.8
+			end)
+		end
+	end,
+	Or = function(r: Repere, cf: CFrame, etape: string)
+		emettre("paillettes", cf, if etape == "insertion" then 14 else 5)
+		if etape == "insertion" then
+			etoile(r, OR, 0.5, 8, 0.22, 0.8, 0.03)
+		end
+	end,
+	Dragon = function(r: Repere, cf: CFrame, etape: string)
+		emettre("feu", cf, if etape == "insertion" then 7 else 4)
+		if etape == "insertion" then
+			coeur(r, rgb(255, 170, 50), 0.3, 0.12, 0.3)
+			emettre("etincelles", cf, 6)
+		end
+	end,
+	Demon = function(r: Repere, cf: CFrame, etape: string)
+		if etape == "apparition" then
+			-- la munition sort d'un cercle rituel
+			cercleRituel(r, 0.42, 0.55, SANG, 0.016, 0.3)
+			emettre("fumee_noire", cf, 2)
+		else
+			emettre("feu_infernal", cf, 8)
+			anneau(r, SANG, 0.1, 0.45, 0.03, 0.25, 14)
+		end
+	end,
 }
 
 local function style(skin: string?): Style
@@ -892,6 +945,13 @@ function EffetsSkins.roquette(skin: string?, corps: BasePart)
 				d.Color = s.couleurs[1]
 			end
 		end
+	end
+end
+
+function EffetsSkins.recharge(skin: string?, repere: Repere, etape: string)
+	local cf = repere()
+	if cf then
+		(RECHARGES[skin or "Standard"] or RECHARGES.Standard)(repere, cf, etape)
 	end
 end
 

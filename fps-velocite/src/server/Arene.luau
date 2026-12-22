@@ -37,10 +37,11 @@ function Arene.rangerModelesImportes()
 end
 
 -- Toutes les pièces d'armes attendues (Pulsar_Corps, Skin_Pulsar_Demon…)
-local function piecesAttendues(): { [string]: boolean }
+local function piecesAttendues(ancienne: boolean): { [string]: boolean }
 	local noms: { [string]: boolean } = {}
 	for nom, def in Armes3D.armes do
-		for _, piece in def.pieces do
+		local pieces: { [string]: Armes3D.Piece } = if ancienne then def.anciennes else def.pieces
+		for _, piece in pieces do
 			noms[piece.nom] = true
 		end
 		for i, skin in Armes3D.skins do
@@ -55,12 +56,9 @@ end
 -- Cherche les pièces d'armes dans les endroits donnés et les range ensemble dans ReplicatedStorage.
 -- Peu importe le nom du modèle importé, ou s'il est rangé dans des sous-dossiers.
 local function rassembler(lieux: { Instance }): (number, number)
-	local attendues = piecesAttendues()
+	local attendues = piecesAttendues(false)
 	local trouvees: { [string]: MeshPart } = {}
 	local nb, total = 0, 0
-	for _ in attendues do
-		total += 1
-	end
 	for _, lieu in lieux do
 		for _, d in lieu:GetDescendants() do
 			if d:IsA("MeshPart") then
@@ -78,8 +76,13 @@ local function rassembler(lieux: { Instance }): (number, number)
 		end
 	end
 	if nb > 0 then
+		local ancienne = not trouvees["Pulsar_CorpsChargeur"]
+		for _ in piecesAttendues(ancienne) do
+			total += 1
+		end
 		local modele = Instance.new("Model")
 		modele.Name = Config.ARMES_3D.NOM_MODELE
+		modele:SetAttribute("Version", if ancienne then 1 else 2)
 		for nom, piece in trouvees do
 			piece.Name = nom
 			piece.Anchored = true
@@ -105,7 +108,10 @@ local function dire(etat: string, message: string)
 end
 
 local function bilan(nb: number, total: number, origine: string)
-	if nb >= total then
+	local modele = ReplicatedStorage:FindFirstChild(Config.ARMES_3D.NOM_MODELE)
+	if nb >= total and modele and modele:GetAttribute("Version") == 1 then
+		dire("ok", `Armes chargées ({origine}) · réimporte le nouveau VelociteArmes.glb pour voir bouger les chargeurs`)
+	elseif nb >= total then
 		dire("ok", `Armes détaillées chargées ({origine})`)
 	else
 		dire("probleme", `Armes incomplètes ({origine}) : {nb} pièces sur {total}. Réimporte VelociteArmes.glb.`)

@@ -41,6 +41,7 @@ FICHIER_MANIFESTE = os.path.join(RACINE, "src", "shared", "Armes3D.luau")
 ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 MODELES_SEULS = "--modeles-seuls" in ARGS
 SANS_RENDU = "--sans-rendu" in ARGS
+SANS_CUISSON = "--sans-cuisson" in ARGS  # réutilise les meshes dépliés et les textures déjà cuites
 TEST = "--test" in ARGS  # une seule arme, pour essayer vite
 SKIN_TEST = next((a.split("=")[1] for a in ARGS if a.startswith("--skin=")), None)
 TEX = 1024
@@ -586,6 +587,8 @@ class Arme:
         self.objets = {}
         self.infos = {}
         self.nb_blocs = 0
+        self.groupe = None  # pièce mobile en cours (« Chargeur », « Pompe », « Culasse », « Ogive »), ou None
+        self.groupe_des_blocs = {}
         ARMES[nom] = self
 
     def ajouter(self, ob, zone=CARROSSERIE, piece="Corps"):
@@ -598,6 +601,8 @@ class Arme:
         self.nb_blocs += 1
         for d in bloc.data:
             d.value = self.nb_blocs
+        if self.groupe:
+            self.groupe_des_blocs[self.nb_blocs] = self.groupe
         self.composants[piece].append(ob)
         return ob
 
@@ -667,10 +672,12 @@ def pulsar():
     charg = profil([(-0.25, 0.03), (-0.49, 0.03), (-0.51, -0.12), (-0.545, -0.30), (-0.57, -0.44),
                     (-0.355, -0.46), (-0.33, -0.30), (-0.29, -0.12)], 0.18, b=0.018, seg=2)
     soustraire(charg, *[boite((0.25, 0.012, 0.4), (0, -0.06 - 0.07 * i, -0.40 - 0.035 * i), rot=(0, 0, 0)) for i in range(5)])
+    a.groupe = "Chargeur"
     a.ajouter(charg, MECANIQUE)
     a.ajouter(profil([(-0.34, -0.43), (-0.585, -0.41), (-0.59, -0.48), (-0.345, -0.50)], 0.2, b=0.012), POIGNEE)
     for cote in (1, -1):
         a.lum(profil([(-0.33, -0.05), (-0.44, -0.05), (-0.48, -0.30), (-0.37, -0.30)], 0.006, x=0.092 * cote))
+    a.groupe = None
     a.secours_boite((0.18, 0.48, 0.25), (0, -0.2, -0.41), rot=(-8, 0, 0), zone=MECANIQUE)
 
     # --- garde-main octogonal creux, ajouré (on voit la bobine lumineuse à travers)
@@ -773,7 +780,9 @@ def eventail():
     a.ajouter(tour([(-1.86, 0.075), (-1.9, 0.07), (-1.92, 0.05)], (0, TUBE), 18), MECANIQUE)
     pompe = section(octogone(0.22, 0.2, TUBE - 0.01, 0.4), -1.02, -1.58, b=0.02, seg=3)
     soustraire(pompe, *[boite((0.3, 0.3, 0.025), (0, TUBE - 0.1, -1.08 - 0.06 * i)) for i in range(9)])
+    a.groupe = "Pompe"
     a.ajouter(pompe, POIGNEE)
+    a.groupe = None
     a.secours_boite((0.22, 0.2, 0.56), (0, TUBE - 0.01, -1.3), zone=POIGNEE)
     a.point("MainGauche", (0, TUBE - 0.1, -1.3))
 
@@ -947,9 +956,11 @@ def aiguille():
     a.secours_cyl(0.1, 0.3, -0.95, (0, LY), MECANIQUE)
     a.ajouter(rail(0.2, -0.85, 0.50, 0.14), MECANIQUE)
 
+    a.groupe = "Chargeur"
     # --- chargeur, poignée, pontet, détente
     a.ajouter(profil([(-0.3, 0.12), (-0.62, 0.12), (-0.64, -0.2), (-0.33, -0.2)], 0.17, b=0.016), MECANIQUE)
     a.ajouter(boite((0.19, 0.04, 0.34), (0, -0.215, -0.485), b=0.01), POIGNEE)
+    a.groupe = None
     poignee = profil([(-0.07, 0.08), (-0.09, 0.0), (-0.065, -0.05), (-0.085, -0.1), (-0.06, -0.15),
                       (-0.07, -0.21), (-0.04, -0.28), (-0.03, -0.34), (0.10, -0.36), (0.14, -0.31),
                       (0.12, -0.10), (0.12, 0.02), (0.17, 0.08)], 0.17, b=0.025, seg=3, angle=25)
@@ -976,8 +987,10 @@ def aiguille():
     a.ajouter(boite((0.18, 0.07, 0.08), (0, 0.1, -0.95), b=0.012), MECANIQUE)
 
     # --- détails
+    a.groupe = "Culasse"
     a.ajouter(cylindre_x(0.03, 0.13, 0.16, 0.42, 0.2, 14), MECANIQUE)  # levier d'armement
     a.ajouter(boite((0.06, 0.04, 0.12), (0.17, 0.42, 0.2), b=0.012), MECANIQUE)
+    a.groupe = None
     for cote in (1, -1):
         for (y, z) in ((0.42, -0.1), (0.42, -0.95), (0.16, -0.95), (0.16, 0.1)):
             a.ajouter(vis(0.13 * cote, y, z, cote=cote), MECANIQUE)
@@ -991,8 +1004,10 @@ def aiguille():
 def details_pulsar(a):
     AXE = 0.34
     # culasse visible dans la fenêtre d'éjection + charnière du volet
+    a.groupe = "Culasse"
     a.ajouter(boite((0.04, 0.075, 0.27), (0.108, 0.37, -0.16), b=0.008), MECANIQUE)
     a.ajouter(cylindre(0.012, -0.05, -0.27, (0.13, 0.37), 12), LISERE)
+    a.groupe = None
     a.ajouter(cylindre(0.007, -0.0, -0.33, (0.142, 0.31), 8), MECANIQUE)
     # assistance de fermeture + déflecteur d'étuis
     a.ajouter(axe_tour([(0, 0.024), (0.03, 0.024), (0.034, 0.02), (0.05, 0.02), (0.052, 0.015)], (0.13, 0.43, 0.1), (1, 0, 0), 14), MECANIQUE)
@@ -1004,12 +1019,14 @@ def details_pulsar(a):
     # écran de munitions côté gauche
     ecran(a, -1, 0.135, 0.405, 0.12, 0.17, 0.1, "30")
     # câbles d'énergie : de la cellule vers le garde-main (côté droit)
+    a.groupe = "Chargeur"
     c, b_ = cable([(0.092, -0.11, -0.37), (0.125, -0.06, -0.5), (0.14, 0.05, -0.6), (0.145, 0.17, -0.68), (0.14, 0.22, -0.78)], 0.017)
     a.ajouter(c, POIGNEE)
     a.ajouter(b_, MECANIQUE)
     c, b_ = cable([(0.092, -0.2, -0.40), (0.118, -0.14, -0.52), (0.128, -0.02, -0.6), (0.13, 0.1, -0.645)], 0.008, 0.0, 6)
     a.ajouter(c, LISERE)
     a.ajouter(b_, MECANIQUE)
+    a.groupe = None
     # prise neurale sur la crosse, câble vers le boîtier (côté gauche)
     prise_neurale(a, -1, -0.1, 0.26, 0.62)
     c, b_ = cable([(-0.118, 0.26, 0.62), (-0.14, 0.3, 0.5), (-0.145, 0.36, 0.4), (-0.138, 0.4, 0.33)], 0.011)
@@ -1048,9 +1065,11 @@ def details_pulsar(a):
     a.ajouter(axe_tour([(0, 0.022), (0.006, 0.022), (0.01, 0.016)], (0.1, 0.02, 1.02), (1, 0, 0), 14), MECANIQUE)
     a.ajouter(tore(0.02, 0.004, (0.115, 0.02, 1.02), 12, 5), MECANIQUE)
     # chargeur : languette et vis de la semelle
+    a.groupe = "Chargeur"
     a.ajouter(tore(0.025, 0.006, (0, -0.52, -0.6), 14, 6), POIGNEE)
     for cote in (1, -1):
         a.ajouter(vis(0.1 * cote, -0.455, -0.4, 0.007, cote), MECANIQUE)
+    a.groupe = None
     # voyants sur le dessus
     leds(a, [(0.07 - 0.035 * k, 0.524, 0.05) for k in range(4)])
     # surfaces travaillées : fentes M-LOK, panneaux, grilles, chevrons
@@ -1084,17 +1103,21 @@ def details_eventail(a):
     a.ajouter(boite((0.02, 0.2, 0.26), (0.18, 0.34, -0.66), b=0.004), MECANIQUE)
     a.ajouter(ailettes(9, (0.035, 0.18, 0.012), (0.205, 0.34, -0.55), (0, 0, -0.027)), LISERE)
     # cartouche plasma visible dans la fenêtre + culasse
+    a.groupe = "Culasse"
     a.ajouter(boite((0.05, 0.1, 0.3), (0.135, 0.36, -0.32), b=0.01), MECANIQUE)
     a.lum(cylindre(0.03, -0.24, -0.38, (0.15, 0.37), 14))
     a.ajouter(tour([(-0.22, 0.034), (-0.24, 0.034)], (0.15, 0.37), 14), LISERE)
+    a.groupe = None
     # écran côté droit à l'arrière
     ecran(a, 1, 0.17, 0.38, 0.06, 0.16, 0.1, "08")
     # plaques
     plaque(a, -1, 0.17, 0.17, -0.68, 0.1, 0.2)
     plaque(a, 1, 0.17, 0.15, -0.1, 0.1, 0.26)
     # barres d'action de la pompe
+    a.groupe = "Pompe"
     for cote in (1, -1):
         a.ajouter(cylindre(0.011, -0.84, -1.04, (0.085 * cote, TUBE + 0.05), 8), MECANIQUE)
+    a.groupe = None
     # câble gainé le long du carénage (côté gauche), avec attaches
     c, b_ = cable([(-0.17, 0.33, -0.78), (-0.155, 0.335, -1.1), (-0.145, 0.335, -1.5), (-0.14, 0.33, -1.9)], 0.012)
     a.ajouter(c, POIGNEE)
@@ -1148,8 +1171,10 @@ def details_eventail(a):
 def details_comete(a):
     AXE = 0.46
     # ogive de la roquette visible dans la bouche
+    a.groupe = "Ogive"
     a.ajouter(tour([(-1.94, 0.2), (-2.0, 0.19), (-2.08, 0.13), (-2.13, 0.06), (-2.145, 0.02)], (0, AXE), 24), MECANIQUE)
     a.lum(tour([(-1.965, 0.197), (-1.975, 0.197)], (0, AXE), 24))
+    a.groupe = None
     # ailettes radiales autour du venturi
     for k in range(8):
         ang = k * 45
@@ -1233,7 +1258,9 @@ def details_aiguille(a):
     for cote in (1, -1):
         plaque(a, cote, 0.13, 0.2, -0.95, 0.09, 0.16)
     # culasse : bouton moleté et carter
+    a.groupe = "Culasse"
     a.ajouter(axe_tour([(0, 0.032), (0.03, 0.034), (0.045, 0.03), (0.05, 0.02)], (0.2, 0.42, 0.2), (1, 0, 0), 12), POIGNEE)
+    a.groupe = None
     a.ajouter(boite((0.03, 0.1, 0.3), (0.145, 0.4, 0.05), b=0.008), MECANIQUE)
     # lunette : tourelle de parallaxe, caches à charnière, télémètre
     a.ajouter(axe_tour([(0, 0.04), (0.05, 0.04), (0.055, 0.035)], (0.07, 0.66, -0.25), (1, 0, 0), 16), LISERE)
@@ -2439,7 +2466,7 @@ def boite_roblox(ob):
     return (mn + mx) / 2, mx - mn
 
 
-def decouper(ob, nom_arme, piece):
+def decouper(ob, nom_arme, piece, mobiles=None):
     """Découpe une pièce trop lourde en morceaux de moins de MAX_TRI_PIECE triangles
     (par blocs entiers, pour ne pas couper une forme en deux). Les UV restent les mêmes :
     tous les morceaux partagent les mêmes textures."""
@@ -2449,8 +2476,11 @@ def decouper(ob, nom_arme, piece):
     par_bloc = {}
     for b, t in zip(blocs, tris):
         par_bloc[b] = par_bloc.get(b, 0) + t
+    mobiles = mobiles or {}
     groupes, courant, total = [], [], 0
     for b in sorted(par_bloc):
+        if b in mobiles:
+            continue
         if courant and total + par_bloc[b] > MAX_TRI_PIECE:
             groupes.append(set(courant))
             courant, total = [], 0
@@ -2458,9 +2488,14 @@ def decouper(ob, nom_arme, piece):
         total += par_bloc[b]
     if courant:
         groupes.append(set(courant))
+    noms = [piece if k == 0 else f"{piece}{k + 1}" for k in range(len(groupes))]
+    for mobile in sorted(set(mobiles.values())):  # chargeur, pompe… : une pièce à part, pour l'animer
+        blocs_mobiles = {b for b in par_bloc if mobiles.get(b) == mobile}
+        if blocs_mobiles:
+            groupes.append(blocs_mobiles)
+            noms.append(piece + mobile)
     morceaux = []
-    for k, groupe in enumerate(groupes):
-        nom = piece if k == 0 else f"{piece}{k + 1}"
+    for nom, groupe in zip(noms, groupes):
         bm = bmesh.new()
         bm.from_mesh(me)
         couche = bm.faces.layers.int.get("bloc")
@@ -2497,7 +2532,7 @@ def exporter_glb():
             ob.data.materials.clear()
             ob.data.materials.append({"Corps": arme.materiaux["Standard"], "Lumieres": ml, "Verre": mv}[piece])
             ob.name = f"_{ob.name}"
-            for nom, morceau in decouper(ob, arme.nom, piece):
+            for nom, morceau in decouper(ob, arme.nom, piece, arme.groupe_des_blocs):
                 arme.boites[nom] = boite_roblox(morceau)
                 morceau.location = (i * 4.0, 0, 0)
                 a_exporter.append(morceau)
@@ -2536,6 +2571,16 @@ def c3(c):
     return f"Color3.fromRGB({c[0]}, {c[1]}, {c[2]})"
 
 
+# Boîtes (centre, taille) de la première version de VelociteArmes.glb, encore importée chez certains :
+# le jeu les reconnaît (pas de chargeur ni de pompe séparés).
+ANCIENNES_BOITES = {
+    'Pulsar': {'Corps': ((0.0674, 0.133, -0.6705), (0.4944, 1.4764, 3.9831)), 'Corps2': ((0.0, 0.0659, -0.6985), (0.3685, 1.1552, 3.751)), 'Lumieres': ((0.0536, 0.2205, -0.6111), (0.4296, 1.1011, 2.6235)), 'Verre': ((0.0616, 0.5495, -0.8349), (0.451, 0.5731, 2.0966))},
+    'Eventail': {'Corps': ((-0.0096, 0.2494, -0.5879), (0.5088, 1.2635, 3.8181)), 'Lumieres': ((-0.0355, 0.4717, -0.9064), (0.4703, 0.6209, 3.0602)), 'Verre': ((0.0737, 0.6083, -0.0963), (0.2574, 0.4664, 0.4763))},
+    'Comete': {'Corps': ((0.0, 0.462, -0.539), (0.902, 1.4469, 3.85)), 'Corps2': ((0.0, 0.506, -0.572), (0.6138, 0.6138, 2.0592)), 'Lumieres': ((-0.0327, 0.7157, -0.7519), (0.7728, 0.9738, 2.8413)), 'Verre': ((0.1441, 0.8129, -0.44), (0.4246, 0.5566, 0.2398))},
+    'Aiguille': {'Corps': ((0.0335, 0.2488, -0.8772), (0.483, 1.2844, 4.6607)), 'Corps2': ((0.0165, 0.2472, -0.263), (0.3245, 0.3128, 1.6301)), 'Lumieres': ((-0.0248, 0.5222, -1.4939), (0.3608, 0.6628, 3.4003)), 'Verre': ((0.0341, 0.5621, -0.3382), (0.2486, 0.605, 1.2705))},
+}
+
+
 def ecrire_manifeste():
     L = [
         "--!strict",
@@ -2547,6 +2592,7 @@ def ecrire_manifeste():
         "export type Arme = {",
         "\taffichage: string,",
         "\tpieces: { [string]: Piece },",
+        "\tanciennes: { [string]: Piece }, -- boîtes de la première version du .glb (sans pièces mobiles)",
         "\tpoints: { [string]: Vector3 },",
         "\tsecours: { Secours },",
         "\ttriangles: number,",
@@ -2570,6 +2616,10 @@ def ecrire_manifeste():
         L.append(f"\t\ttriangles = {arme.infos.get('Corps', 0) + arme.infos.get('Lumieres', 0) + arme.infos.get('Verre', 0)},")
         L.append("\t\tpieces = {")
         for piece, (centre, taille) in arme.boites.items():
+            L.append(f'\t\t\t{piece} = {{ nom = "{arme.nom}_{piece}", taille = {vec_luau(taille)}, centre = {vec_luau(centre)} }},')
+        L.append("\t\t},")
+        L.append("\t\tanciennes = {")
+        for piece, (centre, taille) in ANCIENNES_BOITES.get(arme.nom, {}).items():
             L.append(f'\t\t\t{piece} = {{ nom = "{arme.nom}_{piece}", taille = {vec_luau(taille)}, centre = {vec_luau(centre)} }},')
         L.append("\t\t},")
         L.append("\t\tpoints = {")
@@ -2685,6 +2735,26 @@ def construire_armes():
         print(f"  {arme.nom:9s} : " + ", ".join(f"{k} {v} triangles" for k, v in arme.infos.items()))
 
 
+def recharger_cuisson():
+    """Reprend les meshes et matériaux du dernier rendu complet (VelociteArmes.blend + textures_armes)."""
+    with bpy.data.libraries.load(os.path.join(DOSSIER_EXPORT, "VelociteArmes.blend")) as (source, cible):
+        cible.objects = [n for n in source.objects if not n.startswith("Skin_")]
+        cible.materials = [f"{arme.nom}_{s['id']}" for arme in ARMES.values() for s in SKINS]
+    charges = list(cible.objects)
+    materiaux = {m.name.split(".")[0]: m for m in cible.materials}
+    for arme in ARMES.values():
+        for piece, ob in list(arme.objets.items()):
+            if not ob:
+                continue
+            nouveau = next(o for o in charges if o.name.split(".")[0] == f"{arme.nom}_{piece}")
+            nb = {len(set(d.value for d in o.data.attributes["bloc"].data)) for o in (ob, nouveau)}
+            assert len(nb) == 1, f"{arme.nom}_{piece} a changé de forme : il faut tout recuire"
+            supprimer(ob)
+            lier(nouveau)
+            arme.objets[piece] = nouveau
+        arme.materiaux = {s["id"]: materiaux[f"{arme.nom}_{s['id']}"] for s in SKINS}
+
+
 def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     os.makedirs(DOSSIER_APERCUS, exist_ok=True)
@@ -2702,6 +2772,12 @@ def main():
                     ob.data.materials.append({"Corps": mz, "Lumieres": ml, "Verre": mv}[piece])
             vue_arme(arme, os.path.join(DOSSIER_APERCUS, f"forme_{arme.nom}.png"), 1200, 560)
             vue_arme(arme, os.path.join(DOSSIER_APERCUS, f"forme_{arme.nom}_cote.png"), 1200, 560, "autre")
+        return
+    if SANS_CUISSON:
+        recharger_cuisson()
+        exporter_glb()
+        ecrire_manifeste()
+        print("OK")
         return
     print("Dépliage UV et cuisson des skins…")
     if TEST:
