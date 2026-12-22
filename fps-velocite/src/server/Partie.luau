@@ -1,15 +1,21 @@
 --!strict
 -- 🏆 LA PARTIE : chacun pour soi
 -- Le premier à SCORE_VICTOIRE éliminations (ou le meilleur à la fin du temps) gagne.
--- Gère aussi les apparitions, la vie (régénération, soins, chute dans le vide) et le score.
+-- Gère aussi les apparitions, la vie (régénération, soins, chute dans le vide), le score,
+-- les bots qui complètent la partie, les récompenses, et le vote pour la carte suivante.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local Assembleur = require(ReplicatedStorage.Shared.Assembleur)
+local Combattants = require(ReplicatedStorage.Shared.Combattants)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Economie = require(ReplicatedStorage.Shared.Economie)
 local Combat = require(script.Parent.Combat)
 local Arene = require(script.Parent.Arene)
+local Bots = require(script.Parent.Bots)
+local Profil = require(script.Parent.Profil)
 
 local Remotes = require(ReplicatedStorage.Shared.Reseau)
 local P = Config.PARTIE
@@ -18,7 +24,25 @@ local Partie = {}
 
 local apparitions: { CFrame } = {}
 local enJeu: { [Player]: boolean } = {} -- a cliqué sur JOUER dans le menu
-local series: { [Player]: number } = {} -- éliminations depuis la dernière mort
+local soins: { Model } = {}
+local series: { [Instance]: number } = {} -- éliminations depuis la dernière mort (joueurs et bots)
+
+-- Ce que chaque joueur a fait et gagné dans la partie (pour l'écran de fin)
+type Bilan = { eclats: number, tetes: number, serie: number, minutes: number, xpDebut: number }
+local bilans: { [Player]: Bilan } = {}
+
+local function bilanDe(joueur: Player): Bilan
+	local b = bilans[joueur]
+	if not b then
+		b = { eclats = 0, tetes = 0, serie = 0, minutes = 0, xpDebut = 0 }
+		bilans[joueur] = b
+	end
+	return b
+end
+
+local function recompenser(joueur: Player, eclats: number, texte: string)
+	bilanDe(joueur).eclats += Profil.gagner(joueur, eclats, texte)
+end
 
 -- Fait (ré)apparaître un joueur qui a quitté le menu.
 local function chargerPersonnage(joueur: Player)
@@ -35,11 +59,6 @@ local function chargerPersonnage(joueur: Player)
 	end
 end
 
-local function stat(joueur: Player, nom: string): IntValue?
-	local dossier = joueur:FindFirstChild("leaderstats")
-	return dossier and dossier:FindFirstChild(nom) :: IntValue?
-end
-
 local function creerStats(joueur: Player)
 	local dossier = Instance.new("Folder")
 	dossier.Name = "leaderstats"
@@ -51,18 +70,18 @@ local function creerStats(joueur: Player)
 	dossier.Parent = joueur
 end
 
--- Choisit la zone d'apparition la plus éloignée des autres joueurs.
-local function choisirApparition(joueur: Player): CFrame
+-- Choisit la zone d'apparition la plus éloignée des autres combattants.
+local function choisirApparition(pour: Instance): CFrame
 	if #apparitions == 0 then
 		return CFrame.new(0, 10, 0)
 	end
 	local meilleure, meilleurScore = apparitions[1], -math.huge
 	for _, cf in apparitions do
-		local plusProche = math.huge
-		for _, autre in Players:GetPlayers() do
-			local perso = autre.Character
+		local plusProche = 400
+		for _, autre in Combattants.tous() do
+			local perso = Combattants.personnage(autre)
 			local racine = perso and perso:FindFirstChild("HumanoidRootPart") :: BasePart?
-			if autre ~= joueur and racine then
+			if autre ~= pour and racine then
 				plusProche = math.min(plusProche, (racine.Position - cf.Position).Magnitude)
 			end
 		end
@@ -74,59 +93,83 @@ local function choisirApparition(joueur: Player): CFrame
 	return meilleure
 end
 
-local function classement(): { Player }
-	local liste = Players:GetPlayers()
-	table.sort(liste, function(a, b)
-		local ka, kb = stat(a, "Élims"), stat(b, "Élims")
-		local va, vb = ka and ka.Value or 0, kb and kb.Value or 0
-		if va ~= vb then
-			return va > vb
-		end
-		local ma, mb = stat(a, "Morts"), stat(b, "Morts")
-		return (ma and ma.Value or 0) < (mb and mb.Value or 0)
-	end)
-	return liste
-end
-
 local function majMeneur()
-	local premier = classement()[1]
-	local elims = premier and stat(premier, "Élims")
-	if premier and elims and elims.Value > 0 then
-		ReplicatedStorage:SetAttribute("Meneur", `{premier.DisplayName} ({elims.Value})`)
-	else
-		ReplicatedStorage:SetAttribute("Meneur", "")
-	end
+	local premier = Combattants.classement()[1]
+	local elims = if premier then Combattants.score(premier, "Élims") else 0
+	ReplicatedStorage:SetAttribute("Meneur", if premier and elims > 0 then `{Combattants.nom(premier)} ({elims})` else "")
 end
 
 local victoireAtteinte = false
+local carteDemandee: string? = nil
 
-local function surMort(victime: Player)
-	local morts = stat(victime, "Morts")
-	if morts then
+-- Récompenses et statistiques d'une élimination
+local function crediter(tueur: Player, victime: Instance, arme: string, tete: boolean, serie: number)
+	local G = Economie.GAINS
+	local part = if Combattants.estBot(victime) then G.BOT else 1
+	local total = G.ELIMINATION
+	local texte = "Élimination"
+	if tete then
+		total += G.TETE
+		texte = "Tir dans la tête"
+		bilanDe(tueur).tetes += 1
+		Profil.compter(tueur, "tetes")
+	end
+	if serie >= 3 then
+		total += G.SERIE
+		texte = `Série de {serie}`
+	end
+	recompenser(tueur, total * part, texte)
+	bilanDe(tueur).serie = math.max(bilanDe(tueur).serie, serie)
+	Profil.compter(tueur, "elims")
+	Profil.compter(tueur, "elims_" .. arme)
+	if serie == 3 then
+		Profil.compter(tueur, "series")
+	end
+	if Combat.enLAir(tueur) then
+		Profil.compter(tueur, "elims_air")
+	end
+	Profil.record(tueur, "meilleure_serie", serie)
+end
+
+local function surMort(victime: Instance)
+	local morts = Combattants.valeur(victime, "Morts")
+	if morts and Combat.actif then
 		morts.Value += 1
 	end
+	if victime:IsA("Player") then
+		Profil.compter(victime, "morts")
+	end
 	series[victime] = 0
-	local tueur, arme = Combat.dernierAttaquant(victime, P.DELAI_CREDIT)
+	local tueur, arme, tete = Combat.dernierAttaquant(victime, P.DELAI_CREDIT)
 	local serie = 0
 	if tueur and tueur ~= victime then
 		serie = (series[tueur] or 0) + 1
 		series[tueur] = serie
-		local elims = stat(tueur, "Élims")
+		local elims = Combattants.valeur(tueur, "Élims")
 		if elims and Combat.actif then
 			elims.Value += 1
 			if elims.Value >= P.SCORE_VICTOIRE then
 				victoireAtteinte = true
 			end
+			if tueur:IsA("Player") then
+				crediter(tueur, victime, arme or "Pulsar", tete, serie)
+			end
 		end
 	end
-	Remotes.Elimination:FireAllClients(
-		tueur and tueur.DisplayName or nil,
-		victime.DisplayName,
-		arme or "Vide",
-		serie,
-		tueur and tueur.UserId or 0,
-		victime.UserId
-	)
+	local perso = Combattants.personnage(victime)
+	local racine = perso and perso:FindFirstChild("HumanoidRootPart") :: BasePart?
+	Remotes.Elimination:FireAllClients({
+		tueur = tueur,
+		victime = victime,
+		nomTueur = if tueur then Combattants.nom(tueur) else nil,
+		nomVictime = Combattants.nom(victime),
+		arme = arme or "Vide",
+		tete = tete,
+		serie = serie,
+		skin = if tueur and arme then Assembleur.skinValide(tueur:GetAttribute("Skin_" .. arme)) else nil,
+		effet = if tueur and tueur ~= victime then tueur:GetAttribute("Cosmetique_elim") else nil,
+		position = if racine then racine.Position else nil,
+	})
 	majMeneur()
 end
 
@@ -161,7 +204,7 @@ local function surPersonnage(joueur: Player, perso: Model)
 end
 
 -- Vie : régénération, soins ramassés, chute dans le vide.
-local function boucleVie(soins: { Model })
+local function boucleVie()
 	local accumulateur = 0
 	RunService.Heartbeat:Connect(function(dt)
 		accumulateur += dt
@@ -171,12 +214,12 @@ local function boucleVie(soins: { Model })
 		local pas = accumulateur
 		accumulateur = 0
 		local t = os.clock()
-		for _, joueur in Players:GetPlayers() do
-			local perso = joueur.Character
+		for _, joueur in Combattants.tous() do
+			local perso = Combattants.personnage(joueur)
 			local hum = perso and perso:FindFirstChildOfClass("Humanoid")
 			local racine = perso and perso:FindFirstChild("HumanoidRootPart") :: BasePart?
 			if hum and racine and hum.Health > 0 then
-				if racine.Position.Y < P.HAUTEUR_VIDE then
+				if racine.Position.Y < Arene.vide then
 					hum.Health = 0
 				elseif hum.Health < hum.MaxHealth then
 					if t - Combat.dernierDegat(joueur) > P.REGEN_DELAI then
@@ -187,7 +230,9 @@ local function boucleVie(soins: { Model })
 							hum.Health = math.min(hum.MaxHealth, hum.Health + P.SOIN_MONTANT)
 							soin:SetAttribute("Disponible", false)
 							task.delay(P.SOIN_RECHARGE, function()
-								soin:SetAttribute("Disponible", true)
+								if soin.Parent then
+									soin:SetAttribute("Disponible", true)
+								end
 							end)
 							break
 						end
@@ -199,9 +244,9 @@ local function boucleVie(soins: { Model })
 end
 
 local function remettreAZero()
-	for _, joueur in Players:GetPlayers() do
+	for _, c in Combattants.tous() do
 		for _, nom in { "Élims", "Morts" } do
-			local v = stat(joueur, nom)
+			local v = Combattants.valeur(c, nom)
 			if v then
 				v.Value = 0
 			end
@@ -209,7 +254,146 @@ local function remettreAZero()
 	end
 	victoireAtteinte = false
 	table.clear(series)
+	table.clear(bilans)
 	majMeneur()
+end
+
+--------------------------------------------------------------------------------
+-- Les cartes et le vote
+--------------------------------------------------------------------------------
+
+local function chargerCarte(id: string)
+	local infos = Arene.charger(id)
+	apparitions, soins = infos.apparitions, infos.soins
+	Bots.preparerCarte(apparitions, Arene.vide)
+end
+
+local choix: { string } = {}
+local votes: { [Player]: string } = {}
+
+local function publierVotes()
+	local compte: { [string]: number } = {}
+	for _, id in votes do
+		compte[id] = (compte[id] or 0) + 1
+	end
+	for _, id in choix do
+		ReplicatedStorage:SetAttribute("Votes_" .. id, compte[id] or 0)
+	end
+	return compte
+end
+
+local function ouvrirVote()
+	table.clear(votes)
+	table.clear(choix)
+	local possibles: { string } = {}
+	for _, id in Arene.ordre do
+		if id ~= Arene.carte then
+			table.insert(possibles, id)
+		end
+	end
+	while #possibles > 0 and #choix < 3 do
+		table.insert(choix, table.remove(possibles, math.random(#possibles)) :: string)
+	end
+	publierVotes()
+	ReplicatedStorage:SetAttribute("VoteChoix", table.concat(choix, ","))
+end
+
+local function resultatVote(): string
+	local compte = publierVotes()
+	local gagnants: { string }, meilleur = {}, -1
+	for _, id in choix do
+		local n = compte[id] or 0
+		if n > meilleur then
+			gagnants, meilleur = { id }, n
+		elseif n == meilleur then
+			table.insert(gagnants, id)
+		end
+	end
+	ReplicatedStorage:SetAttribute("VoteChoix", "")
+	return if #gagnants > 0 then gagnants[math.random(#gagnants)] else Arene.ordre[1]
+end
+
+local function humainsEnJeu(): number
+	local n = 0
+	for joueur in enJeu do
+		if joueur.Parent then
+			n += 1
+		end
+	end
+	return n
+end
+
+--------------------------------------------------------------------------------
+-- Les bots
+--------------------------------------------------------------------------------
+
+local function ajusterBots()
+	local humains = humainsEnJeu()
+	-- personne n'a encore cliqué sur JOUER : la démonstration tourne derrière le menu
+	local voulus = math.clamp(Config.BOTS.COMBATTANTS_MIN - humains, 0, 11)
+	local bots = Combattants.bots()
+	for i = #bots, voulus + 1, -1 do
+		Bots.retirer(bots[i])
+	end
+	for _ = #bots + 1, voulus do
+		local bot = Bots.ajouter()
+		task.spawn(Bots.apparaitre, bot, choisirApparition(bot))
+	end
+end
+
+local function surMortBot(bot: Instance)
+	surMort(bot)
+	task.delay(P.DELAI_REAPPARITION, function()
+		if bot.Parent then
+			Bots.apparaitre(bot, choisirApparition(bot))
+		end
+	end)
+end
+
+--------------------------------------------------------------------------------
+-- La boucle des parties
+--------------------------------------------------------------------------------
+
+local function finDePartie()
+	local podium = {}
+	local classement = Combattants.classement()
+	local lignes = {}
+	for i, c in classement do
+		local elims = Combattants.score(c, "Élims")
+		if i <= 3 then
+			table.insert(podium, `{Combattants.nom(c)}:{elims}`)
+		end
+		table.insert(lignes, { nom = Combattants.nom(c), elims = elims, morts = Combattants.score(c, "Morts"), ref = c })
+	end
+	ReplicatedStorage:SetAttribute("Podium", table.concat(podium, "|"))
+	for i, c in classement do
+		if c:IsA("Player") and enJeu[c] then
+			local elims = Combattants.score(c, "Élims")
+			Profil.compter(c, "parties")
+			if i <= 3 and elims > 0 then
+				Profil.compter(c, "podiums")
+				if i == 1 then
+					Profil.compter(c, "victoires")
+					recompenser(c, Economie.GAINS.VICTOIRE, "Victoire !")
+				else
+					recompenser(c, Economie.GAINS.PODIUM[i], `{i}e place`)
+				end
+			end
+			Profil.record(c, "record_elims", elims)
+			local b = bilanDe(c)
+			Remotes.Bilan:FireClient(c, {
+				place = i,
+				elims = elims,
+				morts = Combattants.score(c, "Morts"),
+				tetes = b.tetes,
+				serie = b.serie,
+				eclats = b.eclats,
+				lignes = lignes,
+				carte = Arene.carte,
+			})
+			Profil.envoyer(c)
+		end
+	end
 end
 
 local function boucleParties()
@@ -220,6 +404,10 @@ local function boucleParties()
 		for _, joueur in Players:GetPlayers() do
 			task.spawn(chargerPersonnage, joueur)
 		end
+		ajusterBots()
+		for _, bot in Combattants.bots() do
+			task.spawn(Bots.apparaitre, bot, choisirApparition(bot))
+		end
 		ReplicatedStorage:SetAttribute("EtatPartie", "Depart")
 		ReplicatedStorage:SetAttribute("FinPhase", workspace:GetServerTimeNow() + P.COMPTE_A_REBOURS)
 		task.wait(P.COMPTE_A_REBOURS)
@@ -229,29 +417,64 @@ local function boucleParties()
 		local fin = workspace:GetServerTimeNow() + P.DUREE
 		ReplicatedStorage:SetAttribute("EtatPartie", "EnCours")
 		ReplicatedStorage:SetAttribute("FinPhase", fin)
-		while workspace:GetServerTimeNow() < fin and not victoireAtteinte do
+		local minute = os.clock() + 60
+		while workspace:GetServerTimeNow() < fin and not victoireAtteinte and not carteDemandee do
 			task.wait(0.25)
+			if os.clock() >= minute then
+				minute += 60
+				for joueur in enJeu do
+					recompenser(joueur, Economie.GAINS.MINUTE, "Temps de jeu")
+					Profil.compter(joueur, "minutes")
+				end
+			end
 		end
 
-		-- ⏸️ Entracte : on affiche le podium
 		Combat.actif = false
-		local podium = {}
-		for i, joueur in classement() do
-			if i > 3 then
-				break
-			end
-			local elims = stat(joueur, "Élims")
-			table.insert(podium, `{joueur.DisplayName}:{elims and elims.Value or 0}`)
+		local demandee: string? = carteDemandee
+		if demandee then
+			-- un joueur seul a choisi sa carte dans le menu : on y va tout de suite
+			chargerCarte(demandee)
+			carteDemandee = nil
+			continue
 		end
-		ReplicatedStorage:SetAttribute("Podium", table.concat(podium, "|"))
+
+		-- ⏸️ Entracte : podium, bilan et vote pour la carte suivante
+		finDePartie()
+		ouvrirVote()
 		ReplicatedStorage:SetAttribute("EtatPartie", "Fin")
 		ReplicatedStorage:SetAttribute("FinPhase", workspace:GetServerTimeNow() + P.ENTRACTE)
 		task.wait(P.ENTRACTE)
+		chargerCarte(resultatVote())
 	end
 end
 
-function Partie.demarrer(infos: Arene.Infos)
-	apparitions = infos.apparitions
+function Partie.demarrer()
+	chargerCarte(Config.CARTE_DEPART)
+	local cartes = {}
+	for _, id in Arene.ordre do
+		local c = Arene.infosCarte(id)
+		table.insert(cartes, id)
+		ReplicatedStorage:SetAttribute("CarteNom_" .. id, c.nom)
+		ReplicatedStorage:SetAttribute("CarteDesc_" .. id, c.description)
+		ReplicatedStorage:SetAttribute("CarteCouleur_" .. id, c.accent)
+	end
+	ReplicatedStorage:SetAttribute("Cartes", table.concat(cartes, ","))
+	Bots.demarrer(surMortBot)
+
+	-- Vote de fin de partie ; ou, quand on est seul, changement de carte immédiat depuis le menu
+	Remotes.Vote.OnServerEvent:Connect(function(joueur: Player, id: any, toutDeSuite: any)
+		if typeof(id) ~= "string" or not table.find(Arene.ordre, id) then
+			return
+		end
+		if toutDeSuite == true then
+			if #Players:GetPlayers() == 1 and ReplicatedStorage:GetAttribute("EtatPartie") == "EnCours" then
+				carteDemandee = id
+			end
+		elseif table.find(choix, id) and ReplicatedStorage:GetAttribute("EtatPartie") == "Fin" then
+			votes[joueur] = id
+			publierVotes()
+		end
+	end)
 	Players.RespawnTime = P.DELAI_REAPPARITION
 	ReplicatedStorage:SetAttribute("ScoreVictoire", P.SCORE_VICTOIRE)
 	ReplicatedStorage:SetAttribute("Meneur", "")
@@ -265,6 +488,7 @@ function Partie.demarrer(infos: Arene.Infos)
 		if not joueur.Character then
 			chargerPersonnage(joueur)
 		end
+		ajusterBots()
 	end)
 
 	local function surJoueur(joueur: Player)
@@ -283,10 +507,13 @@ function Partie.demarrer(infos: Arene.Infos)
 	Players.PlayerRemoving:Connect(function(joueur)
 		enJeu[joueur] = nil
 		series[joueur] = nil
+		bilans[joueur] = nil
+		votes[joueur] = nil
 		task.defer(majMeneur)
+		task.defer(ajusterBots)
 	end)
 
-	boucleVie(infos.soins)
+	boucleVie()
 	task.spawn(boucleParties)
 end
 

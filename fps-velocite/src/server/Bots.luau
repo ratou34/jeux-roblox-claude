@@ -1,0 +1,697 @@
+--!strict
+-- 🤖 LES BOTS : ils complètent la partie quand il n'y a pas assez de joueurs.
+-- Ils courent, bondissent de toit en toit (avec leur grappin), choisissent leur arme selon la
+-- distance et visent… plus ou moins bien. Tout passe par le même combat que les joueurs.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Armes = require(ReplicatedStorage.Shared.Armes)
+local Armes3D = require(ReplicatedStorage.Shared.Armes3D)
+local Combattants = require(ReplicatedStorage.Shared.Combattants)
+local Config = require(ReplicatedStorage.Shared.Config)
+local Economie = require(ReplicatedStorage.Shared.Economie)
+local Remotes = require(ReplicatedStorage.Shared.Reseau)
+local Combat = require(script.Parent.Combat)
+
+local B = Config.BOTS
+
+local Bots = {}
+
+local NOMS = { "Nova", "Zéphyr", "Kobalt", "Ryx", "Mistral", "Echo", "Vulkan", "Orion", "Pixel", "Saphir", "Turbo", "Lynx" }
+local COULEURS = {
+	Color3.fromRGB(0, 220, 255), Color3.fromRGB(255, 60, 170), Color3.fromRGB(255, 180, 40), Color3.fromRGB(120, 90, 255),
+	Color3.fromRGB(60, 240, 140), Color3.fromRGB(255, 90, 50),
+}
+
+type Bond = { depart: Vector3, vitesse: Vector3, debut: number, duree: number, corde: boolean }
+type Cerveau = {
+	bot: Instance,
+	perso: Model?,
+	hum: Humanoid?,
+	racine: BasePart?,
+	tete: BasePart?,
+	orientation: AlignOrientation?,
+	pistes: { [string]: AnimationTrack },
+	pisteActive: string,
+	niveau: number, -- 0 (débutant) à 1 (très bon)
+	cible: Instance?,
+	vueDepuis: number, -- date où la cible est devenue visible
+	visible: boolean,
+	reaction: number,
+	objectif: Vector3?,
+	objectifJusqua: number,
+	bond: Bond?,
+	rafaleJusqua: number,
+	pauseJusqua: number,
+	changementArme: number,
+	prochainePensee: number,
+	esquive: number,
+	immobile: number,
+	dernierePos: Vector3,
+}
+
+local cerveaux: { [Instance]: Cerveau } = {}
+local points: { Vector3 } = {}
+local alea = Random.new()
+local surMort: (Instance) -> () = function() end
+
+local decor = RaycastParams.new()
+decor.FilterType = Enum.RaycastFilterType.Include
+
+--------------------------------------------------------------------------------
+-- La carte : où peut-on se tenir debout ?
+--------------------------------------------------------------------------------
+
+function Bots.preparerCarte(apparitions: { CFrame }, vide: number)
+	table.clear(points)
+	local arene = workspace:FindFirstChild("Arene")
+	decor.FilterDescendantsInstances = if arene then { arene } else {}
+	local rayon, haut = 40, 0
+	for _, cf in apparitions do
+		rayon = math.max(rayon, Vector3.new(cf.X, 0, cf.Z).Magnitude)
+		haut = math.max(haut, cf.Y)
+		table.insert(points, cf.Position)
+	end
+	haut += 34
+	for x = -rayon, rayon, 11 do
+		for z = -rayon, rayon, 11 do
+			if x * x + z * z < (rayon + 6) ^ 2 then
+				local y = haut
+				for _ = 1, 4 do
+					local touche = workspace:Raycast(Vector3.new(x, y, z), Vector3.new(0, vide - y, 0), decor)
+					if not touche or touche.Position.Y < vide + 6 then
+						break
+					end
+					local p = touche.Position + Vector3.new(0, 3, 0)
+					if touche.Normal.Y > 0.9 and not workspace:Raycast(p, Vector3.new(0, 5, 0), decor) then
+						-- assez de place autour des pieds : on évite les rebords très fins
+						local appuis = 0
+						for _, d in { Vector3.xAxis, -Vector3.xAxis, Vector3.zAxis, -Vector3.zAxis } do
+							if workspace:Raycast(p + d * 2.2, Vector3.new(0, -4.5, 0), decor) then
+								appuis += 1
+							end
+						end
+						if appuis >= 3 then
+							table.insert(points, p)
+						end
+					end
+					y = touche.Position.Y - 5
+				end
+			end
+		end
+	end
+end
+
+function Bots.nombreDePoints(): number
+	return #points
+end
+
+--------------------------------------------------------------------------------
+-- Le corps
+--------------------------------------------------------------------------------
+
+local ANIMATIONS = {
+	Repos = "rbxassetid://507766388",
+	Course = "rbxassetid://507767714",
+	Saut = "rbxassetid://507765000",
+	Chute = "rbxassetid://507767968",
+	Arme = "rbxassetid://507768375",
+}
+
+-- Si Roblox ne peut pas fabriquer un avatar (hors ligne), un corps simple en blocs
+local function corpsSimple(): Model
+	local m = Instance.new("Model")
+	local function part(nom: string, taille: Vector3, position: Vector3): Part
+		local p = Instance.new("Part")
+		p.Name = nom
+		p.Size = taille
+		p.CFrame = CFrame.new(position)
+		p.TopSurface = Enum.SurfaceType.Smooth
+		p.BottomSurface = Enum.SurfaceType.Smooth
+		p.Parent = m
+		return p
+	end
+	local racine = part("HumanoidRootPart", Vector3.new(2, 2, 1), Vector3.zero)
+	racine.Transparency = 1
+	racine.CanCollide = false
+	local torse = part("Torso", Vector3.new(2, 2, 1), Vector3.zero)
+	local membres = {
+		{ part("Head", Vector3.new(1.2, 1.2, 1.2), Vector3.new(0, 1.6, 0)), "Neck", Vector3.new(0, 1, 0) },
+		{ part("Left Arm", Vector3.new(1, 2, 1), Vector3.new(-1.5, 0, 0)), "Left Shoulder", Vector3.new(-1, 0.5, 0) },
+		{ part("Right Arm", Vector3.new(1, 2, 1), Vector3.new(1.5, 0, 0)), "Right Shoulder", Vector3.new(1, 0.5, 0) },
+		{ part("Left Leg", Vector3.new(1, 2, 1), Vector3.new(-0.5, -2, 0)), "Left Hip", Vector3.new(-0.5, -1, 0) },
+		{ part("Right Leg", Vector3.new(1, 2, 1), Vector3.new(0.5, -2, 0)), "Right Hip", Vector3.new(0.5, -1, 0) },
+	} :: { { any } }
+	local function moteur(nom: string, a: BasePart, b: BasePart, pivot: Vector3)
+		local j = Instance.new("Motor6D")
+		j.Name = nom
+		j.Part0 = a
+		j.Part1 = b
+		j.C0 = a.CFrame:Inverse() * CFrame.new(pivot)
+		j.C1 = b.CFrame:Inverse() * CFrame.new(pivot)
+		j.Parent = a
+	end
+	moteur("RootJoint", racine, torse, Vector3.zero)
+	for _, d in membres do
+		moteur(d[2], torse, d[1], d[3])
+	end
+	local hum = Instance.new("Humanoid")
+	hum.RigType = Enum.HumanoidRigType.R6
+	hum.Parent = m
+	m.PrimaryPart = racine
+	return m
+end
+
+local function fabriquerCorps(couleur: Color3): Model
+	local desc = Instance.new("HumanoidDescription")
+	local sombre = Color3.fromRGB(44, 48, 60)
+	desc.HeadColor = Color3.fromRGB(70, 76, 92)
+	desc.TorsoColor = sombre
+	desc.LeftArmColor = Color3.fromRGB(70, 76, 92)
+	desc.RightArmColor = Color3.fromRGB(70, 76, 92)
+	desc.LeftLegColor = sombre
+	desc.RightLegColor = sombre
+	local ok, modele: any = pcall(function()
+		return (Players :: any):CreateHumanoidModelFromDescription(desc, Enum.HumanoidRigType.R15)
+	end)
+	local m: Model = if ok and modele then modele else corpsSimple()
+	if not ok then
+		for _, p in m:GetChildren() do
+			if p:IsA("BasePart") then
+				p.Color = sombre
+			end
+		end
+	end
+	-- une armure légère à sa couleur : visière, plastron, épaulières
+	local function plaque(sur: string, autre: string, taille: Vector3, cf: CFrame, neon: boolean)
+		local base = (m:FindFirstChild(sur) or m:FindFirstChild(autre)) :: BasePart?
+		if base then
+			local p = Instance.new("Part")
+			p.Name = "Armure"
+			p.Size = taille
+			p.CFrame = base.CFrame * cf
+			p.Color = if neon then couleur else Color3.fromRGB(26, 28, 36)
+			p.Material = if neon then Enum.Material.Neon else Enum.Material.Metal
+			p.CanCollide = false
+			p.CanQuery = false
+			p.CanTouch = false
+			p.Massless = true
+			local w = Instance.new("WeldConstraint")
+			w.Part0 = base
+			w.Part1 = p
+			w.Parent = p
+			p.Parent = m
+		end
+	end
+	plaque("Head", "Head", Vector3.new(1.05, 0.32, 0.3), CFrame.new(0, 0.1, -0.52), true)
+	plaque("Head", "Head", Vector3.new(1.3, 0.5, 1.3), CFrame.new(0, 0.48, 0), false)
+	plaque("UpperTorso", "Torso", Vector3.new(1.7, 1.1, 0.35), CFrame.new(0, 0.1, -0.5), false)
+	plaque("UpperTorso", "Torso", Vector3.new(0.9, 0.16, 0.4), CFrame.new(0, 0.25, -0.52), true)
+	plaque("UpperTorso", "Torso", Vector3.new(1.2, 1.2, 0.5), CFrame.new(0, 0.1, 0.65), false)
+	plaque("UpperTorso", "Torso", Vector3.new(0.2, 1, 0.2), CFrame.new(0, 0.1, 0.92), true)
+	plaque("LeftUpperArm", "Left Arm", Vector3.new(1.15, 0.5, 1.15), CFrame.new(-0.05, 0.4, 0), false)
+	plaque("RightUpperArm", "Right Arm", Vector3.new(1.15, 0.5, 1.15), CFrame.new(0.05, 0.4, 0), false)
+	return m
+end
+
+local function jouer(c: Cerveau, nom: string)
+	if c.pisteActive == nom then
+		return
+	end
+	local avant = c.pistes[c.pisteActive]
+	if avant then
+		avant:Stop(0.15)
+	end
+	c.pisteActive = nom
+	local piste = c.pistes[nom]
+	if piste then
+		piste:Play(0.15)
+	end
+end
+
+function Bots.apparaitre(bot: Instance, cf: CFrame)
+	local c = cerveaux[bot]
+	if not c or not bot.Parent then
+		return
+	end
+	if c.perso then
+		c.perso:Destroy()
+	end
+	local perso = fabriquerCorps(bot:GetAttribute("Couleur") :: Color3)
+	if cerveaux[bot] ~= c or not bot.Parent then
+		perso:Destroy() -- retiré pendant la fabrication
+		return
+	end
+	perso.Name = Combattants.nom(bot)
+	perso:SetAttribute("Bot", bot.Name)
+	local hum = perso:FindFirstChildOfClass("Humanoid") :: Humanoid
+	local racine = perso:FindFirstChild("HumanoidRootPart") :: BasePart
+	hum.DisplayName = Combattants.nom(bot)
+	hum.MaxHealth = Config.PARTIE.VIE_MAX
+	hum.Health = Config.PARTIE.VIE_MAX
+	hum.WalkSpeed = B.VITESSE
+	hum.UseJumpPower = false
+	hum.JumpHeight = Config.MOUVEMENT.HAUTEUR_SAUT
+	hum.AutoRotate = false
+	perso:PivotTo(cf)
+	perso.Parent = workspace
+
+	local attache = racine:FindFirstChild("RootAttachment") :: Attachment?
+	if not attache then
+		attache = Instance.new("Attachment")
+		attache.Parent = racine
+	end
+	local orientation = Instance.new("AlignOrientation")
+	orientation.Mode = Enum.OrientationAlignmentMode.OneAttachment
+	orientation.Attachment0 = attache
+	orientation.RigidityEnabled = false
+	orientation.Responsiveness = 45
+	orientation.MaxTorque = 1e6
+	orientation.CFrame = cf.Rotation
+	orientation.Parent = racine
+
+	local v = bot:FindFirstChild("Personnage") :: ObjectValue
+	v.Value = perso
+	c.perso, c.hum, c.racine, c.orientation = perso, hum, racine, orientation
+	c.tete = (perso:FindFirstChild("Head") or racine) :: BasePart
+	c.cible = nil
+	c.bond = nil
+	c.objectif = nil
+	c.visible = false
+	c.immobile, c.dernierePos = 0, cf.Position
+	c.pauseJusqua = os.clock() + 1
+	c.pistes, c.pisteActive = {}, ""
+	if hum.RigType == Enum.HumanoidRigType.R15 then
+		pcall(function()
+			local animateur = hum:FindFirstChildOfClass("Animator") or Instance.new("Animator")
+			animateur.Parent = hum
+			for nom: string, id: string in ANIMATIONS :: { [string]: string } do
+				local a = Instance.new("Animation")
+				a.AnimationId = id
+				local piste = (animateur :: Animator):LoadAnimation(a)
+				piste.Looped = nom ~= "Saut"
+				piste.Priority = if nom == "Arme" then Enum.AnimationPriority.Action elseif nom == "Repos" then Enum.AnimationPriority.Idle else Enum.AnimationPriority.Movement
+				c.pistes[nom] = piste
+			end
+			c.pistes.Arme:Play()
+		end)
+	end
+	pcall(function()
+		racine:SetNetworkOwner(nil)
+	end)
+	hum.Died:Once(function()
+		if v.Value == perso then
+			surMort(bot)
+			task.delay(2.5, function()
+				if v.Value == perso then
+					v.Value = nil
+				end
+				perso:Destroy()
+			end)
+		end
+	end)
+	local bouclier = Instance.new("ForceField")
+	bouclier.Parent = perso
+	task.delay(Config.PARTIE.PROTECTION, function()
+		bouclier:Destroy()
+	end)
+	Combat.preparerPersonnage(bot)
+end
+
+--------------------------------------------------------------------------------
+-- Ajouter et retirer des bots
+--------------------------------------------------------------------------------
+
+local function skinAuHasard(): string
+	-- les bots montrent les beaux skins : autant en profiter
+	return Armes3D.skins[alea:NextInteger(1, #Armes3D.skins)].id
+end
+
+function Bots.ajouter(): Instance
+	local dossier = Combattants.dossierBots()
+	if not dossier then
+		local d = Instance.new("Folder")
+		d.Name = "Bots"
+		d.Parent = ReplicatedStorage
+		dossier = d
+	end
+	local pris: { [string]: boolean } = {}
+	for _, b in Combattants.bots() do
+		pris[Combattants.nom(b)] = true
+	end
+	local nom = "Bot"
+	local decalage = alea:NextInteger(0, #NOMS - 1)
+	for i = 1, #NOMS do
+		local essai = NOMS[(i + decalage) % #NOMS + 1]
+		if not pris[essai] then
+			nom = essai
+			break
+		end
+	end
+	local bot = Instance.new("Configuration")
+	bot.Name = `Bot_{nom}`
+	bot:SetAttribute("Nom", nom)
+	bot:SetAttribute("Couleur", COULEURS[alea:NextInteger(1, #COULEURS)])
+	bot:SetAttribute("Niveau", alea:NextInteger(1, 40))
+	for _, arme in Armes.ORDRE do
+		bot:SetAttribute("Skin_" .. arme, skinAuHasard())
+	end
+	local elims = Economie.cosmetiques("elim")
+	bot:SetAttribute("Cosmetique_elim", if #elims > 0 and alea:NextNumber() < 0.6 then elims[alea:NextInteger(1, #elims)].cle else "")
+	local stats = Instance.new("Folder")
+	stats.Name = "leaderstats"
+	for _, s in { "Élims", "Morts" } do
+		local v = Instance.new("IntValue")
+		v.Name = s
+		v.Parent = stats
+	end
+	stats.Parent = bot
+	local corps = Instance.new("ObjectValue")
+	corps.Name = "Personnage"
+	corps.Parent = bot
+	cerveaux[bot] = {
+		bot = bot, perso = nil, hum = nil, racine = nil, tete = nil, orientation = nil, pistes = {}, pisteActive = "",
+		niveau = alea:NextNumber(), cible = nil, vueDepuis = 0, visible = false, reaction = 0.5, objectif = nil, objectifJusqua = 0,
+		bond = nil, rafaleJusqua = 0, pauseJusqua = 0, changementArme = 0, prochainePensee = 0, esquive = 1, immobile = 0, dernierePos = Vector3.zero,
+	}
+	bot.Parent = dossier
+	return bot
+end
+
+function Bots.retirer(bot: Instance)
+	local c = cerveaux[bot]
+	cerveaux[bot] = nil
+	Combat.oublier(bot)
+	if c and c.perso then
+		c.perso:Destroy()
+	end
+	bot:Destroy()
+end
+
+--------------------------------------------------------------------------------
+-- Réfléchir
+--------------------------------------------------------------------------------
+
+local function voit(c: Cerveau, perso: Model): (boolean, Vector3)
+	local racine = perso:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not racine or not c.tete then
+		return false, Vector3.zero
+	end
+	local vers = racine.Position - c.tete.Position
+	if vers.Magnitude > B.PORTEE_VUE then
+		return false, racine.Position
+	end
+	return workspace:Raycast(c.tete.Position, vers, decor) == nil, racine.Position
+end
+
+local function vivant(perso: Model?): boolean
+	local hum = perso and perso:FindFirstChildOfClass("Humanoid")
+	return hum ~= nil and hum.Health > 0
+end
+
+local function choisirCible(c: Cerveau)
+	local meilleure: Instance?, meilleurScore, meilleurVu = nil, math.huge, false
+	local agresseur = Combat.dernierAttaquant(c.bot, 3)
+	local ici = (c.racine :: BasePart).Position
+	for _, autre in Combattants.tous() do
+		local perso = Combattants.personnage(autre)
+		if autre ~= c.bot and perso and vivant(perso) and not perso:FindFirstChildOfClass("ForceField") then
+			local vu, position = voit(c, perso)
+			local score = (position - ici).Magnitude + (if vu then 0 else 110) - (if autre == agresseur then 60 else 0) - (if autre == c.cible then 25 else 0)
+			if score < meilleurScore then
+				meilleure, meilleurScore, meilleurVu = autre, score, vu
+			end
+		end
+	end
+	if meilleure ~= c.cible or (meilleurVu and not c.visible) then
+		c.vueDepuis = os.clock()
+		c.reaction = B.REACTION[2] + (B.REACTION[1] - B.REACTION[2]) * c.niveau + alea:NextNumber(-0.08, 0.15)
+	end
+	c.cible, c.visible = meilleure, meilleurVu
+end
+
+-- Peut-on y aller en courant ? (du sol sur tout le chemin, et pas de mur)
+local function cheminDirect(a: Vector3, b: Vector3): boolean
+	local vers = b - a
+	if math.abs(vers.Y) > 14 then
+		return false
+	end
+	if workspace:Raycast(a, vers, decor) then
+		return false
+	end
+	local n = math.ceil(vers.Magnitude / 5)
+	for i = 1, n - 1 do
+		if not workspace:Raycast(a + vers * (i / n) + Vector3.new(0, 1, 0), Vector3.new(0, -9, 0), decor) then
+			return false
+		end
+	end
+	return true
+end
+
+-- Un bond en cloche qui arrive pile sur b, sans rien toucher en route
+local function calculerBond(a: Vector3, b: Vector3): Bond?
+	local g = workspace.Gravity
+	local d = (b - a).Magnitude
+	for _, duree in { 0.55 + d / 75, 0.85 + d / 65, 1.3 + d / 60 } do
+		local v = (b - a) / duree + Vector3.new(0, g * duree / 2, 0)
+		if v.Magnitude < 150 then
+			local libre = true
+			local avant = a
+			for i = 1, 8 do
+				local t = duree * i / 8.4
+				local p = a + v * t - Vector3.new(0, g * t * t / 2, 0)
+				if workspace:Raycast(avant, p - avant, decor) then
+					libre = false
+					break
+				end
+				avant = p
+			end
+			if libre then
+				return { depart = a, vitesse = v, debut = os.clock(), duree = duree, corde = d > 34 }
+			end
+		end
+	end
+	return nil
+end
+
+local function versTousLesEcrans(remote: RemoteEvent, bot: Instance, quoi: any)
+	remote:FireAllClients(bot, quoi)
+end
+
+local function bondir(c: Cerveau, bond: Bond)
+	c.bond = bond
+	if bond.corde then
+		-- le grappin : accroché à un vrai point s'il y en a un par là, sinon juste un grand saut
+		local milieu = bond.depart + bond.vitesse * bond.duree * 0.6
+		local accroche: Vector3? = nil
+		for _, essai in { Vector3.new(0, 40, 0), Vector3.new(14, 26, 0), Vector3.new(-14, 26, 0), Vector3.new(0, 20, 16), Vector3.new(0, 20, -16) } do
+			local touche = workspace:Raycast(bond.depart, (milieu + essai) - bond.depart, decor)
+			if touche and (touche.Position - bond.depart).Magnitude > 12 then
+				accroche = touche.Position
+				break
+			end
+		end
+		if accroche then
+			versTousLesEcrans(Remotes.GrappinAutre, c.bot, accroche)
+		else
+			versTousLesEcrans(Remotes.MouvementAutre, c.bot, "dash")
+		end
+	else
+		versTousLesEcrans(Remotes.MouvementAutre, c.bot, "double_saut")
+	end
+	if c.hum then
+		c.hum:ChangeState(Enum.HumanoidStateType.Freefall)
+	end
+end
+
+local function finirBond(c: Cerveau)
+	if c.bond and c.bond.corde then
+		versTousLesEcrans(Remotes.GrappinAutre, c.bot, nil)
+	end
+	c.bond = nil
+end
+
+local function choisirObjectif(c: Cerveau)
+	local ici = (c.racine :: BasePart).Position
+	local persoCible = Combattants.personnage(c.cible)
+	local racineCible = persoCible and persoCible:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local ideale = if Combat.arme(c.bot) == "Eventail" then 14 elseif Combat.arme(c.bot) == "Aiguille" then 75 else 38
+	local meilleur: Vector3?, meilleurScore = nil, math.huge
+	for _ = 1, 14 do
+		local p = points[alea:NextInteger(1, math.max(1, #points))]
+		if p then
+			local d = (p - ici).Magnitude
+			if d > 10 and d < 78 then
+				local score = alea:NextNumber(0, 34) + d * 0.15
+				if racineCible then
+					score += math.abs((p - racineCible.Position).Magnitude - ideale) * 0.6
+				end
+				if score < meilleurScore then
+					meilleur, meilleurScore = p, score
+				end
+			end
+		end
+	end
+	if not meilleur then
+		return
+	end
+	if cheminDirect(ici, meilleur) then
+		c.objectif = meilleur
+		c.objectifJusqua = os.clock() + (meilleur - ici).Magnitude / B.VITESSE + 1
+	else
+		local bond = calculerBond(ici, meilleur)
+		if bond then
+			c.objectif = nil
+			bondir(c, bond)
+		end
+	end
+end
+
+local function choisirArme(c: Cerveau, distance: number)
+	local t = os.clock()
+	if t < c.changementArme then
+		return
+	end
+	c.changementArme = t + alea:NextNumber(4, 8)
+	local voulue = if distance < 20 then "Eventail" elseif distance > 85 then "Aiguille" elseif alea:NextNumber() < 0.16 then "Comete" else "Pulsar"
+	if voulue ~= Combat.arme(c.bot) then
+		Combat.changerArme(c.bot, voulue)
+	end
+end
+
+local function penser(c: Cerveau)
+	local hum, racine = c.hum :: Humanoid, c.racine :: BasePart
+	choisirCible(c)
+	local persoCible = Combattants.personnage(c.cible)
+	local racineCible = persoCible and persoCible:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if racineCible then
+		choisirArme(c, (racineCible.Position - racine.Position).Magnitude)
+	end
+	if c.bond then
+		return
+	end
+	-- coincé ? on change d'idée
+	if (racine.Position - c.dernierePos).Magnitude < 1.2 then
+		c.immobile += 1
+	else
+		c.immobile = 0
+	end
+	c.dernierePos = racine.Position
+	if c.immobile >= 6 then
+		c.immobile = 0
+		c.objectif = nil
+		hum.Jump = true
+	end
+	local objectif = c.objectif
+	if not objectif or os.clock() > c.objectifJusqua or Vector3.new(objectif.X - racine.Position.X, 0, objectif.Z - racine.Position.Z).Magnitude < 4 then
+		if hum.FloorMaterial ~= Enum.Material.Air then
+			c.objectif = nil
+			choisirObjectif(c)
+		end
+	end
+	if c.visible and alea:NextNumber() < 0.12 then
+		c.esquive = -c.esquive
+		if alea:NextNumber() < 0.5 and hum.FloorMaterial ~= Enum.Material.Air then
+			hum.Jump = true
+		end
+	end
+end
+
+local function agir(c: Cerveau)
+	local hum, racine, tete = c.hum :: Humanoid, c.racine :: BasePart, c.tete :: BasePart
+	local t = os.clock()
+	local bond = c.bond
+	if bond then
+		local ecoule = t - bond.debut
+		local g = workspace.Gravity
+		if ecoule >= bond.duree then
+			racine.AssemblyLinearVelocity = Vector3.new(bond.vitesse.X * 0.35, -8, bond.vitesse.Z * 0.35)
+			finirBond(c)
+		else
+			local voulue = bond.depart + bond.vitesse * ecoule - Vector3.new(0, g * ecoule * ecoule / 2, 0)
+			local ecart = voulue - racine.Position
+			if ecart.Magnitude > 9 then
+				finirBond(c) -- on a cogné quelque chose (ou une explosion nous a poussés)
+			else
+				racine.AssemblyLinearVelocity = bond.vitesse - Vector3.new(0, g * ecoule, 0) + ecart * 7
+				if bond.corde and ecoule > bond.duree * 0.55 then
+					bond.corde = false
+					versTousLesEcrans(Remotes.GrappinAutre, c.bot, nil)
+				end
+			end
+		end
+	end
+
+	-- Marcher : vers l'objectif, avec des pas de côté quand on voit l'ennemi
+	local direction = Vector3.zero
+	if not c.bond and c.objectif then
+		local vers = c.objectif - racine.Position
+		vers = Vector3.new(vers.X, 0, vers.Z)
+		if vers.Magnitude > 1 then
+			direction = vers.Unit
+		end
+	end
+	hum:Move(direction, false)
+
+	-- Regarder et tirer
+	local regard = if direction.Magnitude > 0.1 then direction else nil
+	local persoCible = Combattants.personnage(c.cible)
+	local racineCible = persoCible and persoCible:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if c.visible and racineCible and persoCible and vivant(persoCible) then
+		local arme = Armes.liste[Combat.arme(c.bot)]
+		local distance = (racineCible.Position - tete.Position).Magnitude
+		local vise = racineCible.Position + Vector3.new(0, if c.niveau > 0.7 and arme.type ~= "Roquette" then 1 else 0.2, 0)
+		if arme.type == "Roquette" then -- on vise les pieds, un peu en avance
+			vise += racineCible.AssemblyLinearVelocity * math.min(0.8, distance / (arme.vitesseRoquette or 120)) - Vector3.new(0, 1.6, 0)
+		end
+		local vers = vise - tete.Position
+		regard = Vector3.new(vers.X, 0, vers.Z)
+		if t - c.vueDepuis > c.reaction and t > c.pauseJusqua then
+			if t > c.rafaleJusqua then
+				c.rafaleJusqua = t + alea:NextNumber(0.35, 0.9)
+			end
+			local rapidite = racineCible.AssemblyLinearVelocity.Magnitude
+			local erreur = math.rad((B.PRECISION[2] + (B.PRECISION[1] - B.PRECISION[2]) * c.niveau) * (1 + rapidite / 55))
+			local a = alea:NextNumber(0, 2 * math.pi)
+			local r = erreur * math.sqrt(alea:NextNumber())
+			local dir = (CFrame.lookAt(Vector3.zero, vers) * CFrame.Angles(math.sin(a) * r, math.cos(a) * r, 0)).LookVector
+			Combat.tirBot(c.bot, tete.Position, dir, alea)
+			if t + 0.03 > c.rafaleJusqua then
+				c.pauseJusqua = t + alea:NextNumber(0.3, 0.9) * (1.4 - c.niveau * 0.7)
+				c.rafaleJusqua = 0
+			end
+		end
+	end
+	if c.orientation and regard and regard.Magnitude > 0.1 then
+		c.orientation.CFrame = CFrame.lookAt(Vector3.zero, regard)
+	end
+
+	if c.bond then
+		jouer(c, if racine.AssemblyLinearVelocity.Y > 0 then "Saut" else "Chute")
+	elseif hum.FloorMaterial == Enum.Material.Air then
+		jouer(c, "Chute")
+	else
+		jouer(c, if direction.Magnitude > 0.1 then "Course" else "Repos")
+	end
+end
+
+-- `mort` est appelé quand un bot est éliminé.
+function Bots.demarrer(mort: (Instance) -> ())
+	surMort = mort
+	RunService.Heartbeat:Connect(function()
+		local t = os.clock()
+		for _, c in cerveaux do
+			if c.hum and c.racine and c.racine.Parent and c.hum.Health > 0 then
+				if t >= c.prochainePensee then
+					c.prochainePensee = t + alea:NextNumber(0.13, 0.2)
+					penser(c)
+				end
+				agir(c)
+			end
+		end
+	end)
+end
+
+return Bots

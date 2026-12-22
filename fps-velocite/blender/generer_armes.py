@@ -2223,6 +2223,20 @@ def panneaux_tech(g):
     return g.triplanaire(motif, 1.0)
 
 
+# Les skins supplémentaires (fichier à part, avec les mêmes outils)
+with open(os.path.join(ICI, "skins_plus.py"), encoding="utf-8") as _f:
+    exec(compile(_f.read(), "skins_plus.py", "exec"))
+with open(os.path.join(ICI, "ornements.py"), encoding="utf-8") as _f:
+    exec(compile(_f.read(), "ornements.py", "exec"))
+CUIRE_ORNEMENTS = next((a.split("=")[1] for a in ARGS if a.startswith("--cuire-ornements=")), None)
+APERCU_ORNEMENTS = next((a.split("=")[1] for a in ARGS if a.startswith("--ornements=")), None)
+PAQUET = next((int(a.split("=")[1]) for a in ARGS if a.startswith("--paquet=")), 1)
+TOUS_LES_SKINS = SKINS + SKINS_PLUS
+SANS_MATERIAUX = PAQUET != 1 or CUIRE_ORNEMENTS is not None or "--exporter-paquets" in ARGS
+if PAQUET != 1:
+    SKINS = [s for s in SKINS_PLUS if s["paquet"] == PAQUET]
+
+
 def materiau_skin(arme, skin, masques):
     """Le matériau procédural complet d'un skin pour une arme. Renvoie (matériau, sorties)."""
     m = bpy.data.materials.new(f"Proc_{arme.nom}_{skin['id']}")
@@ -2418,7 +2432,12 @@ def materiau_final(arme, skin, images):
 
 def cuire_skins(arme):
     ob = arme.objets["Corps"]
-    masques = cuire_masques(arme)
+    fichier = os.path.join(DOSSIER_TEXTURES, f"{arme.nom}_masques.png")
+    if PAQUET != 1 and os.path.exists(fichier):
+        masques = bpy.data.images.load(fichier)
+        masques.colorspace_settings.name = "Non-Color"
+    else:
+        masques = cuire_masques(arme)
     arme.materiaux = {}
     for skin in SKINS:
         mat, g, sorties = materiau_skin(arme, skin, masques)
@@ -2605,6 +2624,7 @@ def ecrire_manifeste():
         "\tneon: Color3,",
         "\tverre: Color3,",
         "\tdescription: string,",
+        "\tpaquet: number, -- 1 = VelociteArmes.glb, 2 et 3 = VelociteSkins2.glb et VelociteSkins3.glb",
         "\tsecours: { { couleur: Color3, materiau: string } },",
         "}",
         "",
@@ -2636,11 +2656,11 @@ def ecrire_manifeste():
     L.append("}")
     L.append("")
     L.append("local skins: { Skin } = {")
-    for s in SKINS:
+    for s in TOUS_LES_SKINS:
         sec = ", ".join(f'{{ couleur = {c3(c)}, materiau = "{mat}" }}' for c, mat in s["secours"])
         L.append(f'\t{{ id = "{s["id"]}", nom = "{s["nom"]}", rarete = "{s["rarete"]}", couleurRarete = {c3(s["couleur_rarete"])}, '
                  f'neon = {c3(s["neon"])}, verre = {c3(s["verre"])},')
-        L.append(f'\t\tdescription = "{s["description"]}",')
+        L.append(f'\t\tdescription = "{s["description"]}", paquet = {s.get("paquet", 1)},')
         L.append(f"\t\tsecours = {{ {sec} }} }},")
     L.append("}")
     L += ["", "return {", "\tarmes = armes,", "\tskins = skins,", "\tordre = { \"Pulsar\", \"Eventail\", \"Comete\", \"Aiguille\" },", "}", ""]
@@ -2692,11 +2712,13 @@ def apercus():
             chemin = os.path.join(DOSSIER_APERCUS, f"{arme.nom}_{skin['id']}.png")
             vue_arme(arme, chemin, 760, 380)
             chemins.append(chemin)
-    planche(chemins, len(SKINS), os.path.join(DOSSIER_APERCUS, "Planche_skins.png"))
+    planche(chemins, len(SKINS), os.path.join(DOSSIER_APERCUS, "Planche_skins.png" if PAQUET == 1 else f"Planche_skins{PAQUET}.png"))
     # gros plans pour voir les détails
     preparer_rendu(64)
     for nom_arme, skin_id in (("Pulsar", "Demon"), ("Eventail", "Demon"), ("Comete", "Demon"), ("Aiguille", "Demon"),
-                              ("Pulsar", "Or"), ("Aiguille", "Dragon"), ("Eventail", "Carbone"), ("Comete", "Neon")):
+                              ("Pulsar", "Or"), ("Aiguille", "Dragon"), ("Eventail", "Carbone"), ("Comete", "Neon"),
+                              ("Pulsar", "Celeste"), ("Pulsar", "Sakura"), ("Pulsar", "Abysses"), ("Eventail", "Vapeur"), ("Aiguille", "Cosmos"),
+                              ("Pulsar", "Toxique"), ("Eventail", "Graffiti"), ("Aiguille", "Givre"), ("Pulsar", "Circuit")):
         if nom_arme not in ARMES or not any(s["id"] == skin_id for s in SKINS):
             continue
         arme = ARMES[nom_arme]
@@ -2739,7 +2761,7 @@ def recharger_cuisson():
     """Reprend les meshes et matériaux du dernier rendu complet (VelociteArmes.blend + textures_armes)."""
     with bpy.data.libraries.load(os.path.join(DOSSIER_EXPORT, "VelociteArmes.blend")) as (source, cible):
         cible.objects = [n for n in source.objects if not n.startswith("Skin_")]
-        cible.materials = [f"{arme.nom}_{s['id']}" for arme in ARMES.values() for s in SKINS]
+        cible.materials = [] if SANS_MATERIAUX else [f"{arme.nom}_{s['id']}" for arme in ARMES.values() for s in SKINS]
     charges = list(cible.objects)
     materiaux = {m.name.split(".")[0]: m for m in cible.materials}
     for arme in ARMES.values():
@@ -2752,8 +2774,70 @@ def recharger_cuisson():
             supprimer(ob)
             lier(nouveau)
             arme.objets[piece] = nouveau
-        arme.materiaux = {s["id"]: materiaux[f"{arme.nom}_{s['id']}"] for s in SKINS}
+        arme.materiaux = {} if SANS_MATERIAUX else {s["id"]: materiaux[f"{arme.nom}_{s['id']}"] for s in SKINS}
 
+
+def apercu_ornements(demandes):
+    """Vérifie les sculptures : « --ornements=Pulsar:Demon,Eventail:Givre » (sans cuisson, matière simple)."""
+    preparer_rendu(20 if len(demandes) < 2 else 8)
+    mz = materiau_simple("Gris", (0.05, 0.05, 0.055))
+    for demande in demandes:
+        nom, sid = demande.split(":")
+        arme = ARMES[nom]
+        skin = next(s for s in TOUS_LES_SKINS if s["id"] == sid)
+        for o in arme.objets.values():
+            if o:
+                o.data.materials.clear()
+                o.data.materials.append(mz)
+        obs = fabriquer_ornement(nom, sid)
+        fond, arete, creux, met, rug = ORNEMENTS[sid][1]
+        mo = materiau_simple("Orne", tuple(0.5 * a_ + 0.5 * b_ for a_, b_ in zip(fond, arete)))
+        mo.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.45
+        ml = materiau_simple("Lum", tuple((c / 255) ** 2.2 for c in skin["neon"]), emission=8)
+        obs["Orne"].data.materials.clear(); obs["Orne"].data.materials.append(mo)
+        if "OrneLum" in obs:
+            obs["OrneLum"].data.materials.clear(); obs["OrneLum"].data.materials.append(ml)
+        print(f"  {demande} : " + ", ".join(f"{k} {len(o.data.polygons)}" for k, o in obs.items()), flush=True)
+        avant = dict(arme.objets)
+        arme.objets.update(obs)
+        for vue, larg in ((("cote", 1100),) if len(demandes) > 1 else (("cote", 1400), ("autre", 1400))):
+            vue_arme(arme, os.path.join(DOSSIER_APERCUS, f"forme_orne_{nom}_{sid}_{vue}.png"), larg, larg * 31 // 70, vue)
+        arme.objets = avant
+        for o in obs.values():
+            supprimer(o)
+
+
+def paquet_de_skins():
+    """Cuit et exporte un paquet de skins supplémentaires : seulement les textures (portées par
+    des petits carrés), les armes elles-mêmes sont dans VelociteArmes.glb."""
+    recharger_cuisson()
+    if TEST:
+        for nom in [n for n in ARMES if n != "Pulsar"]:
+            del ARMES[nom]
+    if SKIN_TEST:
+        SKINS[:] = [s for s in SKINS if s["id"] in SKIN_TEST.split(",")]
+    for arme in ARMES.values():
+        print(f"  {arme.nom}", flush=True)
+        cuire_skins(arme)
+    if "--cuire-seulement" in ARGS:
+        print("OK")
+        return
+    porteurs = [porteur_skin(arme, skin, i * 4.0 + k * 0.4) for i, arme in enumerate(ARMES.values()) for k, skin in enumerate(SKINS)]
+    bpy.ops.object.select_all(action="DESELECT")
+    for ob in porteurs:
+        ob.select_set(True)
+    bpy.context.view_layer.objects.active = porteurs[0]
+    if not TEST:
+        chemin = os.path.join(DOSSIER_EXPORT, f"VelociteSkins{PAQUET}.glb")
+        bpy.ops.export_scene.gltf(filepath=chemin, export_format="GLB", use_selection=True, export_apply=True, export_yup=True,
+                                  export_image_format="JPEG", export_jpeg_quality=92)
+        print(f"  {chemin} : {os.path.getsize(chemin) / 1e6:.1f} Mo")
+    for ob in porteurs:
+        supprimer(ob)
+    if not SANS_RENDU:
+        materiau_simple("Verre", (0.6, 0.85, 1.0), transmission=0.8)
+        apercus()
+    print("OK")
 
 def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -2772,6 +2856,20 @@ def main():
                     ob.data.materials.append({"Corps": mz, "Lumieres": ml, "Verre": mv}[piece])
             vue_arme(arme, os.path.join(DOSSIER_APERCUS, f"forme_{arme.nom}.png"), 1200, 560)
             vue_arme(arme, os.path.join(DOSSIER_APERCUS, f"forme_{arme.nom}_cote.png"), 1200, 560, "autre")
+        return
+    if APERCU_ORNEMENTS:
+        apercu_ornements(APERCU_ORNEMENTS.split(","))
+        return
+    if CUIRE_ORNEMENTS:
+        cuire_ornements(CUIRE_ORNEMENTS.split(","))
+        print("OK")
+        return
+    if "--exporter-paquets" in ARGS:
+        exporter_paquets((2, 3, 4))
+        print("OK")
+        return
+    if PAQUET != 1:
+        paquet_de_skins()
         return
     if SANS_CUISSON:
         recharger_cuisson()

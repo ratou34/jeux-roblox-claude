@@ -8,9 +8,14 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Armes = require(ReplicatedStorage.Shared.Armes)
+local Config = require(ReplicatedStorage.Shared.Config)
 local Assembleur = require(ReplicatedStorage.Shared.Assembleur)
+local Combattants = require(ReplicatedStorage.Shared.Combattants)
 
 local Remotes = require(ReplicatedStorage.Shared.Reseau)
+
+-- Un combattant est un joueur ou un bot (voir shared/Combattants).
+type Combattant = Combattants.Combattant
 
 type EtatJoueur = {
 	arme: string,
@@ -20,17 +25,24 @@ type EtatJoueur = {
 	enRecharge: boolean,
 }
 
-type Agression = { attaquant: Player, arme: string, date: number }
+type Agression = { attaquant: Combattant, arme: string, date: number, tete: boolean }
 
 local Combat = {}
 Combat.actif = true -- false pendant l'entracte entre deux parties
 
-local etats: { [Player]: EtatJoueur } = {}
-local agressions: { [Player]: Agression } = {}
-local derniersDegats: { [Player]: number } = {}
+local etats: { [Combattant]: EtatJoueur } = {}
+local agressions: { [Combattant]: Agression } = {}
+local derniersDegats: { [Combattant]: number } = {}
 
 local function maintenant(): number
 	return os.clock()
+end
+
+-- N'envoie qu'aux vrais joueurs (un bot n'a pas d'écran)
+local function envoyer(remote: RemoteEvent, c: Combattant, ...: any)
+	if c:IsA("Player") then
+		remote:FireClient(c, ...)
+	end
 end
 
 local function vivant(perso: Model?): (Humanoid?, BasePart?)
@@ -79,34 +91,37 @@ end
 --------------------------------------------------------------------------------
 
 -- Dernier joueur qui a blessé « victime » (pour compter les éliminations, même dans le vide).
-function Combat.dernierAttaquant(victime: Player, delaiMax: number): (Player?, string?)
+function Combat.dernierAttaquant(victime: Combattant, delaiMax: number): (Combattant?, string?, boolean)
 	local a = agressions[victime]
 	if a and maintenant() - a.date <= delaiMax and a.attaquant.Parent then
-		return a.attaquant, a.arme
+		return a.attaquant, a.arme, a.tete
 	end
-	return nil, nil
+	return nil, nil, false
 end
 
-function Combat.dernierDegat(joueur: Player): number
+function Combat.dernierDegat(joueur: Combattant): number
 	return derniersDegats[joueur] or 0
 end
 
-function Combat.infliger(victime: Player, degats: number, attaquant: Player?, nomArme: string, source: Vector3?)
+function Combat.infliger(victime: Combattant, degats: number, attaquant: Combattant?, nomArme: string, source: Vector3?, tete: boolean?)
 	if not Combat.actif then
 		return
 	end
-	local perso = victime.Character
+	local perso = Combattants.personnage(victime)
 	local hum = vivant(perso)
 	if not hum or not perso or perso:FindFirstChildOfClass("ForceField") then
 		return
 	end
 	if attaquant and attaquant ~= victime then
-		agressions[victime] = { attaquant = attaquant, arme = nomArme, date = maintenant() }
+		agressions[victime] = { attaquant = attaquant, arme = nomArme, date = maintenant(), tete = tete == true }
 	end
 	derniersDegats[victime] = maintenant()
+	if attaquant and Combattants.estBot(attaquant) then
+		degats *= Config.BOTS.DEGATS
+	end
 	hum:TakeDamage(degats)
 	if source then
-		Remotes.Degats:FireClient(victime, source, degats)
+		envoyer(Remotes.Degats, victime, source, degats)
 	end
 end
 
@@ -114,8 +129,8 @@ end
 -- Arme visible dans la main (vue par les autres joueurs)
 --------------------------------------------------------------------------------
 
-local function equiperVisuel(joueur: Player, nom: string)
-	local perso = joueur.Character
+local function equiperVisuel(joueur: Combattant, nom: string)
+	local perso = Combattants.personnage(joueur)
 	if not vivant(perso) or not perso then
 		return
 	end
@@ -151,7 +166,7 @@ end
 -- Tirs à balles (vérifiés)
 --------------------------------------------------------------------------------
 
-local function validerImpact(tireur: Player, origine: Vector3, impact: any, arme: Armes.Arme): (Model?, Humanoid?, BasePart?, Vector3?)
+local function validerImpact(tireur: Combattant, origine: Vector3, impact: any, arme: Armes.Arme): (Model?, Humanoid?, BasePart?, Vector3?)
 	local RIEN = nil :: any
 	if typeof(impact) ~= "table" then
 		return RIEN
@@ -164,7 +179,7 @@ local function validerImpact(tireur: Player, origine: Vector3, impact: any, arme
 		return RIEN
 	end
 	local perso, hum = personnageDe(cible)
-	if not perso or not hum or hum.Health <= 0 or perso == tireur.Character then
+	if not perso or not hum or hum.Health <= 0 or perso == Combattants.personnage(tireur) then
 		return RIEN
 	end
 	local distance = (pos - origine).Magnitude
@@ -199,11 +214,11 @@ local function estTete(perso: Model, cible: BasePart): boolean
 	return cible.Parent ~= nil and cible.Parent:IsA("Accessory") and tete ~= nil and cible.Position.Y > tete.Position.Y - 0.3
 end
 
-local function tirerBalles(tireur: Player, arme: Armes.Arme, origine: Vector3, impacts: any)
+local function tirerBalles(tireur: Combattant, arme: Armes.Arme, origine: Vector3, impacts: any)
 	if typeof(impacts) ~= "table" then
 		return
 	end
-	local total: { [Player]: { degats: number, tete: boolean } } = {}
+	local total: { [Combattant]: { degats: number, tete: boolean } } = {}
 	local fins: { Vector3 } = {}
 	local compte = 0
 	for _, impact in impacts do
@@ -217,7 +232,7 @@ local function tirerBalles(tireur: Player, arme: Armes.Arme, origine: Vector3, i
 		end
 		local perso, _hum, cible, pos = validerImpact(tireur, origine, impact, arme)
 		if perso and cible and pos then
-			local victime = Players:GetPlayerFromCharacter(perso)
+			local victime = Combattants.duPersonnage(perso)
 			if victime then
 				local tete = estTete(perso, cible)
 				local degats = arme.degats * Armes.chute(arme, (pos - origine).Magnitude) * (if tete then arme.multTete else 1)
@@ -229,9 +244,9 @@ local function tirerBalles(tireur: Player, arme: Armes.Arme, origine: Vector3, i
 		end
 	end
 	for victime, cumul in total do
-		Combat.infliger(victime, cumul.degats, tireur, arme.nom, origine)
-		local humVictime = vivant(victime.Character)
-		Remotes.Touche:FireClient(tireur, math.floor(cumul.degats + 0.5), cumul.tete, humVictime == nil)
+		Combat.infliger(victime, cumul.degats, tireur, arme.nom, origine, cumul.tete)
+		local humVictime = vivant(Combattants.personnage(victime))
+		envoyer(Remotes.Touche, tireur, math.floor(cumul.degats + 0.5), cumul.tete, humVictime == nil)
 	end
 	Remotes.EffetTir:FireAllClients(tireur, arme.nom, origine, fins)
 end
@@ -240,12 +255,13 @@ end
 -- Roquettes (simulées par le serveur)
 --------------------------------------------------------------------------------
 
-local function exploser(tireur: Player, arme: Armes.Arme, centre: Vector3, skin: string)
+local function exploser(tireur: Combattant, arme: Armes.Arme, centre: Vector3, skin: string)
 	local rayon = arme.rayonExplosion or 12
 	Remotes.Explosion:FireAllClients(centre, rayon, skin)
 	majFiltreDecor()
-	for _, joueur in Players:GetPlayers() do
-		local hum, racine = vivant(joueur.Character)
+	for _, joueur in Combattants.tous() do
+		local persoTouche = Combattants.personnage(joueur)
+		local hum, racine = vivant(persoTouche)
 		if hum and racine then
 			local vers = racine.Position - centre
 			local distance = math.max(0, vers.Magnitude - 1.5)
@@ -257,24 +273,29 @@ local function exploser(tireur: Player, arme: Armes.Arme, centre: Vector3, skin:
 					if joueur == tireur then
 						degats *= arme.degatsSoi or 0.3
 					end
-					local touche = Combat.actif and not (joueur.Character :: Model):FindFirstChildOfClass("ForceField")
+					local touche = Combat.actif and not (persoTouche :: Model):FindFirstChildOfClass("ForceField")
 					if degats > 0 then
 						Combat.infliger(joueur, degats, tireur, arme.nom, centre)
 					end
 					if touche and joueur ~= tireur then
-						Remotes.Touche:FireClient(tireur, math.floor(degats + 0.5), false, hum.Health <= 0)
+						envoyer(Remotes.Touche, tireur, math.floor(degats + 0.5), false, hum.Health <= 0)
 					end
 					-- Le souffle : appliqué par le joueur lui-même (c'est lui qui contrôle son personnage).
 					local direction = (vers + Vector3.new(0, 2, 0))
 					direction = if direction.Magnitude > 0.01 then direction.Unit else Vector3.yAxis
-					Remotes.Souffle:FireClient(joueur, direction * (arme.souffle or 80) * (0.45 + 0.55 * force))
+					local souffle = direction * (arme.souffle or 80) * (0.45 + 0.55 * force)
+					if joueur:IsA("Player") then
+						Remotes.Souffle:FireClient(joueur, souffle)
+					else
+						racine.AssemblyLinearVelocity += souffle
+					end
 				end
 			end
 		end
 	end
 end
 
-local function tirerRoquette(tireur: Player, arme: Armes.Arme, origine: Vector3, direction: any)
+local function tirerRoquette(tireur: Combattant, arme: Armes.Arme, origine: Vector3, direction: any)
 	if typeof(direction) ~= "Vector3" or direction.Magnitude < 0.5 then
 		return
 	end
@@ -313,8 +334,9 @@ local function tirerRoquette(tireur: Player, arme: Armes.Arme, origine: Vector3,
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	local exclus: { Instance } = { effets }
-	if tireur.Character then
-		table.insert(exclus, tireur.Character)
+	local persoTireur = Combattants.personnage(tireur)
+	if persoTireur then
+		table.insert(exclus, persoTireur)
 	end
 	params.FilterDescendantsInstances = exclus
 	local vitesse = arme.vitesseRoquette or 120
@@ -385,7 +407,7 @@ local function surTir(joueur: Player, nomArme: any, origine: any, donnees: any)
 	end
 end
 
-local function surChangement(joueur: Player, nomArme: any)
+local function surChangement(joueur: Combattant, nomArme: any)
 	local etat = etats[joueur]
 	if not etat or typeof(nomArme) ~= "string" or not Armes.liste[nomArme] then
 		return
@@ -396,7 +418,7 @@ local function surChangement(joueur: Player, nomArme: any)
 	equiperVisuel(joueur, nomArme)
 end
 
-local function surRecharge(joueur: Player)
+local function surRecharge(joueur: Combattant)
 	local etat = etats[joueur]
 	if not etat or etat.enRecharge then
 		return
@@ -413,13 +435,74 @@ local function surRecharge(joueur: Player)
 		if etats[joueur] == etat and etat.jetonRecharge == jeton then
 			etat.enRecharge = false
 			etat.munitions[nom] = arme.chargeur
-			Remotes.Munitions:FireClient(joueur, nom, arme.chargeur)
+			envoyer(Remotes.Munitions, joueur, nom, arme.chargeur)
 		end
 	end)
 end
 
 -- Remet les munitions à zéro et redonne l'arme choisie (à chaque apparition).
-function Combat.preparerPersonnage(joueur: Player)
+-- Un bot tire : le serveur lance lui-même les rayons, puis tout suit le chemin normal.
+-- Renvoie faux si l'arme n'est pas prête (cadence, chargeur vide : il recharge tout seul).
+function Combat.tirBot(bot: Combattant, origine: Vector3, direction: Vector3, alea: Random): boolean
+	local etat = etats[bot]
+	local perso = Combattants.personnage(bot)
+	if not etat or not perso or not Combat.actif or etat.enRecharge then
+		return false
+	end
+	local arme = Armes.liste[etat.arme]
+	local t = maintenant()
+	if t - etat.dernierTir < 1.12 / arme.cadence then
+		return false
+	end
+	if etat.munitions[etat.arme] <= 0 then
+		surRecharge(bot)
+		return false
+	end
+	etat.dernierTir = t
+	etat.munitions[etat.arme] -= 1
+	majFiltreDecor()
+	if arme.type == "Roquette" then
+		tirerRoquette(bot, arme, origine, direction)
+		return true
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { perso, workspace:FindFirstChild("Effets") or perso }
+	local impacts = {}
+	local repere = CFrame.lookAt(Vector3.zero, direction)
+	local ouverture = math.rad(if arme.plombs > 1 then 4.5 else 0.2)
+	for _ = 1, arme.plombs do
+		local a, r = alea:NextNumber(0, 2 * math.pi), ouverture * math.sqrt(alea:NextNumber())
+		local d = (repere * CFrame.Angles(math.sin(a) * r, math.cos(a) * r, 0)).LookVector
+		local touche = workspace:Raycast(origine, d * arme.portee, params)
+		table.insert(impacts, { d = d, p = if touche then touche.Instance else nil, x = if touche then touche.Position else nil })
+	end
+	tirerBalles(bot, arme, origine, impacts)
+	return true
+end
+
+function Combat.changerArme(c: Combattant, nom: string)
+	surChangement(c, nom)
+end
+
+function Combat.arme(c: Combattant): string
+	local etat = etats[c]
+	return if etat then etat.arme else Armes.PAR_DEFAUT
+end
+
+function Combat.oublier(c: Combattant)
+	etats[c] = nil
+	agressions[c] = nil
+	derniersDegats[c] = nil
+end
+
+-- Est-il en l'air ? (pour les défis)
+function Combat.enLAir(c: Combattant): boolean
+	local _, racine = vivant(Combattants.personnage(c))
+	return racine ~= nil and workspace:Raycast(racine.Position, Vector3.new(0, -5, 0), paramsDecor) == nil
+end
+
+function Combat.preparerPersonnage(joueur: Combattant)
 	local ancien = etats[joueur]
 	local etat = nouvelEtat()
 	if ancien then
@@ -431,7 +514,7 @@ function Combat.preparerPersonnage(joueur: Player)
 end
 
 -- Le joueur a changé le skin d'une arme : on refait l'arme qu'il tient si c'est elle.
-function Combat.rafraichirVisuel(joueur: Player, nomArme: string)
+function Combat.rafraichirVisuel(joueur: Combattant, nomArme: string)
 	local etat = etats[joueur]
 	if etat and etat.arme == nomArme then
 		equiperVisuel(joueur, nomArme)
@@ -489,7 +572,7 @@ function Combat.demarrer()
 			return
 		end
 		jetons[joueur] = j - 1
-		if not vivant(joueur.Character) then
+		if not vivant(Combattants.personnage(joueur)) then
 			return
 		end
 		for _, autre in Players:GetPlayers() do
@@ -502,9 +585,7 @@ function Combat.demarrer()
 	Players.PlayerRemoving:Connect(function(joueur)
 		jetons[joueur] = nil
 		derniereMaj[joueur] = nil
-		etats[joueur] = nil
-		agressions[joueur] = nil
-		derniersDegats[joueur] = nil
+		Combat.oublier(joueur)
 	end)
 end
 

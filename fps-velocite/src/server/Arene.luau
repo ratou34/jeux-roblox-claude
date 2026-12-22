@@ -3,7 +3,6 @@
 -- Construit l'arène à partir de la disposition faite dans Blender, et règle l'éclairage.
 
 local AssetService = game:GetService("AssetService")
-local CollectionService = game:GetService("CollectionService")
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local InsertService = game:GetService("InsertService")
@@ -12,6 +11,9 @@ local ServerStorage = game:GetService("ServerStorage")
 local Armes3D = require(ReplicatedStorage.Shared.Armes3D)
 local Assembleur = require(ReplicatedStorage.Shared.Assembleur)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Ornements3D = require(ReplicatedStorage.Shared.Ornements3D)
+
+local Kit = require(script.Parent.Cartes.Kit)
 
 export type Infos = {
 	apparitions: { CFrame },
@@ -36,7 +38,7 @@ function Arene.rangerModelesImportes()
 	warn("[Velocite] Pas de modèle « ModelesBlender » : l'arène utilise les formes simples. Voir le README pour importer le FBX.")
 end
 
--- Toutes les pièces d'armes attendues (Pulsar_Corps, Skin_Pulsar_Demon…)
+-- Toutes les pièces d'armes attendues dans VelociteArmes.glb (Pulsar_Corps, Skin_Pulsar_Demon…)
 local function piecesAttendues(ancienne: boolean): { [string]: boolean }
 	local noms: { [string]: boolean } = {}
 	for nom, def in Armes3D.armes do
@@ -45,8 +47,33 @@ local function piecesAttendues(ancienne: boolean): { [string]: boolean }
 			noms[piece.nom] = true
 		end
 		for i, skin in Armes3D.skins do
-			if i > 1 then
+			if i > 1 and skin.paquet == 1 then
 				noms[`Skin_{nom}_{skin.id}`] = true
+			end
+		end
+	end
+	return noms
+end
+
+-- Les pièces des fichiers en plus. Le jeu marche sans elles ; elles ajoutent :
+--   VelociteSkins2.glb et 3 : les nouveaux skins (et leurs sculptures)
+--   VelociteSkins4.glb : les sculptures des skins qui étaient déjà là (cornes du Démoniaque…)
+local PAQUET_RELIEFS = 4
+local function piecesDuPaquet(paquet: number): { [string]: boolean }
+	local noms: { [string]: boolean } = {}
+	for nom in Armes3D.armes do
+		for _, skin in Armes3D.skins do
+			if skin.paquet == paquet then
+				noms[`Skin_{nom}_{skin.id}`] = true
+			end
+			if skin.paquet == paquet or (skin.paquet == 1 and paquet == PAQUET_RELIEFS) then
+				local parSkin = Ornements3D[nom]
+				local morceaux = parSkin and parSkin[skin.id]
+				if morceaux then
+					for piece in morceaux do
+						noms[`{piece}_{nom}_{skin.id}`] = true
+					end
+				end
 			end
 		end
 	end
@@ -55,20 +82,26 @@ end
 
 -- Cherche les pièces d'armes dans les endroits donnés et les range ensemble dans ReplicatedStorage.
 -- Peu importe le nom du modèle importé, ou s'il est rangé dans des sous-dossiers.
-local function rassembler(lieux: { Instance }): (number, number)
+local rangees: { [string]: MeshPart } = {}
+local function rassembler(lieux: { Instance }): number
 	local attendues = piecesAttendues(false)
-	local trouvees: { [string]: MeshPart } = {}
-	local nb, total = 0, 0
+	for paquet = 2, PAQUET_RELIEFS do
+		for nom in piecesDuPaquet(paquet) do
+			attendues[nom] = true
+		end
+	end
+	local nouvelles: { [string]: MeshPart } = {}
+	local nb = 0
 	for _, lieu in lieux do
 		for _, d in lieu:GetDescendants() do
 			if d:IsA("MeshPart") then
 				local nom = Assembleur.nomPieceArme(d.Name)
 				if attendues[nom] then
-					if trouvees[nom] then
+					if nouvelles[nom] or rangees[nom] then
 						d.Transparency = 1 -- importé deux fois : on ne garde que la première copie
 						d.CanCollide = false
 					else
-						trouvees[nom] = d
+						nouvelles[nom] = d
 						nb += 1
 					end
 				end
@@ -76,24 +109,43 @@ local function rassembler(lieux: { Instance }): (number, number)
 		end
 	end
 	if nb > 0 then
-		local ancienne = not trouvees["Pulsar_CorpsChargeur"]
-		for _ in piecesAttendues(ancienne) do
-			total += 1
-		end
-		local modele = Instance.new("Model")
-		modele.Name = Config.ARMES_3D.NOM_MODELE
-		modele:SetAttribute("Version", if ancienne then 1 else 2)
-		for nom, piece in trouvees do
-			piece.Name = nom
-			piece.Anchored = true
-			piece.Parent = modele
-		end
-		for _, ancien in ReplicatedStorage:GetChildren() do
-			if ancien.Name == modele.Name then
+		local ancien = ReplicatedStorage:FindFirstChild(Config.ARMES_3D.NOM_MODELE)
+		local modele: Instance
+		if ancien and ancien:GetAttribute("Range") then
+			modele = ancien
+		else
+			modele = Instance.new("Model")
+			modele.Name = Config.ARMES_3D.NOM_MODELE
+			modele:SetAttribute("Range", true)
+			for nom, piece in nouvelles do
+				piece.Parent = modele
+			end
+			if ancien then
 				ancien:Destroy()
 			end
 		end
+		for nom, piece in nouvelles do
+			piece.Name = nom
+			piece.Anchored = true
+			piece.Parent = modele
+			rangees[nom] = piece
+		end
+		modele:SetAttribute("Version", if rangees["Pulsar_CorpsChargeur"] then 2 else 1)
 		modele.Parent = ReplicatedStorage
+		Assembleur.oublierArmes()
+		-- les écrans des joueurs refont leurs armes quand ce nombre change
+		ReplicatedStorage:SetAttribute("PiecesArmes", ((ReplicatedStorage:GetAttribute("PiecesArmes") :: number?) or 0) + nb)
+	end
+	return nb
+end
+
+local function compter(noms: { [string]: boolean }): (number, number)
+	local nb, total = 0, 0
+	for nom in noms do
+		total += 1
+		if rangees[nom] then
+			nb += 1
+		end
 	end
 	return nb, total
 end
@@ -107,128 +159,156 @@ local function dire(etat: string, message: string)
 	end
 end
 
-local function bilan(nb: number, total: number, origine: string)
-	local modele = ReplicatedStorage:FindFirstChild(Config.ARMES_3D.NOM_MODELE)
-	if nb >= total and modele and modele:GetAttribute("Version") == 1 then
-		dire("ok", `Armes chargées ({origine}) · réimporte le nouveau VelociteArmes.glb pour voir bouger les chargeurs`)
-	elseif nb >= total then
-		dire("ok", `Armes détaillées chargées ({origine})`)
+-- Quels fichiers manquent ? (affiché dans le menu, avec quoi faire)
+local function bilan()
+	local ancienne = not rangees["Pulsar_CorpsChargeur"]
+	local nb, total = compter(piecesAttendues(ancienne))
+	local manque: { string } = {}
+	for paquet = 2, PAQUET_RELIEFS do
+		local n, t = compter(piecesDuPaquet(paquet))
+		ReplicatedStorage:SetAttribute(`Paquet{paquet}`, t > 0 and n >= t)
+		if n < t then
+			table.insert(manque, `VelociteSkins{paquet}.glb`)
+		end
+	end
+	local suite = if #manque > 0 then ` · à importer pour les nouveaux skins : {table.concat(manque, ", ")}` else ""
+	if nb == 0 then
+		dire("probleme", "Armes détaillées pas encore importées : Importer 3D > VelociteArmes.glb.")
+	elseif nb < total then
+		dire("probleme", `Armes incomplètes : {nb} pièces sur {total}. Réimporte VelociteArmes.glb.`)
+	elseif ancienne then
+		dire("ok", "Armes chargées · réimporte le nouveau VelociteArmes.glb pour voir bouger les chargeurs")
 	else
-		dire("probleme", `Armes incomplètes ({origine}) : {nb} pièces sur {total}. Réimporte VelociteArmes.glb.`)
+		dire("ok", "Armes détaillées chargées" .. suite)
 	end
 end
 
--- Les armes détaillées : importées dans Studio (n'importe où), sinon chargées avec leur ID.
--- Le chargement par ID ne bloque pas le jeu ; `fini` est appelé quand les armes arrivent.
-function Arene.rangerArmesImportees(fini: () -> ())
-	local nb, total = rassembler({ workspace, ServerStorage, ReplicatedStorage })
-	if nb > 0 then
-		bilan(nb, total, "importées dans Studio")
-		return
+local function chargerAsset(id: number): (Instance?, string)
+	local ok, resultat: any = pcall(function(): any
+		return InsertService:LoadAsset(id)
+	end)
+	if ok then
+		return resultat, ""
 	end
-	local id = tonumber(ReplicatedStorage:GetAttribute("IdArmes")) or Config.ARMES_3D.ID_MODELE
-	if not id or id <= 0 then
-		dire("probleme", "Armes détaillées pas encore importées : Importer 3D > VelociteArmes.glb.")
+	local premiere = tostring(resultat)
+	ok, resultat = pcall(function(): any
+		return AssetService:LoadAssetAsync(id)
+	end)
+	if ok then
+		return resultat, ""
+	end
+	return nil, premiere
+end
+
+-- Les armes détaillées : importées dans Studio (n'importe où), sinon chargées avec leur ID.
+-- Le chargement par ID ne bloque pas le jeu ; `fini` est appelé quand des armes arrivent.
+function Arene.rangerArmesImportees(fini: () -> ())
+	rassembler({ workspace, ServerStorage, ReplicatedStorage })
+	local ids: { { id: number, armes: boolean } } = {}
+	local idArmes = tonumber(ReplicatedStorage:GetAttribute("IdArmes")) or Config.ARMES_3D.ID_MODELE
+	if not rangees["Pulsar_Corps"] and idArmes and idArmes > 0 then
+		table.insert(ids, { id = idArmes, armes = true })
+	end
+	for paquet = 2, PAQUET_RELIEFS do
+		local id = tonumber(ReplicatedStorage:GetAttribute(`IdSkins{paquet}`)) or Config.ARMES_3D.ID_SKINS[paquet]
+		local n, t = compter(piecesDuPaquet(paquet))
+		if id and id > 0 and n < t then
+			table.insert(ids, { id = id, armes = false })
+		end
+	end
+	if #ids == 0 then
+		bilan()
 		return
 	end
 	dire("chargement", "Chargement des armes…")
 	task.spawn(function()
-		local ok, resultat: any = pcall(function(): any
-			return InsertService:LoadAsset(id)
-		end)
-		if not ok then
-			local premiere = tostring(resultat)
-			ok, resultat = pcall(function(): any
-				return AssetService:LoadAssetAsync(id)
-			end)
-			if not ok then
-				dire("probleme", `Roblox refuse l'ID {id} : {string.sub(premiere, 1, 140)}`)
-				return
-			end
-		end
-		local trouvees, attendues = rassembler({ resultat })
-		if trouvees == 0 then
-			local contenu: { string } = {}
-			for _, d in resultat:GetDescendants() do
-				if #contenu < 4 then
-					table.insert(contenu, `{d.Name} ({d.ClassName})`)
+		local erreur: string? = nil
+		for _, demande in ids do
+			local contenu, message = chargerAsset(demande.id)
+			if not contenu then
+				erreur = `Roblox refuse l'ID {demande.id} : {string.sub(message, 1, 140)}`
+			elseif rassembler({ contenu }) == 0 then
+				local dedans: { string } = {}
+				for _, d in contenu:GetDescendants() do
+					if #dedans < 4 then
+						table.insert(dedans, `{d.Name} ({d.ClassName})`)
+					end
 				end
+				erreur = `L'ID {demande.id} ne contient pas les armes. Dedans : {table.concat(dedans, ", ")}`
+			else
+				fini()
 			end
-			dire("probleme", `L'ID {id} ne contient pas les armes. Dedans : {table.concat(contenu, ", ")}`)
-			return
 		end
-		bilan(trouvees, attendues, "avec leur ID")
-		fini()
+		bilan()
+		if erreur then
+			dire("probleme", erreur)
+		end
 	end)
 end
 
-function Arene.construire(): Infos
-	local dossier = Instance.new("Folder")
-	dossier.Name = "Arene"
-	local infos: Infos = { apparitions = {}, soins = {} }
+--------------------------------------------------------------------------------
+-- Les cartes
+--------------------------------------------------------------------------------
 
-	for _, element in Assembleur.carte() do
-		local nom: string, cf: CFrame, attributs: { [string]: any } = element[1], element[2], element[3]
-		local modele = Assembleur.construire(nom, { ancre = true })
-		modele:PivotTo(cf)
-		for cle, valeur in attributs do
-			modele:SetAttribute(cle, valeur)
-		end
-		if nom == "Trampoline" then
-			CollectionService:AddTag(modele, "Trampoline")
-		elseif nom == "PointGrappin" then
-			CollectionService:AddTag(modele, "PointGrappin")
-		elseif nom == "Apparition" then
-			-- on regarde vers le centre de l'arène
-			local pos = cf.Position + Vector3.new(0, 3.5, 0)
-			local centre = Vector3.new(0, pos.Y, 0)
-			table.insert(infos.apparitions, CFrame.lookAt(pos, centre))
-		elseif nom == "Soin" then
-			modele:SetAttribute("Disponible", true)
-			CollectionService:AddTag(modele, "Soin")
-			table.insert(infos.soins, modele)
-		end
-		modele.Parent = dossier
-	end
+local Cartes = script.Parent.Cartes
+local CARTES: { [string]: any } = {
+	Neon = require(Cartes.Neon),
+	Toits = require(Cartes.Toits),
+	Forge = require(Cartes.Forge),
+	Orbite = require(Cartes.Orbite),
+	Temple = require(Cartes.Temple),
+}
+local ORDRE = { "Neon", "Toits", "Forge", "Orbite", "Temple" }
 
-	dossier.Parent = workspace
+export type Lumiere = {
+	ClockTime: number,
+	Brightness: number,
+	ExposureCompensation: number,
+	Ambient: Color3,
+	OutdoorAmbient: Color3,
+	ColorShift_Top: Color3,
+	ColorShift_Bottom: Color3,
+	etoiles: number,
+	brume: { Density: number, Offset: number, Color: Color3, Decay: Color3, Glare: number, Haze: number },
+	teinte: Color3,
+}
 
-	local effets = Instance.new("Folder")
-	effets.Name = "Effets"
-	effets.Parent = workspace
+Arene.ordre = ORDRE
+Arene.carte = ""
+Arene.vide = Config.PARTIE.HAUTEUR_VIDE
 
-	return infos
+function Arene.infosCarte(id: string): { id: string, nom: string, description: string, accent: Color3 }
+	local c = CARTES[id]
+	return { id = id, nom = c.nom, description = c.description, accent = c.accent }
 end
 
-function Arene.eclairage()
-	-- Nuit sous les étoiles : la lumière vient surtout des néons et des projecteurs placés dans
-	-- Blender (voir « a.lumiere(...) » dans blender/generer_modeles.py).
-	Lighting.ClockTime = 0
+local function effet(classe: string, nom: string): Instance
+	local existant = Lighting:FindFirstChild(nom)
+	if existant then
+		return existant
+	end
+	local e = Instance.new(classe)
+	e.Name = nom
+	e.Parent = Lighting
+	return e
+end
+
+function Arene.eclairage(l: Lumiere)
+	Lighting.ClockTime = l.ClockTime
 	Lighting.GeographicLatitude = 30
-	Lighting.Brightness = 1.6
-	Lighting.ExposureCompensation = 0.3
-	Lighting.Ambient = Color3.fromRGB(38, 40, 62)
-	Lighting.OutdoorAmbient = Color3.fromRGB(72, 78, 112)
-	Lighting.ColorShift_Top = Color3.fromRGB(120, 140, 200)
-	Lighting.ColorShift_Bottom = Color3.fromRGB(40, 20, 60)
+	Lighting.Brightness = l.Brightness
+	Lighting.ExposureCompensation = l.ExposureCompensation
+	Lighting.Ambient = l.Ambient
+	Lighting.OutdoorAmbient = l.OutdoorAmbient
+	Lighting.ColorShift_Top = l.ColorShift_Top
+	Lighting.ColorShift_Bottom = l.ColorShift_Bottom
 	Lighting.EnvironmentDiffuseScale = 0.55
 	Lighting.EnvironmentSpecularScale = 0.85
 	Lighting.GlobalShadows = true
 	Lighting.ShadowSoftness = 0.25
 
-	local function effet(classe: string, nom: string): Instance
-		local existant = Lighting:FindFirstChild(nom)
-		if existant then
-			return existant
-		end
-		local e = Instance.new(classe)
-		e.Name = nom
-		e.Parent = Lighting
-		return e
-	end
-
 	local ciel = effet("Sky", "Ciel") :: Sky
-	ciel.StarCount = 4500
+	ciel.StarCount = l.etoiles
 	ciel.CelestialBodiesShown = true
 	ciel.MoonAngularSize = 14
 
@@ -241,19 +321,48 @@ function Arene.eclairage()
 	couleur.Brightness = 0.02
 	couleur.Contrast = 0.16
 	couleur.Saturation = 0.18
-	couleur.TintColor = Color3.fromRGB(235, 240, 255)
+	couleur.TintColor = l.teinte
 
 	local atmosphere = effet("Atmosphere", "Brume") :: Atmosphere
-	atmosphere.Density = 0.3
-	atmosphere.Offset = 0.15
-	atmosphere.Color = Color3.fromRGB(58, 66, 118)
-	atmosphere.Decay = Color3.fromRGB(34, 22, 66)
-	atmosphere.Glare = 0.35
-	atmosphere.Haze = 1.6
+	atmosphere.Density = l.brume.Density
+	atmosphere.Offset = l.brume.Offset
+	atmosphere.Color = l.brume.Color
+	atmosphere.Decay = l.brume.Decay
+	atmosphere.Glare = l.brume.Glare
+	atmosphere.Haze = l.brume.Haze
 
 	local rayons = effet("SunRaysEffect", "Rayons") :: SunRaysEffect
-	rayons.Intensity = 0.04
+	rayons.Intensity = 0.05
 	rayons.Spread = 0.6
+end
+
+-- Démonte la carte actuelle et construit celle demandée (murs, lumière, gravité).
+function Arene.charger(id: string): Infos
+	local carte = CARTES[id] or CARTES[ORDRE[1]]
+	local ancienne = workspace:FindFirstChild("Arene")
+	if ancienne then
+		ancienne:Destroy()
+	end
+	local dossier = Instance.new("Folder")
+	dossier.Name = "Arene"
+	dossier:SetAttribute("Carte", carte.id)
+	local kit = Kit.nouveau(dossier, carte.accent)
+	carte.construire(kit)
+	dossier.Parent = workspace
+
+	if not workspace:FindFirstChild("Effets") then
+		local effets = Instance.new("Folder")
+		effets.Name = "Effets"
+		effets.Parent = workspace
+	end
+
+	workspace.Gravity = carte.gravite
+	Arene.eclairage(carte.lumiere)
+	Arene.carte = carte.id
+	Arene.vide = carte.vide
+	ReplicatedStorage:SetAttribute("Carte", carte.id)
+	ReplicatedStorage:SetAttribute("NomCarte", carte.nom)
+	return kit.infos
 end
 
 return Arene

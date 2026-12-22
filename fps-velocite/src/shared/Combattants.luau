@@ -1,0 +1,91 @@
+--!strict
+-- 🤺 LES COMBATTANTS : les joueurs et les bots, vus de la même façon.
+-- Un bot est un petit dossier dans ReplicatedStorage.Bots (attributs « Nom », « Skin_… », ses scores
+-- dans « leaderstats », et une valeur « Personnage » qui montre son corps dans l'arène).
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Combattants = {}
+
+export type Combattant = Instance
+
+function Combattants.dossierBots(): Instance?
+	return ReplicatedStorage:FindFirstChild("Bots")
+end
+
+function Combattants.bots(): { Combattant }
+	local dossier = Combattants.dossierBots()
+	return if dossier then dossier:GetChildren() else {}
+end
+
+function Combattants.tous(): { Combattant }
+	local liste: { Combattant } = {}
+	for _, j in Players:GetPlayers() do
+		table.insert(liste, j)
+	end
+	for _, b in Combattants.bots() do
+		table.insert(liste, b)
+	end
+	return liste
+end
+
+function Combattants.estBot(c: Combattant): boolean
+	return not c:IsA("Player")
+end
+
+function Combattants.personnage(c: Combattant?): Model?
+	if not c then
+		return nil
+	elseif c:IsA("Player") then
+		return c.Character
+	end
+	local valeur = c:FindFirstChild("Personnage")
+	return if valeur and valeur:IsA("ObjectValue") then valeur.Value :: Model? else nil
+end
+
+function Combattants.duPersonnage(perso: Instance): Combattant?
+	local joueur = Players:GetPlayerFromCharacter(perso :: Model)
+	if joueur then
+		return joueur
+	end
+	local id = perso:GetAttribute("Bot")
+	local dossier = Combattants.dossierBots()
+	return if typeof(id) == "string" and dossier then dossier:FindFirstChild(id) else nil
+end
+
+function Combattants.nom(c: Combattant): string
+	if c:IsA("Player") then
+		return c.DisplayName
+	end
+	return tostring(c:GetAttribute("Nom") or c.Name)
+end
+
+function Combattants.valeur(c: Combattant, nom: string): IntValue?
+	local dossier = c:FindFirstChild("leaderstats")
+	return dossier and dossier:FindFirstChild(nom) :: IntValue?
+end
+
+function Combattants.score(c: Combattant, nom: string): number
+	local v = Combattants.valeur(c, nom)
+	return if v then v.Value else 0
+end
+
+-- Du meilleur au moins bon
+function Combattants.classement(): { Combattant }
+	local liste = Combattants.tous()
+	table.sort(liste, function(a, b)
+		local ea, eb = Combattants.score(a, "Élims"), Combattants.score(b, "Élims")
+		if ea ~= eb then
+			return ea > eb
+		end
+		local ma, mb = Combattants.score(a, "Morts"), Combattants.score(b, "Morts")
+		if ma ~= mb then
+			return ma < mb
+		end
+		return Combattants.nom(a) < Combattants.nom(b)
+	end)
+	return liste
+end
+
+return Combattants

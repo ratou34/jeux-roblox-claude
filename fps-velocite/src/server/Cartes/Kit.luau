@@ -1,0 +1,300 @@
+--!strict
+-- 🧱 BOÎTE À OUTILS POUR CONSTRUIRE UNE CARTE
+-- Chaque carte (Toits, Forge, Orbite, Temple…) est un script qui pose des formes avec ces outils.
+--   K:bloc / coin / cylindre / boule   formes solides (on marche dessus, on court sur les murs)
+--   K:decor(...)                        les mêmes, mais sans collision (détails, enseignes, lointain)
+--   K:trampoline / grappin / soin / apparition   les éléments de jeu
+--   K:autour(n, f)                      répète une construction n fois autour du centre
+
+local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Assembleur = require(ReplicatedStorage.Shared.Assembleur)
+
+local Kit = {}
+Kit.__index = Kit
+
+export type Style = { couleur: Color3, materiau: Enum.Material, transparence: number?, reflet: number? }
+export type Infos = { apparitions: { CFrame }, soins: { Model } }
+export type Kit = typeof(setmetatable(
+	{} :: {
+		dossier: Instance,
+		infos: Infos,
+		accent: Color3,
+		solide: boolean,
+		repere: CFrame,
+		nbParts: number,
+	},
+	Kit
+))
+
+function Kit.nouveau(dossier: Instance, accent: Color3): Kit
+	return setmetatable({
+		dossier = dossier,
+		infos = { apparitions = {}, soins = {} } :: Infos,
+		accent = accent,
+		solide = true,
+		repere = CFrame.identity,
+		nbParts = 0,
+	}, Kit)
+end
+
+function Kit.style(r: number, v: number, b: number, materiau: Enum.Material, transparence: number?, reflet: number?): Style
+	return { couleur = Color3.fromRGB(r, v, b), materiau = materiau, transparence = transparence, reflet = reflet }
+end
+
+local function finir(self: Kit, p: BasePart, taille: Vector3, cf: CFrame, s: Style): BasePart
+	p.Size = taille
+	p.CFrame = self.repere * cf
+	p.Color = s.couleur
+	p.Material = s.materiau
+	p.Transparency = s.transparence or 0
+	p.Reflectance = s.reflet or 0
+	p.Anchored = true
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.CanTouch = false
+	p.CanCollide = self.solide
+	p.CanQuery = self.solide
+	-- les petites choses et les néons ne font pas d'ombre (c'est cher et ça ne se voit pas)
+	p.CastShadow = s.materiau ~= Enum.Material.Neon and (s.transparence or 0) < 0.5 and taille.Magnitude > 5
+	p.Parent = self.dossier
+	self.nbParts += 1
+	return p
+end
+
+function Kit.bloc(self: Kit, taille: Vector3, cf: CFrame, s: Style): BasePart
+	return finir(self, Instance.new("Part"), taille, cf, s)
+end
+
+-- La pente monte vers +Z (le dos vertical est du côté +Z).
+function Kit.coin(self: Kit, taille: Vector3, cf: CFrame, s: Style): BasePart
+	return finir(self, Instance.new("WedgePart"), taille, cf, s)
+end
+
+-- Cylindre debout : rayon, hauteur, position du centre
+function Kit.cylindre(self: Kit, rayon: number, hauteur: number, cf: CFrame, s: Style): BasePart
+	local p = Instance.new("Part")
+	p.Shape = Enum.PartType.Cylinder
+	return finir(self, p, Vector3.new(hauteur, rayon * 2, rayon * 2), cf * CFrame.Angles(0, 0, math.pi / 2), s)
+end
+
+function Kit.boule(self: Kit, rayon: number, cf: CFrame, s: Style): BasePart
+	local p = Instance.new("Part")
+	p.Shape = Enum.PartType.Ball
+	return finir(self, p, Vector3.one * rayon * 2, cf, s)
+end
+
+-- Tout ce qui est posé dans f() est du décor : aucune collision, les balles passent à travers.
+function Kit.decor(self: Kit, f: () -> ())
+	local avant = self.solide
+	self.solide = false
+	f()
+	self.solide = avant
+end
+
+-- Tout ce qui est posé dans f() est placé dans le repère cf.
+function Kit.dans(self: Kit, cf: CFrame, f: () -> ())
+	local avant = self.repere
+	self.repere = avant * cf
+	f()
+	self.repere = avant
+end
+
+function Kit.autour(self: Kit, n: number, f: (i: number) -> (), decalage: number?)
+	for i = 0, n - 1 do
+		self:dans(CFrame.Angles(0, (i / n) * 2 * math.pi + (decalage or 0), 0), function()
+			f(i)
+		end)
+	end
+end
+
+-- Barre entre deux points (câbles, tuyaux, poutres)
+function Kit.barre(self: Kit, a: Vector3, b: Vector3, epaisseur: number, s: Style): BasePart
+	return self:bloc(Vector3.new(epaisseur, epaisseur, (b - a).Magnitude), CFrame.lookAt((a + b) / 2, b), s)
+end
+
+-- Câble qui pend entre deux points (décor)
+function Kit.cable(self: Kit, a: Vector3, b: Vector3, creux: number, epaisseur: number, s: Style)
+	self:decor(function()
+		local n = 7
+		local avant = a
+		for i = 1, n do
+			local t = i / n
+			local p = a:Lerp(b, t) - Vector3.new(0, creux * 4 * t * (1 - t), 0)
+			self:barre(avant, p, epaisseur, s)
+			avant = p
+		end
+	end)
+end
+
+-- Anneau posé à plat, fait de segments
+function Kit.anneau(self: Kit, rayon: number, epaisseur: number, hauteur: number, cf: CFrame, s: Style, segments: number?)
+	local n = segments or 24
+	self:dans(cf, function()
+		for i = 0, n - 1 do
+			local a = (i / n) * 2 * math.pi
+			self:bloc(
+				Vector3.new(epaisseur, hauteur, 2 * rayon * math.tan(math.pi / n) * 1.03),
+				CFrame.Angles(0, a, 0) * CFrame.new(rayon, 0, 0),
+				s
+			)
+		end
+	end)
+end
+
+function Kit.lumiere(self: Kit, position: Vector3, couleur: Color3, portee: number, force: number, ombres: boolean?): PointLight
+	local support = Instance.new("Part")
+	support.Name = "Lumiere"
+	support.Size = Vector3.one * 0.2
+	support.Transparency = 1
+	support.Anchored = true
+	support.CanCollide = false
+	support.CanQuery = false
+	support.CanTouch = false
+	support.CFrame = self.repere * CFrame.new(position)
+	local l = Instance.new("PointLight")
+	l.Color = couleur
+	l.Range = portee
+	l.Brightness = force
+	l.Shadows = ombres == true
+	l.Parent = support
+	support.Parent = self.dossier
+	return l
+end
+
+function Kit.projecteur(self: Kit, position: Vector3, vers: Vector3, couleur: Color3, portee: number, force: number, angle: number, ombres: boolean?)
+	local support = Instance.new("Part")
+	support.Name = "Projecteur"
+	support.Size = Vector3.one * 0.2
+	support.Transparency = 1
+	support.Anchored = true
+	support.CanCollide = false
+	support.CanQuery = false
+	support.CanTouch = false
+	support.CFrame = self.repere * CFrame.lookAt(position, vers)
+	local l = Instance.new("SpotLight")
+	l.Face = Enum.NormalId.Front
+	l.Color = couleur
+	l.Range = portee
+	l.Brightness = force
+	l.Angle = angle
+	l.Shadows = ombres == true
+	l.Parent = support
+	support.Parent = self.dossier
+end
+
+-- Particules accrochées à une zone invisible (braises, neige, vapeur…)
+function Kit.particules(self: Kit, taille: Vector3, cf: CFrame, reglages: { [string]: any })
+	local zone = Instance.new("Part")
+	zone.Name = "Particules"
+	zone.Size = taille
+	zone.CFrame = self.repere * cf
+	zone.Transparency = 1
+	zone.Anchored = true
+	zone.CanCollide = false
+	zone.CanQuery = false
+	zone.CanTouch = false
+	local e = Instance.new("ParticleEmitter")
+	for cle, valeur in reglages do
+		(e :: any)[cle] = valeur
+	end
+	e.Parent = zone
+	zone.Parent = self.dossier
+end
+
+-- Décor animé par l'écran de chaque joueur (voir client/Decor) :
+--   "Tourne" (Vitesse), "Flotte" (Hauteur, Vitesse), "Clignote" (Periode), "Defile" (Vers, Duree)
+function Kit.animer(_self: Kit, objet: Instance, genre: string, attributs: { [string]: any }?)
+	if attributs then
+		for cle, valeur in attributs do
+			objet:SetAttribute(cle, valeur)
+		end
+	end
+	CollectionService:AddTag(objet, "Decor_" .. genre)
+end
+
+-- Regroupe ce que f() construit dans un modèle (pour l'animer d'un bloc)
+function Kit.groupe(self: Kit, nom: string, pivot: CFrame, f: () -> ()): Model
+	local modele = Instance.new("Model")
+	modele.Name = nom
+	local racine = Instance.new("Part")
+	racine.Name = "Racine"
+	racine.Size = Vector3.one * 0.2
+	racine.Transparency = 1
+	racine.Anchored = true
+	racine.CanCollide = false
+	racine.CanQuery = false
+	racine.CanTouch = false
+	racine.CFrame = self.repere * pivot
+	racine.Parent = modele
+	modele.PrimaryPart = racine
+	local avant = self.dossier
+	modele.Parent = avant
+	self.dossier = modele
+	f()
+	self.dossier = avant
+	return modele
+end
+
+--------------------------------------------------------------------------------
+-- Éléments de jeu (les modèles Blender, aux couleurs de la carte)
+--------------------------------------------------------------------------------
+
+local function teinter(modele: Model, couleur: Color3)
+	for _, d in modele:GetDescendants() do
+		if d:IsA("BasePart") and d.Material == Enum.Material.Neon then
+			d.Color = couleur
+		elseif d:IsA("Light") then
+			d.Color = couleur
+		end
+	end
+end
+
+function Kit.module(self: Kit, nom: string, cf: CFrame, teinte: Color3?): Model
+	local modele = Assembleur.construire(nom, { ancre = true })
+	modele:PivotTo(self.repere * cf)
+	if teinte then
+		teinter(modele, teinte)
+	end
+	modele.Parent = self.dossier
+	return modele
+end
+
+-- `vers` : direction de la poussée (nil = tout droit vers le haut)
+function Kit.trampoline(self: Kit, position: Vector3, saut: number, vers: Vector3?, poussee: number?)
+	local cf = if vers then CFrame.lookAt(position, position + vers) else CFrame.new(position)
+	local m = self:module("Trampoline", cf, self.accent)
+	m:SetAttribute("Saut", saut)
+	m:SetAttribute("Poussee", poussee or 0)
+	CollectionService:AddTag(m, "Trampoline")
+end
+
+-- Donne son rôle à un module posé à la main (carte d'origine)
+function Kit.marquer(self: Kit, m: Model, role: string)
+	if role == "Soin" then
+		m:SetAttribute("Disponible", true)
+		table.insert(self.infos.soins, m)
+	end
+	CollectionService:AddTag(m, role)
+end
+
+function Kit.grappin(self: Kit, position: Vector3)
+	local m = self:module("PointGrappin", CFrame.new(position))
+	CollectionService:AddTag(m, "PointGrappin")
+end
+
+function Kit.soin(self: Kit, position: Vector3)
+	self:module("SoinSocle", CFrame.new(position))
+	local m = self:module("Soin", CFrame.new(position + Vector3.new(0, 2.6, 0)))
+	self:marquer(m, "Soin")
+end
+
+function Kit.apparition(self: Kit, position: Vector3)
+	self:module("Apparition", CFrame.new(position), self.accent)
+	local p = (self.repere * CFrame.new(position)).Position + Vector3.new(0, 3.5, 0)
+	local centre = Vector3.new(0, p.Y, 0)
+	table.insert(self.infos.apparitions, if (p - centre).Magnitude > 1 then CFrame.lookAt(p, centre) else CFrame.new(p))
+end
+
+return Kit

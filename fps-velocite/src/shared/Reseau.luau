@@ -27,4 +27,9 @@ return {
 	MouvementAutre = remote("MouvementAutre"), -- serveur → autres : le mouvement d'un joueur
 	Rejoindre = remote("Rejoindre"), -- joueur → serveur : « JOUER » dans le menu
 	ChoisirSkin = remote("ChoisirSkin"), -- joueur → serveur : skin choisi pour une arme
+	Profil = remote("Profil"), -- serveur → joueur : objets, coffres, stats… (et joueur → serveur : « renvoie-le »)
+	Gain = remote("Gain"), -- serveur → joueur : Éclats gagnés, niveau, défi réussi
+	Vote = remote("Vote"), -- joueur → serveur : carte choisie pour la prochaine partie
+	Bilan = remote("Bilan"), -- serveur → joueur : résumé de la partie terminée
+	Boutique = dossier:WaitForChild("Boutique") :: RemoteFunction, -- joueur → serveur : acheter, ouvrir, équiper…
 }

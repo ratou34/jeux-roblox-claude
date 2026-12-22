@@ -15,11 +15,13 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Manifeste = require(script.Parent.Modeles3D)
 local Armes3D = require(script.Parent.Armes3D)
 local Config = require(script.Parent.Config)
+local Ornements3D = require(script.Parent.Ornements3D)
 
 export type Options = {
 	ancre: boolean?, -- true pour les éléments du décor, false pour ce qui bouge (armes portées)
 	collisions: boolean?, -- false pour ne jamais créer de collisions
 	lumieres: boolean?, -- false pour ne pas créer les lumières placées dans Blender
+	ornements: boolean?, -- false pour une arme sans ses sculptures 3D
 	skin: string?, -- pour les armes : l'id du skin (« Standard », « Carbone », « Demon »…)
 }
 
@@ -118,6 +120,7 @@ end
 local cacheArmes: { [string]: MeshPart } = {}
 local armesCompletes = false
 local dernierEssai = -math.huge
+local dernierNombre = 0
 
 local problemeForme: string? = nil
 
@@ -135,6 +138,12 @@ function Assembleur.piecesDe(def: Armes3D.Arme, meshes: { [string]: any }): { [s
 end
 
 local function meshesArmes(): { [string]: MeshPart }
+	local attendues = (ReplicatedStorage:GetAttribute("PiecesArmes") :: number?) or 0
+	if attendues ~= dernierNombre then -- le serveur a reçu un autre fichier d'armes
+		dernierNombre = attendues
+		armesCompletes = false
+		dernierEssai = -math.huge
+	end
 	-- tant que tout n'est pas arrivé (import en cours, réplication…), on recherche de temps en temps
 	if armesCompletes or os.clock() - dernierEssai < 0.5 then
 		return cacheArmes
@@ -158,13 +167,13 @@ local function meshesArmes(): { [string]: MeshPart }
 	cacheArmes = trouves
 	-- le serveur note la version du fichier quand il a tout rangé
 	local modele = ReplicatedStorage:FindFirstChild(nomModele)
-	armesCompletes = modele ~= nil and modele:GetAttribute("Version") ~= nil
+	armesCompletes = modele ~= nil and modele:GetAttribute("Version") ~= nil and #modele:GetChildren() >= attendues
 	for nom, def in Armes3D.armes do
 		for _, piece in Assembleur.piecesDe(def, trouves) do
 			armesCompletes = armesCompletes and not not trouves[piece.nom]
 		end
 		for i, skin in Armes3D.skins do
-			armesCompletes = armesCompletes and (i == 1 or not not trouves[`Skin_{nom}_{skin.id}`])
+			armesCompletes = armesCompletes and (i == 1 or skin.paquet > 1 or not not trouves[`Skin_{nom}_{skin.id}`])
 		end
 	end
 	return trouves
@@ -322,6 +331,47 @@ local function construireArme(nom: string, opts: Options): Model
 		end
 	end
 
+	-- Les sculptures du skin (cornes, plumes, cristaux…) et leurs parties qui brillent
+	if avecMeshes and opts.ornements ~= false then
+		local retournement = if importInverse(meshes) then CFrame.Angles(0, math.pi, 0) else CFrame.identity
+		local parSkin = Ornements3D[nom]
+		local morceaux: { [string]: Ornements3D.Morceau } = {}
+		if parSkin and parSkin[skin.id] then
+			morceaux = parSkin[skin.id]
+		end
+		for nomPiece, morceau in morceaux do
+			local source = meshes[`{nomPiece}_{nom}_{skin.id}`]
+			if source then
+				local lueurs = string.sub(nomPiece, 1, 7) == "OrneLum"
+				local mesh = source:Clone()
+				for _, enfant in mesh:GetChildren() do
+					if lueurs or not enfant:IsA("SurfaceAppearance") then
+						enfant:Destroy()
+					end
+				end
+				mesh.Name = nomPiece
+				if string.sub(nomPiece, -8) == "Chargeur" then
+					mesh:SetAttribute("Mobile", "Chargeur")
+				end
+				mesh.Size = morceau.taille
+				mesh.CFrame = CFrame.new(morceau.centre) * retournement
+				mesh.Transparency = 0
+				mesh.CastShadow = not lueurs
+				if lueurs then
+					mesh.Material = Enum.Material.Neon
+					mesh.Color = skin.neon
+					pcall(function()
+						mesh.TextureID = ""
+					end)
+				else
+					mesh.Color = Color3.new(1, 1, 1)
+				end
+				regler(mesh, ancre, false)
+				mesh.Parent = modele
+			end
+		end
+	end
+
 	-- une lueur douce de la couleur du skin
 	local attache = Instance.new("Attachment")
 	attache.Name = "Lueur"
@@ -365,6 +415,20 @@ function Assembleur.skinValide(id: any): string
 		end
 	end
 	return Armes3D.skins[1].id
+end
+
+-- Ce skin a-t-il sa vraie texture ? (sinon il faut importer VelociteSkins2/3.glb)
+function Assembleur.skinCharge(nom: string, id: string): boolean
+	return id == Armes3D.skins[1].id or not not meshesArmes()[`Skin_{nom}_{id}`]
+end
+
+function Assembleur.skin(id: string?): Armes3D.Skin
+	return skinParId(id)
+end
+
+-- Le serveur vient de ranger de nouvelles pièces : il faut les rechercher à nouveau.
+function Assembleur.oublierArmes()
+	armesCompletes = false
 end
 
 -- Indique si les armes détaillées (.glb) sont disponibles.

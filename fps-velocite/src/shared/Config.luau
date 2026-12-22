@@ -68,7 +68,8 @@ Config.MOUVEMENT = {
 	GRAPPIN_PORTEE = 175,
 	GRAPPIN_ASSISTANCE = 11, -- degrés : on accroche les points jaunes proches du viseur
 	GRAPPIN_VITESSE_CORDE = 650, -- vitesse de la corde lancée
-	GRAPPIN_ACCEL = 150,
+	GRAPPIN_DEPART = 58, -- vitesse donnée dès que la corde accroche
+	GRAPPIN_ACCEL = 165,
 	GRAPPIN_VITESSE_MAX = 110,
 	GRAPPIN_DUREE_MAX = 2.5,
 	GRAPPIN_RECHARGE = 1.5, -- compte seulement à partir du moment où l'on touche le sol : en l'air, c'est illimité
@@ -95,9 +96,25 @@ Config.PARTIE = {
 	REGEN_PAR_SECONDE = 12,
 	SOIN_MONTANT = 50,
 	SOIN_RECHARGE = 20,
-	HAUTEUR_VIDE = -60, -- tomber sous cette hauteur = éliminé
+	HAUTEUR_VIDE = -60, -- tomber sous cette hauteur = éliminé (chaque carte peut avoir la sienne)
 	COMPTE_A_REBOURS = 4, -- secondes de compte à rebours avant chaque partie
 	DELAI_CREDIT = 8, -- un joueur qui tombe dans le vide est compté pour son dernier agresseur
+}
+
+Config.CARTE_DEPART = "Toits" -- Neon, Toits, Forge, Orbite ou Temple ; ensuite les joueurs votent
+
+Config.BOTS = {
+	COMBATTANTS_MIN = 6, -- des bots complètent la partie jusqu'à ce nombre (0 = jamais de bots)
+	DEGATS = 0.55, -- leurs dégâts, par rapport à ceux d'un joueur
+	REACTION = { 0.35, 0.75 }, -- secondes avant de tirer sur quelqu'un qu'ils découvrent
+	PRECISION = { 1.4, 4.2 }, -- degrés d'erreur (le meilleur bot, le moins bon)
+	VITESSE = 27,
+	PORTEE_VUE = 170,
+}
+
+Config.ECONOMIE = {
+	DEPART = 600, -- Éclats offerts à un nouveau joueur (avec un coffre d'arène)
+	BONUS_STUDIO = 60000, -- Éclats offerts une fois quand on teste dans Studio
 }
 
 Config.SONS = {
@@ -117,6 +134,10 @@ Config.ARMES_3D = {
 	--    puis colle son ID ici (ou dans l'attribut « IdArmes » de ReplicatedStorage).
 	ID_MODELE = 73733176316301,
 	NOM_MODELE = "VelociteArmes",
+	-- Les fichiers en plus, à importer de la même façon (ou mets leur ID ici) :
+	--   2 = VelociteSkins2.glb, 3 = VelociteSkins3.glb (nouveaux skins)
+	--   4 = VelociteSkins4.glb (sculptures des skins Carbone, Néon, Or, Dragon et Démoniaque)
+	ID_SKINS = { [2] = 0, [3] = 0, [4] = 0 } :: { [number]: number },
 }
 
 -- Réglages du joueur par défaut (modifiables dans le menu RÉGLAGES du jeu)

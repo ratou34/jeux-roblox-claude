@@ -24,7 +24,12 @@
         "Mouvement": { "$className": "RemoteEvent" },
         "MouvementAutre": { "$className": "RemoteEvent" },
         "Rejoindre": { "$className": "RemoteEvent" },
-        "ChoisirSkin": { "$className": "RemoteEvent" }
+        "ChoisirSkin": { "$className": "RemoteEvent" },
+        "Profil": { "$className": "RemoteEvent" },
+        "Gain": { "$className": "RemoteEvent" },
+        "Vote": { "$className": "RemoteEvent" },
+        "Bilan": { "$className": "RemoteEvent" },
+        "Boutique": { "$className": "RemoteFunction" }
       }
     },
     "ServerScriptService": {

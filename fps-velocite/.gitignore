@@ -12,3 +12,6 @@ blender/apercus/armes/Pulsar_*.png
 blender/apercus/armes/Eventail_*.png
 blender/apercus/armes/Comete_*.png
 blender/apercus/armes/Aiguille_*.png
+# Reliefs cuits, rangés avant l'assemblage dans VelociteSkins2/3/4.glb
+blender/export/ornements/
+blender/apercus/armes/*_relief.png

@@ -74,6 +74,7 @@ local sautUtilise = false
 local doubleSautDispo = true
 local forcerAirJusqua = 0
 local sautDemandeA = -10
+local sautAuSolJusqua = 0 -- un saut attend l'atterrissage tout proche
 local sautMaintenu = false
 local sprintTouche = false
 local accroupi = false
@@ -105,6 +106,7 @@ local normaleGrappin: Vector3? = nil -- la surface accrochée (nil pour un point
 local grappinUtilise = false -- lancé depuis la dernière fois au sol : la recharge attend le sol
 local debutGrappin = 0
 local cordeArrivee = 0
+local cordeTendue = false
 local corde: Beam? = nil
 local bout: Attachment? = nil
 
@@ -354,6 +356,7 @@ local function lancerGrappin()
 	grappinUtilise = true
 	debutGrappin = t
 	cordeArrivee = t + (point - r.Position).Magnitude / C.GRAPPIN_VITESSE_CORDE
+	cordeTendue = false
 	doubleSautDispo = true
 	plongeon = false
 	mode = "Grappin"
@@ -741,18 +744,28 @@ local function doubleSaut(souhait: Vector3)
 	signaler("double_saut")
 end
 
--- Va-t-on toucher le sol avant la fin du tampon de saut ? (évite de gâcher le double saut)
+-- Va-t-on toucher le sol dans un instant ? Alors le saut attend l'atterrissage au lieu de gâcher
+-- le double saut (on ne se décide qu'une fois : sinon on changerait d'avis en cours de chute).
 local function presqueAuSol(): boolean
 	local r = racine
-	if not r then
+	local t = os.clock()
+	if t < sautAuSolJusqua then
+		return true
+	end
+	if not r or plongeon or t - sautDemandeA > 0.03 then
 		return false
 	end
 	local vy = r.AssemblyLinearVelocity.Y
-	if vy > -8 or plongeon then
+	if vy > -8 then
 		return false
 	end
-	local reste = C.TAMPON_SAUT - (os.clock() - sautDemandeA)
-	return rayon(r.Position, Vector3.new(0, -(3.1 - vy * reste * 0.9), 0)) ~= nil
+	local d = C.TAMPON_SAUT
+	local chute = -vy * d + workspace.Gravity * d * d / 2
+	if rayon(r.Position, Vector3.new(0, -(3.05 + chute), 0)) then
+		sautAuSolJusqua = t + d + 0.06
+		return true
+	end
+	return false
 end
 
 -- Essaie de sauter maintenant. Renvoie false si ce n'est pas possible (le saut reste
@@ -1017,6 +1030,12 @@ local function majGrappin(dt: number, souhait: Vector3)
 		lacherGrappin(false)
 		return
 	end
+	if not cordeTendue then
+		-- la corde vient d'accrocher : on part tout de suite, sans temps mort
+		cordeTendue = true
+		local vers1 = vers.Unit
+		v += vers1 * math.max(0, C.GRAPPIN_DEPART - v:Dot(vers1))
+	end
 	v += vers.Unit * C.GRAPPIN_ACCEL * dt
 	v += souhait * 50 * dt
 	v += Vector3.new(0, -workspace.Gravity * 0.3 * dt, 0)
@@ -1131,8 +1150,9 @@ local function etape(dt: number)
 	verifierTrampoline()
 
 	-- saut demandé (ou en attente : tampon de saut)
-	if t - sautDemandeA <= C.TAMPON_SAUT and sauter(souhait, auSol) then
+	if (t - sautDemandeA <= C.TAMPON_SAUT or t < sautAuSolJusqua) and sauter(souhait, auSol) then
 		sautDemandeA = -10
+		sautAuSolJusqua = 0
 		auSol = false
 	end
 

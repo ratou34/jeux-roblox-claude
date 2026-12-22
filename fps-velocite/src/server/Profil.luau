@@ -1,0 +1,498 @@
+--!strict
+-- 👤 LE PROFIL DE CHAQUE JOUEUR : Éclats, niveau, objets possédés, coffres, équipement, statistiques.
+-- Le serveur décide de tout (achats, tirages des coffres, gains) ; le joueur ne fait que demander.
+-- Sauvegardé dans un DataStore quand le jeu est publié ; sinon le profil dure le temps de la session.
+
+local DataStoreService = game:GetService("DataStoreService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Armes = require(ReplicatedStorage.Shared.Armes)
+local Assembleur = require(ReplicatedStorage.Shared.Assembleur)
+local Config = require(ReplicatedStorage.Shared.Config)
+local Economie = require(ReplicatedStorage.Shared.Economie)
+local Remotes = require(ReplicatedStorage.Shared.Reseau)
+
+local Profil = {}
+
+export type Donnees = {
+	version: number,
+	eclats: number,
+	xp: number,
+	objets: { [string]: boolean },
+	coffres: { [string]: number },
+	equipe: { [string]: string }, -- arme → skin, et elim / trainee / corde → cosmétique
+	stats: { [string]: number },
+	garantie: { [string]: number }, -- coffres ouverts sans Légendaire
+	cadeauJour: number, -- dernier jour où le cadeau a été pris
+	cadeauSerie: number,
+	defisJour: number,
+	defis: { [string]: number }, -- avancement des mesures du jour
+	defisPris: { [string]: boolean },
+	reglages: { [string]: any },
+	bonusStudio: boolean?,
+}
+
+local NOM_MAGASIN = "VelociteProfils1"
+local magasin: DataStore? = nil
+local ancienMagasin: DataStore? = nil
+pcall(function()
+	magasin = DataStoreService:GetDataStore(NOM_MAGASIN)
+	ancienMagasin = DataStoreService:GetDataStore("VelociteSkins")
+end)
+
+local profils: { [Player]: Donnees } = {}
+local modifies: { [Player]: boolean } = {}
+local sauvegardable: { [Player]: boolean } = {} -- faux si le chargement a échoué : on n'écrase rien
+local derniersAppels: { [Player]: number } = {}
+local rafraichirArme: (Player, string) -> () = function() end
+
+local function neuf(): Donnees
+	return {
+		version = 1,
+		eclats = Config.ECONOMIE.DEPART,
+		xp = 0,
+		objets = {},
+		coffres = { Arene = 1 },
+		equipe = {},
+		stats = {},
+		garantie = {},
+		cadeauJour = 0,
+		cadeauSerie = 0,
+		defisJour = 0,
+		defis = {},
+		defisPris = {},
+		reglages = {},
+	}
+end
+
+local function jour(): number
+	return Economie.jour(os.time())
+end
+
+--------------------------------------------------------------------------------
+-- Envoi au joueur
+--------------------------------------------------------------------------------
+
+local function publier(joueur: Player)
+	local d = profils[joueur]
+	if not d then
+		return
+	end
+	local niveau, dans, pour = Economie.niveau(d.xp)
+	joueur:SetAttribute("Eclats", d.eclats)
+	joueur:SetAttribute("Niveau", niveau)
+	joueur:SetAttribute("XpDans", dans)
+	joueur:SetAttribute("XpPour", pour)
+	for _, nom in Armes.ORDRE do
+		joueur:SetAttribute("Skin_" .. nom, Assembleur.skinValide(d.equipe[nom]))
+	end
+	for _, genre in Economie.TYPES_COSMETIQUES do
+		joueur:SetAttribute("Cosmetique_" .. genre, d.equipe[genre] or "")
+	end
+	modifies[joueur] = true
+end
+
+local function envoyer(joueur: Player)
+	local d = profils[joueur]
+	if d then
+		publier(joueur)
+		Remotes.Profil:FireClient(joueur, {
+			objets = d.objets,
+			coffres = d.coffres,
+			equipe = d.equipe,
+			stats = d.stats,
+			garantie = d.garantie,
+			cadeauDispo = d.cadeauJour < jour(),
+			cadeauSerie = if d.cadeauJour >= jour() - 1 then d.cadeauSerie else 0,
+			defis = if d.defisJour == jour() then d.defis else {},
+			defisPris = if d.defisJour == jour() then d.defisPris else {},
+			reglages = d.reglages,
+			sauvegarde = sauvegardable[joueur] == true,
+		})
+	end
+end
+
+-- Petit message chez le joueur (« +20 Élimination »…)
+local function notifier(joueur: Player, genre: string, texte: string, valeur: number?)
+	Remotes.Gain:FireClient(joueur, genre, texte, valeur or 0)
+end
+
+--------------------------------------------------------------------------------
+-- Chargement et sauvegarde
+--------------------------------------------------------------------------------
+
+local function possede(d: Donnees, id: string): boolean
+	return d.objets[id] == true
+end
+
+local function completer(brut: any): Donnees
+	local d = neuf()
+	if typeof(brut) == "table" then
+		for cle, defaut in d :: any do
+			local v = brut[cle]
+			if v ~= nil and typeof(v) == typeof(defaut) then
+				(d :: any)[cle] = v
+			end
+		end
+		d.bonusStudio = brut.bonusStudio
+	end
+	-- on ne garde que ce qui existe encore, et on n'équipe que ce qu'on possède
+	for id in d.objets do
+		if not Economie.objet(id) then
+			d.objets[id] = nil
+		end
+	end
+	for emplacement, cle in d.equipe do
+		local id = if Armes.liste[emplacement] then `skin:{emplacement}:{cle}` else `{emplacement}:{cle}`
+		if not possede(d, id) then
+			d.equipe[emplacement] = nil
+		end
+	end
+	return d
+end
+
+local function charger(joueur: Player)
+	local brut: any = nil
+	local lu = false
+	local m = magasin
+	if m then
+		for essai = 1, 3 do
+			local ok, resultat = pcall(function()
+				return m:GetAsync("j" .. joueur.UserId)
+			end)
+			if ok then
+				brut, lu = resultat, true
+				break
+			end
+			if RunService:IsStudio() then
+				break -- jeu pas publié : inutile d'insister
+			end
+			task.wait(essai)
+		end
+	end
+	if not joueur.Parent then
+		return
+	end
+	local d = completer(brut)
+	if lu and brut == nil and ancienMagasin then
+		-- les skins choisis avant la boutique restent à leur propriétaire
+		local ok, anciens = pcall(function()
+			return (ancienMagasin :: DataStore):GetAsync("j" .. joueur.UserId)
+		end)
+		if ok and typeof(anciens) == "table" then
+			for _, nom in Armes.ORDRE do
+				local cle = anciens[nom]
+				if Economie.objet(`skin:{nom}:{cle}`) then
+					d.objets[`skin:{nom}:{cle}`] = true
+					d.equipe[nom] = cle
+				end
+			end
+		end
+	end
+	if RunService:IsStudio() and not d.bonusStudio then
+		-- pour tester la boutique et les coffres dans Studio
+		d.bonusStudio = true
+		d.eclats += Config.ECONOMIE.BONUS_STUDIO
+		for _, c in Economie.coffres() do
+			d.coffres[c.id] = (d.coffres[c.id] or 0) + 3
+		end
+	end
+	sauvegardable[joueur] = lu
+	profils[joueur] = d
+	envoyer(joueur)
+	modifies[joueur] = false
+end
+
+local function sauver(joueur: Player)
+	local d, m = profils[joueur], magasin
+	if not d or not m or not modifies[joueur] or not sauvegardable[joueur] then
+		return
+	end
+	modifies[joueur] = false
+	local ok, err = pcall(function()
+		m:UpdateAsync("j" .. joueur.UserId, function()
+			return d :: any
+		end)
+	end)
+	if not ok then
+		modifies[joueur] = true
+		warn(`[Velocite] Profil de {joueur.Name} pas sauvegardé : {err}`)
+	end
+end
+
+--------------------------------------------------------------------------------
+-- Gains
+--------------------------------------------------------------------------------
+
+function Profil.donnees(joueur: Player): Donnees?
+	return profils[joueur]
+end
+
+-- Ajoute des Éclats et de l'expérience. Renvoie les Éclats vraiment gagnés.
+function Profil.gagner(joueur: Player, eclats: number, texte: string, xp: number?): number
+	local d = profils[joueur]
+	if not d then
+		return 0
+	end
+	eclats = math.floor(eclats + 0.5)
+	local avant = Economie.niveau(d.xp)
+	d.eclats += eclats
+	d.xp += math.floor(xp or eclats)
+	if eclats > 0 then
+		notifier(joueur, "eclats", texte, eclats)
+	end
+	local apres = Economie.niveau(d.xp)
+	for n = avant + 1, apres do
+		d.eclats += Economie.GAINS.NIVEAU
+		local cadeau = `+{Economie.GAINS.NIVEAU} {Economie.SYMBOLE}`
+		if n % Economie.GAINS.COFFRE_TOUS_LES == 0 then
+			d.coffres.Forge = (d.coffres.Forge or 0) + 1
+			cadeau ..= " et un coffre de la forge !"
+		end
+		notifier(joueur, "niveau", cadeau, n)
+	end
+	if apres > avant then
+		envoyer(joueur)
+	else
+		publier(joueur)
+	end
+	return eclats
+end
+
+-- Compte une action (statistiques de toujours et défis du jour).
+function Profil.compter(joueur: Player, mesure: string, combien: number?)
+	local d = profils[joueur]
+	if not d then
+		return
+	end
+	local n = combien or 1
+	d.stats[mesure] = (d.stats[mesure] or 0) + n
+	local j = jour()
+	if d.defisJour ~= j then
+		d.defisJour, d.defis, d.defisPris = j, {}, {}
+	end
+	d.defis[mesure] = (d.defis[mesure] or 0) + n
+	for _, defi in Economie.defis(j) do
+		if defi.mesure == mesure and not d.defisPris[defi.id] and d.defis[mesure] >= defi.but then
+			d.defisPris[defi.id] = true
+			notifier(joueur, "defi", defi.texte, defi.gain)
+			Profil.gagner(joueur, defi.gain, "Défi réussi")
+		end
+	end
+	modifies[joueur] = true
+end
+
+function Profil.record(joueur: Player, mesure: string, valeur: number)
+	local d = profils[joueur]
+	if d and valeur > (d.stats[mesure] or 0) then
+		d.stats[mesure] = valeur
+		modifies[joueur] = true
+	end
+end
+
+function Profil.envoyer(joueur: Player)
+	envoyer(joueur)
+end
+
+--------------------------------------------------------------------------------
+-- Demandes du joueur
+--------------------------------------------------------------------------------
+
+type Reponse = { ok: boolean, message: string?, objet: string?, doublon: number?, garanti: boolean? }
+
+local function refus(message: string): Reponse
+	return { ok = false, message = message }
+end
+
+local ACTIONS: { [string]: (Player, Donnees, any, any) -> Reponse } = {}
+
+function ACTIONS.acheter(joueur, d, id)
+	local o = Economie.objet(id)
+	if not o then
+		return refus("Objet inconnu.")
+	elseif possede(d, o.id) then
+		return refus("Tu l'as déjà.")
+	end
+	local prix = Economie.prix(o)
+	for _, offre in Economie.offres(jour()) do
+		if offre.objet.id == o.id then
+			prix = math.min(prix, offre.prix)
+		end
+	end
+	if d.eclats < prix then
+		return refus(`Il te manque {prix - d.eclats} {Economie.SYMBOLE}.`)
+	end
+	d.eclats -= prix
+	d.objets[o.id] = true
+	envoyer(joueur)
+	return { ok = true, objet = o.id }
+end
+
+function ACTIONS.acheterCoffre(joueur, d, id, quantite)
+	local c = Economie.coffre(id)
+	local n = if typeof(quantite) == "number" and quantite == quantite then math.clamp(math.floor(quantite), 1, 10) else 1
+	if not c then
+		return refus("Coffre inconnu.")
+	elseif d.eclats < c.prix * n then
+		return refus(`Il te manque {c.prix * n - d.eclats} {Economie.SYMBOLE}.`)
+	end
+	d.eclats -= c.prix * n
+	d.coffres[c.id] = (d.coffres[c.id] or 0) + n
+	envoyer(joueur)
+	return { ok = true }
+end
+
+local alea = Random.new()
+
+function ACTIONS.ouvrir(joueur, d, id)
+	local c = Economie.coffre(id)
+	if not c or (d.coffres[c.id] or 0) < 1 then
+		return refus("Tu n'as pas ce coffre.")
+	end
+	d.coffres[c.id] -= 1
+	local compte = (d.garantie[c.id] or 0) + 1
+	local garanti = compte >= Economie.GARANTIE
+	local o = Economie.tirer(c, garanti, function()
+		return alea:NextNumber()
+	end)
+	d.garantie[c.id] = if Economie.rarete(o.rarete).ordre >= 4 then 0 else compte
+	d.stats.coffres = (d.stats.coffres or 0) + 1
+	local doublon: number? = nil
+	if possede(d, o.id) then
+		local rendu = Economie.rarete(o.rarete).doublon
+		doublon = rendu
+		d.eclats += rendu
+	else
+		d.objets[o.id] = true
+	end
+	envoyer(joueur)
+	return { ok = true, objet = o.id, doublon = doublon, garanti = garanti }
+end
+
+-- emplacement : une arme (« Pulsar ») ou un cosmétique (« elim », « trainee », « corde »)
+function ACTIONS.equiper(joueur, d, emplacement, cle)
+	if typeof(emplacement) ~= "string" then
+		return refus("Emplacement inconnu.")
+	end
+	local arme = Armes.liste[emplacement] ~= nil
+	if not arme and not table.find(Economie.TYPES_COSMETIQUES, emplacement) then
+		return refus("Emplacement inconnu.")
+	end
+	local parDefaut = cle == nil or cle == "" or (arme and cle == Assembleur.skinValide(nil))
+	if parDefaut then
+		d.equipe[emplacement] = nil
+	else
+		local id = if arme then `skin:{emplacement}:{cle}` else `{emplacement}:{cle}`
+		if not possede(d, id) then
+			return refus("Tu ne l'as pas encore.")
+		end
+		d.equipe[emplacement] = cle
+	end
+	envoyer(joueur)
+	if arme then
+		rafraichirArme(joueur, emplacement)
+	end
+	return { ok = true }
+end
+
+function ACTIONS.cadeau(joueur, d)
+	local j = jour()
+	if d.cadeauJour >= j then
+		return refus("Reviens demain !")
+	end
+	d.cadeauSerie = if d.cadeauJour == j - 1 then d.cadeauSerie % #Economie.CADEAUX + 1 else 1
+	d.cadeauJour = j
+	local cadeau = Economie.CADEAUX[d.cadeauSerie]
+	if cadeau.coffre then
+		d.coffres[cadeau.coffre] = (d.coffres[cadeau.coffre] or 0) + 1
+	end
+	Profil.gagner(joueur, cadeau.eclats, `Cadeau du jour {d.cadeauSerie}`, 0)
+	envoyer(joueur)
+	return { ok = true }
+end
+
+local REGLAGES_AUTORISES = { sensibilite = "number", fov = "number", volumeEffets = "number", sprintAuto = "boolean", balancement = "boolean", secousses = "boolean", sensibiliteVisee = "number", couleurViseur = "number", tailleViseur = "number", effetsReduits = "boolean" }
+
+function ACTIONS.reglages(joueur, d, valeurs)
+	if typeof(valeurs) ~= "table" then
+		return refus("")
+	end
+	for cle: string, genre: string in REGLAGES_AUTORISES :: { [string]: string } do
+		local v = valeurs[cle]
+		if typeof(v) == genre and (genre ~= "number" or (v == v and math.abs(v) < 1000)) then
+			d.reglages[cle] = v
+		end
+	end
+	modifies[joueur] = true
+	return { ok = true }
+end
+
+--------------------------------------------------------------------------------
+-- Démarrage
+--------------------------------------------------------------------------------
+
+function Profil.demarrer(rafraichir: (Player, string) -> ())
+	rafraichirArme = rafraichir
+
+	Remotes.Boutique.OnServerInvoke = function(joueur: Player, action: any, a: any, b: any): any
+		local d = profils[joueur]
+		local f = if typeof(action) == "string" then ACTIONS[action] else nil
+		if not d or not f then
+			return refus("Ton profil charge encore, réessaie dans un instant.")
+		end
+		local t = os.clock()
+		if action ~= "reglages" and t - (derniersAppels[joueur] or 0) < 0.12 then
+			return refus("Doucement !")
+		end
+		derniersAppels[joueur] = t
+		return f(joueur, d, a, b)
+	end
+	-- ancien message (choix d'un skin), gardé pour les scripts qui l'utilisent encore
+	Remotes.ChoisirSkin.OnServerEvent:Connect(function(joueur: Player, nomArme: any, idSkin: any)
+		local d = profils[joueur]
+		if d then
+			ACTIONS.equiper(joueur, d, nomArme, idSkin)
+		end
+	end)
+	-- le joueur demande son profil quand son interface est prête
+	Remotes.Profil.OnServerEvent:Connect(envoyer)
+
+	local function surJoueur(joueur: Player)
+		for _, nom in Armes.ORDRE do
+			joueur:SetAttribute("Skin_" .. nom, Assembleur.skinValide(nil))
+		end
+		charger(joueur)
+	end
+	Players.PlayerAdded:Connect(surJoueur)
+	for _, j in Players:GetPlayers() do
+		task.spawn(surJoueur, j)
+	end
+	Players.PlayerRemoving:Connect(function(joueur)
+		sauver(joueur)
+		profils[joueur] = nil
+		modifies[joueur] = nil
+		sauvegardable[joueur] = nil
+		derniersAppels[joueur] = nil
+	end)
+	task.spawn(function()
+		while true do
+			task.wait(120)
+			for _, j in Players:GetPlayers() do
+				sauver(j)
+				task.wait(0.5)
+			end
+		end
+	end)
+	game:BindToClose(function()
+		for _, j in Players:GetPlayers() do
+			task.spawn(sauver, j)
+		end
+		if not RunService:IsStudio() then
+			task.wait(3)
+		end
+	end)
+end
+
+return Profil
