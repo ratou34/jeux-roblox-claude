@@ -1,0 +1,148 @@
+--!strict
+-- 📋 LA FICHE D'UN OBJET : nom, rareté, description, et les boutons ACHETER / ÉQUIPER / ESSAYER.
+-- Utilisée par l'arsenal, la boutique et l'ouverture des coffres.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Armes = require(ReplicatedStorage.Shared.Armes)
+local Assembleur = require(ReplicatedStorage.Shared.Assembleur)
+local Economie = require(ReplicatedStorage.Shared.Economie)
+local Sons = require(ReplicatedStorage.Shared.Sons)
+local ProfilLocal = require(script.Parent.ProfilLocal)
+local UI = require(script.Parent.UI)
+local Vignettes = require(script.Parent.Vignettes)
+local Vitrine = require(script.Parent.Vitrine)
+
+export type Fiche = {
+	cadre: Frame,
+	montrer: (self: Fiche, objet: Economie.Objet?, armeParDefaut: string?) -> (), -- nil : l'équipement de base
+	maj: (self: Fiche) -> (),
+}
+
+local Fiche = {}
+
+function Fiche.creer(parent: Instance, position: UDim2, taille: UDim2, message: (string, Color3?) -> ()): Fiche
+	local objet: Economie.Objet? = nil
+	local base: string? = nil -- emplacement affiché quand il n'y a pas d'objet (skin d'usine, cosmétique vide)
+	local confirmer = 0
+	local enCours = false
+
+	local cadre = UI.boite({ Size = taille, Position = position, AnchorPoint = Vector2.new(0, 1) }, parent)
+	local fond = UI.cadre({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = UI.FOND, BackgroundTransparency = 0.3 }, cadre)
+	UI.arrondi(fond, 10)
+	local barre = UI.cadre({ Size = UDim2.new(0, 5, 1, -24), Position = UDim2.fromOffset(12, 12) }, cadre)
+	UI.arrondi(barre, 3)
+	local genre = UI.texte({ Size = UDim2.new(1, -320, 0, 18), Position = UDim2.fromOffset(30, 14), TextSize = 14 }, cadre)
+	local nom = UI.texte({ Size = UDim2.new(1, -310, 0, 42), Position = UDim2.fromOffset(30, 34), Font = UI.TITRE, TextSize = 28, TextTruncate = Enum.TextTruncate.AtEnd }, cadre)
+	local description = UI.texte({ Size = UDim2.new(1, -320, 0, 40), Position = UDim2.fromOffset(30, 80), Font = UI.TEXTE, TextSize = 15, TextColor3 = UI.GRIS, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top }, cadre)
+	local avis = UI.texte({ Size = UDim2.new(1, -320, 0, 16), Position = UDim2.fromOffset(30, 124), Font = UI.TEXTE, TextSize = 13, TextColor3 = UI.JAUNE }, cadre)
+
+	local principal: UI.Bouton
+	local fiche: Fiche
+
+	local function emplacement(): string
+		local ob = objet
+		return if ob then ProfilLocal.emplacement(ob) else base or "Pulsar"
+	end
+	local function equipe(): boolean
+		local e = emplacement()
+		local cle = if objet then objet.cle elseif Armes.liste[e] then Assembleur.skinValide(nil) else ""
+		return ProfilLocal.equipe(e) == cle
+	end
+
+	principal = UI.bouton("", UDim2.fromOffset(260, 58), UDim2.new(1, -274, 0, 16), cadre, {
+		plein = true,
+		taille = 19,
+		clic = function()
+			if enCours or equipe() then
+				return
+			end
+			local ob = objet
+			local possede = ob == nil or ProfilLocal.possede(ob.id)
+			if ob and not possede then
+				local prix = ProfilLocal.prix(ob)
+				if ProfilLocal.eclats() < prix then
+					Sons.jouer("vide", { groupe = "Interface" })
+					message(`Il te manque {UI.nombre(prix - ProfilLocal.eclats())} {Economie.SYMBOLE}. Joue des parties pour en gagner !`, UI.ROUGE)
+					return
+				end
+				if os.clock() > confirmer then -- premier clic : on demande confirmation
+					confirmer = os.clock() + 3
+					principal:texte(`CONFIRMER  {UI.nombre(prix)} {Economie.SYMBOLE}`)
+					principal:couleur(UI.JAUNE)
+					task.delay(3.05, function()
+						if os.clock() > confirmer then
+							fiche:maj()
+						end
+					end)
+					return
+				end
+				confirmer = 0
+				enCours = true
+				local r = ProfilLocal.demander("acheter", ob.id)
+				enCours = false
+				if r.ok then
+					Sons.jouer("serie", { groupe = "Interface" })
+					message(`{ob.nom} est à toi !`, UI.VERT)
+					Vitrine.essayer()
+				else
+					message(r.message or "Achat impossible.", UI.ROUGE)
+				end
+				fiche:maj()
+				return
+			end
+			enCours = true
+			local r = ProfilLocal.demander("equiper", emplacement(), if ob then ob.cle else "")
+			enCours = false
+			if r.ok then
+				Sons.jouer("changer_arme", { groupe = "Interface" })
+			else
+				message(r.message or "Impossible d'équiper cet objet.", UI.ROUGE)
+			end
+			fiche:maj()
+		end,
+	})
+	UI.bouton("ESSAYER L'EFFET", UDim2.fromOffset(260, 42), UDim2.new(1, -274, 0, 84), cadre, { taille = 14, couleur = UI.GRIS, clic = Vitrine.essayer })
+
+	fiche = {
+		cadre = cadre,
+		montrer = function(self: Fiche, nouvel: Economie.Objet?, armeParDefaut: string?)
+			objet, base, confirmer = nouvel, armeParDefaut, 0
+			self:maj()
+		end,
+		maj = function(_: Fiche)
+			local ob = objet
+			local couleur = if ob then Economie.rarete(ob.rarete).couleur else UI.GRIS
+			barre.BackgroundColor3 = couleur
+			genre.TextColor3 = couleur
+			if ob then
+				genre.Text = `{UI.majuscules(ob.rarete)}  ·  {UI.majuscules(Vignettes.genre(ob))}`
+				nom.Text = UI.majuscules(ob.nom)
+				description.Text = ob.description
+				avis.Text = if ob.type == "skin" and ob.arme and not Assembleur.skinCharge(ob.arme, ob.cle) then "Aperçu simple : la vraie sculpture arrive avec les fichiers VelociteSkins." else ""
+			else
+				genre.Text = "DE BASE"
+				nom.Text = if base and Armes.liste[base] then "USINE" else "AUCUN"
+				description.Text = if base and Armes.liste[base] then "L'arme telle qu'elle sort de l'usine." else "Rien de spécial : l'effet normal du jeu."
+				avis.Text = ""
+			end
+			if equipe() then
+				principal:texte("ÉQUIPÉ")
+				principal:couleur(UI.VERT)
+				principal:actif(false)
+			elseif ob == nil or ProfilLocal.possede(ob.id) then
+				principal:actif(true)
+				principal:couleur(UI.VERT)
+				principal:texte("ÉQUIPER")
+			else
+				local prix, remise = ProfilLocal.prix(ob)
+				principal:actif(true)
+				principal:couleur(if ProfilLocal.eclats() >= prix then UI.CYAN else UI.GRIS)
+				principal:texte(`ACHETER  {UI.nombre(prix)} {Economie.SYMBOLE}` .. (if remise > 0 then `  -{remise}%` else ""))
+			end
+		end,
+	}
+	return fiche
+end
+
+return Fiche

@@ -1,0 +1,166 @@
+--!strict
+-- 👤 LE PROFIL, CÔTÉ JOUEUR : une copie de ce que le serveur sait (objets, coffres, stats…)
+-- et les demandes à la boutique. Le serveur vérifie et décide toujours.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Armes = require(ReplicatedStorage.Shared.Armes)
+local Economie = require(ReplicatedStorage.Shared.Economie)
+local Remotes = require(ReplicatedStorage.Shared.Reseau)
+local Reglages = require(script.Parent.Reglages)
+
+local joueur = Players.LocalPlayer
+
+export type Donnees = {
+	objets: { [string]: boolean },
+	coffres: { [string]: number },
+	equipe: { [string]: string },
+	stats: { [string]: number },
+	garantie: { [string]: number },
+	cadeauDispo: boolean,
+	cadeauSerie: number,
+	defis: { [string]: number },
+	defisPris: { [string]: boolean },
+	reglages: { [string]: any },
+	sauvegarde: boolean,
+}
+export type Reponse = { ok: boolean, message: string?, objet: string?, doublon: number?, garanti: boolean? }
+
+local ProfilLocal = {}
+
+ProfilLocal.donnees = {
+	objets = {}, coffres = {}, equipe = {}, stats = {}, garantie = {},
+	cadeauDispo = false, cadeauSerie = 0, defis = {}, defisPris = {}, reglages = {}, sauvegarde = false,
+} :: Donnees
+ProfilLocal.recu = false
+
+local ecouteurs: { () -> () } = {}
+function ProfilLocal.surChangement(f: () -> ())
+	table.insert(ecouteurs, f)
+end
+local function prevenir()
+	for _, f in ecouteurs do
+		task.spawn(f)
+	end
+end
+
+-- Demande au serveur. Attend la réponse (à appeler depuis un bouton).
+function ProfilLocal.demander(action: string, a: any?, b: any?): Reponse
+	local ok, reponse = pcall(function()
+		return Remotes.Boutique:InvokeServer(action, a, b)
+	end)
+	if not ok or typeof(reponse) ~= "table" then
+		return { ok = false, message = "Le serveur ne répond pas, réessaie." }
+	end
+	return reponse
+end
+
+--------------------------------------------------------------------------------
+-- Réglages gardés dans le profil
+--------------------------------------------------------------------------------
+
+local jetonReglages = 0
+local chargementReglages = false
+
+local function appliquerReglages(garde: { [string]: any })
+	chargementReglages = true
+	for cle, defaut in Reglages.valeurs :: any do
+		local v = garde[cle]
+		if v ~= nil and typeof(v) == typeof(defaut) and v ~= defaut then
+			Reglages.changer(cle, v)
+		end
+	end
+	chargementReglages = false
+end
+Reglages.surChangement(function()
+	if chargementReglages or not ProfilLocal.recu then
+		return
+	end
+	-- on attend que le joueur ait fini de bouger le curseur avant d'envoyer
+	jetonReglages += 1
+	local jeton = jetonReglages
+	task.delay(1.2, function()
+		if jeton == jetonReglages then
+			ProfilLocal.demander("reglages", table.clone(Reglages.valeurs :: any))
+		end
+	end)
+end)
+
+--------------------------------------------------------------------------------
+
+Remotes.Profil.OnClientEvent:Connect(function(brut: any)
+	if typeof(brut) ~= "table" then
+		return
+	end
+	for cle, defaut in ProfilLocal.donnees :: any do
+		if typeof(brut[cle]) == typeof(defaut) then
+			(ProfilLocal.donnees :: any)[cle] = brut[cle]
+		end
+	end
+	if not ProfilLocal.recu then
+		appliquerReglages(ProfilLocal.donnees.reglages)
+		ProfilLocal.recu = true
+	end
+	prevenir()
+end)
+joueur:GetAttributeChangedSignal("Eclats"):Connect(prevenir)
+
+function ProfilLocal.eclats(): number
+	local n = joueur:GetAttribute("Eclats")
+	return if typeof(n) == "number" then n else 0
+end
+
+function ProfilLocal.niveau(): (number, number, number)
+	local n, dans, pour = joueur:GetAttribute("Niveau"), joueur:GetAttribute("XpDans"), joueur:GetAttribute("XpPour")
+	return if typeof(n) == "number" then n else 1, if typeof(dans) == "number" then dans else 0, if typeof(pour) == "number" then pour else 200
+end
+
+function ProfilLocal.possede(id: string): boolean
+	return ProfilLocal.donnees.objets[id] == true
+end
+
+function ProfilLocal.coffres(id: string): number
+	return ProfilLocal.donnees.coffres[id] or 0
+end
+
+function ProfilLocal.totalCoffres(): number
+	local n = 0
+	for _, c in ProfilLocal.donnees.coffres do
+		n += c
+	end
+	return n
+end
+
+-- L'emplacement où se range un objet (l'arme, ou le genre de cosmétique)
+function ProfilLocal.emplacement(o: Economie.Objet): string
+	return o.arme or o.type
+end
+
+function ProfilLocal.equipe(emplacement: string): string
+	if Armes.liste[emplacement] then
+		return tostring(joueur:GetAttribute("Skin_" .. emplacement) or "Standard")
+	end
+	return tostring(joueur:GetAttribute("Cosmetique_" .. emplacement) or "")
+end
+
+-- Prix aujourd'hui (avec la promotion s'il y en a une)
+function ProfilLocal.prix(o: Economie.Objet): (number, number)
+	local prix = Economie.prix(o)
+	for _, offre in Economie.offres(Economie.jour(os.time())) do
+		if offre.objet.id == o.id then
+			return offre.prix, offre.remise
+		end
+	end
+	return prix, 0
+end
+
+-- L'interface est prête : on demande le profil
+task.spawn(function()
+	while not ProfilLocal.recu do
+		Remotes.Profil:FireServer()
+		task.wait(1.5)
+	end
+end)
+
+return ProfilLocal

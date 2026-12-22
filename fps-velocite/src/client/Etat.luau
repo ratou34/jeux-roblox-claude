@@ -5,6 +5,9 @@
 local Etat = {
 	-- Menu
 	menuOuvert = true, -- tant que le menu principal est affiché, on ne joue pas
+	menuPrincipal = true, -- pas encore entré dans l'arène
+	pageOuverte = true, -- une page du menu est affichée
+	bilanOuvert = false, -- l'écran de fin de partie est affiché
 	reglagesOuverts = false,
 
 	-- Mouvement
