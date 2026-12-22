@@ -112,8 +112,8 @@ est une « région » (`src/shared/SonsAtlas.luau`). Chaque son existe aussi à 
 
 ### Activer les sons dans ton jeu (une seule fois)
 
-> **À faire** : les sons ont été refaits, il faut importer le nouveau `VelociteAudio.ogg` (l'ancien audio
-> ne correspond plus).
+> **Déjà fait** pour la version actuelle : audio `123254778108223`, déjà mis dans `default.project.json`
+> (attribut IdAudio) et `Config.SONS.ID_AUDIO`. Refais ces étapes seulement si tu modifies les sons.
 
 1. Dans Studio : **Fenêtre > Gestionnaire de ressources** (*Asset Manager*) > **Importer**
    (ou sur [create.roblox.com](https://create.roblox.com/) > Créations > **Audio** > Importer).
