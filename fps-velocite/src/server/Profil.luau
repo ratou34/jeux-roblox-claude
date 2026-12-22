@@ -413,7 +413,7 @@ function ACTIONS.cadeau(joueur, d)
 	return { ok = true }
 end
 
-local REGLAGES_AUTORISES = { sensibilite = "number", fov = "number", volumeEffets = "number", sprintAuto = "boolean", balancement = "boolean", secousses = "boolean", sensibiliteVisee = "number", couleurViseur = "number", tailleViseur = "number", effetsReduits = "boolean" }
+local REGLAGES_AUTORISES = { sensibilite = "number", fov = "number", volumeEffets = "number", sprintAuto = "boolean", balancement = "boolean", secousses = "boolean", sensibiliteVisee = "number", viseur = "string", couleurViseur = "string", auras = "boolean", effetsReduits = "boolean" }
 
 function ACTIONS.reglages(joueur, d, valeurs)
 	if typeof(valeurs) ~= "table" then
@@ -421,7 +421,7 @@ function ACTIONS.reglages(joueur, d, valeurs)
 	end
 	for cle: string, genre: string in REGLAGES_AUTORISES :: { [string]: string } do
 		local v = valeurs[cle]
-		if typeof(v) == genre and (genre ~= "number" or (v == v and math.abs(v) < 1000)) then
+		if typeof(v) == genre and (genre ~= "number" or (v == v and math.abs(v) < 1000)) and (genre ~= "string" or #v <= 20) then
 			d.reglages[cle] = v
 		end
 	end

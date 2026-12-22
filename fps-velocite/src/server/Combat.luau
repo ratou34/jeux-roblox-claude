@@ -150,6 +150,7 @@ local function equiperVisuel(joueur: Combattant, nom: string)
 	outil.ManualActivationOnly = true
 	outil.RequiresHandle = true
 	outil:SetAttribute("Arme", nom)
+	outil:SetAttribute("Skin", Assembleur.skinValide(skin))
 	-- La « poignée » de l'outil est la racine du modèle : elle est à la main droite dans Blender.
 	local racine = modele.PrimaryPart :: BasePart
 	racine.Name = "Handle"

@@ -14,9 +14,9 @@ local UserInputService = game:GetService("UserInputService")
 
 local Armes = require(ReplicatedStorage.Shared.Armes)
 local Assembleur = require(ReplicatedStorage.Shared.Assembleur)
-local Config = require(ReplicatedStorage.Shared.Config)
 local Sons = require(ReplicatedStorage.Shared.Sons)
 local Animations = require(script.Parent.AnimationsArmes)
+local Auras = require(script.Parent.Auras)
 local EffetsSkins = require(script.Parent.EffetsSkins)
 local Etat = require(script.Parent.Etat)
 local Reglages = require(script.Parent.Reglages)
@@ -45,6 +45,8 @@ type Vue = {
 	neon: Color3,
 	lumieres: { BasePart }, -- les pièces lumineuses, qui vivent et s'embrasent au tir
 	mobiles: { [string]: { { part: BasePart, base: CFrame } } }, -- chargeur, pompe, culasse…
+	fixes: { BasePart }, -- toutes les autres pièces visibles (pour cacher l'arme dans la lunette)
+	aura: Auras.Aura?, -- l'aura du skin
 	objet: Model?, -- cartouche, roquette ou cellule tenue par la main gauche pendant la recharge
 }
 
@@ -68,6 +70,10 @@ local apparition = 0
 local tirAnime = -10 -- moment du dernier tir de l'arme en main (pompe, culasse…)
 local evenementsFaits = 0 -- sons et effets de la recharge déjà joués
 local munitionEnMain = CFrame.identity -- où se trouve la nouvelle munition, dans le repère de l'arme
+local vueCachee = false -- l'arme est cachée (lunette)
+local outilCache: Instance? = nil -- notre arme « troisième personne » et ses pièces
+local piecesOutil: { BasePart } = {}
+local prochainRecensement = 0
 local coteTir = 1 -- change à chaque tir, pour que l'arme ne bouge pas toujours pareil
 
 for nom, arme in Armes.liste do
@@ -121,21 +127,24 @@ local function construireMunition(nom: string, neon: Color3, chargeurSepare: boo
 	return modele
 end
 
-local function construireVue(nom: string)
-	if vue then
-		vue.modele:Destroy()
+local function rangerVue()
+	local v = vue
+	if v then
+		if v.aura then
+			v.aura:detruire()
+		end
+		v.modele:Destroy()
 		vue = nil
 	end
+end
+
+local function construireVue(nom: string)
+	rangerVue()
 	local modele = Instance.new("Model")
 	modele.Name = "VueArme"
 	local skin = Assembleur.skinValide(joueur:GetAttribute("Skin_" .. nom))
 	local a = Assembleur.construire(nom, { ancre = true, collisions = false, skin = skin })
-	local neon = Color3.new(1, 1, 1)
-	for _, s in Assembleur.skins() do
-		if s.id == skin then
-			neon = s.neon
-		end
-	end
+	local neon = Assembleur.skin(skin).neon
 	local lumieres: { BasePart } = {}
 	local mobiles: { [string]: { { part: BasePart, base: CFrame } } } = {}
 	for _, part in a:GetDescendants() do
@@ -149,6 +158,17 @@ local function construireVue(nom: string)
 				table.insert(mobiles[mobile], { part = part, base = part.CFrame })
 			end
 		end
+	end
+	-- l'aura se mesure avant d'accrocher les bras
+	local aura: Auras.Aura? = nil
+	if Reglages.valeurs.auras and Auras.existe(skin) then
+		local meshes: { BasePart } = {}
+		for _, part in a:GetDescendants() do
+			if part:IsA("MeshPart") and part.Transparency < 1 and (string.find(part.Name, "^Corps") or string.find(part.Name, "^Orne")) and not part:GetAttribute("Mobile") then
+				table.insert(meshes, part)
+			end
+		end
+		aura = Auras.creer(skin, Auras.mesurer(a, a:GetPivot()), { vue = true, reduit = Reglages.valeurs.effetsReduits, pieces = meshes, racine = a:GetPivot() })
 	end
 	local objet = construireMunition(nom, neon, mobiles.Chargeur ~= nil)
 	local bd = Assembleur.construire("BrasDroit", { ancre = true, collisions = false })
@@ -195,6 +215,12 @@ local function construireVue(nom: string)
 		lumiere.Parent = attache
 	end
 	modele.Parent = camera
+	local fixes: { BasePart } = {}
+	for _, part in modele:GetDescendants() do
+		if part:IsA("BasePart") and part.Name ~= "Racine" and part:GetAttribute("Mobile") == nil then
+			table.insert(fixes, part)
+		end
+	end
 	local viseur = Assembleur.point(nom, "Viseur") or Vector3.new(0, 0.6, -0.3)
 	vue = {
 		modele = modele,
@@ -208,9 +234,12 @@ local function construireVue(nom: string)
 		neon = neon,
 		lumieres = lumieres,
 		mobiles = mobiles,
+		fixes = fixes,
+		aura = aura,
 		objet = objet,
 	}
 	apparition = 1
+	vueCachee = false
 end
 
 -- Repère du bout du canon, qui suit l'arme : les effets de tir restent collés dessus.
@@ -289,10 +318,20 @@ joueur.AttributeChanged:Connect(function(attribut)
 	end
 end)
 
--- Les armes détaillées arrivent parfois après le joueur (chargées par leur ID) : on refait l'arme en main
-ReplicatedStorage.ChildAdded:Connect(function(enfant)
-	if enfant.Name == Config.ARMES_3D.NOM_MODELE then
-		task.wait(1.5)
+-- Les armes détaillées et les skins arrivent parfois après le joueur (chargés par leur ID) : on refait l'arme en main
+ReplicatedStorage:GetAttributeChangedSignal("PiecesArmes"):Connect(function()
+	task.wait(1)
+	if vue then
+		construireVue(armeActuelle)
+	end
+end)
+
+-- Réglage des auras changé : pareil
+local auraAvant = { Reglages.valeurs.auras, Reglages.valeurs.effetsReduits }
+Reglages.surChangement(function()
+	local v = Reglages.valeurs
+	if auraAvant[1] ~= v.auras or auraAvant[2] ~= v.effetsReduits then
+		auraAvant = { v.auras, v.effetsReduits }
 		if vue then
 			construireVue(armeActuelle)
 		end
@@ -386,6 +425,9 @@ local function tirer()
 	end
 
 	coteTir = -coteTir
+	if vue and vue.aura then
+		vue.aura:tir()
+	end
 	if not lunette then
 		-- en visant, l'éclair est plus petit pour bien voir sa cible
 		EffetsSkins.tir(skin, a.nom, repereBouche, "moi", 1 - 0.5 * progressionVisee)
@@ -457,7 +499,7 @@ local function animer(dt: number)
 	progressionVisee += ((if veutViser then 1 else 0) - progressionVisee) * (1 - math.exp(-16 * dt))
 	Etat.zoomFov = if veutViser then a.zoomFov else nil
 	local sensibilite = Reglages.valeurs.sensibilite
-	UserInputService.MouseDeltaSensitivity = sensibilite * (if veutViser then math.clamp(a.zoomFov / 80, 0.3, 1) else 1)
+	UserInputService.MouseDeltaSensitivity = sensibilite * (if veutViser then math.clamp(a.zoomFov / 80, 0.3, 1) * Reglages.valeurs.sensibiliteVisee else 1)
 
 	-- en sprint, l'arme se baisse (elle revient instantanément dès qu'on tire ou qu'on vise)
 	local t = os.clock()
@@ -546,8 +588,9 @@ local function animer(dt: number)
 
 	-- Avec la lunette de l'Aiguille, on cache l'arme quand on vise.
 	local cacher = a.nom == "Aiguille" and progressionVisee > 0.85
-	for _, part in v.modele:GetDescendants() do
-		if part:IsA("BasePart") and part.Name ~= "Racine" then
+	if cacher ~= vueCachee then
+		vueCachee = cacher
+		for _, part in v.fixes do
 			part.LocalTransparencyModifier = if cacher then 1 else 0
 		end
 	end
@@ -562,7 +605,10 @@ local function animer(dt: number)
 		local cachee = cacher or pose.caches[nom] == true
 		for _, m in liste do
 			m.part.CFrame = cfArme * decalage * m.base
-			m.part.LocalTransparencyModifier = if cachee then 1 else 0
+			local voulue = if cachee then 1 else 0
+			if m.part.LocalTransparencyModifier ~= voulue then
+				m.part.LocalTransparencyModifier = voulue
+			end
 		end
 	end
 	local objet = v.objet
@@ -575,14 +621,28 @@ local function animer(dt: number)
 		objet:PivotTo(if tenue then cfArme * tenue else cf * CFrame.new(0, -40, 0))
 	end
 
+	-- l'aura suit l'arme ; elle s'efface en visant pour laisser voir la cible
+	if v.aura then
+		v.aura:maj(cfArme, if cacher then 0 else (1 - 0.88 * progressionVisee) * (1 - apparition))
+	end
+
 	-- On cache notre propre arme « troisième personne » (vue seulement par les autres).
+	-- Le moteur remet la transparence à zéro à chaque image à la première personne : on la garde cachée.
 	local outil = perso and perso:FindFirstChild("ArmeVisible")
-	if outil then
-		for _, part in outil:GetDescendants() do
-			if part:IsA("BasePart") then
-				part.LocalTransparencyModifier = 1
+	if outil ~= outilCache or t > prochainRecensement then
+		outilCache = outil
+		prochainRecensement = t + 1
+		table.clear(piecesOutil)
+		if outil then
+			for _, part in outil:GetDescendants() do
+				if part:IsA("BasePart") then
+					table.insert(piecesOutil, part)
+				end
 			end
 		end
+	end
+	for _, part in piecesOutil do
+		part.LocalTransparencyModifier = 1
 	end
 end
 
@@ -685,10 +745,7 @@ local function surPersonnage(p: Model)
 	changerArme(armeActuelle, true)
 	local h = p:WaitForChild("Humanoid") :: Humanoid
 	h.Died:Once(function()
-		if vue then
-			vue.modele:Destroy()
-			vue = nil
-		end
+		rangerVue()
 		Etat.zoomFov = nil
 		Etat.enRecharge = false
 		UserInputService.MouseDeltaSensitivity = Reglages.valeurs.sensibilite

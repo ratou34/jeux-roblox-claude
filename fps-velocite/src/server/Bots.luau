@@ -258,9 +258,9 @@ function Bots.apparaitre(bot: Instance, cf: CFrame)
 	perso:PivotTo(cf)
 	perso.Parent = workspace
 
-	local attache = racine:FindFirstChild("RootAttachment") :: Attachment?
-	if not attache then
-		attache = Instance.new("Attachment")
+	local existante = racine:FindFirstChild("RootAttachment") :: Attachment?
+	local attache: Attachment = existante or Instance.new("Attachment")
+	if not existante then
 		attache.Parent = racine
 	end
 	local orientation = Instance.new("AlignOrientation")
@@ -360,6 +360,10 @@ function Bots.ajouter(): Instance
 	end
 	local elims = Economie.cosmetiques("elim")
 	bot:SetAttribute("Cosmetique_elim", if #elims > 0 and alea:NextNumber() < 0.6 then elims[alea:NextInteger(1, #elims)].cle else "")
+	for _, genre in { "trainee", "corde" } do
+		local liste = Economie.cosmetiques(genre)
+		bot:SetAttribute("Cosmetique_" .. genre, if #liste > 0 and alea:NextNumber() < 0.45 then liste[alea:NextInteger(1, #liste)].cle else "")
+	end
 	local stats = Instance.new("Folder")
 	stats.Name = "leaderstats"
 	for _, s in { "Élims", "Morts" } do

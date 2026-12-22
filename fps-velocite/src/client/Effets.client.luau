@@ -1,27 +1,30 @@
 --!strict
--- 🌟 EFFETS DES AUTRES JOUEURS ET DE L'ARÈNE
--- Tirs et grappins des autres, explosions, soins qui tournent sur eux-mêmes.
+-- 🌟 EFFETS DES AUTRES COMBATTANTS (joueurs et bots)
+-- Leurs tirs, leurs grappins, leurs traînées, les auras de leurs armes, les explosions et les éliminations.
 
-local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Armes = require(ReplicatedStorage.Shared.Armes)
 local Assembleur = require(ReplicatedStorage.Shared.Assembleur)
+local Combattants = require(ReplicatedStorage.Shared.Combattants)
 local Sons = require(ReplicatedStorage.Shared.Sons)
 local Effets = require(script.Parent.EffetsVisuels)
 local Animations = require(script.Parent.AnimationsArmes)
+local Auras = require(script.Parent.Auras)
+local Eliminations = require(script.Parent.Eliminations)
 local EffetsSkins = require(script.Parent.EffetsSkins)
 local Etat = require(script.Parent.Etat)
+local Reglages = require(script.Parent.Reglages)
 
 local Remotes = require(ReplicatedStorage.Shared.Reseau)
 local joueur = Players.LocalPlayer
 local camera = workspace.CurrentCamera
 
 -- Tirs des autres joueurs : traînées depuis le canon de leur arme.
-Remotes.EffetTir.OnClientEvent:Connect(function(tireur: Player, nomArme: string, origine: Vector3, fins: { Vector3 })
-	if tireur == joueur or typeof(fins) ~= "table" then
+Remotes.EffetTir.OnClientEvent:Connect(function(tireur: Instance?, nomArme: string, origine: Vector3, fins: { Vector3 })
+	if not tireur or tireur == joueur or typeof(fins) ~= "table" then
 		return
 	end
 	local arme = Armes.liste[nomArme]
@@ -29,7 +32,7 @@ Remotes.EffetTir.OnClientEvent:Connect(function(tireur: Player, nomArme: string,
 		return
 	end
 	local depart = origine
-	local perso = tireur.Character
+	local perso = Combattants.personnage(tireur)
 	local outil = perso and perso:FindFirstChild("ArmeVisible")
 	local poignee = outil and outil:FindFirstChild("Handle") :: BasePart?
 	local bouche = Assembleur.point(nomArme, "Bouche")
@@ -108,9 +111,9 @@ local SONS_MOUVEMENT: { [string]: string } = {
 	trampoline = "trampoline",
 	escalade = "escalade",
 }
-Remotes.MouvementAutre.OnClientEvent:Connect(function(autre: Player, nom: string)
+Remotes.MouvementAutre.OnClientEvent:Connect(function(autre: Instance?, nom: string)
 	local son = SONS_MOUVEMENT[nom]
-	local perso = autre.Character
+	local perso = Combattants.personnage(autre)
 	local racine = perso and perso:FindFirstChild("HumanoidRootPart")
 	if son and racine then
 		Sons.jouer(son, { parent = racine, variation = 0.06, portee = 220 })
@@ -123,8 +126,8 @@ RunService.Heartbeat:Connect(function(dt)
 	if Sons.etat() ~= "ok" then
 		return
 	end
-	for _, autre in Players:GetPlayers() do
-		local perso = autre.Character
+	for _, autre in Combattants.tous() do
+		local perso = Combattants.personnage(autre)
 		if autre == joueur or not perso then
 			continue
 		end
@@ -150,71 +153,152 @@ RunService.Heartbeat:Connect(function(dt)
 	end
 end)
 
--- Grappins des autres joueurs
-local cordes: { [Player]: Instance } = {}
-Remotes.GrappinAutre.OnClientEvent:Connect(function(autre: Player, point: Vector3?)
-	if cordes[autre] then
-		cordes[autre]:Destroy()
+-- Grappins des autres
+type Lien = { corde: Effets.Corde, bout: Attachment }
+local cordes: { [Instance]: Lien } = {}
+local function couperCorde(autre: Instance)
+	local c = cordes[autre]
+	if c then
+		c.corde:detruire()
+		c.bout:Destroy()
 		cordes[autre] = nil
 	end
-	local perso = autre.Character
+end
+Remotes.GrappinAutre.OnClientEvent:Connect(function(autre: Instance?, point: Vector3?)
+	if not autre then
+		return
+	end
+	couperCorde(autre)
+	local perso = Combattants.personnage(autre)
 	local racine = perso and perso:FindFirstChild("HumanoidRootPart")
 	if point and racine then
-		local depart = racine:FindFirstChild("AttacheCordeAutre") :: Attachment?
-		if not depart then
-			local a = Instance.new("Attachment")
-			a.Name = "AttacheCordeAutre"
-			a.Position = Vector3.new(-0.8, 0.6, -0.6)
-			a.Parent = racine
-			depart = a
+		local existante = racine:FindFirstChild("AttacheCordeAutre")
+		local depart: Attachment
+		if existante and existante:IsA("Attachment") then
+			depart = existante
+		else
+			depart = Instance.new("Attachment")
+			depart.Name = "AttacheCordeAutre"
+			depart.Position = Vector3.new(-0.8, 0.6, -0.6)
+			depart.Parent = racine
 		end
-		cordes[autre] = Effets.corde(depart :: Attachment, point)
+		local bout = Instance.new("Attachment")
+		bout.Name = "BoutGrappinAutre"
+		bout.WorldPosition = point
+		bout.Parent = workspace.Terrain
+		cordes[autre] = { corde = Effets.corde(autre:GetAttribute("Cosmetique_corde"), depart, bout), bout = bout }
 		Sons.jouer("grappin_tir", { parent = racine, variation = 0.05, portee = 200 })
 	end
 end)
-Players.PlayerRemoving:Connect(function(autre)
-	if cordes[autre] then
-		cordes[autre]:Destroy()
-		cordes[autre] = nil
+
+-- Éliminations : l'effet choisi par le tueur, sinon celui du skin de son arme
+Remotes.Elimination.OnClientEvent:Connect(function(info: any)
+	if typeof(info) ~= "table" or typeof(info.position) ~= "Vector3" then
+		return
 	end
+	if info.victime then
+		couperCorde(info.victime)
+	end
+	if info.victime == joueur or not info.tueur or (camera.CFrame.Position - info.position).Magnitude > 260 then
+		return
+	end
+	local victime = info.victime
+	local perso = if typeof(victime) == "Instance" then Combattants.personnage(victime) else nil
+	Eliminations.jouer(info.effet, info.skin, perso, info.position)
 end)
 
--- Les croix de soin tournent et flottent ; elles disparaissent quand elles ont été ramassées.
-type Soin = { modele: Model, base: CFrame }
-local soins: { Soin } = {}
+--------------------------------------------------------------------------------
+-- Ce qui suit les autres combattants : aura de leur arme et traînée
+--------------------------------------------------------------------------------
 
-local function ajouterSoin(instance: Instance)
-	if instance:IsA("Model") then
-		local modele = instance
-		table.insert(soins, { modele = modele, base = modele:GetPivot() })
-		modele:GetAttributeChangedSignal("Disponible"):Connect(function()
-			local dispo = modele:GetAttribute("Disponible") ~= false
-			Sons.jouer(if dispo then "apparition" else "soin", { position = modele:GetPivot().Position, portee = 150 })
-			for _, l in modele:GetDescendants() do
-				if l:IsA("Light") then
-					l.Enabled = dispo
-				end
-			end
-		end)
+type Suivi = { outil: Instance?, poignee: BasePart?, skin: string, aura: Auras.Aura?, trainee: Effets.Trainee?, cleTrainee: string, racine: BasePart? }
+local suivis: { [Instance]: Suivi } = {}
+local MAX_AURAS = 5 -- seulement les plus proches
+
+local function oublier(c: Instance)
+	couperCorde(c)
+	local s = suivis[c]
+	if s then
+		if s.aura then
+			s.aura:detruire()
+		end
+		if s.trainee then
+			s.trainee:detruire()
+		end
+		suivis[c] = nil
 	end
 end
-CollectionService:GetInstanceAddedSignal("Soin"):Connect(ajouterSoin)
-for _, instance in CollectionService:GetTagged("Soin") do
-	ajouterSoin(instance)
-end
 
-RunService.RenderStepped:Connect(function()
-	local t = os.clock()
-	for _, soin in soins do
-		local m = soin.modele
-		if m.Parent then
-			local dispo = m:GetAttribute("Disponible") ~= false
-			m:PivotTo(soin.base * CFrame.new(0, math.sin(t * 2) * 0.4, 0) * CFrame.Angles(0, t * 1.6, 0))
-			for _, part in m:GetDescendants() do
-				if part:IsA("BasePart") and part.Name ~= "Racine" then
-					part.LocalTransparencyModifier = if dispo then 0 else 0.85
-				end
+local function actualiser()
+	local oeil = camera.CFrame.Position
+	local proches: { { c: Instance, d: number, racine: BasePart, perso: Model } } = {}
+	local presents: { [Instance]: boolean } = {}
+	for _, c in Combattants.tous() do
+		if c == joueur then
+			continue
+		end
+		local perso = Combattants.personnage(c)
+		local racine = perso and perso:FindFirstChild("HumanoidRootPart") :: BasePart?
+		local h = perso and perso:FindFirstChildOfClass("Humanoid")
+		if perso and racine and h and h.Health > 0 then
+			presents[c] = true
+			table.insert(proches, { c = c, d = (racine.Position - oeil).Magnitude, racine = racine, perso = perso })
+		end
+	end
+	for c in suivis do
+		if not presents[c] then
+			oublier(c)
+		end
+	end
+	table.sort(proches, function(a: { d: number }, b: { d: number })
+		return a.d < b.d
+	end)
+	for rang, x in proches do
+		local connu = suivis[x.c]
+		local s: Suivi = connu or { outil = nil, poignee = nil, skin = "", aura = nil, trainee = nil, cleTrainee = "", racine = nil }
+		suivis[x.c] = s
+		-- la traînée
+		local cle = tostring(x.c:GetAttribute("Cosmetique_trainee") or "")
+		if s.racine ~= x.racine or s.cleTrainee ~= cle then
+			if s.trainee then
+				s.trainee:detruire()
+			end
+			s.racine, s.cleTrainee = x.racine, cle
+			s.trainee = Effets.trainee(cle, x.racine)
+		end
+		-- l'aura
+		local outil = x.perso:FindFirstChild("ArmeVisible")
+		local poignee = outil and outil:FindFirstChild("Handle") :: BasePart?
+		local voulue = Reglages.valeurs.auras and rang <= MAX_AURAS and x.d < 110 and poignee ~= nil
+		if s.aura and (not voulue or s.outil ~= outil) then
+			s.aura:detruire()
+			s.aura = nil
+		end
+		if voulue and not s.aura and outil and poignee then
+			local nomArme = tostring(outil:GetAttribute("Arme") or x.perso:GetAttribute("Arme") or "")
+			local skin = tostring(outil:GetAttribute("Skin") or x.c:GetAttribute("Skin_" .. nomArme) or "")
+			s.outil, s.poignee, s.skin = outil, poignee, skin
+			if Auras.existe(skin) then
+				s.aura = Auras.creer(skin, Auras.mesurer(outil, poignee.CFrame), { reduit = Reglages.valeurs.effetsReduits or x.d > 60 }, outil)
 			end
 		end
 	end
+end
+
+local prochain = 0
+RunService.RenderStepped:Connect(function()
+	local t = os.clock()
+	if t >= prochain then
+		prochain = t + 0.4
+		actualiser()
+	end
+	for _, s in suivis do
+		if s.aura and s.poignee and s.poignee.Parent then
+			s.aura:maj(s.poignee.CFrame, 1)
+		end
+		if s.trainee and s.racine and s.racine.Parent then
+			s.trainee:regler(math.clamp((s.racine.AssemblyLinearVelocity.Magnitude - 26) / 20, 0, 1))
+		end
+	end
 end)
+Players.PlayerRemoving:Connect(oublier)

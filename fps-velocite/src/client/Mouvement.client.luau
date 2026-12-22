@@ -25,6 +25,7 @@ local UserInputService = game:GetService("UserInputService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Sons = require(ReplicatedStorage.Shared.Sons)
 local Remotes = require(ReplicatedStorage.Shared.Reseau)
+local EffetsVisuels = require(script.Parent.EffetsVisuels)
 local Etat = require(script.Parent.Etat)
 local Reglages = require(script.Parent.Reglages)
 
@@ -107,7 +108,7 @@ local grappinUtilise = false -- lancé depuis la dernière fois au sol : la rech
 local debutGrappin = 0
 local cordeArrivee = 0
 local cordeTendue = false
-local corde: Beam? = nil
+local corde: EffetsVisuels.Corde? = nil
 local bout: Attachment? = nil
 
 -- escalade
@@ -227,7 +228,7 @@ end
 
 local function retirerCorde()
 	if corde then
-		corde:Destroy()
+		corde:detruire()
 		corde = nil
 	end
 	if bout then
@@ -364,26 +365,16 @@ local function lancerGrappin()
 
 	-- La corde part de la main et file vers le point (les autres la voient grâce au serveur)
 	retirerCorde()
-	local a0 = r:FindFirstChild("AttacheCorde") :: Attachment?
+	local main = r:FindFirstChild("AttacheCorde")
+	local a0 = if main and main:IsA("Attachment") then main else nil
 	local a1 = Instance.new("Attachment")
 	a1.Name = "BoutGrappin"
 	a1.WorldPosition = if a0 then a0.WorldPosition else r.Position
 	a1.Parent = workspace.Terrain
 	bout = a1
-	local b = Instance.new("Beam")
-	b.Attachment0 = a0
-	b.Attachment1 = a1
-	b.Width0 = 0.12
-	b.Width1 = 0.18
-	b.FaceCamera = true
-	b.LightEmission = 1
-	b.Brightness = 3
-	b.Color = ColorSequence.new(Color3.fromRGB(255, 225, 60))
-	b.Segments = 12
-	b.CurveSize0 = 2
-	b.CurveSize1 = -2
-	b.Parent = a1
-	corde = b
+	if a0 then
+		corde = EffetsVisuels.corde(joueur:GetAttribute("Cosmetique_corde"), a0, a1)
+	end
 	Remotes.Grappin:FireServer(point)
 end
 
@@ -1314,9 +1305,7 @@ local function majCamera(dt: number)
 		b.WorldPosition = depart:Lerp(point, avance)
 		local c = corde
 		if c then
-			local mou = (1 - avance) * 2.5
-			c.CurveSize0 = mou
-			c.CurveSize1 = -mou
+			c.mou = (1 - avance) * 2.5
 		end
 	end
 end

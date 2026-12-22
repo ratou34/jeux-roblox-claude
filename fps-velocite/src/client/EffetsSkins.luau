@@ -10,10 +10,15 @@
 --   Dragon      souffle de feu, balle entourée de flammes, griffures à l'impact
 --   Demon       cercle rituel qui tourne devant le canon, éclair rouge, sceau brûlant à l'impact
 --
+-- Les 11 autres styles (Désert, Forêt, Toxique, Graffiti, Givre, Circuit, Sakura, Vapeur, Cosmos,
+-- Abysses, Céleste) sont dans StylesPlus.luau. Les auras autour des armes sont dans Auras.luau.
+--
 -- Tout est local (sur l'écran du joueur) : rien ne gêne les tirs ni la physique.
 -- Un « repère » est une position + une direction : -Z = là où va le tir (ou la normale du mur).
 
 local RunService = game:GetService("RunService")
+
+local StylesPlus = require(script.Parent.StylesPlus)
 
 local EffetsSkins = {}
 
@@ -24,7 +29,7 @@ type Anim = { part: Part, debut: number, fin: number, repere: Repere, dessin: De
 local BLANC = Color3.new(1, 1, 1)
 local NOIR = Color3.fromRGB(12, 6, 8)
 local LOIN = CFrame.new(0, 9000, 0)
-local MAX_ANIMS = 520 -- au-delà, on ne crée plus de décorations (pour rester fluide)
+local MAX_ANIMS = 600 -- au-delà, on ne crée plus de décorations (pour rester fluide)
 
 --------------------------------------------------------------------------------
 -- Le moteur : des parts recyclées, animées à chaque image
@@ -150,6 +155,23 @@ local function couleurs(a: Color3, b: Color3, c: Color3): ColorSequence
 	})
 end
 
+-- Particules simples : une couleur de départ, une du milieu, une de fin
+local function reglage(texture: string, c: ColorSequence, taille: NumberSequence, vie: { number }, vitesse: { number }, angle: number, montee: number, emission: number): Reglage
+	return {
+		texture = texture,
+		couleur = c,
+		taille = taille,
+		transparence = seq(0.05, 0.2, 1),
+		vie = NumberRange.new(vie[1], vie[2]),
+		vitesse = NumberRange.new(vitesse[1], vitesse[2]),
+		angle = angle,
+		acceleration = Vector3.new(0, montee, 0),
+		frein = 3,
+		emission = emission,
+		rotation = 120,
+	}
+end
+
 local FEU, FUMEE, ETINCELLE =
 	"rbxasset://textures/particles/fire_main.dds", "rbxasset://textures/particles/smoke_main.dds", "rbxasset://textures/particles/sparkles_main.dds"
 
@@ -246,6 +268,23 @@ local PARTICULES: { [string]: Reglage } = {
 		rotation = 60,
 	},
 }
+
+local HALO = "rbxasset://textures/particles/forcefield_glow_main.dds"
+do
+	local c = Color3.fromRGB
+	PARTICULES.sable = reglage(FUMEE, couleurs(c(245, 215, 160), c(214, 170, 105), c(150, 115, 70)), seq(0.25, 0.9, 1.3), { 0.25, 0.6 }, { 5, 15 }, 30, -6, 0)
+	PARTICULES.sable.transparence = seq(0.45, 0.65, 1)
+	PARTICULES.spores = reglage(ETINCELLE, couleurs(c(225, 255, 150), c(130, 230, 70), c(40, 140, 40)), seq(0.1, 0.22, 0), { 0.4, 1 }, { 2, 9 }, 60, 4, 1)
+	PARTICULES.acide = reglage(HALO, couleurs(c(230, 255, 140), c(150, 255, 20), c(50, 120, 0)), seq(0.25, 0.5, 0.1), { 0.2, 0.55 }, { 4, 13 }, 40, -16, 0.7)
+	PARTICULES.neige = reglage(ETINCELLE, couleurs(BLANC, c(190, 238, 255), c(120, 200, 255)), seq(0.12, 0.24, 0), { 0.35, 0.9 }, { 3, 11 }, 55, -5, 0.8)
+	PARTICULES.electrique = reglage(ETINCELLE, couleurs(BLANC, c(90, 255, 190), c(0, 170, 120)), seq(0.26, 0.1, 0), { 0.08, 0.25 }, { 12, 30 }, 60, 0, 1)
+	PARTICULES.petales = reglage(ETINCELLE, couleurs(c(255, 240, 245), c(255, 165, 195), c(255, 110, 160)), seq(0.12, 0.26, 0), { 0.4, 1 }, { 3, 10 }, 55, -4, 0.7)
+	PARTICULES.vapeur = reglage(FUMEE, couleurs(BLANC, c(225, 225, 225), c(170, 170, 175)), seq(0.2, 0.9, 1.6), { 0.3, 0.7 }, { 6, 14 }, 14, 6, 0.2)
+	PARTICULES.vapeur.transparence = seq(0.4, 0.65, 1)
+	PARTICULES.etoiles = reglage(ETINCELLE, couleurs(BLANC, c(190, 140, 255), c(70, 60, 220)), seq(0.05, 0.3, 0), { 0.4, 1.1 }, { 2, 10 }, 70, 0, 1)
+	PARTICULES.bulles = reglage(HALO, couleurs(c(220, 255, 250), c(60, 255, 225), c(10, 110, 140)), seq(0.1, 0.26, 0.3), { 0.4, 1 }, { 1, 6 }, 50, 7, 0.6)
+	PARTICULES.lumiere = reglage(HALO, couleurs(BLANC, c(255, 228, 150), c(255, 180, 60)), seq(0.1, 0.4, 0), { 0.4, 1 }, { 2, 8 }, 60, 5, 1)
+end
 
 local function creerEmetteur(nom: string, echelle: number): ParticleEmitter
 	local r = PARTICULES[nom]
@@ -876,6 +915,24 @@ local RECHARGES: { [string]: (r: Repere, cf: CFrame, etape: string) -> () } = {
 	end,
 }
 
+local PLUS = StylesPlus.creer({
+	ajouter = ajouter, fixe = fixe, sortie = sortie, hasard = hasard, emettre = emettre,
+	coeur = coeur, etoile = etoile, anneau = anneau, jet = jet, eclats = eclats,
+	rayonDroit = rayonDroit, projectile = projectile,
+})
+for id, s in PLUS do
+	STYLES[id] = s
+	RECHARGES[id] = s.recharge
+end
+
+-- Les outils de dessin, pour les autres effets (éliminations, coffres…)
+EffetsSkins.outils = {
+	ajouter = ajouter, fixe = fixe, sortie = sortie, hasard = hasard, emettre = emettre,
+	coeur = coeur, etoile = etoile, anneau = anneau, jet = jet, eclats = eclats,
+	rayonDroit = rayonDroit, projectile = projectile, flash = flash,
+	cercleRituel = cercleRituel, creerEmetteur = creerEmetteur,
+}
+
 local function style(skin: string?): Style
 	return STYLES[skin or "Standard"] or STYLES.Standard
 end
@@ -924,6 +981,17 @@ function EffetsSkins.explosion(skin: string?, centre: Vector3, rayon: number)
 	flash(centre, s.couleurs[1], rayon * 2.6, 7)
 end
 
+-- L'élimination sans cosmétique : un grand impact aux couleurs du skin
+function EffetsSkins.eliminer(skin: string?, centre: Vector3)
+	local s = style(skin)
+	local haut = CFrame.lookAt(centre, centre + Vector3.yAxis, Vector3.xAxis)
+	coeur(fixe(CFrame.new(centre)), s.couleurs[2], 3.2, 0.16, 0.2)
+	anneau(fixe(haut), s.couleurs[1], 0.8, 5, 0.16, 0.4, 20)
+	s.impact(haut, 2.6, false)
+	eclats(haut, s.couleurs, 14, 0.28, 17, 0.8, 1.3)
+	flash(centre, s.couleurs[1], 20, 6)
+end
+
 -- Habille une roquette en vol : particules et couleurs du skin.
 function EffetsSkins.roquette(skin: string?, corps: BasePart)
 	local s = style(skin)
@@ -955,6 +1023,12 @@ function EffetsSkins.recharge(skin: string?, repere: Repere, etape: string)
 	end
 end
 
+-- Les deux couleurs principales d'un skin
+function EffetsSkins.couleurs(skin: string?): (Color3, Color3)
+	local c = style(skin).couleurs
+	return c[1], c[2]
+end
+
 function EffetsSkins.hauteurSon(skin: string?): number
 	return style(skin).son
 end
@@ -964,6 +1038,10 @@ end
 function EffetsSkins.mouvement(skin: string?, t: number, f: number, cote: number): CFrame
 	if t < 0 or t > 1.2 then
 		return CFrame.identity
+	end
+	local plus = if skin then PLUS[skin] else nil
+	if plus then
+		return plus.mouvement(t, f, cote)
 	end
 	if skin == "Carbone" then
 		-- piston sec : deux coups amortis
@@ -997,6 +1075,10 @@ end
 -- La couleur des lumières de l'arme : elles vivent au repos et s'embrasent au tir.
 function EffetsSkins.lumieres(skin: string?, neon: Color3, maintenant: number, depuisTir: number): Color3
 	local eclat = math.exp(-9 * math.max(0, depuisTir))
+	local plus = if skin then PLUS[skin] else nil
+	if plus then
+		return plus.lumieres(neon, maintenant, eclat)
+	end
 	if skin == "Neon" then
 		local onde = math.sin(maintenant * 2.2) * 0.5 + 0.5
 		return neon:Lerp(CYAN, onde * 0.7):Lerp(BLANC, eclat * 0.85)

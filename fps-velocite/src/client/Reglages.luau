@@ -17,6 +17,11 @@ export type Valeurs = {
 	sprintAuto: boolean,
 	balancement: boolean,
 	secousses: boolean,
+	sensibiliteVisee: number, -- multiplie la sensibilité quand on vise
+	viseur: string, -- forme du viseur : Croix, Point, Cercle, CroixPoint
+	couleurViseur: string, -- Blanc, Cyan, Vert, Jaune, Rouge, Rose
+	auras: boolean, -- auras autour des armes
+	effetsReduits: boolean, -- moins de particules, pour les petits ordinateurs
 }
 
 local Reglages = {}
@@ -28,6 +33,11 @@ Reglages.valeurs = {
 	sprintAuto = R.SPRINT_AUTO,
 	balancement = R.BALANCEMENT,
 	secousses = R.SECOUSSES,
+	sensibiliteVisee = 1,
+	viseur = "CroixPoint",
+	couleurViseur = "Blanc",
+	auras = true,
+	effetsReduits = false,
 } :: Valeurs
 
 local ecouteurs: { () -> () } = {}
