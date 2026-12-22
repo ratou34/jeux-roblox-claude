@@ -1262,9 +1262,17 @@ local function rendreVisee(dt: number)
 	local vraie = cameraVraie
 	if vraie and not Etat.menuOuvert and camera.CameraType ~= Enum.CameraType.Scriptable then
 		local r = racine
+		local tourne = Etat.tourner
+		if tourne ~= Vector2.zero then -- le doigt posé sur TIR ou VISER tourne aussi la vue
+			local l = vraie.LookVector
+			vraie = CFrame.new(vraie.Position)
+				* CFrame.Angles(0, math.atan2(-l.X, -l.Z) + tourne.X, 0)
+				* CFrame.Angles(math.clamp(math.asin(math.clamp(l.Y, -1, 1)) + tourne.Y, -1.38, 1.38), 0, 0)
+		end
 		camera.CFrame = if r then ViseeAir.corriger(vraie, r.Position + Vector3.new(0, 1.5, 0), dt) else vraie
 	end
 	cameraVraie = nil
+	Etat.tourner = Vector2.zero
 end
 
 local function majCamera(dt: number)
@@ -1355,9 +1363,7 @@ end
 -- Touches
 --------------------------------------------------------------------------------
 
-local function action(nom: string, etatEntree: Enum.UserInputState, _entree: InputObject): Enum.ContextActionResult
-	local debut = etatEntree == Enum.UserInputState.Begin
-	local fin = etatEntree == Enum.UserInputState.End or etatEntree == Enum.UserInputState.Cancel
+local function agir(nom: string, debut: boolean, fin: boolean): Enum.ContextActionResult
 	if Etat.menuOuvert then
 		sautMaintenu, accroupi, sprintTouche = false, false, false
 		return Enum.ContextActionResult.Pass
@@ -1393,16 +1399,21 @@ local function action(nom: string, etatEntree: Enum.UserInputState, _entree: Inp
 	end
 	return Enum.ContextActionResult.Sink
 end
+local function action(nom: string, etatEntree: Enum.UserInputState, _entree: InputObject): Enum.ContextActionResult
+	return agir(nom, etatEntree == Enum.UserInputState.Begin, etatEntree == Enum.UserInputState.End or etatEntree == Enum.UserInputState.Cancel)
+end
+for _, nom in { "VelociteGlisser", "VelociteDash", "VelociteGrappin" } do
+	Etat.commandes[nom] = function(debut: boolean)
+		agir(nom, debut, not debut)
+	end
+end
 
 local PRIORITE = Enum.ContextActionPriority.High.Value
 ContextActionService:BindActionAtPriority("VelociteSaut", action, false, PRIORITE, Enum.KeyCode.Space, Enum.KeyCode.ButtonA)
 ContextActionService:BindActionAtPriority("VelociteSprint", action, false, PRIORITE, Enum.KeyCode.LeftShift, Enum.KeyCode.ButtonL3)
-ContextActionService:BindActionAtPriority("VelociteGlisser", action, true, PRIORITE, Enum.KeyCode.C, Enum.KeyCode.LeftControl, Enum.KeyCode.ButtonB)
-ContextActionService:BindActionAtPriority("VelociteDash", action, true, PRIORITE, Enum.KeyCode.Q, Enum.KeyCode.ButtonX)
-ContextActionService:BindActionAtPriority("VelociteGrappin", action, true, PRIORITE, Enum.KeyCode.E, Enum.KeyCode.ButtonY)
-ContextActionService:SetTitle("VelociteGlisser", "Glisse")
-ContextActionService:SetTitle("VelociteDash", "Dash")
-ContextActionService:SetTitle("VelociteGrappin", "Grappin")
+ContextActionService:BindActionAtPriority("VelociteGlisser", action, false, PRIORITE, Enum.KeyCode.C, Enum.KeyCode.LeftControl, Enum.KeyCode.ButtonB)
+ContextActionService:BindActionAtPriority("VelociteDash", action, false, PRIORITE, Enum.KeyCode.Q, Enum.KeyCode.ButtonX)
+ContextActionService:BindActionAtPriority("VelociteGrappin", action, false, PRIORITE, Enum.KeyCode.E, Enum.KeyCode.ButtonY)
 
 -- Sur mobile, le bouton de saut de Roblox : double saut, saut mural… (le saut au sol est natif)
 local dernierJumpRequest = 0

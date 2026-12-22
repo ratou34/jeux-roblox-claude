@@ -40,6 +40,8 @@ local Etat = {
 	recul = Vector2.zero, -- recul de l'arme (degrés) : les balles suivent le viseur, il revient tout seul
 	dispersion = 0, -- précision actuelle (degrés) : le viseur s'ouvre d'autant
 	freinVisee = 1, -- multiplie la sensibilité (plus doux près d'un adversaire, en l'air)
+	tourner = Vector2.zero, -- commandes tactiles : de combien tourner la vue (radians), en tirant du même doigt
+	commandes = {} :: { [string]: (boolean) -> () }, -- les actions du jeu, pour les boutons tactiles
 	secousse = Vector2.zero, -- tremblement de l'image (explosions, dégâts) : ne change JAMAIS où on vise
 	regard = nil :: CFrame?, -- là où on vise vraiment, sans les tremblements
 }

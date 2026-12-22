@@ -70,8 +70,11 @@ function dessiner(ecrans, W, H, polices, images, fond) {
     }
   }
   for (const g of ecrans.sort((a, b) => (a.DisplayOrder || 0) - (b.DisplayOrder || 0))) {
-    const c = document.createElement('div'); c.style.cssText = `position:absolute;left:0;top:0;width:${W / s}px;height:${H / s}px;transform:scale(${s});transform-origin:0 0;z-index:${g.DisplayOrder || 0}`;
-    root.appendChild(c); for (const e of g.e) if (e.Size) boite(e, 0, 0, W / s, H / s, c);
+    const k = g.e.some(e => e.n === 'Racine') ? s : 1; // sans « Racine » : posé en vrais pixels
+    const c = document.createElement('div'); c.style.cssText = `position:absolute;left:0;top:0;width:${W / k}px;height:${H / k}px;transform:scale(${k});transform-origin:0 0;z-index:${g.DisplayOrder || 0}`;
+    root.appendChild(c);
+    for (const e of g.e) if (e.Size) { const w = e.Size[0] * W / k + e.Size[1], h = e.Size[2] * H / k + e.Size[3], an = e.AnchorPoint || [0, 0], p = e.Position || [0, 0, 0, 0];
+      if (k === 1) boite(e, p[0] * W + p[1] - an[0] * w, p[2] * H + p[3] - an[1] * h, w, h, c); else boite(e, 0, 0, W / s, H / s, c); }
   }
   // textes qui débordent de leur boîte ou de l'écran
   const pb = [];

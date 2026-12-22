@@ -491,7 +491,7 @@ function Faux.creer(chemin)
 	donnees[service("GuiService")].extra = { SelectedObject = false, GetGuiInset = function() return roblox.Vector2.new(0, 36), roblox.Vector2.new(0, 0) end }
 	donnees[service("Debris")].extra = { AddItem = function(_, o, d) task.delay(d or 10, function() o:Destroy() end) end }
 	donnees[service("ContentProvider")].extra = { PreloadAsync = function(_, l, f) for _, x in l do if f then f(if type(x) == "string" then x else x.SoundId, roblox.Enum.AssetFetchStatus.Success) end end end, GetAssetFetchStatus = function() return roblox.Enum.AssetFetchStatus.Success end }
-	donnees[service("DataStoreService")].extra = { GetDataStore = function() if F.magasin == nil then error("jeu pas publié") end return { GetAsync = function(_, k) return F.magasin[k] end, UpdateAsync = function(_, k, f) F.magasin[k] = f(F.magasin[k]) end, SetAsync = function(_, k, v) F.magasin[k] = v end } end }
+	donnees[service("DataStoreService")].extra = { GetDataStore = function() if F.magasin == nil then error("jeu pas publié") end return { GetAsync = function(_, k) return F.magasin[k] end, UpdateAsync = function(_, k, f) if (F.pannes or 0) > 0 then F.pannes -= 1 error("DataStore saturé") end local v = F.magasin[k] local r = f(if type(v) == "table" then table.clone(v) else v) if r ~= nil then F.magasin[k] = r return r end return v end, SetAsync = function(_, k, v) F.magasin[k] = v end } end }
 	-- F.pieces (facultatif) : { ["73733176316301"] = { { nom, taille, centre } … } }, les vraies pièces des .glb
 	donnees[service("InsertService")].extra = { LoadAsset = function(_, id)
 		local liste = F.pieces and F.pieces[tostring(id)]
@@ -510,8 +510,9 @@ function Faux.creer(chemin)
 		return m
 	end }
 	donnees[service("AssetService")].extra = {}
+	donnees[service("HttpService")].extra = { GenerateGUID = function() return tostring(math.random(1, 2 ^ 30)) end }
 	donnees[service("StarterGui")].extra = {}
-	donnees[jeu].extra = { GetService = function(_, n) return service(n) end, BindToClose = vide, PlaceId = 0, Workspace = ws, workspace = ws }
+	donnees[jeu].extra = { GetService = function(_, n) return service(n) end, BindToClose = function(_, f) F.fermeture = f end, PlaceId = 0, Workspace = ws, workspace = ws }
 
 	----------------------------------------------------------------------------
 	-- Exécuter les scripts

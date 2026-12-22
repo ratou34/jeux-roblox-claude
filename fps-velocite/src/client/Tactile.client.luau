@@ -1,0 +1,168 @@
+--!strict
+-- 📱 LES COMMANDES TACTILES : tous les boutons du jeu autour du bouton de saut de Roblox.
+-- Tir et viser suivent le doigt : on peut tirer et tourner la vue en même temps.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Armes = require(ReplicatedStorage.Shared.Armes)
+local Entrees = require(script.Parent.Entrees)
+local Etat = require(script.Parent.Etat)
+local Reglages = require(script.Parent.Reglages)
+local UI = require(script.Parent.UI)
+
+local camera = workspace.CurrentCamera
+local SENSIBILITE = 0.0052 -- radians par pixel de doigt
+
+local gui = UI.creer("ScreenGui", {
+	Name = "TactileVelocite", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 2, Enabled = false,
+	ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+}, game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")) :: ScreenGui
+
+type Bouton = { nom: string, texte: string, objet: TextButton, contour: UIStroke, place: (number, Vector2) -> (UDim2, number), doigt: InputObject?, avant: Vector3 }
+local boutons: { Bouton } = {}
+
+local function commande(nom: string, debut: boolean)
+	local f = Etat.commandes[nom]
+	if f then
+		f(debut)
+	end
+end
+
+-- `place(t, saut)` : où poser le bouton ; t = la taille du bouton de saut, saut = son centre depuis le coin bas droit
+local function bouton(nom: string, texte: string, place: (number, Vector2) -> (UDim2, number), viseAussi: boolean?, appui: (boolean) -> ())
+	local objet = UI.creer("TextButton", {
+		Name = nom, Text = texte, AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = UI.FOND, BackgroundTransparency = 0.55,
+		TextColor3 = UI.BLANC, TextTransparency = 0.1, FontFace = UI.GRAS, TextSize = 12, AutoButtonColor = false, BorderSizePixel = 0,
+	}, gui) :: TextButton
+	UI.arrondi(objet, 100)
+	local b: Bouton = { nom = nom, texte = texte, objet = objet, contour = UI.contour(objet, UI.BLANC, 0.55, 2), place = place, doigt = nil, avant = Vector3.zero }
+	table.insert(boutons, b)
+	local function relacher()
+		if b.doigt then
+			b.doigt = nil
+			objet.BackgroundColor3, objet.BackgroundTransparency = UI.FOND, 0.55
+			appui(false)
+		end
+	end
+	objet.InputBegan:Connect(function(e: InputObject)
+		if e.UserInputType ~= Enum.UserInputType.Touch or b.doigt or e.UserInputState ~= Enum.UserInputState.Begin then
+			return
+		end
+		b.doigt, b.avant = e, e.Position
+		objet.BackgroundColor3, objet.BackgroundTransparency = UI.ACCENT, 0.25
+		appui(true)
+	end)
+	local uis = game:GetService("UserInputService")
+	-- le doigt peut sortir du bouton : on suit le doigt, pas le bouton
+	uis.InputChanged:Connect(function(e: InputObject)
+		if viseAussi and b.doigt == e then
+			local d = e.Position - b.avant
+			b.avant = e.Position
+			local zoom = if Etat.zoomFov then camera.FieldOfView / Reglages.valeurs.fov * Reglages.valeurs.sensibiliteVisee else 1
+			Etat.tourner -= Vector2.new(d.X, d.Y) * (SENSIBILITE * Reglages.valeurs.sensibilite * zoom)
+		end
+	end)
+	uis.InputEnded:Connect(function(e: InputObject)
+		if b.doigt == e then
+			relacher()
+		end
+	end)
+	gui:GetPropertyChangedSignal("Enabled"):Connect(function()
+		if not gui.Enabled then
+			relacher()
+		end
+	end)
+	return b
+end
+
+-- autour du bouton de saut (en bas à droite), en nombre de fois sa taille
+local function autour(dx: number, dy: number, taille: number): (number, Vector2) -> (UDim2, number)
+	return function(t: number, saut: Vector2)
+		return UDim2.new(1, saut.X + dx * t, 1, saut.Y + dy * t), taille * t
+	end
+end
+
+bouton("VelociteTir", "TIR", autour(-1.35, -0.1, 1.15), true, function(d)
+	commande("VelociteTir", d)
+end)
+-- le même à gauche : on tire du pouce gauche en visant du droit
+bouton("VelociteTir", "TIR", function(t: number, _saut: Vector2)
+	return UDim2.new(0, t * 0.85, 0.48, 0), t * 0.9
+end, true, function(d)
+	commande("VelociteTir", d)
+end)
+local viser = bouton("VelociteVisee", "VISER", autour(-1.9, -1.2, 0.82), true, function(d)
+	if d then -- un appui vise, un autre arrête
+		commande("VelociteVisee", not Etat.vise)
+	end
+end)
+local dash = bouton("VelociteDash", "DASH 2", autour(0.05, -1.12, 0.86), false, function(d)
+	commande("VelociteDash", d)
+end)
+local grappin = bouton("VelociteGrappin", "GRAPPIN", autour(-0.93, -1.2, 0.9), true, function(d)
+	commande("VelociteGrappin", d)
+end)
+bouton("VelociteGlisser", "GLISSE", autour(-2.45, -0.05, 0.86), false, function(d)
+	commande("VelociteGlisser", d)
+end)
+local recharge = bouton("VelociteRecharge", "RECHARGE", autour(0.1, -2.05, 0.76), false, function(d)
+	commande("VelociteRecharge", d)
+end)
+local arme = bouton("ArmeSuivante", "ÉVENTAIL", autour(-0.85, -2.15, 0.8), false, function(d)
+	if d then
+		commande("ArmeSuivante", true)
+	end
+end)
+-- en haut : scores et menu
+bouton("Scores", "SCORES", function(t: number)
+	return UDim2.new(1, -t * 1.45, 0, t * 0.5), t * 0.72
+end, false, function(d)
+	commande("Scores", d)
+end)
+bouton("Menu", "MENU", function(t: number)
+	return UDim2.new(1, -t * 0.6, 0, t * 0.5), t * 0.72
+end, false, function(d)
+	if d then
+		commande("Menu", true)
+	end
+end)
+
+-- Le bouton de saut de Roblox : 70 pixels sur téléphone, 120 sur tablette
+local function placer()
+	local v = camera.ViewportSize
+	local petit = math.min(v.X, v.Y) <= 500
+	local t = if petit then 70 else 120
+	local saut = if petit then Vector2.new(-60, -55) else Vector2.new(-110, -150)
+	for _, b in boutons do
+		local position, taille = b.place(t, saut)
+		b.objet.Position = position
+		b.objet.Size = UDim2.fromOffset(taille, taille)
+		b.objet.TextSize = math.floor(math.min(taille * 0.3, taille * 1.4 / #b.texte))
+	end
+end
+placer()
+camera:GetPropertyChangedSignal("ViewportSize"):Connect(placer)
+
+local prochain = 0
+RunService.RenderStepped:Connect(function()
+	local visible = Entrees.genre() == "Tactile" and not Etat.menuOuvert
+	if gui.Enabled ~= visible then
+		gui.Enabled = visible
+	end
+	local t = os.clock()
+	if not visible or t < prochain then
+		return
+	end
+	prochain = t + 0.1
+	-- l'état se lit sur les boutons : charges de dash, grappin prêt, arme en main
+	dash.objet.Text = if Etat.chargesDash > 0 then `DASH {Etat.chargesDash}` else "DASH"
+	dash.objet.TextTransparency = if Etat.chargesDash > 0 then 0.1 else 0.65
+	local pret = Etat.grappinPretA <= t
+	grappin.objet.TextTransparency = if pret then 0.1 else 0.65
+	grappin.contour.Color = if pret and Etat.cibleGrappin then UI.JAUNE else UI.BLANC
+	viser.contour.Color = if Etat.vise then UI.JAUNE else UI.BLANC
+	recharge.contour.Color = if (Etat.munitions[Etat.arme] or 1) <= 0 then UI.ROUGE else UI.BLANC
+	local a = Armes.liste[Etat.arme]
+	arme.objet.Text = if a then a.affichage else "ARME"
+end)

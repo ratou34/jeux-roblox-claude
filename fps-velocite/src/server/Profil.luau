@@ -4,6 +4,7 @@
 -- Sauvegardé dans un DataStore quand le jeu est publié ; sinon le profil dure le temps de la session.
 
 local DataStoreService = game:GetService("DataStoreService")
+local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -46,6 +47,14 @@ local profils: { [Player]: Donnees } = {}
 local modifies: { [Player]: boolean } = {}
 local sauvegardable: { [Player]: boolean } = {} -- faux si le chargement a échoué : on n'écrase rien
 local derniersAppels: { [Player]: number } = {}
+local enSauvegarde: { [Player]: boolean } = {}
+
+-- Un profil n'est ouvert que par un serveur à la fois : sinon, en changeant vite de serveur, l'ancien
+-- pouvait écraser les gains du nouveau. Chaque sauvegarde note qui tient le profil et quand ; le serveur
+-- le rend quand le joueur part. Un serveur qui a planté est oublié au bout de VERROU_PERIME secondes.
+local SERVEUR = HttpService:GenerateGUID(false)
+local SAUVEGARDE_TOUTES_LES = 120
+local VERROU_PERIME = 300
 local rafraichirArme: (Player, string) -> () = function() end
 
 local function neuf(): Donnees
@@ -167,18 +176,34 @@ local function charger(joueur: Player)
 	local lu = false
 	local m = magasin
 	if m then
-		for essai = 1, 3 do
+		for essai = 1, 6 do
+			local pris = false -- encore tenu par un autre serveur (qui est sûrement en train de sauver)
 			local ok, resultat = pcall(function()
-				return m:GetAsync("j" .. joueur.UserId)
+				return m:UpdateAsync("j" .. joueur.UserId, function(garde: any)
+					pris = false
+					if garde == nil then
+						return nil :: any -- nouveau joueur : rien à marquer
+					end
+					local tenu = garde.serveur
+					if tenu and tenu ~= SERVEUR and os.time() - (tonumber(garde.serveurA) or 0) < VERROU_PERIME and essai < 6 then
+						pris = true
+						return nil :: any
+					end
+					garde.serveur, garde.serveurA = SERVEUR, os.time()
+					return garde
+				end)
 			end)
-			if ok then
+			if ok and not pris then
 				brut, lu = resultat, true
 				break
 			end
-			if RunService:IsStudio() then
+			if RunService:IsStudio() and not ok then
 				break -- jeu pas publié : inutile d'insister
 			end
-			task.wait(essai)
+			if not joueur.Parent then
+				return
+			end
+			task.wait(if pris then 2 else essai)
 		end
 	end
 	if not joueur.Parent then
@@ -214,21 +239,50 @@ local function charger(joueur: Player)
 	modifies[joueur] = false
 end
 
-local function sauver(joueur: Player)
+-- Sauve le profil. `rendre` : le joueur s'en va, un autre serveur pourra l'ouvrir ; on insiste plus.
+local function sauver(joueur: Player, rendre: boolean?)
 	local d, m = profils[joueur], magasin
-	if not d or not m or not modifies[joueur] or not sauvegardable[joueur] then
+	if not d or not m or not sauvegardable[joueur] then
 		return
 	end
-	modifies[joueur] = false
-	local ok, err = pcall(function()
-		m:UpdateAsync("j" .. joueur.UserId, function()
-			return d :: any
-		end)
-	end)
-	if not ok then
-		modifies[joueur] = true
-		warn(`[Velocite] Profil de {joueur.Name} pas sauvegardé : {err}`)
+	-- une sauvegarde est déjà en route : on attend qu'elle finisse pour ne rien croiser
+	while enSauvegarde[joueur] do
+		task.wait(0.1)
 	end
+	if not modifies[joueur] and not rendre then
+		return
+	end
+	enSauvegarde[joueur] = true
+	modifies[joueur] = false
+	local perdu = false
+	for essai = 1, if rendre then 5 else 1 do
+		local ok, err = pcall(function()
+			m:UpdateAsync("j" .. joueur.UserId, function(garde: any)
+				perdu = typeof(garde) == "table" and garde.serveur ~= nil and garde.serveur ~= SERVEUR
+				if perdu then
+					return nil :: any -- un autre serveur a repris ce profil : ses données sont plus récentes
+				end
+				local copie: any = table.clone(d :: any)
+				if not rendre then
+					copie.serveur, copie.serveurA = SERVEUR, os.time()
+				end
+				return copie
+			end)
+		end)
+		if ok then
+			break
+		end
+		modifies[joueur] = true
+		warn(`[Velocite] Profil de {joueur.Name} pas sauvegardé (essai {essai}) : {err}`)
+		if rendre then
+			task.wait(essai)
+		end
+	end
+	if perdu then
+		sauvegardable[joueur] = false
+		warn(`[Velocite] Profil de {joueur.Name} ouvert sur un autre serveur : celui-ci ne l'écrit plus.`)
+	end
+	enSauvegarde[joueur] = nil
 end
 
 --------------------------------------------------------------------------------
@@ -479,7 +533,7 @@ function Profil.demarrer(rafraichir: (Player, string) -> ())
 		task.spawn(surJoueur, j)
 	end
 	Players.PlayerRemoving:Connect(function(joueur)
-		sauver(joueur)
+		sauver(joueur, true)
 		profils[joueur] = nil
 		modifies[joueur] = nil
 		sauvegardable[joueur] = nil
@@ -487,7 +541,7 @@ function Profil.demarrer(rafraichir: (Player, string) -> ())
 	end)
 	task.spawn(function()
 		while true do
-			task.wait(120)
+			task.wait(SAUVEGARDE_TOUTES_LES)
 			for _, j in Players:GetPlayers() do
 				sauver(j)
 				task.wait(0.5)
@@ -495,12 +549,14 @@ function Profil.demarrer(rafraichir: (Player, string) -> ())
 		end
 	end)
 	game:BindToClose(function()
+		-- Roblox laisse 30 secondes : on attend que tous les profils soient vraiment écrits
 		for _, j in Players:GetPlayers() do
-			task.spawn(sauver, j)
+			task.spawn(sauver, j, true)
 		end
-		if not RunService:IsStudio() then
-			task.wait(3)
-		end
+		local fin = os.clock() + 25
+		repeat
+			task.wait(0.1)
+		until next(enSauvegarde) == nil or os.clock() > fin
 	end)
 end
 

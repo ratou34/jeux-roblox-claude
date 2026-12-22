@@ -83,6 +83,27 @@ local nb2 = 0 for _ in d2.objets do nb2 += 1 end
 verifier(d2.eclats == eclats and nb2 == nb and F2.joueur:GetAttribute("Skin_Pulsar") == "Infernal", `au retour : {d2.eclats} éclats, {nb2} objets, skin équipé`)
 local R2 = F2.requerirClient(F2.client.Reglages)
 verifier(R2.valeurs.sensibilite == 1.7 and R2.valeurs.viseur == "Cercle", "les réglages reviennent aussi")
+-- changement de serveur rapide : l'ancien serveur n'écrase pas les gains du nouveau
+do
+	local cle = next(magasin)
+	verifier(magasin[cle].serveur ~= nil, "le profil est tenu par le serveur en cours")
+	local F4 = Faux.creer(process.args[1]) F4.magasin, F4.studio = magasin, false
+	F4.demarrerServeur() F4.connecter() F4.avancer(1)
+	local P2, P4 = F2.requerirServeur(F2.service("ServerScriptService"):FindFirstChild("Profil", true)), F4.requerirServeur(F4.service("ServerScriptService"):FindFirstChild("Profil", true))
+	verifier(P4.donnees(F4.joueur) == nil, "le nouveau serveur attend que l'ancien ait sauvé")
+	P2.gagner(F2.joueur, 777, "dernier gain")
+	F2.pannes = 2 -- le DataStore refuse deux fois : on insiste
+	F2.joueur.Parent = nil F2.signalDe(F2.service("Players"), "PlayerRemoving"):tirer(F2.joueur) F2.avancer(5)
+	F4.avancer(4)
+	local d4 = P4.donnees(F4.joueur)
+	verifier(d4 ~= nil and d4.eclats >= eclats + 777, `le dernier gain est arrivé malgré deux pannes ({d4 and d4.eclats})`)
+	-- un serveur qui avait perdu la main ne réécrit rien
+	magasin[cle].serveur = "un autre" magasin[cle].eclats = 123456
+	P4.gagner(F4.joueur, 5, "trop tard") coroutine.wrap(F4.fermeture)() F4.avancer(2)
+	verifier(magasin[cle].eclats == 123456, "un profil repris ailleurs n'est pas écrasé")
+	magasin[cle].serveur = nil magasin[cle].eclats = d4.eclats
+	for i, e in F4.erreurs do if type(i) == "number" then print("💥", e) rate += 1 end end
+end
 -- l'ancien skin Démoniaque devient Infernal Wrath chez ceux qui l'avaient
 F2.joueur.Parent = nil F2.signalDe(F2.service("Players"), "PlayerRemoving"):tirer(F2.joueur) F2.avancer(1)
 for _, brut in magasin do

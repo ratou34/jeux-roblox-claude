@@ -5,72 +5,10 @@ local process = require("@lune/process")
 local serde = require("@lune/serde")
 local Faux = require("./faux_roblox")
 local F = Faux.creer(process.args[1])
-local roblox = require("@lune/roblox")
-local ecrans = {}
 if process.args[3] then F.pieces = serde.decode("json", fs.readFile(process.args[3])) local ids = F.requerirServeur(F.service("ReplicatedStorage").Shared.Config).ARMES_3D.ID_SKINS for k = 2, 7 do if ids[k] then F.pieces[tostring(ids[k])] = F.pieces[tostring(k)] end end end
 local D = F.donnees
 
--- enregistre l'interface visible, pour la dessiner avec tests/ecrans.js
-local PROPS = { "Size", "Position", "AnchorPoint", "BackgroundColor3", "BackgroundTransparency", "Visible", "ZIndex", "LayoutOrder", "ClipsDescendants", "Rotation", "Text", "TextColor3", "TextSize", "TextTransparency", "Font", "FontFace", "TextXAlignment", "TextYAlignment", "TextWrapped", "TextTruncate", "RichText", "CornerRadius", "Color", "Thickness", "Transparency", "FillDirection", "Padding", "HorizontalAlignment", "CellSize", "CellPadding", "PaddingTop", "PaddingLeft", "PaddingRight", "PaddingBottom", "Scale", "Enabled", "DisplayOrder", "CanvasSize" }
-local function valeur(v)
-	local t = typeof(v)
-	if t == "UDim2" then return { v.X.Scale, v.X.Offset, v.Y.Scale, v.Y.Offset }
-	elseif t == "UDim" then return { v.Scale, v.Offset }
-	elseif t == "Vector2" then return { v.X, v.Y }
-	elseif t == "Color3" then return { v.R, v.G, v.B }
-	elseif t == "EnumItem" then return v.Name
-	elseif t == "Font" then return { string.match(v.Family, "([%w]+)%.json$") or v.Family, v.Weight.Name, v.Style.Name }
-	elseif t == "ColorSequence" then local r = {} for _, k in v.Keypoints do table.insert(r, { k.Time, k.Value.R, k.Value.G, k.Value.B }) end return r
-	elseif t == "NumberSequence" then local r = {} for _, k in v.Keypoints do table.insert(r, { k.Time, k.Value }) end return r end
-	return v
-end
-local scenes, vignettes = {}, {}
-local pieces, vueDe
-local function decrire(o)
-	local r = { c = D[o].classe, n = D[o].nom, e = {} }
-	for _, p in PROPS do
-		local ok, v = pcall(function() return o[p] end)
-		if ok and v ~= nil and typeof(v) ~= "table" then r[p] = valeur(v) end
-	end
-	if r.c == "ViewportFrame" then
-		for _, m in o:GetDescendants() do if D[m].classe == "Model" and not r.modele then r.modele = D[m].nom r.skin = m:GetAttribute("Skin") end end
-		if r.modele and o.CurrentCamera then
-			r.image = r.modele .. "_" .. tostring(r.skin)
-			vignettes[r.image] = vignettes[r.image] or { cam = vueDe(o.CurrentCamera), parts = pieces(o, function() return true end) }
-		end
-		return r
-	end
-	if r.Visible == false or r.c == "ScreenGui" and r.Enabled == false then return nil end
-	for _, e in D[o].enfants do local x = decrire(e) if x then table.insert(r.e, x) end end
-	return r
-end
--- la scène 3D devant la caméra, et ce que contient chaque vignette (pour tests/rendu_scene.py)
-function pieces(racine, garder)
-	local l = {}
-	for _, p in racine:GetDescendants() do
-		if p:IsA("BasePart") and p.Transparency < 0.97 and p.LocalTransparencyModifier < 0.97 and garder(p) then
-			local sa = p:FindFirstChildOfClass("SurfaceAppearance")
-			table.insert(l, { t = if p.ClassName == "WedgePart" then "W" elseif p.ClassName == "Part" then p.Shape.Name else "B", s = { p.Size.X, p.Size.Y, p.Size.Z }, c = { p.CFrame:GetComponents() }, r = { p.Color.R, p.Color.G, p.Color.B }, m = p.Material.Name, a = p.Transparency, mesh = p:GetAttribute("Mesh"), asset = p:GetAttribute("Asset"), sa = sa and sa.Name })
-		elseif p:IsA("PointLight") and p.Enabled and D[p].parent then
-			local h = D[p].parent
-			local pos = if h:IsA("Attachment") then h.WorldPosition elseif h:IsA("BasePart") then h.Position else nil
-			if pos and garder({ Position = pos, Size = roblox.Vector3.new(1, 1, 1) }) then table.insert(l, { t = "L", s = { p.Range, p.Brightness, 0 }, c = { pos.X, pos.Y, pos.Z }, r = { p.Color.R, p.Color.G, p.Color.B } }) end
-		end
-	end
-	return l
-end
-function vueDe(cam) return { cf = { cam.CFrame:GetComponents() }, fov = cam.FieldOfView } end
-local function photo(nom)
-	if process.args[2] then
-		local ws = F.service("Workspace")
-		local cam = ws.CurrentCamera
-		local oeil = cam.CFrame.Position
-		scenes[nom] = { cam = vueDe(cam), parts = pieces(ws, function(p) return (p.Position - oeil).Magnitude - p.Size.Magnitude / 2 < 420 end) }
-		local r = {}
-		for _, g in F.joueur.PlayerGui:GetChildren() do local x = decrire(g) if x then table.insert(r, x) end end
-		ecrans[nom] = r
-	end
-end
+local photo, ecrire = require("./photo")(F, process.args[2])
 local function contient(t)
 	for _, x in F.textes() do if string.find(x, t, 1, true) then return true end end
 	return false
@@ -226,6 +164,6 @@ if not fini then print("  💥 LE TEST S'EST ARRÊTÉ : " .. arret) F.rate = (F.
 for i, e in F.erreurs do if type(i) == "number" then print("  💥 " .. e) end end
 local avis = {}
 for _, a in F.avertis do if not avis[a] then avis[a] = true print("  ⚠️ " .. a) end end
-if process.args[2] then fs.writeFile(process.args[2], serde.encode("json", { ecrans = ecrans, scenes = scenes, vignettes = vignettes })) end
+ecrire()
 print(if #F.erreurs == 0 and not F.rate then "OK" else `{#F.erreurs} erreurs, {F.rate or 0} vérifications ratées`)
 if #F.erreurs > 0 or F.rate then process.exit(1) end

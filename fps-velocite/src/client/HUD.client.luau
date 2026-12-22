@@ -17,6 +17,7 @@ local Economie = require(ReplicatedStorage.Shared.Economie)
 local Remotes = require(ReplicatedStorage.Shared.Reseau)
 local Sons = require(ReplicatedStorage.Shared.Sons)
 local CartesUI = require(script.Parent.CartesUI)
+local Entrees = require(script.Parent.Entrees)
 local Etat = require(script.Parent.Etat)
 local Reglages = require(script.Parent.Reglages)
 local Scores = require(script.Parent.Scores)
@@ -228,7 +229,7 @@ for i = 1, Config.MOUVEMENT.DASH_CHARGES do
 	dashs[i] = UI.jauge(UDim2.fromOffset(64, 7), UDim2.fromOffset((i - 1) * 68, 60), blocVitesse, UI.BLANC)
 end
 local jaugeGrappin = UI.jauge(UDim2.fromOffset(132, 7), UDim2.fromOffset(288, 60), blocVitesse, UI.BLANC)
-UI.ombre(UI.texte({ Size = UDim2.fromOffset(132, 22), Position = UDim2.fromOffset(0, 33), Text = `{UI.touche(Enum.KeyCode.Q)}  Dash`, TextSize = 19 }, blocVitesse))
+local dashTexte = UI.ombre(UI.texte({ Size = UDim2.fromOffset(132, 22), Position = UDim2.fromOffset(0, 33), Text = `{Entrees.touche("dash")}  Dash`, TextSize = 19 }, blocVitesse))
 local grappinTexte = UI.ombre(UI.texte({ Size = UDim2.fromOffset(132, 22), Position = UDim2.fromOffset(288, 33), TextSize = 19, TextXAlignment = DROITE }, blocVitesse))
 local MODES: { [string]: string } = { Glissade = "Glissade", Mur = "Course murale", Dash = "Dash", Grappin = "Grappin", Escalade = "Escalade" }
 
@@ -459,34 +460,54 @@ end
 
 local aide = UI.panneau({ Size = UDim2.fromOffset(372, 462), Position = UDim2.fromOffset(40, 252), BackgroundTransparency = 0.12, Visible = false }, racine)
 UI.section("Comment jouer", UDim2.fromOffset(20, 16), aide)
-do
-	local K = Enum.KeyCode
-	local T = UI.touche
-	for i, l in {
-		{ T(K.W) .. T(K.A) .. T(K.S) .. T(K.D), "courir" },
-		{ "Espace", "saut, double saut" },
-		{ "Espace tenu", "sauts enchaînés" },
+local lignesAide = UI.boite({ Size = UDim2.fromScale(1, 1) }, aide)
+local function ecrireAide()
+	UI.vider(lignesAide)
+	local E = Entrees.touche
+	local lignes = {
+		{ E("courir"), "courir" },
+		{ E("saut"), "saut, double saut" },
+		{ `{E("saut")} tenu`, "sauts enchaînés" },
 		{ "Longer un mur", "course murale" },
-		{ "Espace au mur", "saut mural" },
-		{ `{T(K.C)} / Ctrl`, "glisser, plonger" },
-		{ T(K.Q), "dash" },
-		{ T(K.E), "grappin (illimité en l'air)" },
-		{ "Clic droit", "viser (en l'air, on plane)" },
-		{ "1 2 3 4", "changer d'arme" },
-		{ T(K.R), "recharger" },
-		{ "Tab", "scores" },
-		{ `M  {T(K.K)}  {T(K.B)}`, "menu, arsenal, boutique" },
-	} do
+		{ `{E("saut")} au mur`, "saut mural" },
+		{ E("glisser"), "glisser, plonger" },
+		{ E("dash"), "dash" },
+		{ E("grappin"), "grappin (illimité en l'air)" },
+		{ E("viser"), "viser (en l'air, on plane)" },
+		{ E("armes"), "changer d'arme" },
+		{ E("recharger"), "recharger" },
+		{ E("scores"), "scores" },
+		{ E("menu"), "menu, arsenal, boutique" },
+	}
+	for i, l in lignes do
 		local y = 54 + (i - 1) * 30
-		UI.texte({ Size = UDim2.fromOffset(126, 26), Position = UDim2.fromOffset(20, y), Text = l[1], TextSize = 18 }, aide)
-		UI.texte({ Size = UDim2.fromOffset(212, 26), Position = UDim2.fromOffset(150, y), Text = l[2], TextSize = 18, Font = UI.TEXTE, TextColor3 = UI.GRIS }, aide)
+		UI.texte({ Size = UDim2.fromOffset(126, 26), Position = UDim2.fromOffset(20, y), Text = l[1], TextSize = 18 }, lignesAide)
+		UI.texte({ Size = UDim2.fromOffset(212, 26), Position = UDim2.fromOffset(150, y), Text = l[2], TextSize = 18, Font = UI.TEXTE, TextColor3 = UI.GRIS }, lignesAide)
 	end
 end
+ecrireAide()
+
+-- Au doigt, les coins du bas sont pris par le pouce et les boutons : la vie et les munitions se
+-- rapprochent du centre, et la liste des armes disparaît (le bouton ARME dit laquelle est en main).
+local function placerSelonEntree()
+	local tactile = Entrees.genre() == "Tactile"
+	blocVie.Position = if tactile then UDim2.new(0.5, -240, 1, -36) else UDim2.new(0, 40, 1, -36)
+	blocVie.AnchorPoint = if tactile then Vector2.new(1, 1) else Vector2.new(0, 1)
+	blocArme.Position = if tactile then UDim2.new(0.5, 400, 1, -36) else UDim2.new(1, -40, 1, -36)
+	fil.Position = if tactile then UDim2.new(1, -40, 0, 150) else UDim2.new(1, -40, 0, 104)
+	for _, c in cases do
+		c.cadre.Visible = not tactile
+	end
+	dashTexte.Text = if tactile then "Dash" else `{Entrees.touche("dash")}  Dash`
+	ecrireAide()
+end
+Entrees.surChangement(placerSelonEntree)
+placerSelonEntree()
 local jetonAide = 0
 local function montrerAide(duree: number?)
 	jetonAide += 1
 	local jeton = jetonAide
-	aide.Position = blocPlan.Position + UDim2.fromOffset(0, COTE + 12)
+	aide.Position = if Entrees.genre() == "Tactile" then blocPlan.Position + UDim2.fromOffset(COTE + 12, 0) else blocPlan.Position + UDim2.fromOffset(0, COTE + 12)
 	aide.Visible = true
 	if duree then
 		task.delay(duree, function()
@@ -497,10 +518,17 @@ local function montrerAide(duree: number?)
 	end
 end
 
-UserInputService.InputBegan:Connect(function(e: InputObject, pris: boolean)
-	if e.KeyCode == Enum.KeyCode.Tab and gui.Enabled then
-		tableau.cadre.Visible = true
+local function montrerScores(oui: boolean)
+	tableau.cadre.Visible = oui and gui.Enabled
+	if tableau.cadre.Visible then
 		remplirTableau()
+	end
+end
+Etat.commandes.Scores = montrerScores
+
+UserInputService.InputBegan:Connect(function(e: InputObject, pris: boolean)
+	if e.KeyCode == Enum.KeyCode.Tab or e.KeyCode == Enum.KeyCode.ButtonSelect then
+		montrerScores(true)
 	elseif e.KeyCode == Enum.KeyCode.H and not pris and gui.Enabled then
 		if aide.Visible then
 			aide.Visible = false
@@ -510,8 +538,8 @@ UserInputService.InputBegan:Connect(function(e: InputObject, pris: boolean)
 	end
 end)
 UserInputService.InputEnded:Connect(function(e: InputObject)
-	if e.KeyCode == Enum.KeyCode.Tab then
-		tableau.cadre.Visible = false
+	if e.KeyCode == Enum.KeyCode.Tab or e.KeyCode == Enum.KeyCode.ButtonSelect then
+		montrerScores(false)
 	end
 end)
 
@@ -672,7 +700,7 @@ local function majMouvement(t: number)
 	local attente = Etat.grappinPretA - t
 	jaugeGrappin:regler(if attente > 0 then 1 - attente / Config.MOUVEMENT.GRAPPIN_RECHARGE else 1)
 	jaugeGrappin.barre.BackgroundTransparency = if attente > 0 then 0.5 else 0
-	grappinTexte.Text = `{UI.touche(Enum.KeyCode.E)}  Grappin` .. (if attente <= 0 and Etat.mode ~= "Sol" and Etat.mode ~= "Glissade" then "  ∞" else "")
+	grappinTexte.Text = (if Entrees.genre() == "Tactile" then "Grappin" else `{Entrees.touche("grappin")}  Grappin`) .. (if attente <= 0 and Etat.mode ~= "Sol" and Etat.mode ~= "Glissade" then "  ∞" else "")
 end
 
 local function majVie(dt: number, vie: number, max: number)

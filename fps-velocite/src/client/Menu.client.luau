@@ -240,6 +240,11 @@ local TOUCHES: { [Enum.KeyCode]: string } = {
 	[Enum.KeyCode.P] = "Reglages",
 	[Enum.KeyCode.ButtonStart] = "Accueil",
 }
+Etat.commandes.Menu = function()
+	if enPartie and barre.Visible and not Etat.bilanOuvert then
+		aller("Accueil")
+	end
+end
 -- sur un clavier français, la touche marquée M est ailleurs : elle ouvre aussi le menu
 pcall(function()
 	if string.upper(UserInputService:GetStringForKeyCode(Enum.KeyCode.Semicolon)) == "M" then
@@ -249,6 +254,20 @@ pcall(function()
 end)
 UserInputService.InputBegan:Connect(function(e: InputObject, pris: boolean)
 	local id = TOUCHES[e.KeyCode]
+	if e.KeyCode == Enum.KeyCode.ButtonB and ouverte and enPartie and barre.Visible then
+		aller("") -- manette : B ferme le menu
+		return
+	end
+	-- manette : les gâchettes hautes passent d'une page à l'autre
+	if ouverte and barre.Visible and (e.KeyCode == Enum.KeyCode.ButtonL1 or e.KeyCode == Enum.KeyCode.ButtonR1) then
+		for i, d in ONGLETS do
+			if d.id == ouverte then
+				Sons.jouer("menu_clic", { groupe = "Interface" })
+				aller(ONGLETS[(i - 1 + (if e.KeyCode == Enum.KeyCode.ButtonR1 then 1 else -1)) % #ONGLETS + 1].id)
+				return
+			end
+		end
+	end
 	if pris or not id or not enPartie or not barre.Visible then
 		return
 	end

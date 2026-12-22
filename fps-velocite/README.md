@@ -41,7 +41,8 @@ L'aide à l'écran (touche H) affiche toujours les bonnes lettres pour ton clavi
 | 1 2 3 à la fin         | voter pour la carte suivante                                            |
 
 Manette : A saut, B glissade, X dash, Y grappin, L3 sprint, gâchettes tir / visée, R1/L1 armes,
-croix gauche recharge, Start menu. Sur mobile, boutons Glisse / Dash / Grappin / Tir à l'écran.
+croix gauche recharge, Start menu. Sur mobile, tous les boutons sont à l'écran autour du saut ;
+le doigt posé sur TIR, VISER ou GRAPPIN tourne aussi la vue.
 
 ## Les techniques de mouvement
 
@@ -574,4 +575,3 @@ Ils ne remplacent pas un essai dans Roblox : la physique, les lumières et le r�
 
 - Mode **par équipes** et mode **capture de drapeau** (parfait pour le mouvement).
 - **Classement des vitesses** et contre-la-montre sur un parcours.
-- Commandes tactiles complètes pour mobile.

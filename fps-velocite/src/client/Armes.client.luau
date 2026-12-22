@@ -760,6 +760,29 @@ local TOUCHES_ARMES = {
 	[Enum.KeyCode.Four] = 4,
 }
 
+-- les boutons tactiles (Tactile.client.luau)
+Etat.commandes.VelociteTir = function(debut: boolean)
+	tirEnfonce = debut and not Etat.menuOuvert
+	if tirEnfonce then
+		tirDemandeA = os.clock()
+		boutonTir = Enum.UserInputType.Touch
+	end
+end
+Etat.commandes.VelociteVisee = function(debut: boolean)
+	Etat.vise = debut and not Etat.menuOuvert
+end
+Etat.commandes.VelociteRecharge = function(debut: boolean)
+	if debut and not Etat.menuOuvert then
+		recharger()
+	end
+end
+Etat.commandes.ArmeSuivante = function(debut: boolean)
+	if debut and not Etat.menuOuvert then
+		Etat.vise = false
+		armeVoisine(1)
+	end
+end
+
 local function action(nom: string, etatEntree: Enum.UserInputState, entree: InputObject): Enum.ContextActionResult
 	if Etat.menuOuvert then
 		relacherTir()
@@ -797,9 +820,9 @@ local function action(nom: string, etatEntree: Enum.UserInputState, entree: Inpu
 	return Enum.ContextActionResult.Sink
 end
 
-ContextActionService:BindAction("VelociteTir", action, true, Enum.UserInputType.MouseButton1, Enum.KeyCode.ButtonR2)
+ContextActionService:BindAction("VelociteTir", action, false, Enum.UserInputType.MouseButton1, Enum.KeyCode.ButtonR2)
 ContextActionService:BindAction("VelociteVisee", action, false, Enum.UserInputType.MouseButton2, Enum.KeyCode.ButtonL2)
-ContextActionService:BindAction("VelociteRecharge", action, true, Enum.KeyCode.R, Enum.KeyCode.DPadLeft)
+ContextActionService:BindAction("VelociteRecharge", action, false, Enum.KeyCode.R, Enum.KeyCode.DPadLeft)
 ContextActionService:BindAction(
 	"VelociteArme",
 	action,
@@ -811,8 +834,6 @@ ContextActionService:BindAction(
 	Enum.KeyCode.ButtonR1,
 	Enum.KeyCode.ButtonL1
 )
-ContextActionService:SetTitle("VelociteTir", "Tir")
-ContextActionService:SetTitle("VelociteRecharge", "R")
 
 UserInputService.InputChanged:Connect(function(entree, traite)
 	if not traite and not Etat.menuOuvert and entree.UserInputType == Enum.UserInputType.MouseWheel then
