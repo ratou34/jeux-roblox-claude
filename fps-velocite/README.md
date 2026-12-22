@@ -453,6 +453,7 @@ lune run tests/partie_complete.luau build/Velocite.rbxlx
 | Test                      | Ce qu'il vérifie                                                                 |
 | ------------------------- | -------------------------------------------------------------------------------- |
 | `partie_complete.luau`    | une session entière : menus, achats, coffres, combat, bots, mort, fin, vote       |
+| `tir.luau`                | le recul revient, la visée ne se décale pas, les balles touchent                  |
 | `economie.luau`           | chances des coffres, garantie, triche, sauvegarde                                 |
 | `mouvement.luau`          | course, sauts, glissade, dash, grappins enchaînés, murs, jeu au hasard             |
 | `cartes.luau`, `bots.luau` | apparitions, soins, blocs qui flottent ; bots qui se déplacent partout             |
