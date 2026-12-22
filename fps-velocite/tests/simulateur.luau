@@ -224,4 +224,21 @@ function Sim.place(chemin)
 	return roblox.deserializePlace(fs.readFile(chemin))
 end
 
+-- Fait comme si VelociteDecors.glb avait été importé dans Studio (des MeshParts de la bonne taille).
+function Sim.decors(place, contexte)
+	local modele = Instance.new("Model")
+	modele.Name = "VelociteDecors"
+	for nom, m in contexte.charger(place:GetService("ReplicatedStorage").Shared.Decors3D) do
+		for zone, piece in m.pieces do
+			local p = Instance.new("MeshPart")
+			p.Name = `D_{nom}_{zone}`
+			p.Size = piece.taille
+			p.CFrame = CFrame.new(piece.centre + Vector3.new(m.x, 0, 0))
+			p.Parent = modele
+		end
+	end
+	modele.Parent = place:GetService("Workspace")
+	contexte.charger(place:GetService("ServerScriptService").Serveur.Decors).charger()
+end
+
 return Sim

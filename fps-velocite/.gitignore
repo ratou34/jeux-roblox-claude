@@ -15,3 +15,5 @@ blender/apercus/armes/Aiguille_*.png
 # Reliefs cuits, rangés avant l'assemblage dans VelociteSkins2/3/4.glb
 blender/export/ornements/
 blender/apercus/armes/*_relief.png
+# Décors cuits carte par carte : déjà réunis dans VelociteDecors.glb (refaits par blender/generer_decors.py)
+blender/export/decors/

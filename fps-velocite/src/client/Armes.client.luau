@@ -28,7 +28,7 @@ local camera = workspace.CurrentCamera
 
 -- Position de l'arme par rapport à la caméra (réglée avec des rendus Blender de la vue FPS)
 local POSITION_HANCHE = CFrame.new(0.98, -1.12, -1.75) * CFrame.Angles(math.rad(4), math.rad(3), 0)
-local DISTANCE_VISEUR = 1.15 -- en visant, le viseur de l'arme est à cette distance de l'œil
+local DISTANCE_VISEUR = 0.83 -- en visant, le viseur de l'arme est à cette distance de l'œil
 
 -- Un clic fait juste avant la fin de la cadence (ou de la recharge) compte encore pendant ce temps.
 -- Au-delà il est oublié : l'arme ne tire JAMAIS toute seule.
@@ -46,6 +46,7 @@ type Vue = {
 	neon: Color3,
 	lumieres: { BasePart }, -- les pièces lumineuses, qui vivent et s'embrasent au tir
 	mobiles: { [string]: { { part: BasePart, base: CFrame } } }, -- chargeur, pompe, culasse…
+	verres: { { part: BasePart, normal: number } }, -- vitres du viseur : elles s'effacent quand on vise
 	fixes: { BasePart }, -- toutes les autres pièces visibles (pour cacher l'arme dans la lunette)
 	aura: Auras.Aura?, -- l'aura du skin
 	objet: Model?, -- cartouche, roquette ou cellule tenue par la main gauche pendant la recharge
@@ -220,9 +221,13 @@ local function construireVue(nom: string)
 	end
 	modele.Parent = camera
 	local fixes: { BasePart } = {}
+	local verres: { { part: BasePart, normal: number } } = {}
 	for _, part in modele:GetDescendants() do
 		if part:IsA("BasePart") and part.Name ~= "Racine" and part:GetAttribute("Mobile") == nil then
 			table.insert(fixes, part)
+			if string.sub(part.Name, 1, 5) == "Verre" then
+				table.insert(verres, { part = part, normal = part.Transparency })
+			end
 		end
 	end
 	local viseur = Assembleur.point(nom, "Viseur") or Vector3.new(0, 0.6, -0.3)
@@ -239,6 +244,7 @@ local function construireVue(nom: string)
 		lumieres = lumieres,
 		mobiles = mobiles,
 		fixes = fixes,
+		verres = verres,
 		aura = aura,
 		objet = objet,
 	}
@@ -671,6 +677,11 @@ local function animer(dt: number)
 		part.Color = lueur
 	end
 
+	-- En visant, les vitres du viseur deviennent totalement transparentes : on voit la cible à travers.
+	for _, vitre in v.verres do
+		vitre.part.Transparency = vitre.normal + (1 - vitre.normal) * math.clamp(progressionVisee * 1.6, 0, 1)
+	end
+
 	-- Avec la lunette de l'Aiguille, on cache l'arme quand on vise.
 	local cacher = a.nom == "Aiguille" and progressionVisee > 0.85
 	if cacher ~= vueCachee then
@@ -708,7 +719,7 @@ local function animer(dt: number)
 
 	-- l'aura suit l'arme ; elle s'efface en visant pour laisser voir la cible
 	if v.aura then
-		v.aura:maj(cfArme, if cacher then 0 else (0.55 - 0.5 * progressionVisee) * (1 - apparition))
+		v.aura:maj(cfArme, if cacher then 0 else 0.55 * math.clamp(1 - progressionVisee * 1.3, 0, 1) * (1 - apparition))
 	end
 
 	-- On cache notre propre arme « troisième personne » (vue seulement par les autres).

@@ -271,6 +271,8 @@ export type Lumiere = {
 	etoiles: number,
 	brume: { Density: number, Offset: number, Color: Color3, Decay: Color3, Glare: number, Haze: number },
 	teinte: Color3,
+	lune: number?, -- taille de la lune et du soleil dans le ciel
+	nuages: { Cover: number, Density: number, Color: Color3 }?,
 }
 
 Arene.ordre = ORDRE
@@ -321,7 +323,23 @@ function Arene.eclairage(l: Lumiere)
 	local ciel = effet("Sky", "Ciel") :: Sky
 	ciel.StarCount = l.etoiles
 	ciel.CelestialBodiesShown = true
-	ciel.MoonAngularSize = 14
+	ciel.MoonAngularSize = l.lune or 14
+	ciel.SunAngularSize = l.lune or 14
+
+	local terrain = workspace:FindFirstChildOfClass("Terrain")
+	if terrain then
+		local ancien = terrain:FindFirstChildOfClass("Clouds")
+		if ancien then
+			ancien:Destroy()
+		end
+		if l.nuages then
+			local nuages = Instance.new("Clouds")
+			nuages.Cover = l.nuages.Cover
+			nuages.Density = l.nuages.Density
+			nuages.Color = l.nuages.Color
+			nuages.Parent = terrain
+		end
+	end
 
 	-- Un halo discret : seuls les néons très vifs brillent un peu, l'image reste nette
 	regler(effet("BloomEffect", "Halo"), { Intensity = 0.3, Size = 14, Threshold = 1.8 })

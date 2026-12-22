@@ -10,11 +10,15 @@ local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Assembleur = require(ReplicatedStorage.Shared.Assembleur)
+local Decors = require(script.Parent.Parent.Decors)
 
 local Kit = {}
 Kit.__index = Kit
 
 export type Style = { couleur: Color3, materiau: Enum.Material, transparence: number?, reflet: number? }
+-- Un module de l'arène (Mur, Caisse…) habillé par un modèle 3D ; garder = on voit aussi la forme simple
+export type Habit = { modele: string, cf: CFrame?, ech: Vector3?, garder: boolean?, A: Color3?, B: Color3?, C: Color3? }
+export type Options = Decors.Options
 export type Infos = { apparitions: { CFrame }, soins: { Model } }
 export type Kit = typeof(setmetatable(
 	{} :: {
@@ -24,6 +28,9 @@ export type Kit = typeof(setmetatable(
 		solide: boolean,
 		repere: CFrame,
 		nbParts: number,
+		fantome: boolean, -- les formes simples deviennent invisibles (un modèle 3D est posé dessus)
+		couleurs: Decors.Options, -- couleurs par défaut des néons des modèles 3D
+		habits: { [string]: Habit },
 	},
 	Kit
 ))
@@ -36,6 +43,15 @@ function Kit.nouveau(dossier: Instance, accent: Color3): Kit
 		solide = true,
 		repere = CFrame.identity,
 		nbParts = 0,
+		fantome = false,
+		couleurs = { A = accent, B = accent } :: Decors.Options,
+		habits = {
+			Trampoline = { modele = "Trampoline" },
+			PointGrappin = { modele = "PointGrappin" },
+			Soin = { modele = "Soin" },
+			SoinSocle = { modele = "SoinSocle" },
+			Apparition = { modele = "Apparition" },
+		} :: { [string]: Habit },
 	}, Kit)
 end
 
@@ -58,9 +74,128 @@ local function finir(self: Kit, p: BasePart, taille: Vector3, cf: CFrame, s: Sty
 	p.CanQuery = self.solide
 	-- les petites choses et les néons ne font pas d'ombre (c'est cher et ça ne se voit pas)
 	p.CastShadow = s.materiau ~= Enum.Material.Neon and (s.transparence or 0) < 0.5 and taille.Magnitude > 5
+	if self.fantome then
+		if not self.solide then
+			return p -- simple détail : le modèle 3D le remplace
+		end
+		p.Transparency = 1
+		p.CastShadow = false
+	end
 	p.Parent = self.dossier
 	self.nbParts += 1
 	return p
+end
+
+--------------------------------------------------------------------------------
+-- Les modèles 3D (blender/generer_decors.py)
+--------------------------------------------------------------------------------
+
+-- Pose un modèle 3D, sans collision. Renvoie false s'il n'a pas été importé.
+function Kit.modele(self: Kit, nom: string, cf: CFrame, options: Decors.Options?): boolean
+	if not Decors.disponible(nom) then
+		return false
+	end
+	local o: Decors.Options = options or {}
+	local d = self.couleurs
+	Decors.poser(nom, self.repere * cf, {
+		ech = o.ech,
+		ombre = o.ombre,
+		A = o.A or d.A,
+		B = o.B or d.B,
+		C = o.C or d.C,
+		V = o.V or d.V,
+	}, self.dossier)
+	return true
+end
+
+-- Habille ce que f() construit : si le modèle 3D est là, les formes simples ne servent plus qu'aux
+-- collisions (invisibles) ; sinon ce sont elles qu'on voit.
+function Kit.habiller(self: Kit, nom: string, cf: CFrame, options: Decors.Options?, f: () -> ()): boolean
+	local ok = self:modele(nom, cf, options)
+	self:cacher(ok, f)
+	return ok
+end
+
+-- Construit f() en invisible (seulement les collisions) si `cache` est vrai.
+function Kit.cacher(self: Kit, cache: boolean, f: () -> ())
+	local avant = self.fantome
+	self.fantome = cache or avant
+	f()
+	self.fantome = avant
+end
+
+-- Répète un modèle le long de l'axe Z sur une longueur donnée (`pas` : la longueur voulue d'un morceau).
+function Kit.repeter(self: Kit, nom: string, cf: CFrame, long: number, pas: number, naturel: number, options: Decors.Options?): boolean
+	if not Decors.disponible(nom) then
+		return false
+	end
+	local n = math.max(1, math.round(long / pas))
+	local l = long / n
+	local d: Decors.Options = options or {}
+	local ech = d.ech or Vector3.one
+	for i = 0, n - 1 do
+		self:modele(nom, cf * CFrame.new(0, 0, (i + 0.5) * l - long / 2), { ech = Vector3.new(ech.X, ech.Y, l / naturel), A = d.A, B = d.B, C = d.C, ombre = d.ombre })
+	end
+	return true
+end
+
+-- Habille les quatre côtés d'un bloc (cf : centre du dessous) avec des façades.
+function Kit.murer(self: Kit, noms: { string }, cf: CFrame, large: number, haut: number, long: number, cote: Vector2, options: Decors.Options?): boolean
+	local ok = false
+	for i = 0, 3 do
+		local l, d = if i % 2 == 0 then large else long, (if i % 2 == 0 then long else large) / 2
+		ok = self:tapisser(noms, cf * CFrame.Angles(0, i * math.pi / 2, 0) * CFrame.new(0, 0, d), l, haut, cote, options)
+	end
+	return ok
+end
+
+-- Répète un modèle pour couvrir un rectangle (l'origine du modèle est au milieu, en bas ; il regarde +Z).
+-- `cote` : la taille voulue pour chaque copie ; elles sont un peu étirées pour tomber juste.
+function Kit.tapisser(self: Kit, noms: { string }, cf: CFrame, large: number, haut: number, cote: Vector2, options: Decors.Options?): boolean
+	if not Decors.disponible(noms[1]) then
+		return false
+	end
+	local nx = math.max(1, math.round(large / cote.X))
+	local ny = math.max(1, math.round(haut / cote.Y))
+	local lx, ly = large / nx, haut / ny
+	local d: Decors.Options = options or {}
+	local ech = d.ech or Vector3.one
+	local o: Decors.Options = { A = d.A, B = d.B, C = d.C, V = d.V, ombre = d.ombre }
+	local naturel = Decors.taille(noms[1])
+	o.ech = Vector3.new(lx / naturel.X, ly / naturel.Y, ech.Z)
+	for j = 0, ny - 1 do
+		for i = 0, nx - 1 do
+			self:modele(noms[(i * 2 + j * 3) % #noms + 1], cf * CFrame.new((i + 0.5) * lx - large / 2, j * ly, 0), o)
+		end
+	end
+	return true
+end
+
+-- Couvre un sol de dalles 3D (cf = centre du dessus). `cote` : taille d'une dalle ; `rayon` : sol rond ;
+-- `sur` : une dalle sur combien (pour des détails posés çà et là).
+function Kit.carreler(self: Kit, nom: string, cf: CFrame, large: number, long: number, cote: number?, rayon: number?, sur: number?): boolean
+	if not Decors.disponible(nom) then
+		return false
+	end
+	local c = cote or 32
+	local nx, nz = math.max(1, math.round(large / c)), math.max(1, math.round(long / c))
+	local lx, lz = large / nx, long / nz
+	for i = 0, nx - 1 do
+		for j = 0, nz - 1 do
+			local x, z = (i + 0.5) * lx - large / 2, (j + 0.5) * lz - long / 2
+			if rayon and math.sqrt((math.abs(x) + lx / 2) ^ 2 + (math.abs(z) + lz / 2) ^ 2) > rayon then
+				continue
+			end
+			if sur and (i * 7 + j * 3) % sur ~= 0 then
+				continue
+			end
+			-- chaque dalle est tournée d'un quart de tour différent : le motif ne se répète pas
+			local quart = (i * 5 + j * 7 + i * j) % 4
+			local ech = if quart % 2 == 0 then Vector3.new(lx / 32, 1, lz / 32) else Vector3.new(lz / 32, 1, lx / 32)
+			self:modele(nom, cf * CFrame.new(x, 0, z) * CFrame.Angles(0, quart * math.pi / 2, 0), { ech = ech, ombre = false })
+		end
+	end
+	return true
 end
 
 function Kit.bloc(self: Kit, taille: Vector3, cf: CFrame, s: Style): BasePart
@@ -256,6 +391,32 @@ function Kit.module(self: Kit, nom: string, cf: CFrame, teinte: Color3?): Model
 	modele:PivotTo(self.repere * cf)
 	if teinte then
 		teinter(modele, teinte)
+	end
+	local habit = self.habits[nom]
+	if habit and Decors.disponible(habit.modele) then
+		local neon: Color3? = teinte
+		for _, d in modele:GetDescendants() do
+			if d:IsA("BasePart") and d.Name ~= "Racine" then
+				if not neon and d.Material == Enum.Material.Neon then
+					neon = d.Color
+				end
+				if d.CanCollide or habit.garder then
+					if not habit.garder then
+						d.Transparency = 1
+						d.CastShadow = false
+					end
+				else
+					d:Destroy()
+				end
+			end
+		end
+		local c = self.couleurs
+		Decors.poser(habit.modele, self.repere * cf * (habit.cf or CFrame.identity), {
+			ech = habit.ech,
+			A = habit.A or neon or c.A,
+			B = habit.B or c.B,
+			C = habit.C or c.C,
+		}, modele)
 	end
 	modele.Parent = self.dossier
 	return modele

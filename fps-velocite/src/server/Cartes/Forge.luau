@@ -26,28 +26,34 @@ type K = Kit.Kit
 local SOL = -8 -- hauteur de la lave durcie
 
 local function torche(k: K, p: Vector3)
-	k:dans(CFrame.new(p), function()
-		k:bloc(V(1.4, 5, 1.4), CFrame.new(0, 2.5, 0), FER_SOMBRE)
-		k:cylindre(1.5, 0.8, CFrame.new(0, 5.3, 0), BRONZE)
-		k:decor(function()
-			k:boule(0.9, CFrame.new(0, 6.2, 0), LAVE_CLAIRE)
+	k:habiller("ForgeBrasero", CFrame.new(p), { C = LAVE_CLAIRE.couleur }, function()
+		k:dans(CFrame.new(p), function()
+			k:bloc(V(1.4, 5, 1.4), CFrame.new(0, 2.5, 0), FER_SOMBRE)
+			k:cylindre(1.5, 0.8, CFrame.new(0, 5.3, 0), BRONZE)
+			k:decor(function()
+				k:boule(0.9, CFrame.new(0, 6.2, 0), LAVE_CLAIRE)
+			end)
+			k:particules(V(1.4, 0.4, 1.4), CFrame.new(0, 6, 0), {
+				Texture = "rbxasset://textures/particles/fire_main.dds",
+				Rate = 16,
+				Lifetime = NumberRange.new(0.5, 0.9),
+				Speed = NumberRange.new(4, 7),
+				Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 2.2), NumberSequenceKeypoint.new(1, 0.3) }),
+				Color = ColorSequence.new(Color3.fromRGB(255, 200, 90), Color3.fromRGB(220, 40, 0)),
+				LightEmission = 0.9,
+				Transparency = NumberSequence.new(0.2, 1),
+			})
+			k:lumiere(V(0, 7, 0), Color3.fromRGB(255, 130, 50), 30, 2)
 		end)
-		k:particules(V(1.4, 0.4, 1.4), CFrame.new(0, 6, 0), {
-			Texture = "rbxasset://textures/particles/fire_main.dds",
-			Rate = 16,
-			Lifetime = NumberRange.new(0.5, 0.9),
-			Speed = NumberRange.new(4, 7),
-			Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 2.2), NumberSequenceKeypoint.new(1, 0.3) }),
-			Color = ColorSequence.new(Color3.fromRGB(255, 200, 90), Color3.fromRGB(220, 40, 0)),
-			LightEmission = 0.9,
-			Transparency = NumberSequence.new(0.2, 1),
-		})
-		k:lumiere(V(0, 7, 0), Color3.fromRGB(255, 130, 50), 30, 2)
 	end)
 end
 
 -- Chaîne : maillons croisés entre deux points
 local function chaine(k: K, a: Vector3, b: Vector3, taille: number)
+	local t = taille / 1.1
+	if k:repeter("ForgeChaine", CFrame.lookAt((a + b) / 2, b + V(0.001, 0, 0.001)), (b - a).Magnitude, 10 * t, 10, { ech = V(t, t, 1) }) then
+		return
+	end
 	k:decor(function()
 		local l = (b - a).Magnitude
 		local n = math.floor(l / (taille * 1.5))
@@ -62,27 +68,30 @@ end
 
 -- Dalle d'obsidienne dressée au-dessus de la lave : un mur pour courir
 local function dalle(k: K, cf: CFrame, long: number, haut: number)
-	k:dans(cf, function()
-		k:bloc(V(long, haut, 3), CFrame.new(0, 0, 0), OBSIDIENNE)
-		k:bloc(V(long + 1.5, 2, 4.4), CFrame.new(0, -haut / 2, 0), BASALTE)
-		k:decor(function()
-			for _, sz in { -1.6, 1.6 } do
-				k:bloc(V(long * 0.94, 0.35, 0.25), CFrame.new(0, haut / 2 - 1.6, sz), LAVE)
-				k:bloc(V(long * 0.94, 0.35, 0.25), CFrame.new(0, -haut / 2 + 2.6, sz), LAVE)
-				-- runes gravées
-				for i = -3, 3 do
-					local x = i * long / 8
-					k:bloc(V(0.35, 3.4, 0.2), CFrame.new(x, 0.4, sz), ROUGE)
-					k:bloc(V(0.35, 2, 0.2), CFrame.new(x + 0.7, 1.2 - (i % 2) * 1.4, sz) * CFrame.Angles(0, 0, 0.8 - (i % 3) * 0.7), ROUGE)
+	k:habiller("ForgeStele", cf, { ech = V(long / 40, haut / 18, 1) }, function()
+		k:dans(cf, function()
+			k:bloc(V(long, haut, 3), CFrame.new(0, 0, 0), OBSIDIENNE)
+			k:bloc(V(long + 1.5, 2, 4.4), CFrame.new(0, -haut / 2, 0), BASALTE)
+			k:decor(function()
+				for _, sz in { -1.6, 1.6 } do
+					k:bloc(V(long * 0.94, 0.35, 0.25), CFrame.new(0, haut / 2 - 1.6, sz), LAVE)
+					k:bloc(V(long * 0.94, 0.35, 0.25), CFrame.new(0, -haut / 2 + 2.6, sz), LAVE)
+					-- runes gravées
+					for i = -3, 3 do
+						local x = i * long / 8
+						k:bloc(V(0.35, 3.4, 0.2), CFrame.new(x, 0.4, sz), ROUGE)
+						k:bloc(V(0.35, 2, 0.2), CFrame.new(x + 0.7, 1.2 - (i % 2) * 1.4, sz) * CFrame.Angles(0, 0, 0.8 - (i % 3) * 0.7), ROUGE)
+					end
 				end
-			end
-			k:bloc(V(1.6, 16, 1.6), CFrame.new(long * 0.36, -haut / 2 - 8, 0), BASALTE_2)
-			k:bloc(V(1.6, 16, 1.6), CFrame.new(-long * 0.36, -haut / 2 - 8, 0), BASALTE_2)
+				k:bloc(V(1.6, 16, 1.6), CFrame.new(long * 0.36, -haut / 2 - 8, 0), BASALTE_2)
+				k:bloc(V(1.6, 16, 1.6), CFrame.new(-long * 0.36, -haut / 2 - 8, 0), BASALTE_2)
+			end)
 		end)
 	end)
 end
 
 local function coulee(k: K, cf: CFrame, large: number, haut: number)
+	k:modele("ForgeCrane", cf * CFrame.new(0, haut * 0.3, 4), { ech = V(3.4, 3.4, 3) }) -- la lave sort de sa gueule
 	k:dans(cf, function()
 		k:decor(function()
 			k:bloc(V(large, haut, 1.4), CFrame.new(0, 0, 0), LAVE)
@@ -105,44 +114,69 @@ end
 
 -- Haut fourneau : une tour de pierre et de fer, avec sa gueule de feu
 local function fourneau(k: K, cf: CFrame)
-	k:dans(cf, function()
-		k:cylindre(11, 22, CFrame.new(0, 11, 0), PIERRE)
-		k:cylindre(8, 14, CFrame.new(0, 29, 0), FER)
-		k:decor(function()
-			for _, y in { 4, 12, 20, 26, 34 } do
-				k:anneau(if y < 22 then 11.1 else 8.1, 0.8, 1, CFrame.new(0, y, 0), BRONZE, 18)
-			end
-			k:bloc(V(7, 7, 1), CFrame.new(0, 5, 10.8), LAVE)
-			k:bloc(V(8.6, 1.4, 2), CFrame.new(0, 9.4, 10.8), BRONZE)
-			k:bloc(V(1.4, 9, 2), CFrame.new(-4.2, 4.5, 10.8), BRONZE)
-			k:bloc(V(1.4, 9, 2), CFrame.new(4.2, 4.5, 10.8), BRONZE)
-			k:cylindre(6.6, 0.6, CFrame.new(0, 36.2, 0), LAVE_CLAIRE)
+	k:habiller("ForgeFourneau", cf, nil, function()
+		k:dans(cf, function()
+			k:cylindre(11, 22, CFrame.new(0, 11, 0), PIERRE)
+			k:cylindre(8, 14, CFrame.new(0, 29, 0), FER)
+			k:decor(function()
+				for _, y in { 4, 12, 20, 26, 34 } do
+					k:anneau(if y < 22 then 11.1 else 8.1, 0.8, 1, CFrame.new(0, y, 0), BRONZE, 18)
+				end
+				k:bloc(V(7, 7, 1), CFrame.new(0, 5, 10.8), LAVE)
+				k:bloc(V(8.6, 1.4, 2), CFrame.new(0, 9.4, 10.8), BRONZE)
+				k:bloc(V(1.4, 9, 2), CFrame.new(-4.2, 4.5, 10.8), BRONZE)
+				k:bloc(V(1.4, 9, 2), CFrame.new(4.2, 4.5, 10.8), BRONZE)
+				k:cylindre(6.6, 0.6, CFrame.new(0, 36.2, 0), LAVE_CLAIRE)
+			end)
+			k:lumiere(V(0, 6, 16), Color3.fromRGB(255, 120, 40), 44, 2.4)
+			k:particules(V(7, 1, 7), CFrame.new(0, 37, 0), {
+				Texture = "rbxasset://textures/particles/smoke_main.dds",
+				Rate = 7,
+				Lifetime = NumberRange.new(3, 5),
+				Speed = NumberRange.new(7, 12),
+				Size = NumberSequence.new(6, 16),
+				Color = ColorSequence.new(Color3.fromRGB(80, 44, 34), Color3.fromRGB(20, 18, 20)),
+				Transparency = NumberSequence.new(0.5, 1),
+			})
 		end)
-		k:lumiere(V(0, 6, 16), Color3.fromRGB(255, 120, 40), 44, 2.4)
-		k:particules(V(7, 1, 7), CFrame.new(0, 37, 0), {
-			Texture = "rbxasset://textures/particles/smoke_main.dds",
-			Rate = 7,
-			Lifetime = NumberRange.new(3, 5),
-			Speed = NumberRange.new(7, 12),
-			Size = NumberSequence.new(6, 16),
-			Color = ColorSequence.new(Color3.fromRGB(80, 44, 34), Color3.fromRGB(20, 18, 20)),
-			Transparency = NumberSequence.new(0.5, 1),
-		})
 	end)
 end
 
 local function wagonnet(k: K, cf: CFrame)
-	k:dans(cf, function()
-		k:bloc(V(5, 3.4, 8), CFrame.new(0, 2.1, 0), FER)
-		k:decor(function()
-			k:bloc(V(4.2, 0.6, 7.2), CFrame.new(0, 4.2, 0), LAVE)
-			k:bloc(V(5.4, 0.5, 8.4), CFrame.new(0, 4, 0), FER_SOMBRE)
-			for _, sx in { -2, 2 } do
-				for _, sz in { -2.6, 2.6 } do
-					k:cylindre(0.9, 0.5, CFrame.new(sx * 1.2, 0.9, sz) * CFrame.Angles(0, 0, math.pi / 2), FER_SOMBRE)
+	k:habiller("ForgeWagonnet", cf, nil, function()
+		k:dans(cf, function()
+			k:bloc(V(5, 3.4, 8), CFrame.new(0, 2.1, 0), FER)
+			k:decor(function()
+				k:bloc(V(4.2, 0.6, 7.2), CFrame.new(0, 4.2, 0), LAVE)
+				k:bloc(V(5.4, 0.5, 8.4), CFrame.new(0, 4, 0), FER_SOMBRE)
+				for _, sx in { -2, 2 } do
+					for _, sz in { -2.6, 2.6 } do
+						k:cylindre(0.9, 0.5, CFrame.new(sx * 1.2, 0.9, sz) * CFrame.Angles(0, 0, math.pi / 2), FER_SOMBRE)
+					end
 				end
-			end
+			end)
 		end)
+	end)
+end
+
+-- Une colonne de basalte de 7 × h × 7 (cf : son pied)
+local function orgue(k: K, cf: CFrame, h: number, s: Kit.Style)
+	k:habiller("ForgeOrgue", cf, { ech = V(1.08, h / 20, 1.08) }, function()
+		k:bloc(V(7, h, 7), cf * CFrame.new(0, h / 2, 0), s)
+	end)
+end
+
+-- Muret de pierre (cf : centre du bloc)
+local function muret(k: K, taille: Vector3, cf: CFrame, s: Kit.Style)
+	k:habiller("ForgeMuret", cf * CFrame.new(0, -taille.Y / 2, 0), { ech = V(taille.X / 10.2, taille.Y / 3.4, taille.Z / 3.1) }, function()
+		k:bloc(taille, cf, s)
+	end)
+end
+
+-- Rampe : un escalier de pierre posé sur une pente (cf : centre)
+local function rampe(k: K, taille: Vector3, cf: CFrame)
+	k:habiller("ForgeRampe", cf, { ech = V(taille.X / 16, taille.Y / 8, taille.Z / 32) }, function()
+		k:coin(taille, cf, PIERRE)
 	end)
 end
 
@@ -152,10 +186,10 @@ local function orgues(k: K, x: number, z: number, graine: number)
 	for i = 0, 5 do
 		local a = i * math.pi / 3
 		local h = alea:NextNumber(5, 19)
-		k:bloc(V(7, h, 7), CFrame.new(x + math.cos(a) * 6.4, SOL + h / 2, z + math.sin(a) * 6.4) * CFrame.Angles(0, a, 0), if i % 2 == 0 then BASALTE_2 else BASALTE)
+		orgue(k, CFrame.new(x + math.cos(a) * 6.4, SOL, z + math.sin(a) * 6.4) * CFrame.Angles(0, a, 0), h, if i % 2 == 0 then BASALTE_2 else BASALTE)
 	end
 	local h = alea:NextNumber(16, 24)
-	k:bloc(V(7, h, 7), CFrame.new(x, SOL + h / 2, z), ROCHE)
+	orgue(k, CFrame.new(x, SOL, z), h, ROCHE)
 end
 
 -- Tout ce qui entoure la grande forge, jusqu'aux falaises
@@ -174,8 +208,11 @@ local function mines(k: K)
 		k:bloc(V(18, 3, 34), CFrame.new(86, SOL + 1.5, 0), PIERRE)
 		k:bloc(V(56, 14, 66), CFrame.new(176, SOL + 7, 0), BASALTE)
 		k:bloc(V(58, 1, 68), CFrame.new(176, SOL + 13.6, 0), PIERRE)
-		k:coin(V(18, 14.1, 34), CFrame.new(131, SOL + 7.05, 0) * CFrame.Angles(0, math.pi / 2, 0), PIERRE)
-		k:coin(V(16, 14.1, 34), CFrame.new(186, SOL + 7.05, 51) * CFrame.Angles(0, math.pi, 0), PIERRE)
+		rampe(k, V(18, 14.1, 34), CFrame.new(131, SOL + 7.05, 0) * CFrame.Angles(0, math.pi / 2, 0))
+		rampe(k, V(16, 14.1, 34), CFrame.new(186, SOL + 7.05, 51) * CFrame.Angles(0, math.pi, 0))
+		k:murer({ "ForgeMur" }, CFrame.new(176, SOL, 0), 56, 13.4, 66, Vector2.new(22, 14))
+		k:carreler("ForgePaveSol", CFrame.new(176, SOL + 14.1, 0), 58, 68)
+		k:carreler("ForgePaveSol", CFrame.new(86, SOL + 3, 0), 18, 34)
 		k:decor(function()
 			for _, sz in { -34.1, 34.1 } do
 				k:bloc(V(58, 0.4, 0.3), CFrame.new(176, SOL + 13.4, sz), LAVE)
@@ -191,7 +228,7 @@ local function mines(k: K)
 		fourneau(k, CFrame.new(190, SOL + 14.1, 16) * CFrame.Angles(0, -math.pi / 2, 0))
 		wagonnet(k, CFrame.new(160, SOL + 14.1, -16) * CFrame.Angles(0, math.pi / 2, 0))
 		wagonnet(k, CFrame.new(182, SOL + 14.1, -16) * CFrame.Angles(0, math.pi / 2, 0))
-		k:bloc(V(10, 3.4, 3), CFrame.new(158, SOL + 15.8, 6), FER)
+		muret(k, V(10, 3.4, 3), CFrame.new(158, SOL + 15.8, 6), FER)
 		k:apparition(V(168, SOL + 14.1, -27))
 		k:grappin(V(176, 42, 0))
 		k:trampoline(V(152, SOL + 14.1, 26), 126, V(-1, 0, 0.3), 46)
@@ -199,6 +236,7 @@ local function mines(k: K)
 		dalle(k, CFrame.new(216, 9, -58) * CFrame.Angles(0, math.pi / 2 + 0.2, 0), 44, 20)
 		-- dans l'angle : l'arène des lames, un disque de pierre entouré d'épées plantées
 		k:dans(CFrame.Angles(0, math.pi / 4, 0) * CFrame.new(196, SOL, 0), function()
+			k:habiller("ForgeDisque", CFrame.identity, nil, function()
 			k:cylindre(27, 5, CFrame.new(0, 2.5, 0), PIERRE)
 			k:cylindre(12, 3, CFrame.new(0, 6.5, 0), BASALTE_2)
 			k:decor(function()
@@ -206,8 +244,10 @@ local function mines(k: K)
 				k:anneau(17, 0.4, 0.2, CFrame.new(0, 5.05, 0), ROUGE, 26)
 				k:anneau(11.4, 0.4, 0.2, CFrame.new(0, 8.05, 0), ROUGE, 22)
 			end)
+			end)
 			for q = 0, 5 do
 				k:dans(CFrame.Angles(0, q * math.pi / 3 + 0.5, 0) * CFrame.new(22, 5, 0), function()
+					k:habiller("ForgeEpee", CFrame.identity, nil, function()
 					k:bloc(V(1.6, 17, 5), CFrame.new(0, 8.5, 0), OBSIDIENNE)
 					k:decor(function()
 						k:bloc(V(2, 1.6, 12), CFrame.new(0, 17.6, 0), BRONZE)
@@ -215,12 +255,13 @@ local function mines(k: K)
 						k:boule(1.4, CFrame.new(0, 24.8, 0), LAVE_CLAIRE)
 						k:bloc(V(1.8, 12, 0.5), CFrame.new(0, 8, 0), LAVE)
 					end)
+					end)
 				end)
 			end
 			k:soin(V(0, 8, 0))
 			k:grappin(V(0, 46, 0))
 			k:lumiere(V(0, 16, 0), Color3.fromRGB(255, 110, 40), 56, 2.2)
-			k:coin(V(12, 5, 16), CFrame.new(-33, 2.5, 0) * CFrame.Angles(0, math.pi / 2, 0), PIERRE)
+			rampe(k, V(12, 5, 16), CFrame.new(-33, 2.5, 0) * CFrame.Angles(0, math.pi / 2, 0))
 			k:trampoline(V(0, 5, 17), 116, V(0, 0, -1), 20)
 			k:apparition(V(8, 5, -20))
 			torche(k, V(-22, 5, 12))
@@ -260,11 +301,14 @@ local Forge = {
 }
 
 function Forge.construire(k: K)
+	k.couleurs = { A = LAVE.couleur, B = ROUGE.couleur, C = LAVE_CLAIRE.couleur }
 	-- Le lac de lave durcie : un sol solide, avec des fissures encore rouges
-	k:bloc(V(540, 6, 540), CFrame.new(0, SOL - 3, 0), S(74, 62, 60, M.Basalt))
+	k:bloc(V(540, 6, 540), CFrame.new(0, SOL - 3, 0), S(104, 88, 84, M.Basalt))
+	local sol3D = k:carreler("ForgeSol", CFrame.new(0, SOL, 0), 540, 540, 32, 285)
+	k:carreler("ForgeBraises", CFrame.new(0, SOL + 0.06, 0), 540, 540, 32, 270, 2)
 	k:decor(function()
 		local alea = Random.new(12)
-		for i = 1, 150 do
+		for i = 1, if sol3D then 0 else 150 do
 			local a, r = i * 2.4, 30 + math.sqrt(i / 150) * 214
 			local l = alea:NextNumber(10, 30)
 			local cf = CFrame.new(math.cos(a) * r, SOL + 0.03, math.sin(a) * r) * CFrame.Angles(0, alea:NextNumber(0, 6), 0)
@@ -274,8 +318,8 @@ function Forge.construire(k: K)
 		for i = 1, 34 do -- mares de lave décoratives
 			local a, r = i * 2.4 + 1, 40 + math.sqrt(i / 34) * 200
 			local t = alea:NextNumber(4, 9)
-			k:cylindre(t + 1, 0.1, CFrame.new(math.cos(a) * r, SOL + 0.02, math.sin(a) * r), FISSURE)
-			k:cylindre(t, 0.14, CFrame.new(math.cos(a) * r, SOL + 0.03, math.sin(a) * r), LAVE)
+			k:cylindre(t + 1, 0.1, CFrame.new(math.cos(a) * r, SOL + 0.05, math.sin(a) * r), FISSURE)
+			k:cylindre(t, 0.14, CFrame.new(math.cos(a) * r, SOL + 0.07, math.sin(a) * r), LAVE)
 		end
 	end)
 	mines(k)
@@ -287,6 +331,7 @@ function Forge.construire(k: K)
 	end
 
 	-- Autel central : trois marches, le cercle rituel, l'enclume
+	k:habiller("ForgeAutel", CFrame.identity, nil, function()
 	k:cylindre(30, 9, CFrame.new(0, -4.5, 0), BASALTE)
 	k:cylindre(22, 2.4, CFrame.new(0, 1.2, 0), PIERRE)
 	k:cylindre(15, 2.4, CFrame.new(0, 3.6, 0), BASALTE_2)
@@ -306,7 +351,9 @@ function Forge.construire(k: K)
 		end
 		k:anneau(14.4, 0.45, 0.2, CFrame.new(0, 4.86, 0), ROUGE, 30)
 	end)
+	end)
 	k:dans(CFrame.new(0, 4.8, 0), function() -- l'enclume
+		k:habiller("ForgeEnclume", CFrame.identity, nil, function()
 		k:bloc(V(9, 2, 6), CFrame.new(0, 1, 0), FER_SOMBRE)
 		k:bloc(V(5, 3, 3.6), CFrame.new(0, 3.5, 0), FER)
 		k:bloc(V(14, 3, 6), CFrame.new(-0.5, 6.5, 0), FER_SOMBRE)
@@ -315,9 +362,11 @@ function Forge.construire(k: K)
 			k:bloc(V(10, 0.15, 1.2), CFrame.new(-1, 8.05, 0), LAVE_CLAIRE) -- la lame qu'on forge
 			k:coin(V(1.2, 0.15, 3), CFrame.new(5.5, 8.05, 0) * CFrame.Angles(0, -math.pi / 2, 0), LAVE_CLAIRE)
 		end)
+		end)
 	end)
 	k:lumiere(V(0, 16, 0), Color3.fromRGB(255, 90, 40), 56, 2.6, true)
 	-- le marteau géant suspendu
+	k:habiller("ForgeMarteau", CFrame.new(0, 47, 0), nil, function()
 	k:decor(function()
 		k:bloc(V(20, 11, 11), CFrame.new(0, 47, 0), FER_SOMBRE)
 		k:bloc(V(20.6, 1.2, 11.6), CFrame.new(0, 43.5, 0), BRONZE)
@@ -328,6 +377,7 @@ function Forge.construire(k: K)
 			k:bloc(V(0.5, 4.5, 0.3), CFrame.new(i * 3.6, 47, -5.7), LAVE)
 		end
 	end)
+	end)
 	k:grappin(V(0, 37, 0))
 	k:soin(V(0, 12.8, 0))
 
@@ -336,30 +386,37 @@ function Forge.construire(k: K)
 		local hauteur = if i % 2 == 0 then 0 else 3
 		k:dans(CFrame.Angles(0, i * math.pi / 4, 0), function()
 			for q = -1, 1 do
+				k:habiller("ForgeAnneau", CFrame.Angles(0, q * 0.215, 0) * CFrame.new(66, hauteur - 6, 0), nil, function()
 				k:bloc(V(20, 12, 17.2), CFrame.Angles(0, q * 0.215, 0) * CFrame.new(66, hauteur - 6, 0), BASALTE)
 				k:decor(function()
 					k:bloc(V(0.4, 0.3, 17), CFrame.Angles(0, q * 0.215, 0) * CFrame.new(56.1, hauteur + 0.05, 0), LAVE)
 					k:bloc(V(0.4, 0.3, 17), CFrame.Angles(0, q * 0.215, 0) * CFrame.new(75.9, hauteur + 0.05, 0), LAVE)
 					k:bloc(V(18, 0.06, 0.3), CFrame.Angles(0, q * 0.215 + 0.1, 0) * CFrame.new(66, hauteur + 0.03, 0), FISSURE)
 				end)
+				end)
 			end
 			if i % 2 == 0 then
 				-- pont vers le centre, avec ses chaînes
+				k:habiller("ForgePont", CFrame.new(43, 0, 0), nil, function()
 				k:bloc(V(28, 1.6, 9), CFrame.new(43, -0.8, 0), PIERRE)
 				k:decor(function()
 					for q = 0, 6 do
 						k:bloc(V(0.35, 0.08, 9), CFrame.new(31 + q * 4, 0.04, 0), BASALTE_2)
 					end
 				end)
+				end)
 				for _, sz in { -1, 1 } do
 					chaine(k, V(31, 11, sz * 5.4), V(56, 4, sz * 5.4), 1.1)
-					k:bloc(V(1.8, 12, 1.8), CFrame.new(30.5, 6, sz * 5.6), FER_SOMBRE)
+					k:habiller("ForgeOrgue", CFrame.new(30.5, 0, sz * 5.6), { ech = V(0.3, 0.6, 0.3) }, function()
+						k:bloc(V(1.8, 12, 1.8), CFrame.new(30.5, 6, sz * 5.6), FER_SOMBRE)
+					end)
 				end
 				torche(k, V(58.5, 0, 7.5))
 				torche(k, V(58.5, 0, -7.5))
 				k:apparition(V(68, 0, 0))
 			else
 				-- foyer : four en pierre avec sa cheminée
+				k:habiller("ForgeFoyer", CFrame.new(70, 3, 0), nil, function()
 				k:bloc(V(10, 9, 12), CFrame.new(70, 3 + 4.5, 0), PIERRE)
 				k:bloc(V(6, 16, 6), CFrame.new(72, 3 + 17, 0), BASALTE_2)
 				k:decor(function()
@@ -368,6 +425,7 @@ function Forge.construire(k: K)
 					k:bloc(V(1, 6, 1), CFrame.new(64.8, 3 + 3, 3.6), BRONZE)
 					k:bloc(V(1, 6, 1), CFrame.new(64.8, 3 + 3, -3.6), BRONZE)
 					k:cylindre(3.6, 0.8, CFrame.new(72, 3 + 25.2, 0), LAVE_CLAIRE)
+				end)
 				end)
 				k:lumiere(V(60, 7, 0), Color3.fromRGB(255, 120, 40), 28, 2.2)
 				k:particules(V(5, 1, 5), CFrame.new(72, 3 + 26, 0), {
@@ -380,7 +438,7 @@ function Forge.construire(k: K)
 					Transparency = NumberSequence.new(0.5, 1),
 				})
 				k:trampoline(V(59.5, 3, 8), 128, V(1, 0, 0.2), 34)
-				k:bloc(V(6, 3.6, 3), CFrame.new(60, 4.8, -9), BASALTE_2)
+				muret(k, V(6, 3.6, 3), CFrame.new(60, 4.8, -9), BASALTE_2)
 			end
 		end)
 	end
@@ -401,14 +459,16 @@ function Forge.construire(k: K)
 		if i % 2 == 0 then
 			k:dans(CFrame.Angles(0, i * math.pi / 4 + math.pi / 4, 0), function()
 				for q = -1, 1 do
+					k:habiller("ForgeGalerie", CFrame.Angles(0, q * 0.24, 0) * CFrame.new(112, 18, 0), nil, function()
 					k:bloc(V(22, 3, 28), CFrame.Angles(0, q * 0.24, 0) * CFrame.new(112, 16.5, 0), PIERRE)
 					k:decor(function()
 						k:bloc(V(0.8, 1.2, 28), CFrame.Angles(0, q * 0.24, 0) * CFrame.new(101, 17.4, 0), BRONZE)
 						k:bloc(V(3, 24, 3), CFrame.Angles(0, q * 0.24, 0) * CFrame.new(104, 4, 10), BASALTE_2)
 					end)
+					end)
 				end
 				k:apparition(V(114, 18, 0))
-				k:bloc(V(4, 5, 10), CFrame.new(107, 20.5, 14), PIERRE)
+				muret(k, V(10, 5, 4), CFrame.new(107, 20.5, 14) * CFrame.Angles(0, math.pi / 2, 0), PIERRE)
 				k:trampoline(V(105, 18, -16), 112, V(-1, 0, 0), 50)
 				torche(k, V(118, 18, 18))
 				if i % 4 == 0 then
@@ -422,7 +482,10 @@ function Forge.construire(k: K)
 	for i = 0, 83 do
 		local a = i / 84 * 2 * math.pi
 		local h = 74 + (i * 29 % 40)
-		k:bloc(V(20, h, 22), CFrame.Angles(0, a, 0) * CFrame.new(259 + (i % 3) * 3, h / 2 - 12, 0) * CFrame.Angles(0, (i % 4) * 0.2, 0), if i % 3 == 0 then ROCHE else BASALTE_2)
+		local pied = CFrame.Angles(0, a, 0) * CFrame.new(259 + (i % 3) * 3, -12, 0)
+		k:habiller("ForgeFalaise", pied * CFrame.Angles(0, -math.pi / 2, 0), { ech = V(0.98, h / 80, 1), ombre = false }, function()
+			k:bloc(V(20, h, 22), pied * CFrame.new(0, h / 2, 0) * CFrame.Angles(0, (i % 4) * 0.2, 0), if i % 3 == 0 then ROCHE else BASALTE_2)
+		end)
 	end
 	for i = 0, 3 do
 		k:dans(CFrame.Angles(0, i * math.pi / 2, 0), function()
@@ -436,6 +499,9 @@ function Forge.construire(k: K)
 			local r = 30 + (i * 31 % 205)
 			local h = 14 + (i * 13 % 22)
 			local p = V(math.cos(a) * r, 92 - h / 2, math.sin(a) * r)
+			if k:modele("ForgeStalactite", CFrame.new(p.X, 92, p.Z) * CFrame.Angles(0, i, 0), { ech = V(1, h * 1.4 / 30, 1), ombre = false }) then
+				continue
+			end
 			k:bloc(V(7, h, 7), CFrame.new(p), ROCHE)
 			k:bloc(V(4, h * 0.6, 4), CFrame.new(p - V(0, h * 0.75, 0)), BASALTE_2)
 			k:bloc(V(2, h * 0.4, 2), CFrame.new(p - V(0, h * 1.2, 0)), BASALTE_2)

@@ -28,85 +28,93 @@ local PONT = -34 -- hauteur du grand pont
 
 -- Aile de panneaux solaires : un mur long pour courir, avec sa structure dorée
 local function aile(k: K, cf: CFrame, long: number, haut: number)
-	k:dans(cf, function()
-		k:bloc(V(long, haut, 1.6), CFrame.new(0, 0, 0), SOLAIRE)
-		k:decor(function()
-			local n = math.floor(long / 6)
-			for i = 0, n do
-				local x = -long / 2 + i * long / n
-				for _, sz in { -0.86, 0.86 } do
-					k:bloc(V(0.3, haut, 0.12), CFrame.new(x, 0, sz), COQUE_2)
+	k:habiller("OrbiteAile", cf, { ech = V(long / 34, haut / 16, 1), A = ROUGE.couleur, B = BLEU.couleur }, function()
+		k:dans(cf, function()
+			k:bloc(V(long, haut, 1.6), CFrame.new(0, 0, 0), SOLAIRE)
+			k:decor(function()
+				local n = math.floor(long / 6)
+				for i = 0, n do
+					local x = -long / 2 + i * long / n
+					for _, sz in { -0.86, 0.86 } do
+						k:bloc(V(0.3, haut, 0.12), CFrame.new(x, 0, sz), COQUE_2)
+					end
 				end
-			end
-			for q = -2, 2 do
-				for _, sz in { -0.86, 0.86 } do
-					k:bloc(V(long, 0.18, 0.12), CFrame.new(0, q * haut / 5, sz), COQUE_2)
+				for q = -2, 2 do
+					for _, sz in { -0.86, 0.86 } do
+						k:bloc(V(long, 0.18, 0.12), CFrame.new(0, q * haut / 5, sz), COQUE_2)
+					end
 				end
-			end
-			for _, sy in { -1, 1 } do
-				k:bloc(V(long + 1, 0.8, 2.2), CFrame.new(0, sy * haut / 2, 0), DORE)
-				k:bloc(V(long, 0.2, 2.4), CFrame.new(0, sy * (haut / 2 - 0.7), 0), BLEU)
-			end
-			for _, sx in { -1, 1 } do
-				k:bloc(V(0.8, haut + 0.8, 2.2), CFrame.new(sx * long / 2, 0, 0), DORE)
-				local feu = k:boule(0.5, CFrame.new(sx * long / 2, haut / 2 + 0.9, 0), ROUGE)
-				k:animer(feu, "Clignote", { Periode = 2 })
-			end
+				for _, sy in { -1, 1 } do
+					k:bloc(V(long + 1, 0.8, 2.2), CFrame.new(0, sy * haut / 2, 0), DORE)
+					k:bloc(V(long, 0.2, 2.4), CFrame.new(0, sy * (haut / 2 - 0.7), 0), BLEU)
+				end
+				for _, sx in { -1, 1 } do
+					k:bloc(V(0.8, haut + 0.8, 2.2), CFrame.new(sx * long / 2, 0, 0), DORE)
+					local feu = k:boule(0.5, CFrame.new(sx * long / 2, haut / 2 + 0.9, 0), ROUGE)
+					k:animer(feu, "Clignote", { Periode = 2 })
+				end
+			end)
 		end)
 	end)
 end
 
 -- Module habitable : une plateforme avec coque arrondie, hublots et sas
 local function module(k: K, cf: CFrame, accent: Kit.Style, avecToit: boolean)
-	k:dans(cf, function()
-		k:bloc(V(36, 2, 30), CFrame.new(0, -1, 0), SOL)
-		k:bloc(V(37, 5, 31), CFrame.new(0, -4.5, 0), COQUE_2)
-		k:decor(function()
-			k:bloc(V(37.4, 0.4, 31.4), CFrame.new(0, -1.4, 0), accent)
-			k:bloc(V(24, 5, 20), CFrame.new(0, -9, 0), SOMBRE)
-			for i = -1, 1 do
-				k:cylindre(2, 5, CFrame.new(i * 8, -13, 0), DORE)
-				k:cylindre(1.5, 0.4, CFrame.new(i * 8, -15.6, 0), BLEU)
-			end
-			for i = -2, 2 do
-				k:bloc(V(0.25, 0.06, 30), CFrame.new(i * 7, 0.02, 0), SOMBRE)
-				k:bloc(V(36, 0.06, 0.25), CFrame.new(0, 0.02, i * 6), SOMBRE)
-			end
-			for _, sx in { -1, 1 } do -- bandes de danger
-				for q = -4, 4 do
-					k:bloc(V(0.9, 0.08, 1.4), CFrame.new(sx * 17, 0.03, q * 3) * CFrame.Angles(0, 0.7, 0), S(255, 196, 40, M.SmoothPlastic))
+	k:carreler("OrbiteSol", cf, 36, 30)
+	k:habiller("OrbiteModule", cf, { A = accent.couleur }, function()
+		k:dans(cf, function()
+			k:bloc(V(36, 2, 30), CFrame.new(0, -1, 0), SOL)
+			k:bloc(V(37, 5, 31), CFrame.new(0, -4.5, 0), COQUE_2)
+			k:decor(function()
+				k:bloc(V(37.4, 0.4, 31.4), CFrame.new(0, -1.4, 0), accent)
+				k:bloc(V(24, 5, 20), CFrame.new(0, -9, 0), SOMBRE)
+				for i = -1, 1 do
+					k:cylindre(2, 5, CFrame.new(i * 8, -13, 0), DORE)
+					k:cylindre(1.5, 0.4, CFrame.new(i * 8, -15.6, 0), BLEU)
 				end
+				for i = -2, 2 do
+					k:bloc(V(0.25, 0.06, 30), CFrame.new(i * 7, 0.02, 0), SOMBRE)
+					k:bloc(V(36, 0.06, 0.25), CFrame.new(0, 0.02, i * 6), SOMBRE)
+				end
+				for _, sx in { -1, 1 } do -- bandes de danger
+					for q = -4, 4 do
+						k:bloc(V(0.9, 0.08, 1.4), CFrame.new(sx * 17, 0.03, q * 3) * CFrame.Angles(0, 0.7, 0), S(255, 196, 40, M.SmoothPlastic))
+					end
+				end
+			end)
+			if avecToit then
+			k:modele("OrbiteToit", CFrame.identity, { A = accent.couleur, V = Color3.fromRGB(150, 210, 255) })
+				for _, sx in { -1, 1 } do
+					for _, sz in { -1, 1 } do
+						k:bloc(V(2, 14, 2), CFrame.new(sx * 16, 7, sz * 13), COQUE)
+						k:decor(function()
+							k:bloc(V(2.2, 0.4, 2.2), CFrame.new(sx * 16, 10, sz * 13), accent)
+						end)
+					end
+				end
+				k:bloc(V(36, 1.6, 21), CFrame.new(0, 14.8, 4.5), COQUE)
+				k:decor(function()
+					k:bloc(V(24, 0.3, 1), CFrame.new(0, 13.9, 6), BLANC)
+					k:bloc(V(24, 0.3, 1), CFrame.new(0, 13.9, -2), BLANC)
+					k:bloc(V(36.6, 0.5, 21.6), CFrame.new(0, 14.8, 4.5), accent)
+				end)
+				k:bloc(V(26, 8, 0.8), CFrame.new(0, 4.5, 14), VERRE)
+				k:lumiere(V(0, 11, 0), Color3.fromRGB(210, 230, 255), 36, 1.6)
 			end
 		end)
-		if avecToit then
-			for _, sx in { -1, 1 } do
-				for _, sz in { -1, 1 } do
-					k:bloc(V(2, 14, 2), CFrame.new(sx * 16, 7, sz * 13), COQUE)
-					k:decor(function()
-						k:bloc(V(2.2, 0.4, 2.2), CFrame.new(sx * 16, 10, sz * 13), accent)
-					end)
-				end
-			end
-			k:bloc(V(36, 1.6, 21), CFrame.new(0, 14.8, 4.5), COQUE)
-			k:decor(function()
-				k:bloc(V(24, 0.3, 1), CFrame.new(0, 13.9, 6), BLANC)
-				k:bloc(V(24, 0.3, 1), CFrame.new(0, 13.9, -2), BLANC)
-				k:bloc(V(36.6, 0.5, 21.6), CFrame.new(0, 14.8, 4.5), accent)
-			end)
-			k:bloc(V(26, 8, 0.8), CFrame.new(0, 4.5, 14), VERRE)
-			k:lumiere(V(0, 11, 0), Color3.fromRGB(210, 230, 255), 36, 1.6)
-		end
 	end)
 end
 
 local function caisse(k: K, cf: CFrame, accent: Kit.Style)
-	k:dans(cf, function()
-		k:bloc(V(5, 4, 4), CFrame.new(0, 2, 0), COQUE_2)
-		k:decor(function()
-			for _, sx in { -2.3, 2.3 } do
-				k:bloc(V(0.5, 4.2, 4.2), CFrame.new(sx, 2, 0), SOMBRE)
-			end
-			k:bloc(V(3, 0.3, 4.15), CFrame.new(0, 3, 0), accent)
+	k:habiller("OrbiteCaisse", cf, { A = accent.couleur }, function()
+		k:dans(cf, function()
+			k:bloc(V(5, 4, 4), CFrame.new(0, 2, 0), COQUE_2)
+			k:decor(function()
+				for _, sx in { -2.3, 2.3 } do
+					k:bloc(V(0.5, 4.2, 4.2), CFrame.new(sx, 2, 0), SOMBRE)
+				end
+				k:bloc(V(3, 0.3, 4.15), CFrame.new(0, 3, 0), accent)
+			end)
 		end)
 	end)
 end
@@ -128,59 +136,67 @@ local function asteroide(k: K, p: Vector3, r: number, graine: number, solide: bo
 			end
 		end)
 	end
-	if solide then
-		poser()
-	else
-		k:decor(poser)
-	end
+	local cf = CFrame.new(p) * CFrame.Angles(0, graine * 1.7, 0)
+	k:habiller("OrbiteAsteroide", cf, { ech = Vector3.one * r / 10, ombre = solide }, function()
+		if solide then
+			poser()
+		else
+			k:decor(poser)
+		end
+	end)
 end
 
 -- Conteneur : couvert solide, on peut les empiler
 local function conteneur(k: K, cf: CFrame, s: Kit.Style)
-	k:dans(cf, function()
-		k:bloc(V(8, 8, 18), CFrame.new(0, 4, 0), s)
-		k:decor(function()
-			for _, sz in { -8.8, 0, 8.8 } do
-				k:bloc(V(8.4, 8.3, 0.7), CFrame.new(0, 4.05, sz), SOMBRE)
-			end
-			k:bloc(V(8.2, 0.4, 17), CFrame.new(0, 6.6, 0), BLANC)
+	k:habiller(if s.couleur.R > s.couleur.B then "OrbiteConteneurA" else "OrbiteConteneurB", cf, nil, function()
+		k:dans(cf, function()
+			k:bloc(V(8, 8, 18), CFrame.new(0, 4, 0), s)
+			k:decor(function()
+				for _, sz in { -8.8, 0, 8.8 } do
+					k:bloc(V(8.4, 8.3, 0.7), CFrame.new(0, 4.05, sz), SOMBRE)
+				end
+				k:bloc(V(8.2, 0.4, 17), CFrame.new(0, 6.6, 0), BLANC)
+			end)
 		end)
 	end)
 end
 
 -- Hangar ouvert des deux côtés : on le traverse, ou on court sur son toit
 local function hangar(k: K, cf: CFrame, accent: Kit.Style)
-	k:dans(cf, function()
-		for _, sx in { -1, 1 } do
-			k:bloc(V(2, 18, 46), CFrame.new(sx * 21, 9, 0), COQUE)
+	k:habiller("OrbiteHangar", cf, { A = accent.couleur }, function()
+		k:dans(cf, function()
+			for _, sx in { -1, 1 } do
+				k:bloc(V(2, 18, 46), CFrame.new(sx * 21, 9, 0), COQUE)
+				k:decor(function()
+					k:bloc(V(2.3, 0.5, 46), CFrame.new(sx * 21, 3, 0), accent)
+					k:bloc(V(2.3, 0.5, 46), CFrame.new(sx * 21, 15, 0), accent)
+					for q = -2, 2 do
+						k:bloc(V(3, 18, 1.4), CFrame.new(sx * 21, 9, q * 11), COQUE_2)
+					end
+				end)
+			end
+			k:bloc(V(44, 2, 46), CFrame.new(0, 19, 0), COQUE_2)
 			k:decor(function()
-				k:bloc(V(2.3, 0.5, 46), CFrame.new(sx * 21, 3, 0), accent)
-				k:bloc(V(2.3, 0.5, 46), CFrame.new(sx * 21, 15, 0), accent)
-				for q = -2, 2 do
-					k:bloc(V(3, 18, 1.4), CFrame.new(sx * 21, 9, q * 11), COQUE_2)
+				for q = -1, 1 do
+					k:bloc(V(30, 0.3, 1.2), CFrame.new(0, 17.9, q * 14), BLANC)
+					k:bloc(V(44, 0.08, 0.4), CFrame.new(0, 20.04, q * 14), SOMBRE)
+				end
+				for _, sz in { -23.2, 23.2 } do
+					k:bloc(V(44.6, 1, 0.5), CFrame.new(0, 19, sz), accent)
 				end
 			end)
-		end
-		k:bloc(V(44, 2, 46), CFrame.new(0, 19, 0), COQUE_2)
-		k:decor(function()
-			for q = -1, 1 do
-				k:bloc(V(30, 0.3, 1.2), CFrame.new(0, 17.9, q * 14), BLANC)
-				k:bloc(V(44, 0.08, 0.4), CFrame.new(0, 20.04, q * 14), SOMBRE)
-			end
-			for _, sz in { -23.2, 23.2 } do
-				k:bloc(V(44.6, 1, 0.5), CFrame.new(0, 19, sz), accent)
-			end
+			k:lumiere(V(0, 14, 0), Color3.fromRGB(215, 230, 255), 52, 1.8)
+			conteneur(k, CFrame.new(-12, 0, 8), S(198, 98, 44, M.Metal))
+			caisse(k, CFrame.new(10, 0, -10) * CFrame.Angles(0, 0.4, 0), accent)
+			caisse(k, CFrame.new(12, 0, 6), accent)
 		end)
-		k:lumiere(V(0, 14, 0), Color3.fromRGB(215, 230, 255), 52, 1.8)
-		conteneur(k, CFrame.new(-12, 0, 8), S(198, 98, 44, M.Metal))
-		caisse(k, CFrame.new(10, 0, -10) * CFrame.Angles(0, 0.4, 0), accent)
-		caisse(k, CFrame.new(12, 0, 6), accent)
 	end)
 end
 
 -- Le grand pont sous la station, et le deuxième cercle de modules
 local function pont(k: K)
-	k:cylindre(246, 4, CFrame.new(0, PONT - 2, 0), S(74, 80, 96, M.DiamondPlate))
+	k:cylindre(246, 4, CFrame.new(0, PONT - 2, 0), S(104, 112, 130, M.DiamondPlate))
+	k:carreler("OrbiteSol", CFrame.new(0, PONT, 0), 480, 480, 32, 249)
 	k:decor(function()
 		k:cylindre(250, 10, CFrame.new(0, PONT - 7.1, 0), COQUE_2)
 		k:anneau(243, 1.4, 0.4, CFrame.new(0, PONT + 0.1, 0), ORANGE, 48)
@@ -190,18 +206,22 @@ local function pont(k: K)
 			k:dans(CFrame.Angles(0, q / 24 * 2 * math.pi, 0), function()
 				k:bloc(V(82, 0.08, 0.5), CFrame.new(108, PONT + 0.03, 0), SOMBRE)
 				k:bloc(V(84, 0.08, 0.5), CFrame.new(198, PONT + 0.03, 0), SOMBRE)
-				k:bloc(V(3, 9, 3), CFrame.new(243, PONT + 4.5, 0), COQUE_2)
-				k:bloc(V(3.3, 0.6, 3.3), CFrame.new(243, PONT + 8, 0), if q % 2 == 0 then ORANGE else BLEU)
+				k:habiller("OrbiteBalise", CFrame.new(243, PONT, 0), { A = if q % 2 == 0 then ORANGE.couleur else BLEU.couleur }, function()
+					k:bloc(V(3, 9, 3), CFrame.new(243, PONT + 4.5, 0), COQUE_2)
+					k:bloc(V(3.3, 0.6, 3.3), CFrame.new(243, PONT + 8, 0), if q % 2 == 0 then ORANGE else BLEU)
+				end)
 			end)
 		end
 		k:anneau(243, 0.6, 0.6, CFrame.new(0, PONT + 5, 0), COQUE, 48)
 	end)
 	-- le pilier central, sous le moyeu
+	k:habiller("OrbitePilier", CFrame.new(0, PONT, 0), nil, function()
 	k:cylindre(9, 26, CFrame.new(0, PONT + 13, 0), COQUE)
 	k:decor(function()
 		for _, y in { 5, 13, 21 } do
 			k:anneau(9.2, 0.7, 0.7, CFrame.new(0, PONT + y, 0), BLEU, 20)
 		end
+	end)
 	end)
 	k:lumiere(V(0, PONT + 16, 22), Color3.fromRGB(120, 200, 255), 60, 1.8)
 	local hauteurs = { 4, 14, -8, 10 }
@@ -211,11 +231,14 @@ local function pont(k: K)
 		-- un module loin derrière chaque premier module, relié par un bras
 		local avant = ({ 0, 12, -4, 8 })[i + 1]
 		local a, b = V(0, avant - 0.6, 86), V(0, y - 0.6, 146)
-		k:bloc(V(9, 1.2, (b - a).Magnitude), CFrame.lookAt((a + b) / 2, b), SOL)
+		local axe = CFrame.lookAt((a + b) / 2, b)
+		k:cacher(k:repeter("OrbiteBras", axe * CFrame.new(0, 0.6, 0), (b - a).Magnitude, 10, 8, { A = accent.couleur }), function()
+		k:bloc(V(9, 1.2, (b - a).Magnitude), axe, SOL)
 		k:decor(function()
 			for _, sx in { -4.4, 4.4 } do
 				k:barre(a + V(sx, 0.7, 0), b + V(sx, 0.7, 0), 0.3, accent)
 			end
+		end)
 		end)
 		module(k, CFrame.new(0, y, 161), accent, i % 2 == 1)
 		k:dans(CFrame.new(0, y, 161), function()
@@ -230,13 +253,17 @@ local function pont(k: K)
 		-- dans l'angle : la plateforme d'atterrissage et sa navette
 		k:dans(CFrame.Angles(0, math.pi / 4, 0), function()
 			local h = ({ -12, 2, -6, 8 })[i + 1]
+			k:modele("OrbitePilier", CFrame.new(0, PONT, 158), { ech = V(5 / 9, (h - 2 - PONT) / 26, 5 / 9) })
+			k:habiller("OrbitePlateforme", CFrame.new(0, h, 158), { A = accent.couleur }, function()
 			k:cylindre(24, 2, CFrame.new(0, h - 1, 158), SOL)
 			k:cylindre(5, h - 2 - PONT, CFrame.new(0, (h - 2 + PONT) / 2, 158), COQUE_2)
 			k:decor(function()
 				k:anneau(23.4, 0.8, 0.3, CFrame.new(0, h, 158), accent, 30)
 				k:anneau(12, 0.6, 0.1, CFrame.new(0, h + 0.03, 158), S(255, 196, 40, M.SmoothPlastic), 24)
 			end)
+			end)
 			k:dans(CFrame.new(2, h - 0.7, 158) * CFrame.Angles(0, 0.6, 0), function()
+				k:habiller("OrbiteNavette", CFrame.new(0, 0.7, 0), { A = ORANGE.couleur, B = BLEU.couleur }, function()
 				k:bloc(V(7, 5, 18), CFrame.new(0, 3.6, 0), COQUE)
 				k:coin(V(7, 5, 6), CFrame.new(0, 3.6, -12), COQUE)
 				k:bloc(V(22, 0.8, 7), CFrame.new(0, 2.6, 4), COQUE_2)
@@ -244,6 +271,7 @@ local function pont(k: K)
 				k:decor(function()
 					k:bloc(V(5, 2.4, 1), CFrame.new(0, 3.6, 9.4), BLEU)
 					k:bloc(V(22.4, 0.3, 0.6), CFrame.new(0, 2.6, 0.4), ORANGE)
+				end)
 				end)
 			end)
 			k:soin(V(-14, h, 150))
@@ -261,6 +289,11 @@ local function pont(k: K)
 			k:remonter(V(0, PONT, 48), V(0, 0, -1), -PONT, 24)
 		end)
 		-- sous les modules : murs pour courir et remontées
+		local murs = false
+		for _, p in { V(26, PONT, 60), V(-30, PONT, 116) } do
+			murs = k:modele("OrbiteMur", CFrame.new(p) * CFrame.Angles(0, math.pi / 2, 0), { A = accent.couleur })
+		end
+		k:cacher(murs, function()
 		k:bloc(V(3, 16, 40), CFrame.new(26, PONT + 8, 60), COQUE)
 		k:bloc(V(3, 16, 40), CFrame.new(-30, PONT + 8, 116), COQUE)
 		k:decor(function()
@@ -268,6 +301,7 @@ local function pont(k: K)
 				k:bloc(V(3.3, 0.5, 40), CFrame.new(p + V(0, PONT + 14, 0)), accent)
 				k:bloc(V(3.3, 0.5, 40), CFrame.new(p + V(0, PONT + 3, 0)), accent)
 			end
+		end)
 		end)
 		conteneur(k, CFrame.new(-14, PONT, 70), S(150, 158, 174, M.Metal))
 		conteneur(k, CFrame.new(30, PONT, 150) * CFrame.Angles(0, 1.4, 0), S(52, 108, 160, M.Metal))
@@ -290,8 +324,8 @@ local Orbite = {
 		ClockTime = 9.2,
 		Brightness = 2,
 		ExposureCompensation = -0.05,
-		Ambient = Color3.fromRGB(84, 88, 106),
-		OutdoorAmbient = Color3.fromRGB(96, 102, 124),
+		Ambient = Color3.fromRGB(106, 110, 130),
+		OutdoorAmbient = Color3.fromRGB(120, 126, 148),
 		ColorShift_Top = Color3.fromRGB(255, 240, 220),
 		ColorShift_Bottom = Color3.fromRGB(40, 60, 110),
 		etoiles = 5000,
@@ -302,6 +336,7 @@ local Orbite = {
 }
 
 function Orbite.construire(k: K)
+	k.couleurs = { A = ORANGE.couleur, B = BLEU.couleur, C = Color3.fromRGB(190, 220, 245) }
 	-- L'espace : une grande coque noire tout autour (le ciel de jour de Roblox est caché derrière)
 	k:decor(function()
 		for _, f in { { 0, 1, 0 }, { 0, -1, 0 }, { 1, 0, 0 }, { -1, 0, 0 }, { 0, 0, 1 }, { 0, 0, -1 } } do
@@ -336,6 +371,7 @@ function Orbite.construire(k: K)
 
 	pont(k)
 	-- Le moyeu central : deux étages et un réacteur
+	k:habiller("OrbiteMoyeu", CFrame.identity, nil, function()
 	k:cylindre(24, 2, CFrame.new(0, -1, 0), SOL)
 	k:cylindre(25, 8, CFrame.new(0, -6, 0), COQUE_2)
 	k:decor(function()
@@ -345,6 +381,8 @@ function Orbite.construire(k: K)
 		k:cylindre(6, 0.6, CFrame.new(0, -28.4, 0), BLEU)
 		k:anneau(18, 0.3, 0.08, CFrame.new(0, 0.05, 0), SOMBRE, 30)
 	end)
+	end)
+	k:habiller("OrbiteColonne", CFrame.identity, nil, function()
 	k:cylindre(5, 26, CFrame.new(0, 13, 0), COQUE)
 	k:decor(function()
 		for i = 0, 5 do
@@ -356,17 +394,25 @@ function Orbite.construire(k: K)
 			k:anneau(5.4, 0.7, 0.9, CFrame.new(0, y, 0), COQUE_2, 16)
 		end
 	end)
-	k:cylindre(15, 1.6, CFrame.new(0, 25, 0), COQUE)
+	end)
+	k:habiller("OrbitePlateforme", CFrame.new(0, 25.8, 0), { ech = V(0.625, 0.625, 0.625), A = ORANGE.couleur }, function()
+		k:cylindre(15, 1.6, CFrame.new(0, 25, 0), COQUE)
+		k:decor(function()
+			k:anneau(14.6, 0.7, 0.4, CFrame.new(0, 25, 0), ORANGE, 24)
+		end)
+	end)
 	k:decor(function()
-		k:anneau(14.6, 0.7, 0.4, CFrame.new(0, 25, 0), ORANGE, 24)
 		-- antenne parabolique et anneaux qui tournent
 		local anneaux = k:groupe("Anneaux", CFrame.new(0, 44, 0), function()
+			if k:modele("OrbiteAnneaux", CFrame.new(0, 44, 0), { A = ORANGE.couleur, C = Color3.fromRGB(150, 215, 255) }) then
+				return
+			end
 			k:anneau(20, 1.2, 1.2, CFrame.new(0, 44, 0) * CFrame.Angles(0.35, 0, 0), COQUE_2, 30)
 			k:anneau(20.8, 0.4, 0.4, CFrame.new(0, 44, 0) * CFrame.Angles(0.35, 0, 0), BLEU, 30)
 			k:anneau(15, 0.8, 0.8, CFrame.new(0, 44, 0) * CFrame.Angles(-0.5, 0, 0.4), DORE, 26)
 		end)
 		k:animer(anneaux, "Tourne", { Vitesse = 0.35 })
-		k:boule(4, CFrame.new(0, 44, 0), S(130, 210, 255, M.Neon))
+		k:boule(3.6, CFrame.new(0, 44, 0), S(130, 210, 255, M.Neon))
 	end)
 	k:lumiere(V(0, 40, 0), Color3.fromRGB(120, 200, 255), 60, 3)
 	k:soin(V(0, 25.8, 0))
@@ -388,6 +434,7 @@ function Orbite.construire(k: K)
 			local a, b = V(0, -0.6, 23.5), V(0, y - 0.6, 56)
 			local bras = CFrame.lookAt((a + b) / 2, b)
 			local l = (b - a).Magnitude
+			k:cacher(k:repeter("OrbiteBras", bras * CFrame.new(0, 0.6, 0), l, 8, 8, { A = accent.couleur }), function()
 			k:bloc(V(9, 1.2, l), bras, SOL)
 			k:decor(function()
 				for q = 0, 4 do
@@ -398,6 +445,7 @@ function Orbite.construire(k: K)
 						k:bloc(V(8, 0.2, 0.4), CFrame.new(0, 8.1, 0), accent)
 					end)
 				end
+			end)
 			end)
 			module(k, CFrame.new(0, y, 71), accent, i % 2 == 0)
 			k:dans(CFrame.new(0, y, 71), function()
@@ -429,7 +477,8 @@ function Orbite.construire(k: K)
 			asteroide(k, V(8, y + 26, 52), 6, 40 + i, true)
 			k:grappin(V(-10, y + 34, 74))
 			k:decor(function()
-				for q = 0, 5 do
+				local cristaux = k:modele("OrbiteCristaux", CFrame.new(0, y + 0.5, 78))
+				for q = 0, if cristaux then -1 else 5 do
 					k:bloc(V(1, 2.4, 1), CFrame.new(-6 + q * 2.2, y + 0.6, 78) * CFrame.Angles(0.3 * (q % 3 - 1), q, 0.4), BLEU)
 				end
 			end)
@@ -449,6 +498,9 @@ function Orbite.construire(k: K)
 			local fin = V(-depart.X, depart.Y + 20, -depart.Z * 0.4 + 170)
 			local cf = CFrame.lookAt(depart, fin)
 			local nav = k:groupe("Navette", cf, function()
+				if k:modele("OrbiteNavette", cf * CFrame.new(0, -3.6, 0), { ech = V(1.1, 1.1, 1.1), A = ORANGE.couleur, B = BLEU.couleur, ombre = false }) then
+					return
+				end
 				k:dans(cf, function()
 					k:bloc(V(7, 5, 20), CFrame.new(0, 0, 0), COQUE)
 					k:coin(V(7, 5, 7), CFrame.new(0, 0, -13.5), COQUE)

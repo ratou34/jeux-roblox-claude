@@ -307,7 +307,7 @@ local function construireArme(nom: string, opts: Options): Model
 			else
 				mesh.Material = Enum.Material.Glass
 				mesh.Color = skin.verre
-				mesh.Transparency = 0.35
+				mesh.Transparency = 0.6
 				mesh.CastShadow = false
 			end
 			regler(mesh, ancre, false)

@@ -142,7 +142,7 @@ verifier(contient("Dash") and not contient("COLLECTION"), "l'affichage de jeu es
 for i, code in { "One", "Two", "Three", "Four" } do
 	F.action("VelociteArme", true, code) F.avancer(0.9)
 	F.souris = true F.action("VelociteTir", true) F.avancer(1.2) F.action("VelociteTir", false) F.souris = false
-	F.action("VelociteVisee", true) F.avancer(0.6) if i == 4 then photo("14_lunette") end F.action("VelociteVisee", false)
+	F.action("VelociteVisee", true) F.avancer(0.6) photo(({ "14_vise_pulsar", "14_vise_eventail", "14_vise_comete", "14_lunette" })[i]) F.action("VelociteVisee", false)
 	F.action("VelociteRecharge", true) F.avancer(0.4) if i == 1 then photo("15_recharge") end F.avancer(2.6)
 end
 for _, a in { "VelociteSaut", "VelociteDash", "VelociteGlisser", "VelociteGrappin" } do F.action(a, true) F.avancer(0.5) F.action(a, false) F.avancer(0.5) end

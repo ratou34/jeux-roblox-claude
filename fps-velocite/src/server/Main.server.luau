@@ -4,11 +4,13 @@
 
 local Arene = require(script.Parent.Arene)
 local Combat = require(script.Parent.Combat)
+local Decors = require(script.Parent.Decors)
 local Partie = require(script.Parent.Partie)
 local Profil = require(script.Parent.Profil)
 
 Arene.rangerModelesImportes()
 Arene.rangerArmesImportees(Combat.rafraichirTout)
+Decors.charger()
 Combat.demarrer()
 Profil.demarrer(Combat.rafraichirVisuel)
 Partie.demarrer()

@@ -63,7 +63,11 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 	-- on ne parle des fichiers importés que s'il y a un problème
 	local etatSons = UI.texte({ Size = UDim2.fromOffset(340, 40), Position = UDim2.fromOffset(64, 490), Font = UI.TEXTE, TextSize = 15, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top }, cadre)
 	local etatArmes = UI.texte({ Size = UDim2.fromOffset(340, 40), Position = UDim2.fromOffset(64, 534), Font = UI.TEXTE, TextSize = 15, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top }, cadre)
+	local etatDecors = UI.texte({ Size = UDim2.fromOffset(340, 40), Position = UDim2.fromOffset(64, 578), Font = UI.TEXTE, TextSize = 15, TextColor3 = UI.JAUNE, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top }, cadre)
 	local function majEtats()
+		local texteDecors = ReplicatedStorage:GetAttribute("MessageDecors")
+		etatDecors.Text = if typeof(texteDecors) == "string" then texteDecors else ""
+		etatDecors.Visible = etatDecors.Text ~= ""
 		local e = Sons.etat()
 		etatSons.Visible = e ~= "ok" and e ~= "chargement"
 		etatSons.Text, etatSons.TextColor3 = Sons.explication(), if e == "aucun" then UI.JAUNE else UI.ROUGE
@@ -80,6 +84,7 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 	Sons.surEtat(majEtats)
 	ReplicatedStorage:GetAttributeChangedSignal("EtatArmes"):Connect(majEtats)
 	ReplicatedStorage:GetAttributeChangedSignal("MessageArmes"):Connect(majEtats)
+	ReplicatedStorage:GetAttributeChangedSignal("MessageDecors"):Connect(majEtats)
 	majEtats()
 
 	local index = math.random(1, #ASTUCES)

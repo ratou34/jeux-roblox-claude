@@ -22,7 +22,7 @@ for f in besoin:
             mi = Vector([min(x[k] for x in v) for k in range(3)]); ma = Vector([max(x[k] for x in v) for k in range(3)])
             MESH[o.name] = (me, (mi + ma) / 2, ma - mi); MATS[o.name] = me.materials[0] if me.materials else None
         bpy.data.objects.remove(o)
-sc.render.engine = 'CYCLES'; sc.cycles.samples = 24; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 3; sc.cycles.transparent_max_bounces = 12
+sc.render.engine = 'CYCLES'; sc.cycles.samples = 10; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 3; sc.cycles.transparent_max_bounces = 12
 sc.render.threads_mode = 'FIXED'; sc.render.threads = 2; sc.view_settings.view_transform = 'Standard'
 w = bpy.data.worlds.new('w'); w.use_nodes = True; sc.world = w; fond = w.node_tree.nodes['Background']
 def mesh(n, f):
@@ -57,7 +57,11 @@ for nom in noms:
         if o is not cam: bpy.data.objects.remove(o)
     if cam.name not in sc.objects: sc.collection.objects.link(cam)
     sc.camera = cam; C = cadre(d['cam']['cf']); cam.matrix_world = P @ C; cam.data.angle_y = math.radians(d['cam']['fov']); cam.data.angle = math.radians(d['cam']['fov'])
+    # les lumières les plus proches seulement : une carte en a 200, le rendu prendrait dix minutes
+    lums = sorted((q for q in d['parts'] or [] if q['t'] == 'L'), key=lambda q: sum((q['c'][i] - d['cam']['cf'][i]) ** 2 for i in range(3)))[12:]
+    loin = {id(q) for q in lums}
     for q in d['parts'] or []:
+        if id(q) in loin: continue
         if q['t'] == 'L':
             if q['s'][1] <= 0 or vig: continue
             l = bpy.data.lights.new('l', 'POINT'); l.color = q['r']; l.energy = q['s'][1] * 11; portee(l, q['s'][0]); l.shadow_soft_size = .4

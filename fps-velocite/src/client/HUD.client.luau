@@ -94,23 +94,36 @@ couleursEcran.Parent = camera
 local lunette = UI.boite({ Size = UDim2.fromScale(1, 1), Visible = false }, racine)
 do
 	local R = 390 -- rayon du rond
+	-- autour du rond, un voile léger : on garde un œil sur ce qui se passe à côté.
+	-- Il est fait de bandes qui suivent le cercle, sans jamais se chevaucher (sinon on verrait des traits).
+	local VOILE = 0.62
 	for _, d in {
 		{ UDim2.new(0.5, -R, 1, 0), UDim2.fromScale(0, 0) },
 		{ UDim2.new(0.5, -R, 1, 0), UDim2.new(0.5, R, 0, 0) },
-		{ UDim2.new(0, R * 2, 0.5, -R), UDim2.new(0.5, -R, 0, 0) },
-		{ UDim2.new(0, R * 2, 0.5, -R), UDim2.new(0.5, -R, 0.5, R) },
 	} do
-		UI.cadre({ Size = d[1], Position = d[2], BackgroundColor3 = NOIR }, lunette)
+		UI.cadre({ Size = d[1], Position = d[2], BackgroundColor3 = NOIR, BackgroundTransparency = VOILE }, lunette)
 	end
-	-- un anneau très épais cache les coins entre le rond et le carré
-	local anneau = UI.boite({ Size = UDim2.fromOffset(R * 2, R * 2), Position = CENTRE, AnchorPoint = MILIEU }, lunette)
+	local N = 48
+	for i = 0, N - 1 do
+		local x0, x1 = math.round(-R * math.cos(i / N * math.pi)), math.round(-R * math.cos((i + 1) / N * math.pi))
+		local h = math.round(R * math.sin((i + 0.5) / N * math.pi))
+		for _, bas in { false, true } do
+			UI.cadre({
+				Size = UDim2.new(0, x1 - x0, 0.5, -h),
+				Position = UDim2.new(0.5, x0, if bas then 0.5 else 0, if bas then h else 0),
+				BackgroundColor3 = NOIR,
+				BackgroundTransparency = VOILE,
+			}, lunette)
+		end
+	end
+	-- la monture : un anneau fin, qui cache aussi les petites marches des bandes
+	local anneau = UI.boite({ Size = UDim2.fromOffset(R * 2 - 14, R * 2 - 14), Position = CENTRE, AnchorPoint = MILIEU }, lunette)
 	UI.arrondi(anneau, R)
-	UI.contour(anneau, NOIR, 0, 165)
-	-- bord flou du verre
-	for k = 1, 4 do
-		local bord = UI.boite({ Size = UDim2.fromOffset(R * 2 - k * 8, R * 2 - k * 8), Position = CENTRE, AnchorPoint = MILIEU }, lunette)
+	UI.contour(anneau, NOIR, 0, 22)
+	for k = 1, 2 do
+		local bord = UI.boite({ Size = UDim2.fromOffset(R * 2 - 14 - k * 8, R * 2 - 14 - k * 8), Position = CENTRE, AnchorPoint = MILIEU }, lunette)
 		UI.arrondi(bord, R)
-		UI.contour(bord, NOIR, 0.25 + k * 0.15, 4)
+		UI.contour(bord, NOIR, 0.35 + k * 0.2, 4)
 	end
 	-- réticule : traits fins au centre, épais vers les bords, graduations sous le centre
 	for _, d in { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } } do

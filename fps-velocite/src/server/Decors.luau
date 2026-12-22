@@ -1,0 +1,235 @@
+--!strict
+-- 🏗️ LES DÉCORS 3D
+-- Range les modèles de blender/export/VelociteDecors.glb (importés dans Studio, ou chargés avec leur ID),
+-- puis les pose sur les cartes. Tant qu'ils ne sont pas là, les cartes gardent leurs formes simples :
+-- le jeu marche pareil, car les collisions viennent toujours des formes simples.
+
+local AssetService = game:GetService("AssetService")
+local InsertService = game:GetService("InsertService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Decors3D = require(ReplicatedStorage.Shared.Decors3D)
+
+export type Options = {
+	ech: Vector3?, -- agrandir ou étirer le modèle
+	A: Color3?, -- couleurs des néons (NeonA, NeonB), des fenêtres (NeonC) et des vitres (Verre)
+	B: Color3?,
+	C: Color3?,
+	V: Color3?,
+	ombre: boolean?,
+}
+
+local Decors = {}
+
+local meshes: { [string]: MeshPart } = {}
+local inverse: { [string]: boolean } = {} -- cartes dont l'import a fait demi-tour
+
+local attendus: { [string]: boolean } = {}
+for nom, modele in Decors3D do
+	for zone in modele.pieces do
+		attendus[`D_{nom}_{zone}`] = true
+	end
+end
+
+local function nomPropre(nom: string): string
+	local n = string.gsub(nom, "%.%d+$", "")
+	n = string.gsub(n, "_%d+$", "")
+	return n
+end
+
+local function compter(): (number, number)
+	local nb, total = 0, 0
+	for nom in attendus do
+		total += 1
+		if meshes[nom] then
+			nb += 1
+		end
+	end
+	return nb, total
+end
+
+-- Dans Blender, les modèles d'une carte sont alignés vers la droite. Si on les retrouve dans l'autre
+-- sens, c'est que l'import a fait demi-tour aux meshes : on les remet à l'endroit en les posant.
+local function verifierSens()
+	local gauche: { [string]: { x: number, part: MeshPart } } = {}
+	local droite: { [string]: { x: number, part: MeshPart } } = {}
+	for nom, modele in Decors3D do
+		for zone, piece in modele.pieces do
+			local part = meshes[`D_{nom}_{zone}`]
+			if part then
+				local x = modele.x + piece.centre.X
+				local g, d = gauche[modele.carte], droite[modele.carte]
+				if not g or x < g.x then
+					gauche[modele.carte] = { x = x, part = part }
+				end
+				if not d or x > d.x then
+					droite[modele.carte] = { x = x, part = part }
+				end
+			end
+		end
+	end
+	for carte, g in gauche do
+		local d = droite[carte]
+		inverse[carte] = d.part ~= g.part and g.part.CFrame:PointToObjectSpace(d.part.CFrame.Position).X < -0.01
+	end
+end
+
+local function rassembler(lieux: { Instance }): number
+	local trouves: { MeshPart } = {}
+	local modeles: { [Instance]: boolean } = {}
+	for _, lieu in lieux do
+		for _, d in lieu:GetDescendants() do
+			if d:IsA("MeshPart") and string.sub(d.Name, 1, 2) == "D_" and attendus[nomPropre(d.Name)] then
+				table.insert(trouves, d)
+			end
+		end
+	end
+	if #trouves == 0 then
+		return 0
+	end
+	local reserve = ServerStorage:FindFirstChild("DecorsRanges")
+	if not reserve then
+		local r = Instance.new("Folder")
+		r.Name = "DecorsRanges"
+		r.Parent = ServerStorage
+		reserve = r
+	end
+	local nb = 0
+	for _, part in trouves do
+		local nom = nomPropre(part.Name)
+		if part.Parent and part.Parent:IsA("Model") then
+			modeles[part.Parent] = true
+		end
+		if meshes[nom] then
+			if meshes[nom] ~= part then
+				part:Destroy() -- importé deux fois : une seule copie suffit
+			end
+			continue
+		end
+		part.Name = nom
+		part.Anchored = true
+		part.CanCollide = false
+		part.CanQuery = false
+		part.CanTouch = false
+		part.Parent = reserve
+		meshes[nom] = part
+		nb += 1
+	end
+	for m in modeles do -- les modèles vidés de leurs pièces ne servent plus à rien
+		if #m:GetChildren() == 0 then
+			m.Parent = nil
+		end
+	end
+	if nb > 0 then
+		verifierSens()
+	end
+	return nb
+end
+
+local function bilan()
+	local nb, total = compter()
+	ReplicatedStorage:SetAttribute(
+		"MessageDecors",
+		if nb == 0
+			then "Décors 3D pas encore importés : Importer 3D > VelociteDecors.glb."
+			elseif nb < total then `Décors 3D : {nb} pièces sur {total}. Réimporte VelociteDecors.glb.`
+			else ""
+	)
+end
+
+-- Cherche les décors. S'il faut les télécharger (ID dans Config), on patiente un peu pour que la
+-- première carte soit déjà habillée ; au-delà, ils apparaîtront à la carte suivante.
+function Decors.charger()
+	rassembler({ workspace, ServerStorage, ReplicatedStorage })
+	local id = tonumber(ReplicatedStorage:GetAttribute("IdDecors")) or Config.DECORS_3D.ID_MODELE
+	local nb, total = compter()
+	if nb < total and id and id > 0 then
+		local fini = false
+		task.spawn(function()
+			local ok, contenu: any = pcall(function(): any
+				return InsertService:LoadAsset(id)
+			end)
+			if not ok then
+				ok, contenu = pcall(function(): any
+					return AssetService:LoadAssetAsync(id)
+				end)
+			end
+			if ok then
+				rassembler({ contenu })
+			else
+				warn(`[Velocite] Roblox refuse l'ID des décors ({id}) : {contenu}`)
+			end
+			fini = true
+			bilan()
+		end)
+		local debut = os.clock()
+		while not fini and os.clock() - debut < Config.DECORS_3D.ATTENTE do
+			task.wait(0.1)
+		end
+	end
+	bilan()
+end
+
+function Decors.disponible(nom: string): boolean
+	local modele = Decors3D[nom]
+	if not modele then
+		return false
+	end
+	for zone in modele.pieces do
+		if not meshes[`D_{nom}_{zone}`] then
+			return false
+		end
+	end
+	return true
+end
+
+function Decors.taille(nom: string): Vector3
+	return Decors3D[nom].taille
+end
+
+local BLANC = Color3.new(1, 1, 1)
+
+-- Pose un modèle : ses meshes sont copiés, mis à l'échelle et colorés dans `parent`.
+function Decors.poser(nom: string, cf: CFrame, options: Options, parent: Instance): { MeshPart }
+	local modele = Decors3D[nom]
+	local ech = options.ech or Vector3.one
+	local retourne = if inverse[modele.carte] then CFrame.Angles(0, math.pi, 0) else CFrame.identity
+	local poses: { MeshPart } = {}
+	for zone, piece in modele.pieces do
+		local p = meshes[`D_{nom}_{zone}`]:Clone()
+		p.Size = piece.taille * ech
+		p.CFrame = cf * CFrame.new(piece.centre * ech) * retourne
+		p.Anchored = true
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.Transparency = 0
+		if zone == "Corps" then
+			p.Color = BLANC
+			p.CastShadow = options.ombre ~= false
+		else
+			for _, enfant in p:GetChildren() do
+				enfant:Destroy()
+			end
+			pcall(function()
+				p.TextureID = ""
+			end)
+			p.CastShadow = false
+			if zone == "Verre" then
+				p.Material = Enum.Material.Glass
+				p.Color = options.V or BLANC
+				p.Transparency = 0.45
+			else
+				p.Material = Enum.Material.Neon
+				p.Color = (if zone == "NeonA" then options.A elseif zone == "NeonB" then options.B else options.C) or BLANC
+			end
+		end
+		p.Parent = parent
+		table.insert(poses, p)
+	end
+	return poses
+end
+
+return Decors

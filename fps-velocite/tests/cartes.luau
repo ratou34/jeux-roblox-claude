@@ -1,5 +1,6 @@
 -- 🧪 Vérifie chaque carte : apparitions sûres, soins et trampolines bien posés, points pour les bots.
---   lune run tests/cartes.luau build/Velocite.rbxlx [dossier où écrire les cartes en JSON]
+--   lune run tests/cartes.luau build/Velocite.rbxlx [dossier où écrire les cartes en JSON, ou -] [carte ou -] [decors]
+--   « decors » : comme si VelociteDecors.glb était importé (les cartes en JSON contiennent alors les modèles 3D)
 local roblox = require("@lune/roblox")
 local process = require("@lune/process")
 local fs = require("@lune/fs")
@@ -8,11 +9,14 @@ local Sim = require("./simulateur")
 local place = Sim.place(process.args[1])
 local contexte = Sim.serveur(place)
 local Vector3 = roblox.Vector3
+local CFrame = roblox.CFrame
 local ws = place:GetService("Workspace")
 local Arene = contexte.charger(place:GetService("ServerScriptService").Serveur.Arene)
 local erreurs = 0
+local avecDecors = process.args[4] == "decors"
+if avecDecors then Sim.decors(place, contexte) end
 for _, id in Arene.ordre do
-	if process.args[3] and process.args[3] ~= id then continue end
+	if process.args[3] and process.args[3] ~= "-" and process.args[3] ~= id then continue end
 	local infos = Arene.charger(id)
 	local arene = ws:FindFirstChild("Arene")
 	local parts, solides = {}, {}
@@ -85,10 +89,18 @@ for _, id in Arene.ordre do
 		for _, p in parts do
 			if p.Transparency < 0.98 then
 				local c = { p.CFrame:GetComponents() }
-				table.insert(sortie, { t = if p.ClassName == "WedgePart" then "W" elseif p.ClassName == "Part" then p.Shape.Name else "B", s = { p.Size.X, p.Size.Y, p.Size.Z }, c = c, r = { p.Color.R, p.Color.G, p.Color.B }, m = p.Material.Name, a = p.Transparency, k = p.CanCollide })
+				table.insert(sortie, { n = p.Name, t = if p.ClassName == "MeshPart" then "M" elseif p.ClassName == "WedgePart" then "W" elseif p.ClassName == "Part" then p.Shape.Name else "B", s = { p.Size.X, p.Size.Y, p.Size.Z }, c = c, r = { p.Color.R, p.Color.G, p.Color.B }, m = p.Material.Name, a = p.Transparency, k = p.CanCollide })
 			end
 		end
-		fs.writeFile(process.args[2] .. "/carte_" .. id .. ".json", serde.encode("json", sortie))
+		local lumieres = {}
+		for _, d in arene:GetDescendants() do
+			if d:IsA("Light") then
+				local q = d.Parent
+				local pos = if q:IsA("Attachment") then (q.Parent.CFrame * CFrame.new(q.Position)).Position else q.CFrame.Position
+				table.insert(lumieres, { p = { pos.X, pos.Y, pos.Z }, c = { d.Color.R, d.Color.G, d.Color.B }, r = d.Range, f = d.Brightness })
+			end
+		end
+		fs.writeFile(process.args[2] .. (if avecDecors then "/decor_" else "/carte_") .. id .. ".json", serde.encode("json", if avecDecors then { parts = sortie, lumieres = lumieres } else sortie))
 	end
 end
 print(if erreurs == 0 then "OK" else `{erreurs} soucis`)

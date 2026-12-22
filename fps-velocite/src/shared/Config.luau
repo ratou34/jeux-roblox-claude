@@ -148,6 +148,13 @@ Config.ARMES_3D = {
 	ID_SKINS = { [2] = 76772061929357, [3] = 89293941951365, [4] = 125704890052906 } :: { [number]: number },
 }
 
+Config.DECORS_3D = {
+	-- Les décors 3D des cartes (fichier blender/export/VelociteDecors.glb).
+	-- Même méthode que les armes : Importer 3D, puis clic droit > Enregistrer sur Roblox, et l'ID ici.
+	ID_MODELE = 0,
+	ATTENTE = 15, -- secondes d'attente au maximum avant de construire la première carte sans eux
+}
+
 -- Réglages du joueur par défaut (modifiables dans le menu RÉGLAGES du jeu)
 Config.REGLAGES = {
 	SENSIBILITE = 1,
