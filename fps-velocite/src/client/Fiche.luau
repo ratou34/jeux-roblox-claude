@@ -27,15 +27,13 @@ function Fiche.creer(parent: Instance, position: UDim2, taille: UDim2, message: 
 	local confirmer = 0
 	local enCours = false
 
+	-- pas de cadre : le nom en grand, posé directement sur la scène
 	local cadre = UI.boite({ Size = taille, Position = position, AnchorPoint = Vector2.new(0, 1) }, parent)
-	local fond = UI.cadre({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = UI.FOND, BackgroundTransparency = 0.3 }, cadre)
-	UI.arrondi(fond, 10)
-	local barre = UI.cadre({ Size = UDim2.new(0, 5, 1, -24), Position = UDim2.fromOffset(12, 12) }, cadre)
-	UI.arrondi(barre, 3)
-	local genre = UI.texte({ Size = UDim2.new(1, -320, 0, 18), Position = UDim2.fromOffset(30, 14), TextSize = 14 }, cadre)
-	local nom = UI.texte({ Size = UDim2.new(1, -310, 0, 42), Position = UDim2.fromOffset(30, 34), Font = UI.TITRE, TextSize = 28, TextTruncate = Enum.TextTruncate.AtEnd }, cadre)
-	local description = UI.texte({ Size = UDim2.new(1, -320, 0, 40), Position = UDim2.fromOffset(30, 80), Font = UI.TEXTE, TextSize = 15, TextColor3 = UI.GRIS, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top }, cadre)
-	local avis = UI.texte({ Size = UDim2.new(1, -320, 0, 16), Position = UDim2.fromOffset(30, 124), Font = UI.TEXTE, TextSize = 13, TextColor3 = UI.JAUNE }, cadre)
+	UI.filet(UDim2.new(), UDim2.new(1, 0, 0, 1), cadre)
+	local genre = UI.texte({ Size = UDim2.new(1, -300, 0, 22), Position = UDim2.fromOffset(0, 16), TextSize = 18 }, cadre)
+	local nom = UI.texte({ Size = UDim2.new(1, -290, 0, 50), Position = UDim2.fromOffset(0, 38), Font = UI.TITRE, TextSize = 46, TextTruncate = Enum.TextTruncate.AtEnd }, cadre)
+	local description = UI.texte({ Size = UDim2.new(1, -300, 0, 44), Position = UDim2.fromOffset(0, 94), Font = UI.TEXTE, TextSize = 18, TextColor3 = UI.GRIS, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top }, cadre)
+	local avis = UI.texte({ Size = UDim2.new(1, -300, 0, 18), Position = UDim2.fromOffset(0, 140), Font = UI.TEXTE, TextSize = 15, TextColor3 = UI.JAUNE }, cadre)
 
 	local principal: UI.Bouton
 	local fiche: Fiche
@@ -50,9 +48,9 @@ function Fiche.creer(parent: Instance, position: UDim2, taille: UDim2, message: 
 		return ProfilLocal.equipe(e) == cle
 	end
 
-	principal = UI.bouton("", UDim2.fromOffset(260, 58), UDim2.new(1, -274, 0, 16), cadre, {
+	principal = UI.bouton("", UDim2.fromOffset(264, 60), UDim2.new(1, -264, 0, 20), cadre, {
 		plein = true,
-		taille = 19,
+		taille = 24,
 		clic = function()
 			if enCours or equipe() then
 				return
@@ -102,7 +100,7 @@ function Fiche.creer(parent: Instance, position: UDim2, taille: UDim2, message: 
 			fiche:maj()
 		end,
 	})
-	UI.bouton("ESSAYER L'EFFET", UDim2.fromOffset(260, 42), UDim2.new(1, -274, 0, 84), cadre, { taille = 14, couleur = UI.GRIS, clic = Vitrine.essayer })
+	UI.bouton("ESSAYER L'EFFET", UDim2.fromOffset(264, 44), UDim2.new(1, -264, 0, 88), cadre, { taille = 18, clic = Vitrine.essayer })
 
 	fiche = {
 		cadre = cadre,
@@ -113,8 +111,7 @@ function Fiche.creer(parent: Instance, position: UDim2, taille: UDim2, message: 
 		maj = function(_: Fiche)
 			local ob = objet
 			local couleur = if ob then Economie.rarete(ob.rarete).couleur else UI.GRIS
-			barre.BackgroundColor3 = couleur
-			genre.TextColor3 = couleur
+			genre.TextColor3 = couleur:Lerp(UI.BLANC, 0.2)
 			if ob then
 				genre.Text = `{UI.majuscules(ob.rarete)}  ·  {UI.majuscules(Vignettes.genre(ob))}`
 				nom.Text = UI.majuscules(ob.nom)
@@ -128,16 +125,15 @@ function Fiche.creer(parent: Instance, position: UDim2, taille: UDim2, message: 
 			end
 			if equipe() then
 				principal:texte("ÉQUIPÉ")
-				principal:couleur(UI.VERT)
 				principal:actif(false)
 			elseif ob == nil or ProfilLocal.possede(ob.id) then
 				principal:actif(true)
-				principal:couleur(UI.VERT)
+				principal:couleur(UI.BLANC)
 				principal:texte("ÉQUIPER")
 			else
 				local prix, remise = ProfilLocal.prix(ob)
 				principal:actif(true)
-				principal:couleur(if ProfilLocal.eclats() >= prix then UI.CYAN else UI.GRIS)
+				principal:couleur(if ProfilLocal.eclats() >= prix then UI.ACCENT else UI.CLAIR)
 				principal:texte(`ACHETER  {UI.nombre(prix)} {Economie.SYMBOLE}` .. (if remise > 0 then `  -{remise}%` else ""))
 			end
 		end,

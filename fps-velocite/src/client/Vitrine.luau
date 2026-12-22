@@ -36,7 +36,6 @@ Vitrine.active = false
 local scene: Model? = nil
 local neons: { BasePart } = {}
 local lampes: { Light } = {}
-local anneaux: { { part: Part, base: CFrame, vitesse: number } } = {}
 local poussiere: ParticleEmitter? = nil
 local couleurVoulue, couleurActuelle = rgb(0, 200, 255), rgb(0, 200, 255)
 
@@ -69,7 +68,7 @@ local function construire()
 	m.Name = "Vitrine"
 	scene = m
 	local C = CFrame.new(ORIGINE)
-	local noir, gris = rgb(10, 11, 18), rgb(30, 33, 46)
+	local noir, gris = rgb(26, 28, 31), rgb(44, 47, 52)
 	local B, Cy = Enum.PartType.Block, Enum.PartType.Cylinder
 	-- la pièce : une boîte noire, pour ne voir ni le ciel ni la carte
 	for _, f in {
@@ -82,34 +81,13 @@ local function construire()
 	} do
 		part(m, B, f[1], C + f[2], rgb(5, 6, 10), M.SmoothPlastic)
 	end
-	-- le podium : trois marches rondes et des anneaux de lumière
-	for i, d in { { 30, 0.5, -0.25 }, { 15, 0.5, 0.2 }, { 11, 0.4, 0.6 } } do
-		part(m, Cy, Vector3.new(d[2], d[1], d[1]), (C + Vector3.new(0, d[3], 0)) * COUCHE, if i == 1 then noir else gris, if i == 1 then M.Glass else M.Metal).Reflectance = if i == 1 then 0.12 else 0.04
-		table.insert(neons, part(m, Cy, Vector3.new(0.06, d[1] + 0.14, d[1] + 0.14), (C + Vector3.new(0, d[3] + d[2] / 2 - 0.12, 0)) * COUCHE, couleurActuelle, M.Neon))
-	end
-	-- rayures lumineuses au sol
-	for k = 0, 23 do
-		local ang = k / 24 * 2 * math.pi
-		table.insert(neons, part(m, B, Vector3.new(0.08, 0.04, if k % 3 == 0 then 4 else 1.6), C * CFrame.Angles(0, ang, 0) * CFrame.new(0, 0.02, 11.4), couleurActuelle, M.Neon, 0.25))
-	end
-	-- un mur courbe de panneaux derrière la scène, avec des tubes de néon entre eux
-	for k = -7, 7 do
-		local cf = C * CFrame.Angles(0, math.rad(k * 12.5), 0) * CFrame.new(0, 10, -27)
-		part(m, B, Vector3.new(5, 24, 0.8), cf * CFrame.Angles(math.rad(-6), 0, 0), if k % 2 == 0 then gris else rgb(20, 22, 32), M.Metal)
-		part(m, B, Vector3.new(3.6, 0.5, 1), cf * CFrame.new(0, -5 + (k % 3) * 3, 0.5), noir, M.DiamondPlate)
-		if k < 7 then
-			table.insert(neons, part(m, B, Vector3.new(0.22, 20, 0.3), C * CFrame.Angles(0, math.rad(k * 12.5 + 6.25), 0) * CFrame.new(0, 10, -26.6) * CFrame.Angles(math.rad(-6), 0, 0), couleurActuelle, M.Neon))
-		end
-	end
-	-- deux grands anneaux qui tournent lentement derrière l'objet
-	for i, r in { 7.5, 9.6 } do
-		for k = 0, 11 do
-			local base = CFrame.new(ORIGINE + Vector3.new(0, 5, -14)) * CFrame.Angles(0, 0, k / 12 * 2 * math.pi)
-			local p = part(m, B, Vector3.new(r * (if k % 3 == 0 then 0.2 else 0.42), 0.16, 0.16), base * CFrame.new(0, r, 0), couleurActuelle, M.Neon, 0.15)
-			table.insert(neons, p)
-			table.insert(anneaux, { part = p, base = CFrame.new(0, r, 0) + Vector3.zero, vitesse = if i == 1 then 0.12 else -0.08 })
-			p:SetAttribute("Angle", k / 12 * 2 * math.pi)
-		end
+	-- le plateau : un disque sobre, avec un fin anneau de la couleur de la rareté
+	part(m, Cy, Vector3.new(0.5, 30, 30), (C + Vector3.new(0, -0.25, 0)) * COUCHE, noir, M.SmoothPlastic).Reflectance = 0.06
+	part(m, Cy, Vector3.new(0.6, 12, 12), (C + Vector3.new(0, 0.3, 0)) * COUCHE, gris, M.SmoothPlastic)
+	table.insert(neons, part(m, Cy, Vector3.new(0.06, 12.1, 12.1), (C + Vector3.new(0, 0.24, 0)) * COUCHE, couleurActuelle, M.Neon))
+	-- le fond de studio : un grand mur courbe et mat, éclairé par derrière l'objet
+	for k = -8, 8 do
+		part(m, B, Vector3.new(6.2, 40, 0.8), C * CFrame.Angles(0, math.rad(k * 12.5), 0) * CFrame.new(0, 16, -27), rgb(104, 108, 116), M.SmoothPlastic)
 	end
 	-- lumières : une principale, deux de contour et un projecteur au-dessus
 	local function lampe(position: Vector3, couleur: Color3, force: number, portee: number, teintee: boolean)
@@ -125,12 +103,14 @@ local function construire()
 		end
 	end
 	-- devant : du blanc, pour qu'on voie les vraies couleurs de l'arme ; derrière : la couleur de la rareté
-	lampe(Vector3.new(4, 9, 9), rgb(255, 246, 234), 3.8, 28, false)
-	lampe(Vector3.new(-6, 6, 8), rgb(214, 224, 255), 2.4, 26, false)
-	lampe(Vector3.new(1, 1.5, 9), rgb(255, 255, 255), 1.2, 20, false)
-	lampe(Vector3.new(-6, 6, -5), couleurActuelle, 2.2, 16, true)
-	lampe(Vector3.new(6, 5, -5), couleurActuelle, 2.2, 16, true)
-	lampe(Vector3.new(0, 10, -22), couleurActuelle, 4, 34, true)
+	lampe(Vector3.new(4, 9, 9), rgb(255, 246, 234), 5, 30, false)
+	lampe(Vector3.new(-6, 6, 8), rgb(214, 224, 255), 3.4, 28, false)
+	lampe(Vector3.new(1, 1.5, 9), rgb(255, 255, 255), 1.8, 22, false)
+	lampe(Vector3.new(-6, 6, -5), couleurActuelle, 1.6, 15, true)
+	lampe(Vector3.new(6, 5, -5), couleurActuelle, 1.6, 15, true)
+	for _, x in { -13, 0, 13 } do -- le fond : clair au milieu, plus sombre vers les bords
+		lampe(Vector3.new(x, 7, -17), rgb(226, 232, 244), if x == 0 then 2.4 else 1.4, 30, false)
+	end
 	local plafond = part(m, B, Vector3.new(3, 0.4, 3), C + Vector3.new(0, 18, 1), noir, M.Metal)
 	local spot = Instance.new("SpotLight")
 	spot.Face = Enum.NormalId.Bottom
@@ -456,7 +436,7 @@ function Vitrine.coffre(id: string)
 		detruire = function()
 			coffre.modele:Destroy()
 		end,
-	}, 9.5, VISEE_COFFRE)
+	}, 11.5, VISEE_COFFRE - Vector3.new(0, 1.1, 0))
 end
 
 local ouverture = 0 -- numéro de l'ouverture en cours
@@ -677,10 +657,6 @@ RunService:BindToRenderStep("VelociteVitrine", Enum.RenderPriority.Camera.Value 
 	end
 	if poussiere then
 		poussiere.Color = ColorSequence.new(couleurActuelle)
-	end
-	for _, a in anneaux do
-		local angle = (a.part:GetAttribute("Angle") :: number) + t * a.vitesse
-		a.part.CFrame = CFrame.new(ORIGINE + Vector3.new(0, 5, -14)) * CFrame.Angles(0, 0, angle) * a.base
 	end
 	if expo then
 		expo.maj(t, dt)

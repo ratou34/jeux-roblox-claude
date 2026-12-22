@@ -26,49 +26,48 @@ function Coffres.creer(parent: Frame, message: (string, Color3?) -> (), aller: (
 	local panneaux = UI.boite({ Size = UDim2.fromScale(1, 1) }, cadre)
 
 	-- à gauche : les trois coffres
-	local gauche = UI.boite({ Size = UDim2.new(0, 330, 1, -140), Position = UDim2.fromOffset(40, 104) }, panneaux)
-	UI.liste(gauche, true, 14)
-	type Ligne = { trait: UIStroke, compte: TextLabel }
+	local gauche = UI.boite({ Size = UDim2.new(0, 330, 1, -140), Position = UDim2.fromOffset(64, 104) }, panneaux)
+	UI.liste(gauche, true, 10)
+	type Ligne = { fond: Frame, compte: TextLabel }
 	local lignes: { [string]: Ligne } = {}
 
 	-- à droite : le contenu
-	local droite = UI.panneau({ Size = UDim2.fromOffset(380, 560), Position = UDim2.new(1, -40, 0, 104), AnchorPoint = Vector2.new(1, 0) }, panneaux)
-	local titre = UI.section("CHANCES", UDim2.fromOffset(20, 18), droite, UI.MAGENTA)
+	local droite = UI.panneau({ Size = UDim2.new(0, 396, 1, -64), Position = UDim2.new(1, 0, 0, 64), AnchorPoint = Vector2.new(1, 0) }, panneaux)
+	local titre = UI.section("CHANCES", UDim2.fromOffset(24, 20), droite)
 	local barres: { [string]: { ligne: Frame, jauge: UI.Jauge, texte: TextLabel } } = {}
 	for i, nom in Economie.ORDRE_RARETES do
 		local r = Economie.rarete(nom)
-		local l = UI.boite({ Size = UDim2.new(1, -40, 0, 46), Position = UDim2.fromOffset(20, 54 + (i - 1) * 50) }, droite)
-		UI.texte({ Size = UDim2.new(0.7, 0, 0, 20), Position = UDim2.fromOffset(0, 4), Text = nom, TextColor3 = r.couleur }, l)
-		local t = UI.texte({ Size = UDim2.fromScale(1, 0) + UDim2.fromOffset(0, 20), Position = UDim2.fromOffset(0, 4), TextXAlignment = Enum.TextXAlignment.Right }, l)
-		barres[nom] = { ligne = l, jauge = UI.jauge(UDim2.new(1, 0, 0, 6), UDim2.fromOffset(0, 30), l, r.couleur), texte = t }
+		local l = UI.boite({ Size = UDim2.new(1, -48, 0, 48), Position = UDim2.fromOffset(24, 64 + (i - 1) * 54) }, droite)
+		UI.texte({ Size = UDim2.new(0.7, 0, 0, 20), Position = UDim2.fromOffset(0, 4), Text = nom, TextSize = 19, TextColor3 = r.couleur:Lerp(UI.BLANC, 0.25) }, l)
+		local t = UI.texte({ Size = UDim2.fromScale(1, 0) + UDim2.fromOffset(0, 20), Position = UDim2.fromOffset(0, 4), TextSize = 19, TextXAlignment = Enum.TextXAlignment.Right }, l)
+		barres[nom] = { ligne = l, jauge = UI.jauge(UDim2.new(1, 0, 0, 5), UDim2.fromOffset(0, 32), l, r.couleur), texte = t }
 	end
-	UI.section("GARANTIE", UDim2.fromOffset(20, 366), droite, UI.JAUNE)
-	local garantie = UI.texte({ Size = UDim2.new(1, -40, 0, 40), Position = UDim2.fromOffset(20, 394), Font = UI.TEXTE, TextSize = 14, TextColor3 = UI.GRIS, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top }, droite)
+	UI.section("GARANTIE", UDim2.fromOffset(24, 420), droite)
+	local garantie = UI.texte({ Size = UDim2.new(1, -48, 0, 44), Position = UDim2.fromOffset(24, 454), Font = UI.TEXTE, TextSize = 17, TextColor3 = UI.GRIS, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top }, droite)
 	local cases: { Frame } = {}
 	for i = 1, Economie.GARANTIE do
-		local c = UI.cadre({ Size = UDim2.fromOffset(28, 10), Position = UDim2.fromOffset(20 + (i - 1) * 34, 442), BackgroundColor3 = UI.CLAIR }, droite)
-		UI.arrondi(c, 3)
+		local c = UI.cadre({ Size = UDim2.fromOffset(31, 8), Position = UDim2.fromOffset(24 + (i - 1) * 35, 512), BackgroundColor3 = UI.CLAIR }, droite)
 		cases[i] = c
 	end
-	UI.texte({ Size = UDim2.new(1, -40, 0, 74), Position = UDim2.fromOffset(20, 468), Text = `Si tu as déjà l'objet, tu reçois des {Economie.MONNAIE} à la place : de {Economie.rarete("Commun").doublon} (Commun) à {UI.nombre(Economie.rarete("Ultime").doublon)} (Ultime). Les coffres se gagnent aussi avec le cadeau du jour et tous les {Economie.GAINS.COFFRE_TOUS_LES} niveaux.`, Font = UI.TEXTE, TextSize = 13, TextColor3 = UI.GRIS, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top }, droite)
+	UI.texte({ Size = UDim2.new(1, -48, 0, 110), Position = UDim2.fromOffset(24, 540), Text = `Si tu as déjà l'objet, tu reçois des {Economie.MONNAIE} à la place : de {Economie.rarete("Commun").doublon} (Commun) à {UI.nombre(Economie.rarete("Ultime").doublon)} (Ultime). Les coffres se gagnent aussi avec le cadeau du jour et tous les {Economie.GAINS.COFFRE_TOUS_LES} niveaux.`, Font = UI.TEXTE, TextSize = 17, TextColor3 = UI.GRIS, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top }, droite)
 
 	-- en bas au centre : nom et boutons
-	local bas = UI.boite({ Size = UDim2.new(1, -390 - 440, 0, 176), Position = UDim2.new(0, 390, 1, -36), AnchorPoint = Vector2.new(0, 1) }, panneaux)
+	local bas = UI.boite({ Size = UDim2.new(1, -410 - 412, 0, 190), Position = UDim2.new(0, 410, 1, -40), AnchorPoint = Vector2.new(0, 1) }, panneaux)
 	local milieu = Vector2.new(0.5, 0)
-	local nom = UI.texte({ Size = UDim2.new(1, 0, 0, 36), Font = UI.TITRE, TextSize = 28, TextXAlignment = Enum.TextXAlignment.Center }, bas)
-	local description = UI.texte({ Size = UDim2.new(1, 0, 0, 22), Position = UDim2.fromOffset(0, 42), Font = UI.TEXTE, TextSize = 15, TextColor3 = UI.GRIS, TextXAlignment = Enum.TextXAlignment.Center }, bas)
-	local boutons = UI.boite({ Size = UDim2.fromOffset(700, 64), Position = UDim2.new(0.5, 0, 0, 92), AnchorPoint = milieu }, bas)
+	local nom = UI.texte({ Size = UDim2.new(1, 0, 0, 50), Font = UI.TITRE, TextSize = 46, TextXAlignment = Enum.TextXAlignment.Center }, bas)
+	local description = UI.texte({ Size = UDim2.new(1, 0, 0, 24), Position = UDim2.fromOffset(0, 58), Font = UI.TEXTE, TextSize = 18, TextColor3 = UI.GRIS, TextXAlignment = Enum.TextXAlignment.Center }, bas)
+	local boutons = UI.boite({ Size = UDim2.fromOffset(700, 64), Position = UDim2.new(0.5, 0, 0, 112), AnchorPoint = milieu }, bas)
 
 	-- la révélation
 	local revelation = UI.boite({ Size = UDim2.fromScale(1, 1), Visible = false }, cadre)
 	local bandeau = UI.cadre({ Size = UDim2.new(1, 0, 0, 250), Position = UDim2.fromScale(0, 1), AnchorPoint = Vector2.new(0, 1), BackgroundColor3 = Color3.new(0, 0, 0) }, revelation)
 	UI.fondu(bandeau, 1, 0.1, 90)
-	local rRarete = UI.texte({ Size = UDim2.new(1, 0, 0, 24), Position = UDim2.new(0, 0, 1, -226), Font = UI.TITRE, TextSize = 18, TextXAlignment = Enum.TextXAlignment.Center }, revelation)
-	local rNom = UI.texte({ Size = UDim2.new(1, 0, 0, 54), Position = UDim2.new(0, 0, 1, -200), Font = UI.TITRE, TextSize = 44, TextXAlignment = Enum.TextXAlignment.Center }, revelation)
-	local rDetail = UI.texte({ Size = UDim2.new(1, 0, 0, 22), Position = UDim2.new(0, 0, 1, -140), Font = UI.TEXTE, TextSize = 16, TextColor3 = UI.GRIS, TextXAlignment = Enum.TextXAlignment.Center }, revelation)
+	local rRarete = UI.texte({ Size = UDim2.new(1, 0, 0, 24), Position = UDim2.new(0, 0, 1, -226), TextSize = 22, TextXAlignment = Enum.TextXAlignment.Center }, revelation)
+	local rNom = UI.texte({ Size = UDim2.new(1, 0, 0, 62), Position = UDim2.new(0, 0, 1, -204), Font = UI.TITRE, TextSize = 60, TextXAlignment = Enum.TextXAlignment.Center }, revelation)
+	local rDetail = UI.texte({ Size = UDim2.new(1, 0, 0, 22), Position = UDim2.new(0, 0, 1, -140), Font = UI.TEXTE, TextSize = 19, TextColor3 = UI.GRIS, TextXAlignment = Enum.TextXAlignment.Center }, revelation)
 	local rBoutons = UI.boite({ Size = UDim2.fromOffset(760, 54), Position = UDim2.new(0.5, 0, 1, -96), AnchorPoint = milieu }, revelation)
 	local passer = UI.creer("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", Visible = false }, cadre) :: TextButton
-	local passerTexte = UI.texte({ Size = UDim2.new(1, 0, 0, 20), Position = UDim2.new(0, 0, 1, -50), Text = "Clique pour accélérer", Font = UI.TEXTE, TextSize = 14, TextColor3 = UI.GRIS, TextXAlignment = Enum.TextXAlignment.Center }, passer)
+	local passerTexte = UI.texte({ Size = UDim2.new(1, 0, 0, 20), Position = UDim2.new(0, 0, 1, -50), Text = "Clique pour accélérer", Font = UI.TEXTE, TextSize = 18, TextColor3 = UI.GRIS, TextXAlignment = Enum.TextXAlignment.Center }, passer)
 	passerTexte.TextTransparency = 0.2
 	passer.Activated:Connect(Vitrine.passer)
 
@@ -87,7 +86,7 @@ function Coffres.creer(parent: Frame, message: (string, Color3?) -> (), aller: (
 		end
 		local n = ProfilLocal.coffres(c.id)
 		nom.Text = UI.majuscules(c.nom)
-		nom.TextColor3 = c.couleur
+		nom.TextColor3 = UI.BLANC
 		description.Text = c.description
 		titre.Text = "CHANCES"
 		for _, rarete in Economie.ORDRE_RARETES do
@@ -104,14 +103,12 @@ function Coffres.creer(parent: Frame, message: (string, Color3?) -> (), aller: (
 			k.BackgroundColor3 = if i <= compte then UI.JAUNE else UI.CLAIR
 		end
 		for id, l in lignes do
-			l.trait.Transparency = if id == choisi then 0 else 0.7
-			l.trait.Thickness = if id == choisi then 3 else 1.5
+			l.fond.BackgroundColor3 = if id == choisi then UI.ACCENT else UI.PANNEAU
 			local combien = ProfilLocal.coffres(id)
 			l.compte.Text = if combien > 0 then `×{combien}` else ""
 		end
 		boutonOuvrir:texte(if n > 0 then `OUVRIR  (×{n})` else "OUVRIR")
 		boutonOuvrir:actif(n > 0 and not enCours)
-		boutonOuvrir:couleur(c.couleur)
 		boutonUn:texte(`ACHETER ×1   {UI.nombre(c.prix)} {Economie.SYMBOLE}`)
 		boutonUn:actif(ProfilLocal.eclats() >= c.prix)
 		boutonCinq:texte(`×5   {UI.nombre(c.prix * 5)} {Economie.SYMBOLE}`)
@@ -189,17 +186,17 @@ function Coffres.creer(parent: Frame, message: (string, Color3?) -> (), aller: (
 		end)
 	end
 
-	boutonOuvrir = UI.bouton("OUVRIR", UDim2.fromOffset(260, 60), UDim2.fromOffset(0, 0), boutons, { plein = true, taille = 20, clic = function()
+	boutonOuvrir = UI.bouton("OUVRIR", UDim2.fromOffset(260, 60), UDim2.fromOffset(0, 0), boutons, { plein = true, taille = 24, clic = function()
 		ouvrir()
 	end })
-	boutonUn = UI.bouton("", UDim2.fromOffset(240, 60), UDim2.fromOffset(272, 0), boutons, { couleur = UI.JAUNE, clic = function()
+	boutonUn = UI.bouton("", UDim2.fromOffset(240, 60), UDim2.fromOffset(272, 0), boutons, { clic = function()
 		acheter(1)
 	end })
-	boutonCinq = UI.bouton("", UDim2.fromOffset(176, 60), UDim2.fromOffset(524, 0), boutons, { couleur = UI.JAUNE, taille = 15, clic = function()
+	boutonCinq = UI.bouton("", UDim2.fromOffset(176, 60), UDim2.fromOffset(524, 0), boutons, { clic = function()
 		acheter(5)
 	end })
 
-	bEquiper = UI.bouton("ÉQUIPER", UDim2.fromOffset(220, 54), UDim2.fromOffset(0, 0), rBoutons, { plein = true, couleur = UI.VERT, taille = 18, clic = function()
+	bEquiper = UI.bouton("ÉQUIPER", UDim2.fromOffset(220, 54), UDim2.fromOffset(0, 0), rBoutons, { plein = true, taille = 22, clic = function()
 		local ob = gagne
 		if ob then
 			local r = ProfilLocal.demander("equiper", ProfilLocal.emplacement(ob), ob.cle)
@@ -210,32 +207,30 @@ function Coffres.creer(parent: Frame, message: (string, Color3?) -> (), aller: (
 			end
 		end
 	end })
-	bEncore = UI.bouton("", UDim2.fromOffset(320, 54), UDim2.fromOffset(232, 0), rBoutons, { couleur = UI.MAGENTA, clic = function()
+	bEncore = UI.bouton("", UDim2.fromOffset(320, 54), UDim2.fromOffset(232, 0), rBoutons, { clic = function()
 		revelation.Visible = false
 		ouvrir()
 	end })
-	UI.bouton("RETOUR", UDim2.fromOffset(196, 54), UDim2.fromOffset(564, 0), rBoutons, { couleur = UI.GRIS, clic = function()
+	UI.bouton("RETOUR", UDim2.fromOffset(196, 54), UDim2.fromOffset(564, 0), rBoutons, { clic = function()
 		fermerRevelation()
 		choisir(choisi)
 	end })
 
 	for i, c in Economie.coffres() do
-		local b = UI.cadre({ Size = UDim2.fromOffset(330, 150), LayoutOrder = i, BackgroundColor3 = Color3.new(1, 1, 1), ClipsDescendants = true }, gauche)
-		UI.arrondi(b, 10)
-		UI.degrade(b, c.couleur2:Lerp(Color3.new(0, 0, 0), 0.35), c.couleur:Lerp(Color3.new(0, 0, 0), 0.65), 20)
-		local trait = UI.contour(b, c.couleur, 0.7)
+		local b = UI.cadre({ Size = UDim2.fromOffset(330, 146), LayoutOrder = i, ClipsDescendants = true }, gauche)
+		UI.arrondi(b)
 		Vignettes.coffre(UI.boite({ Size = UDim2.fromOffset(170, 130), Position = UDim2.fromOffset(4, 10) }, b), c.id)
-		UI.texte({ Size = UDim2.fromOffset(150, 44), Position = UDim2.fromOffset(172, 24), Text = c.nom, TextSize = 18, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top }, b)
-		UI.texte({ Size = UDim2.fromOffset(150, 20), Position = UDim2.fromOffset(172, 74), Text = `{UI.nombre(c.prix)} {Economie.SYMBOLE}`, TextColor3 = UI.JAUNE }, b)
-		local compte = UI.texte({ Size = UDim2.fromOffset(150, 28), Position = UDim2.fromOffset(172, 104), TextSize = 24, TextColor3 = UI.VERT }, b)
-		lignes[c.id] = { trait = trait, compte = compte }
+		UI.texte({ Size = UDim2.fromOffset(150, 50), Position = UDim2.fromOffset(172, 20), Text = c.nom, TextSize = 21, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top }, b)
+		UI.texte({ Size = UDim2.fromOffset(150, 20), Position = UDim2.fromOffset(172, 74), Text = `{UI.nombre(c.prix)} {Economie.SYMBOLE}`, TextSize = 19, TextColor3 = UI.JAUNE }, b)
+		local compte = UI.texte({ Size = UDim2.fromOffset(150, 28), Position = UDim2.fromOffset(172, 104), TextSize = 26 }, b)
+		lignes[c.id] = { fond = b, compte = compte }
 		UI.zone(b, function()
 			if not enCours then
 				choisir(c.id)
 			end
 		end)
 	end
-	UI.bouton("RETOUR À LA BOUTIQUE", UDim2.fromOffset(330, 42), UDim2.fromOffset(0, 0), gauche, { couleur = UI.GRIS, taille = 14, ordre = 9, clic = function()
+	UI.bouton("RETOUR À LA BOUTIQUE", UDim2.fromOffset(330, 44), UDim2.fromOffset(0, 0), gauche, { taille = 18, ordre = 9, clic = function()
 		aller("Boutique")
 	end })
 

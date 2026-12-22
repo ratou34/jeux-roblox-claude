@@ -1,5 +1,5 @@
 --!strict
--- 🏁 FIN DE PARTIE : podium, classement, ce que tu as gagné, et le vote pour la carte suivante
+-- 🏁 FIN DE PARTIE : résultat, classement, ce que tu as gagné, et le vote pour la carte suivante
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -19,53 +19,40 @@ local gui, racine = UI.ecran("BilanVelocite", 5)
 gui.Enabled = false
 UI.creer("TextButton", { Name = "LibereSouris", Size = UDim2.fromOffset(1, 1), BackgroundTransparency = 1, Text = "", Modal = true }, racine)
 
-local CENTRE = Enum.TextXAlignment.Center
-local MEDAILLES = { UI.JAUNE, Color3.fromRGB(205, 214, 230), Color3.fromRGB(224, 146, 84) }
+local MEDAILLES = { UI.JAUNE, Color3.fromRGB(200, 204, 210), Color3.fromRGB(205, 142, 92) }
 
-UI.cadre({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = UI.FOND, BackgroundTransparency = 0.22 }, racine)
-local titre = UI.texte({ Size = UDim2.new(1, 0, 0, 60), Position = UDim2.fromOffset(0, 34), Font = UI.TITRE, TextSize = 48, TextXAlignment = CENTRE }, racine)
-local sousTitre = UI.texte({ Size = UDim2.new(1, 0, 0, 24), Position = UDim2.fromOffset(0, 96), Font = UI.TEXTE, TextSize = 17, TextColor3 = UI.GRIS, TextXAlignment = CENTRE }, racine)
+UI.cadre({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = UI.FOND, BackgroundTransparency = 0.08 }, racine)
+local titre = UI.texte({ Size = UDim2.fromOffset(900, 100), Position = UDim2.fromOffset(60, 44), Font = UI.TITRE, TextSize = 112 }, racine)
+local sousTitre = UI.texte({ Size = UDim2.fromOffset(600, 28), Position = UDim2.fromOffset(64, 146), Font = UI.TEXTE, TextSize = 22, TextColor3 = UI.GRIS }, racine)
 
--- le podium
-local podium = UI.boite({ Size = UDim2.new(0.44, -90, 0, 400), Position = UDim2.fromOffset(80, 146) }, racine)
-type Marche = { bloc: Frame, nom: TextLabel, score: TextLabel, hauteur: number }
-local marches: { Marche } = {}
-for place, d in { { 0.5, 210 }, { 0.17, 150 }, { 0.83, 110 } } do
-	local couleur = MEDAILLES[place]
-	local bloc = UI.cadre({ Size = UDim2.new(0.32, -8, 0, d[2]), Position = UDim2.fromScale(d[1], 1), AnchorPoint = Vector2.new(0.5, 1), BackgroundColor3 = couleur }, podium)
-	UI.arrondi(bloc, 10)
-	UI.degrade(bloc, Color3.fromRGB(255, 255, 255), Color3.fromRGB(70, 70, 84))
-	UI.texte({ Size = UDim2.new(1, 0, 0, 60), Position = UDim2.fromOffset(0, 12), Text = tostring(place), Font = UI.TITRE, TextSize = 46, TextColor3 = UI.FOND, TextXAlignment = CENTRE }, bloc)
-	local nom = UI.texte({ Size = UDim2.new(1, 20, 0, 26), Position = UDim2.new(0, -10, 0, -62), TextSize = 20, TextXAlignment = CENTRE, TextTruncate = Enum.TextTruncate.AtEnd }, bloc)
-	local score = UI.texte({ Size = UDim2.new(1, 0, 0, 20), Position = UDim2.fromOffset(0, -34), TextSize = 15, TextColor3 = couleur, TextXAlignment = CENTRE }, bloc)
-	marches[place] = { bloc = bloc, nom = nom, score = score, hauteur = d[2] }
-end
-
--- ma partie
-local moi = UI.panneau({ Size = UDim2.new(0.28, -20, 0, 400), Position = UDim2.new(0.44, 10, 0, 146) }, racine, UI.CYAN)
-UI.section("TA PARTIE", UDim2.fromOffset(20, 18), moi, UI.CYAN)
-local place = UI.texte({ Size = UDim2.new(1, -40, 0, 50), Position = UDim2.fromOffset(20, 50), Font = UI.TITRE, TextSize = 36 }, moi)
+-- à gauche : ma partie
+local moi = UI.boite({ Size = UDim2.new(0.5, -104, 0, 320), Position = UDim2.fromOffset(64, 204) }, racine)
+UI.section("TA PARTIE", UDim2.new(), moi)
+local place = UI.texte({ Size = UDim2.fromScale(1, 0) + UDim2.fromOffset(0, 26), TextSize = 21, TextXAlignment = Enum.TextXAlignment.Right }, moi)
 local valeurs: { TextLabel } = {}
 for i, nom in { "Éliminations", "Morts", "Tirs dans la tête", "Meilleure série" } do
-	local y = 112 + (i - 1) * 32
-	UI.texte({ Size = UDim2.new(0.7, 0, 0, 24), Position = UDim2.fromOffset(20, y), Text = nom, Font = UI.TEXTE, TextSize = 16, TextColor3 = UI.GRIS }, moi)
-	valeurs[i] = UI.texte({ Size = UDim2.new(1, -40, 0, 24), Position = UDim2.fromOffset(20, y), TextSize = 18, TextXAlignment = Enum.TextXAlignment.Right }, moi)
+	local c = UI.boite({ Size = UDim2.new(0.25, -12, 0, 100), Position = UDim2.new((i - 1) / 4, 0, 0, 40) }, moi)
+	UI.filet(UDim2.new(), UDim2.new(1, 0, 0, 1), c)
+	valeurs[i] = UI.texte({ Size = UDim2.new(1, 0, 0, 56), Position = UDim2.fromOffset(0, 12), TextSize = 56 }, c)
+	UI.texte({ Size = UDim2.new(1, 0, 0, 22), Position = UDim2.fromOffset(0, 70), Text = nom, Font = UI.TEXTE, TextSize = 18, TextColor3 = UI.GRIS }, c)
 end
-local gagnes = UI.texte({ Size = UDim2.new(1, -40, 0, 44), Position = UDim2.fromOffset(20, 256), TextSize = 32, TextColor3 = UI.JAUNE }, moi)
-local niveau = UI.texte({ Size = UDim2.new(1, -40, 0, 20), Position = UDim2.fromOffset(20, 316), TextSize = 15 }, moi)
-local jauge = UI.jauge(UDim2.new(1, -40, 0, 14), UDim2.fromOffset(20, 344), moi, UI.CYAN)
+UI.filet(UDim2.fromOffset(0, 176), UDim2.new(1, -12, 0, 1), moi)
+local gagnes = UI.texte({ Size = UDim2.new(1, 0, 0, 48), Position = UDim2.fromOffset(0, 192), TextSize = 42, TextColor3 = UI.JAUNE }, moi)
+local niveau = UI.texte({ Size = UDim2.new(1, 0, 0, 24), Position = UDim2.fromOffset(0, 250), Font = UI.TEXTE, TextSize = 19 }, moi)
+local jauge = UI.jauge(UDim2.new(1, -12, 0, 6), UDim2.fromOffset(0, 284), moi, UI.BLANC)
 
--- le classement complet
-local classement = UI.panneau({ Size = UDim2.new(0.28, -80, 0, 400), Position = UDim2.new(0.72, 0, 0, 146) }, racine)
-UI.section("CLASSEMENT", UDim2.fromOffset(20, 18), classement, UI.MAGENTA)
-local lignes = UI.boite({ Size = UDim2.new(1, -32, 1, -60), Position = UDim2.fromOffset(16, 50) }, classement)
-UI.liste(lignes, true, 4)
+-- à droite : le classement complet
+local classement = UI.boite({ Size = UDim2.new(0.5, -104, 0, 460), Position = UDim2.new(0.5, 40, 0, 72) }, racine)
+UI.section("CLASSEMENT", UDim2.new(), classement)
+UI.texte({ Size = UDim2.fromScale(1, 0) + UDim2.fromOffset(-14, 26), Text = "Éliminations / morts", Font = UI.TEXTE, TextSize = 17, TextColor3 = UI.GRIS, TextXAlignment = Enum.TextXAlignment.Right }, classement)
+local lignes = UI.boite({ Size = UDim2.new(1, 0, 1, -40), Position = UDim2.fromOffset(0, 38) }, classement)
+UI.liste(lignes, true, 2)
 
--- le vote
-local vote = UI.boite({ Size = UDim2.new(1, -160, 0, 260), Position = UDim2.new(0, 80, 1, -30), AnchorPoint = Vector2.new(0, 1) }, racine)
-local voteTitre = UI.texte({ Size = UDim2.new(1, 0, 0, 26), Font = UI.TITRE, TextSize = 18, TextXAlignment = CENTRE }, vote)
-local rangee = UI.boite({ Size = UDim2.new(1, 0, 0, 196), Position = UDim2.fromOffset(0, 48) }, vote)
-UI.liste(rangee, false, 24, Enum.HorizontalAlignment.Center)
+-- en bas : le vote
+local vote = UI.boite({ Size = UDim2.new(1, -128, 0, 310), Position = UDim2.new(0, 64, 1, -36), AnchorPoint = Vector2.new(0, 1) }, racine)
+local voteTitre = UI.texte({ Size = UDim2.new(1, 0, 0, 28), TextSize = 21 }, vote)
+local rangee = UI.boite({ Size = UDim2.new(1, 0, 0, 268), Position = UDim2.fromOffset(0, 42) }, vote)
+UI.liste(rangee, false, 16)
 local tuiles: { [string]: CartesUI.Tuile } = {}
 local ordre: { string } = {}
 local monVote = ""
@@ -73,7 +60,7 @@ local monVote = ""
 local function majVotes()
 	for id, t in tuiles do
 		local n = tonumber(ReplicatedStorage:GetAttribute("Votes_" .. id)) or 0
-		t:marquer(id == monVote, if n > 1 then `{n} VOTES` elseif n == 1 then "1 VOTE" else "")
+		t:marquer(id == monVote, if n > 1 then `{n} votes` elseif n == 1 then "1 vote" else "")
 	end
 end
 
@@ -96,7 +83,7 @@ local function creerVote()
 	end
 	for i, id in string.split(choix, ",") do
 		table.insert(ordre, id)
-		tuiles[id] = CartesUI.tuile(rangee, id, UDim2.fromOffset(330, 196), i, function()
+		tuiles[id] = CartesUI.tuile(rangee, id, UDim2.fromOffset(232, 268), i, function()
 			voter(id)
 		end)
 	end
@@ -159,26 +146,16 @@ Remotes.Bilan.OnClientEvent:Connect(function(b: any)
 	end)
 	UI.vider(lignes)
 	for i, l in b.lignes or {} do
-		if i <= 3 then
-			local m = marches[i]
-			m.nom.Text = tostring(l.nom)
-			m.nom.TextColor3 = if l.ref == joueur then UI.CYAN else UI.BLANC
-			m.score.Text = `{l.elims} élim.`
-			m.bloc.Size = UDim2.new(0.32, -8, 0, 20)
-			task.delay((3 - i) * 0.25, function()
-				UI.anim(m.bloc, 0.45, { Size = UDim2.new(0.32, -8, 0, m.hauteur) }, Enum.EasingStyle.Back)
-			end)
-		end
-		if i <= 9 then
-			local ligne = UI.cadre({ Size = UDim2.new(1, 0, 0, 32), LayoutOrder = i, BackgroundColor3 = if l.ref == joueur then UI.CYAN else UI.CLAIR, BackgroundTransparency = if l.ref == joueur then 0.7 else 0.55 }, lignes)
-			UI.arrondi(ligne, 6)
-			UI.texte({ Size = UDim2.new(0, 24, 1, 0), Position = UDim2.fromOffset(10, 0), Text = tostring(i), TextSize = 14, TextColor3 = MEDAILLES[i] or UI.GRIS }, ligne)
-			UI.texte({ Size = UDim2.new(1, -120, 1, 0), Position = UDim2.fromOffset(36, 0), Text = tostring(l.nom), TextSize = 15, TextTruncate = Enum.TextTruncate.AtEnd }, ligne)
-			UI.texte({ Size = UDim2.new(1, -12, 1, 0), Text = `{l.elims} / {l.morts}`, TextSize = 15, TextXAlignment = Enum.TextXAlignment.Right }, ligne)
+		if i <= 10 then
+			local moiMeme = l.ref == joueur
+			local ligne = UI.cadre({ Size = UDim2.new(1, 0, 0, 40), LayoutOrder = i, BackgroundColor3 = if moiMeme then UI.ACCENT else UI.PANNEAU }, lignes)
+			UI.texte({ Size = UDim2.new(0, 30, 1, 0), Position = UDim2.fromOffset(14, 0), Text = tostring(i), TextSize = 20, TextColor3 = if moiMeme then UI.BLANC else MEDAILLES[i] or UI.GRIS }, ligne)
+			UI.texte({ Size = UDim2.new(1, -160, 1, 0), Position = UDim2.fromOffset(50, 0), Text = tostring(l.nom), TextSize = 20, TextTruncate = Enum.TextTruncate.AtEnd }, ligne)
+			UI.texte({ Size = UDim2.new(1, -14, 1, 0), Text = `{l.elims} / {l.morts}`, TextSize = 20, TextXAlignment = Enum.TextXAlignment.Right }, ligne)
 		end
 	end
 	local n, dans, pour = ProfilLocal.niveau()
-	niveau.Text = `NIVEAU {n}   ·   {UI.nombre(dans)} / {UI.nombre(pour)} XP`
+	niveau.Text = `Niveau {n} : {UI.nombre(dans)} / {UI.nombre(pour)} XP`
 	jauge:regler(0)
 	jauge:regler(dans / math.max(1, pour), 1.2)
 	Etat.bilanOuvert = true
@@ -200,5 +177,5 @@ RunService.RenderStepped:Connect(function()
 	gui.Enabled = not Etat.pageOuverte
 	UserInputService.MouseIconEnabled = true
 	local reste = math.max(0, math.ceil((tonumber(ReplicatedStorage:GetAttribute("FinPhase")) or 0) - workspace:GetServerTimeNow()))
-	voteTitre.Text = if etat == "Fin" then `VOTE POUR LA PROCHAINE CARTE   ·   {reste} s` else "FIN DE LA PARTIE"
+	voteTitre.Text = if etat == "Fin" then `VOTE POUR LA PROCHAINE ARÈNE : {reste} s` else "FIN DE LA PARTIE"
 end)

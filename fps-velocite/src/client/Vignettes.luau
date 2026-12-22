@@ -13,8 +13,6 @@ local UI = require(script.Parent.UI)
 
 local Vignettes = {}
 
-local NOIR = Color3.new(0, 0, 0)
-
 local function vue3D(parent: Instance, accent: Color3): (ViewportFrame, Camera, WorldModel)
 	local v = UI.creer("ViewportFrame", {
 		Size = UDim2.fromScale(1, 1),
@@ -78,7 +76,7 @@ end
 
 function Vignettes.coffre(parent: Instance, id: string)
 	local def = Economie.coffre(id)
-	local _, cam, monde = vue3D(parent, if def then def.couleur else UI.CYAN)
+	local _, cam, monde = vue3D(parent, if def then def.couleur else UI.BLANC)
 	local c = Coffres3D.creer(id)
 	c:poser(CFrame.Angles(0, math.rad(-28), 0), 0)
 	c.modele.Parent = monde
@@ -136,21 +134,21 @@ export type Carte = { cadre: Frame, choisir: (self: Carte, oui: boolean) -> (), 
 
 function Vignettes.carte(parent: Instance, objet: Economie.Objet, taille: UDim2, ordre: number, clic: () -> (), sousTitre: string?): Carte
 	local r = Economie.rarete(objet.rarete)
-	local c = UI.cadre({ Size = taille, LayoutOrder = ordre, BackgroundColor3 = Color3.new(1, 1, 1), ClipsDescendants = true }, parent)
-	UI.arrondi(c, 8)
-	UI.degrade(c, r.couleur:Lerp(NOIR, 0.78), r.couleur:Lerp(NOIR, 0.5))
-	local trait = UI.contour(c, r.couleur, 0.65)
-	local image = UI.boite({ Size = UDim2.new(1, -8, 1, -46), Position = UDim2.fromOffset(4, 4) }, c)
+	local c = UI.cadre({ Size = taille, LayoutOrder = ordre, BackgroundColor3 = UI.CLAIR, ClipsDescendants = true }, parent)
+	UI.arrondi(c)
+	local image = UI.boite({ Size = UDim2.new(1, -8, 1, -58), Position = UDim2.fromOffset(4, 4) }, c)
 	Vignettes.image(image, objet)
-	local bas = UI.cadre({ Size = UDim2.new(1, 0, 0, 44), Position = UDim2.new(0, 0, 1, -44), BackgroundColor3 = UI.FOND, BackgroundTransparency = 0.25 }, c)
-	UI.cadre({ Size = UDim2.new(1, 0, 0, 3), BackgroundColor3 = r.couleur }, bas)
-	UI.texte({ Size = UDim2.new(1, -16, 0, 18), Position = UDim2.fromOffset(9, 6), Text = objet.nom, TextSize = 14, TextTruncate = Enum.TextTruncate.AtEnd }, bas)
-	UI.texte({ Size = UDim2.new(1, -16, 0, 14), Position = UDim2.fromOffset(9, 24), Text = sousTitre or objet.rarete, TextSize = 12, Font = UI.TEXTE, TextColor3 = r.couleur }, bas)
-	local etat = UI.texte({ Size = UDim2.new(1, -16, 0, 14), Position = UDim2.fromOffset(9, 24), Text = "", TextSize = 12, TextXAlignment = Enum.TextXAlignment.Right }, bas)
+	-- la rareté : une simple barre de couleur au bord de la carte
+	UI.cadre({ Size = UDim2.new(0, 4, 0, 40), Position = UDim2.new(0, 0, 1, -48), BackgroundColor3 = r.couleur }, c)
+	local nom = UI.texte({ Size = UDim2.new(1, -24, 0, 22), Position = UDim2.new(0, 14, 1, -50), Text = objet.nom, TextSize = 18, TextTruncate = Enum.TextTruncate.AtEnd }, c)
+	UI.texte({ Size = UDim2.new(1, -24, 0, 18), Position = UDim2.new(0, 14, 1, -28), Text = sousTitre or objet.rarete, TextSize = 15, Font = UI.TEXTE, TextColor3 = r.couleur:Lerp(UI.BLANC, 0.25) }, c)
+	local etat = UI.texte({ Size = UDim2.new(1, -24, 0, 18), Position = UDim2.new(0, 12, 1, -28), Text = "", TextSize = 16, TextXAlignment = Enum.TextXAlignment.Right }, c)
+	local trait = UI.contour(c, UI.BLANC, 1, 2)
 	local choisie = false
 	local function peindre(survol: boolean)
-		trait.Transparency = if choisie then 0 elseif survol then 0.2 else 0.65
-		trait.Thickness = if choisie then 3 else 1.5
+		c.BackgroundColor3 = if choisie or survol then UI.LIGNE else UI.CLAIR
+		trait.Transparency = if choisie then 0 else 1
+		nom.TextColor3 = UI.BLANC
 	end
 	UI.zone(c, clic, peindre)
 	return {

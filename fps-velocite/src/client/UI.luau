@@ -15,21 +15,24 @@ local UI = {}
 export type Proprietes = { [string]: any }
 
 local rgb = Color3.fromRGB
-UI.CYAN = rgb(0, 225, 255)
-UI.MAGENTA = rgb(255, 45, 165)
-UI.JAUNE = rgb(255, 214, 70)
-UI.ORANGE = rgb(255, 135, 45)
-UI.VERT = rgb(80, 240, 150)
-UI.ROUGE = rgb(255, 72, 92)
-UI.BLANC = rgb(240, 244, 255)
-UI.GRIS = rgb(150, 160, 188)
-UI.FOND = rgb(9, 11, 20)
-UI.PANNEAU = rgb(17, 20, 33)
-UI.CLAIR = rgb(32, 37, 56)
+-- Le style : du graphite neutre, du blanc, et UNE couleur (le bleu de course). Le rouge est réservé aux
+-- adversaires et aux dégâts, l'or à la monnaie. Pas de contours lumineux ni de dégradés de couleur.
+UI.ACCENT = rgb(38, 98, 240) -- aplats : boutons principaux, onglet actif
+UI.BLEU = rgb(120, 164, 255) -- le même bleu, pour écrire sur fond sombre
+UI.JAUNE = rgb(232, 188, 92)
+UI.VERT = rgb(92, 196, 132)
+UI.ROUGE = rgb(238, 72, 60)
+UI.BLANC = rgb(243, 242, 238)
+UI.GRIS = rgb(158, 162, 169)
+UI.FOND = rgb(13, 14, 16)
+UI.PANNEAU = rgb(23, 25, 28)
+UI.CLAIR = rgb(40, 43, 48)
+UI.LIGNE = rgb(62, 66, 73)
 
-UI.TITRE = Enum.Font.Michroma -- titres larges, façon tableau de bord
-UI.GRAS = Enum.Font.GothamBold
-UI.TEXTE = Enum.Font.GothamMedium
+local FAMILLE = "rbxasset://fonts/families/RobotoCondensed.json"
+UI.TITRE = Font.new(FAMILLE, Enum.FontWeight.Bold, Enum.FontStyle.Italic) -- grands titres et chiffres
+UI.GRAS = Font.new(FAMILLE, Enum.FontWeight.Bold)
+UI.TEXTE = Font.new(FAMILLE, Enum.FontWeight.Regular)
 
 --------------------------------------------------------------------------------
 -- Création
@@ -66,7 +69,8 @@ function UI.texte(proprietes: Proprietes, parent: Instance?): TextLabel
 		p.BackgroundTransparency = 1
 	end
 	p.BorderSizePixel = 0
-	p.Font = p.Font or UI.GRAS
+	p.FontFace = p.Font or UI.GRAS
+	p.Font = nil
 	p.TextColor3 = p.TextColor3 or UI.BLANC
 	p.TextSize = p.TextSize or 16
 	p.TextXAlignment = p.TextXAlignment or Enum.TextXAlignment.Left
@@ -74,7 +78,7 @@ function UI.texte(proprietes: Proprietes, parent: Instance?): TextLabel
 end
 
 function UI.arrondi(objet: Instance, rayon: number?)
-	UI.creer("UICorner", { CornerRadius = UDim.new(0, rayon or 8) }, objet)
+	UI.creer("UICorner", { CornerRadius = UDim.new(0, rayon or 3) }, objet)
 end
 
 function UI.contour(objet: Instance, couleur: Color3, transparence: number?, epaisseur: number?): UIStroke
@@ -108,23 +112,32 @@ function UI.marge(objet: Instance, haut: number, droite: number, bas: number, ga
 	}, objet)
 end
 
--- Panneau standard : fond sombre, contour fin, coins arrondis
-function UI.panneau(proprietes: Proprietes, parent: Instance?, accent: Color3?): Frame
+-- Panneau standard : un aplat sombre, sans contour
+function UI.panneau(proprietes: Proprietes, parent: Instance?): Frame
 	local p = table.clone(proprietes)
 	if p.BackgroundTransparency == nil then
-		p.BackgroundTransparency = 0.12
+		p.BackgroundTransparency = 0.04
 	end
 	local f = UI.cadre(p, parent)
-	UI.arrondi(f, 10)
-	UI.contour(f, accent or UI.CLAIR, if accent then 0.45 else 0.2)
+	UI.arrondi(f)
 	return f
 end
 
--- Petit titre de section : un trait de couleur et un texte
-function UI.section(titre: string, position: UDim2, parent: Instance, couleur: Color3?): TextLabel
-	local b = UI.boite({ Size = UDim2.new(1, 0, 0, 22), Position = position }, parent)
-	UI.cadre({ Size = UDim2.fromOffset(4, 16), Position = UDim2.fromOffset(0, 3), BackgroundColor3 = couleur or UI.CYAN }, b)
-	return UI.texte({ Size = UDim2.new(1, -14, 1, 0), Position = UDim2.fromOffset(14, 0), Text = titre, Font = UI.TITRE, TextSize = 14 }, b)
+-- Fine ligne de séparation
+function UI.filet(position: UDim2, taille: UDim2, parent: Instance): Frame
+	return UI.cadre({ Size = taille, Position = position, BackgroundColor3 = UI.LIGNE }, parent)
+end
+
+-- Titre de section
+function UI.section(titre: string, position: UDim2, parent: Instance): TextLabel
+	return UI.texte({ Size = UDim2.new(1, -40, 0, 26), Position = position, Text = titre, TextSize = 21 }, parent)
+end
+
+-- Rend un texte lisible sur n'importe quel décor (affichage en jeu)
+function UI.ombre(t: TextLabel): TextLabel
+	t.TextStrokeColor3 = Color3.new(0, 0, 0)
+	t.TextStrokeTransparency = 0.72
+	return t
 end
 
 --------------------------------------------------------------------------------
@@ -145,7 +158,7 @@ export type OptionsBouton = {
 	couleur: Color3?,
 	plein: boolean?, -- fond coloré (bouton principal)
 	taille: number?, -- taille du texte
-	police: Enum.Font?,
+	police: Font?,
 	ordre: number?,
 	clic: (() -> ())?,
 }
@@ -158,35 +171,33 @@ export type Bouton = {
 
 function UI.bouton(libelle: string, taille: UDim2, position: UDim2, parent: Instance, options: OptionsBouton?): Bouton
 	local o: OptionsBouton = options or {}
-	local accent = o.couleur or UI.CYAN
+	local accent = o.couleur or UI.ACCENT
 	local plein = o.plein == true
 	local actif = true
 	local b = UI.creer("TextButton", {
 		Size = taille,
 		Position = position,
 		Text = libelle,
-		Font = o.police or UI.GRAS,
-		TextSize = o.taille or 16,
+		FontFace = o.police or UI.GRAS,
+		TextSize = o.taille or 20,
 		AutoButtonColor = false,
 		BorderSizePixel = 0,
 		LayoutOrder = o.ordre or 0,
 	}, parent) :: TextButton
-	UI.arrondi(b, 8)
-	local trait = UI.contour(b, accent, 0.35)
+	UI.arrondi(b)
 	local survol = false
 	local function peindre(duree: number)
-		local fond, encre, transparence
+		local fond, encre = UI.CLAIR, UI.BLANC
 		if not actif then
-			fond, encre, transparence = UI.CLAIR, UI.GRIS, 0.35
+			fond, encre = UI.CLAIR:Lerp(UI.PANNEAU, 0.5), UI.GRIS
 		elseif plein then
-			fond, encre, transparence = if survol then accent:Lerp(UI.BLANC, 0.3) else accent, UI.FOND, 0
+			fond = if survol then accent:Lerp(UI.BLANC, 0.18) else accent
+			-- texte sombre sur un aplat clair
+			encre = if accent.R * 0.3 + accent.G * 0.59 + accent.B * 0.11 > 0.56 then UI.FOND else UI.BLANC
 		elseif survol then
-			fond, encre, transparence = accent, UI.FOND, 0.05
-		else
-			fond, encre, transparence = UI.PANNEAU, UI.BLANC, 0.15
+			fond, encre = UI.BLANC, UI.FOND
 		end
-		trait.Color = if actif then accent else UI.CLAIR
-		UI.anim(b, duree, { BackgroundColor3 = fond, TextColor3 = encre, BackgroundTransparency = transparence })
+		UI.anim(b, duree, { BackgroundColor3 = fond, TextColor3 = encre })
 	end
 	peindre(0)
 	b.MouseEnter:Connect(function()
@@ -257,9 +268,7 @@ export type Jauge = { fond: Frame, barre: Frame, regler: (self: Jauge, part: num
 
 function UI.jauge(taille: UDim2, position: UDim2, parent: Instance, couleur: Color3): Jauge
 	local fond = UI.cadre({ Size = taille, Position = position, BackgroundColor3 = UI.CLAIR }, parent)
-	UI.arrondi(fond, 4)
 	local barre = UI.cadre({ Size = UDim2.fromScale(0, 1), BackgroundColor3 = couleur }, fond)
-	UI.arrondi(barre, 4)
 	return {
 		fond = fond,
 		barre = barre,

@@ -9,7 +9,7 @@ Viseur.STYLES = { "CroixPoint", "Croix", "Point", "Cercle", "Chevron" }
 Viseur.NOMS = { CroixPoint = "Croix + point", Croix = "Croix", Point = "Point", Cercle = "Cercle", Chevron = "Chevron" } :: { [string]: string }
 Viseur.COULEURS = { "Blanc", "Cyan", "Vert", "Jaune", "Rouge", "Rose" }
 Viseur.VALEURS = {
-	Blanc = UI.BLANC, Cyan = UI.CYAN, Vert = Color3.fromRGB(80, 255, 120), Jaune = UI.JAUNE, Rouge = Color3.fromRGB(255, 60, 60), Rose = Color3.fromRGB(255, 90, 200),
+	Blanc = UI.BLANC, Cyan = Color3.fromRGB(0, 225, 255), Vert = Color3.fromRGB(80, 255, 120), Jaune = Color3.fromRGB(255, 214, 64), Rouge = Color3.fromRGB(255, 60, 60), Rose = Color3.fromRGB(255, 90, 200),
 } :: { [string]: Color3 }
 
 export type Viseur = {

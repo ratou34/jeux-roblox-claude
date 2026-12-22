@@ -12,37 +12,36 @@ local ReglagesPage = {}
 
 function ReglagesPage.creer(parent: Frame)
 	local cadre = UI.boite({ Size = UDim2.fromScale(1, 1), Visible = false }, parent)
-	UI.cadre({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = UI.FOND, BackgroundTransparency = 0.25, ZIndex = 0 }, cadre)
+	UI.cadre({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = UI.FOND, BackgroundTransparency = 0.05, ZIndex = 0 }, cadre)
 	local valeurs = Reglages.valeurs :: any
 	local afficheurs: { () -> () } = {}
 
-	local gauche = UI.panneau({ Size = UDim2.new(0.5, -90, 1, -150), Position = UDim2.fromOffset(80, 110) }, cadre)
-	local y = 18
+	local gauche = UI.boite({ Size = UDim2.new(0.5, -104, 1, -140), Position = UDim2.fromOffset(64, 100) }, cadre)
+	local y = 0
 
-	local function section(nom: string, couleur: Color3)
-		UI.section(nom, UDim2.fromOffset(24, y), gauche, couleur)
+	local function section(nom: string)
+		y += if y > 0 then 18 else 0
+		UI.section(nom, UDim2.fromOffset(0, y), gauche)
 		y += 36
 	end
 	local function ligne(nom: string, aide: string?): Frame
-		local l = UI.boite({ Size = UDim2.new(1, -48, 0, 44), Position = UDim2.fromOffset(24, y) }, gauche)
-		UI.texte({ Size = UDim2.new(0.48, 0, 0, 20), Position = UDim2.fromOffset(0, if aide then 2 else 11), Text = nom, TextSize = 15 }, l)
+		local l = UI.boite({ Size = UDim2.new(1, 0, 0, 52), Position = UDim2.fromOffset(0, y) }, gauche)
+		UI.filet(UDim2.new(), UDim2.new(1, 0, 0, 1), l)
+		UI.texte({ Size = UDim2.new(0.48, 0, 0, 20), Position = UDim2.fromOffset(0, if aide then 7 else 16), Text = nom, TextSize = 19, Font = UI.TEXTE }, l)
 		if aide then
-			UI.texte({ Size = UDim2.new(0.5, 0, 0, 16), Position = UDim2.fromOffset(0, 22), Text = aide, TextSize = 12, Font = UI.TEXTE, TextColor3 = UI.GRIS }, l)
+			UI.texte({ Size = UDim2.new(0.8, 0, 0, 18), Position = UDim2.fromOffset(0, 28), Text = aide, TextSize = 15, Font = UI.TEXTE, TextColor3 = UI.GRIS }, l)
 		end
-		y += 47
+		y += 52
 		return l
 	end
 
 	local function curseur(nom: string, min: number, max: number, pas: number, cle: string, format: (number) -> string)
 		local l = ligne(nom)
-		local barre = UI.cadre({ Size = UDim2.new(0.52, -86, 0, 8), Position = UDim2.new(0.48, 0, 0.5, -4), BackgroundColor3 = UI.CLAIR }, l)
-		UI.arrondi(barre, 4)
-		local rempli = UI.cadre({ Size = UDim2.fromScale(0, 1), BackgroundColor3 = UI.CYAN }, barre)
-		UI.arrondi(rempli, 4)
-		local poignee = UI.cadre({ Size = UDim2.fromOffset(20, 20), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0, 0.5), BackgroundColor3 = UI.BLANC }, barre)
-		UI.arrondi(poignee, 10)
-		UI.contour(poignee, UI.CYAN, 0, 2)
-		local t = UI.texte({ Size = UDim2.fromOffset(76, 20), Position = UDim2.new(1, 0, 0.5, -10), AnchorPoint = Vector2.new(1, 0), TextXAlignment = Enum.TextXAlignment.Right }, l)
+		local barre = UI.cadre({ Size = UDim2.new(0.52, -86, 0, 4), Position = UDim2.new(0.48, 0, 0.5, -2), BackgroundColor3 = UI.CLAIR }, l)
+		local rempli = UI.cadre({ Size = UDim2.fromScale(0, 1), BackgroundColor3 = UI.ACCENT }, barre)
+		local poignee = UI.cadre({ Size = UDim2.fromOffset(12, 24), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0, 0.5), BackgroundColor3 = UI.BLANC }, barre)
+		UI.arrondi(poignee)
+		local t = UI.texte({ Size = UDim2.fromOffset(76, 20), Position = UDim2.new(1, 0, 0.5, -10), AnchorPoint = Vector2.new(1, 0), TextSize = 19, TextXAlignment = Enum.TextXAlignment.Right }, l)
 		local function afficher()
 			local v = valeurs[cle] :: number
 			local f = math.clamp((v - min) / (max - min), 0, 1)
@@ -78,14 +77,14 @@ function ReglagesPage.creer(parent: Frame)
 
 	local function interrupteur(nom: string, aide: string?, cle: string)
 		local l = ligne(nom, aide)
-		local fond = UI.cadre({ Size = UDim2.fromOffset(64, 30), Position = UDim2.new(1, 0, 0.5, -15), AnchorPoint = Vector2.new(1, 0) }, l)
-		UI.arrondi(fond, 15)
-		local bille = UI.cadre({ Size = UDim2.fromOffset(22, 22), Position = UDim2.fromOffset(4, 4), BackgroundColor3 = UI.BLANC }, fond)
-		UI.arrondi(bille, 11)
+		local fond = UI.cadre({ Size = UDim2.fromOffset(56, 28), Position = UDim2.new(1, 0, 0.5, -14), AnchorPoint = Vector2.new(1, 0) }, l)
+		UI.arrondi(fond)
+		local bille = UI.cadre({ Size = UDim2.fromOffset(24, 20), Position = UDim2.fromOffset(4, 4), BackgroundColor3 = UI.BLANC }, fond)
+		UI.arrondi(bille, 2)
 		local function afficher()
 			local v = valeurs[cle] == true
-			UI.anim(fond, 0.15, { BackgroundColor3 = if v then UI.CYAN else UI.CLAIR })
-			UI.anim(bille, 0.15, { Position = UDim2.fromOffset(if v then 38 else 4, 4) })
+			UI.anim(fond, 0.15, { BackgroundColor3 = if v then UI.ACCENT else UI.CLAIR })
+			UI.anim(bille, 0.15, { Position = UDim2.fromOffset(if v then 28 else 4, 4) })
 		end
 		table.insert(afficheurs, afficher)
 		UI.zone(fond, function()
@@ -100,11 +99,11 @@ function ReglagesPage.creer(parent: Frame)
 	local function decimal(v: number): string
 		return string.format("%.2f", v)
 	end
-	section("COMMANDES", UI.CYAN)
+	section("COMMANDES")
 	curseur("Sensibilité de la souris", 0.2, 3, 0.05, "sensibilite", decimal)
 	curseur("Sensibilité en visant", 0.3, 1.5, 0.05, "sensibiliteVisee", decimal)
 	interrupteur("Sprint automatique", "Sans ça, il faut tenir Maj pour courir", "sprintAuto")
-	section("IMAGE", UI.MAGENTA)
+	section("IMAGE")
 	curseur("Champ de vision", 70, 110, 1, "fov", function(v)
 		return `{math.floor(v + 0.5)}°`
 	end)
@@ -112,40 +111,39 @@ function ReglagesPage.creer(parent: Frame)
 	interrupteur("Effets réduits", "Si le jeu rame : moins de particules, d'ombres et de lumières", "effetsReduits")
 	interrupteur("Balancement de la tête", nil, "balancement")
 	interrupteur("Secousses de caméra", nil, "secousses")
-	section("SON", UI.VERT)
+	section("SON")
 	curseur("Volume des effets", 0, 1, 0.05, "volumeEffets", pourcent)
 
 	-- le viseur
-	local droite = UI.panneau({ Size = UDim2.new(0.5, -90, 0, 300), Position = UDim2.new(0.5, 10, 0, 110) }, cadre)
-	UI.section("VISEUR", UDim2.fromOffset(24, 18), droite, UI.JAUNE)
-	local apercu = UI.cadre({ Size = UDim2.fromOffset(200, 200), Position = UDim2.fromOffset(24, 58), BackgroundColor3 = Color3.new(1, 1, 1), ClipsDescendants = true }, droite)
-	UI.arrondi(apercu, 10)
-	UI.degrade(apercu, Color3.fromRGB(70, 100, 140), Color3.fromRGB(40, 44, 58))
+	local droite = UI.boite({ Size = UDim2.new(0.5, -104, 0, 260), Position = UDim2.new(0.5, 40, 0, 100) }, cadre)
+	UI.section("VISEUR", UDim2.fromOffset(0, 0), droite)
+	local apercu = UI.cadre({ Size = UDim2.fromOffset(200, 200), Position = UDim2.fromOffset(0, 40), BackgroundColor3 = Color3.fromRGB(92, 100, 108), ClipsDescendants = true }, droite)
+	UI.arrondi(apercu)
 	local mire = Viseur.creer(apercu)
 	mire:maj(7)
 	local boutonsForme: { [string]: UI.Bouton } = {}
 	local pastilles: { [string]: UIStroke } = {}
-	local formes = UI.boite({ Size = UDim2.new(1, -270, 0, 110), Position = UDim2.fromOffset(246, 58) }, droite)
-	UI.creer("UIGridLayout", { CellSize = UDim2.new(0.5, -5, 0, 36), CellPadding = UDim2.fromOffset(10, 8), SortOrder = Enum.SortOrder.LayoutOrder }, formes)
+	local formes = UI.boite({ Size = UDim2.new(1, -224, 0, 140), Position = UDim2.fromOffset(224, 40) }, droite)
+	UI.creer("UIGridLayout", { CellSize = UDim2.new(0.5, -4, 0, 42), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder }, formes)
 	local function afficherViseur()
 		mire:style(valeurs.viseur, valeurs.couleurViseur)
 		for forme, b in boutonsForme do
-			b:couleur(if forme == valeurs.viseur then UI.JAUNE else UI.CLAIR)
+			b:couleur(if forme == valeurs.viseur then UI.ACCENT else UI.CLAIR)
 		end
 		for couleur, t in pastilles do
-			t.Transparency = if couleur == valeurs.couleurViseur then 0 else 0.8
+			t.Transparency = if couleur == valeurs.couleurViseur then 0 else 1
 		end
 	end
 	for i, forme in Viseur.STYLES do
-		boutonsForme[forme] = UI.bouton(Viseur.NOMS[forme], UDim2.fromScale(1, 1), UDim2.new(), formes, { taille = 14, ordre = i, clic = function()
+		boutonsForme[forme] = UI.bouton(Viseur.NOMS[forme], UDim2.fromScale(1, 1), UDim2.new(), formes, { plein = true, taille = 18, ordre = i, clic = function()
 			Reglages.changer("viseur", forme)
 			afficherViseur()
 		end })
 	end
 	for i, couleur in Viseur.COULEURS do
-		local p = UI.cadre({ Size = UDim2.fromOffset(38, 38), Position = UDim2.fromOffset(248 + (i - 1) * 50, 214), BackgroundColor3 = Viseur.VALEURS[couleur] }, droite)
-		UI.arrondi(p, 19)
-		pastilles[couleur] = UI.contour(p, UI.BLANC, 0.8, 4)
+		local p = UI.cadre({ Size = UDim2.fromOffset(40, 36), Position = UDim2.fromOffset(227 + (i - 1) * 52, 201), BackgroundColor3 = Viseur.VALEURS[couleur] }, droite)
+		UI.arrondi(p)
+		pastilles[couleur] = UI.contour(p, UI.BLANC, 1, 3)
 		UI.zone(p, function()
 			Reglages.changer("couleurViseur", couleur)
 			afficherViseur()
@@ -154,8 +152,8 @@ function ReglagesPage.creer(parent: Frame)
 	table.insert(afficheurs, afficherViseur)
 
 	-- les touches
-	local touches = UI.panneau({ Size = UDim2.new(0.5, -90, 1, -470), Position = UDim2.new(0.5, 10, 0, 430) }, cadre)
-	UI.section("TOUCHES", UDim2.fromOffset(24, 18), touches, UI.ORANGE)
+	local touches = UI.boite({ Size = UDim2.new(0.5, -104, 1, -430), Position = UDim2.new(0.5, 40, 0, 390) }, cadre)
+	UI.section("TOUCHES", UDim2.fromOffset(0, 0), touches)
 	local K = Enum.KeyCode
 	local T = UI.touche
 	local LISTE = {
@@ -176,13 +174,13 @@ function ReglagesPage.creer(parent: Frame)
 		{ T(K.P), "Réglages" },
 		{ T(K.H), "Aide" },
 	}
-	local grille = UI.boite({ Size = UDim2.new(1, -48, 1, -66), Position = UDim2.fromOffset(24, 52) }, touches)
+	local grille = UI.boite({ Size = UDim2.new(1, 0, 1, -40), Position = UDim2.fromOffset(0, 40) }, touches)
 	UI.creer("UIGridLayout", { CellSize = UDim2.new(0.5, -8, 0.125, -6), CellPadding = UDim2.fromOffset(16, 6), SortOrder = Enum.SortOrder.LayoutOrder }, grille)
 	for i, l in LISTE do
 		local c = UI.boite({ LayoutOrder = i }, grille)
-		local t = UI.texte({ Size = UDim2.new(0.44, 0, 1, 0), Text = l[1], TextSize = 13, BackgroundColor3 = UI.CLAIR, TextXAlignment = Enum.TextXAlignment.Center }, c)
-		UI.arrondi(t, 6)
-		UI.texte({ Size = UDim2.new(0.52, 0, 1, 0), Position = UDim2.fromScale(0.48, 0), Text = l[2], Font = UI.TEXTE, TextSize = 14, TextColor3 = UI.GRIS }, c)
+		local t = UI.texte({ Size = UDim2.new(0.44, 0, 1, 0), Text = l[1], TextSize = 17, BackgroundColor3 = UI.CLAIR, TextXAlignment = Enum.TextXAlignment.Center }, c)
+		UI.arrondi(t)
+		UI.texte({ Size = UDim2.new(0.52, 0, 1, 0), Position = UDim2.fromScale(0.48, 0), Text = l[2], Font = UI.TEXTE, TextSize = 18, TextColor3 = UI.GRIS }, c)
 	end
 
 	local function maj()

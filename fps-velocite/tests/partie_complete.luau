@@ -11,7 +11,7 @@ if process.args[3] then F.pieces = serde.decode("json", fs.readFile(process.args
 local D = F.donnees
 
 -- enregistre l'interface visible, pour la dessiner avec tests/ecrans.js
-local PROPS = { "Size", "Position", "AnchorPoint", "BackgroundColor3", "BackgroundTransparency", "Visible", "ZIndex", "LayoutOrder", "ClipsDescendants", "Rotation", "Text", "TextColor3", "TextSize", "TextTransparency", "Font", "TextXAlignment", "TextYAlignment", "TextWrapped", "TextTruncate", "RichText", "CornerRadius", "Color", "Thickness", "Transparency", "FillDirection", "Padding", "HorizontalAlignment", "CellSize", "CellPadding", "PaddingTop", "PaddingLeft", "PaddingRight", "PaddingBottom", "Scale", "Enabled", "DisplayOrder", "CanvasSize" }
+local PROPS = { "Size", "Position", "AnchorPoint", "BackgroundColor3", "BackgroundTransparency", "Visible", "ZIndex", "LayoutOrder", "ClipsDescendants", "Rotation", "Text", "TextColor3", "TextSize", "TextTransparency", "Font", "FontFace", "TextXAlignment", "TextYAlignment", "TextWrapped", "TextTruncate", "RichText", "CornerRadius", "Color", "Thickness", "Transparency", "FillDirection", "Padding", "HorizontalAlignment", "CellSize", "CellPadding", "PaddingTop", "PaddingLeft", "PaddingRight", "PaddingBottom", "Scale", "Enabled", "DisplayOrder", "CanvasSize" }
 local function valeur(v)
 	local t = typeof(v)
 	if t == "UDim2" then return { v.X.Scale, v.X.Offset, v.Y.Scale, v.Y.Offset }
@@ -19,6 +19,7 @@ local function valeur(v)
 	elseif t == "Vector2" then return { v.X, v.Y }
 	elseif t == "Color3" then return { v.R, v.G, v.B }
 	elseif t == "EnumItem" then return v.Name
+	elseif t == "Font" then return { string.match(v.Family, "([%w]+)%.json$") or v.Family, v.Weight.Name, v.Style.Name }
 	elseif t == "ColorSequence" then local r = {} for _, k in v.Keypoints do table.insert(r, { k.Time, k.Value.R, k.Value.G, k.Value.B }) end return r
 	elseif t == "NumberSequence" then local r = {} for _, k in v.Keypoints do table.insert(r, { k.Time, k.Value }) end return r end
 	return v
@@ -135,7 +136,7 @@ F.cliquer("JOUER") F.avancer(0.5)
 F.cliquer("JOUER") F.avancer(1.5)
 verifier(F.joueur.Character ~= nil, "le personnage apparaît")
 photo("12_jeu_debut") F.avancer(5) photo("13_jeu")
-verifier(contient("VIE") and not contient("COLLECTION"), "l'affichage de jeu est là, le menu est fermé")
+verifier(contient("Dash") and not contient("COLLECTION"), "l'affichage de jeu est là, le menu est fermé")
 
 -- on tire avec chaque arme, on bouge, on ouvre les menus en jeu
 for i, code in { "One", "Two", "Three", "Four" } do
@@ -188,7 +189,7 @@ verifier(RS:GetAttribute("Carte") == choix[1], `la carte {choix[1]} est chargée
 verifier(not contient("VOTE POUR"), "le bilan se referme")
 F.avancer(3)
 F.touche("Semicolon") F.avancer(1) photo("22_menu_en_jeu")
-F.cliquer("Y ALLER") F.avancer(8)
+F.cliquer(RS:GetAttribute("CarteNom_" .. (if RS:GetAttribute("Carte") == "Forge" then "Neon" else "Forge"))) F.avancer(8)
 verifier(RS:GetAttribute("Carte") ~= choix[1], `changement de carte tout seul : {RS:GetAttribute("Carte")}`)
 
 end

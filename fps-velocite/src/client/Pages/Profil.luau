@@ -15,26 +15,21 @@ local Profil = {}
 
 function Profil.creer(parent: Frame, aller: (string, any?) -> ())
 	local cadre = UI.boite({ Size = UDim2.fromScale(1, 1), Visible = false }, parent)
-	UI.cadre({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = UI.FOND, BackgroundTransparency = 0.25, ZIndex = 0 }, cadre)
+	UI.cadre({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = UI.FOND, BackgroundTransparency = 0.05, ZIndex = 0 }, cadre)
 	local d = ProfilLocal.donnees
 
-	-- identité et niveau
-	local haut = UI.panneau({ Size = UDim2.new(1, -160, 0, 150), Position = UDim2.fromOffset(80, 110) }, cadre, UI.CYAN)
-	local rond = UI.cadre({ Size = UDim2.fromOffset(104, 104), Position = UDim2.fromOffset(24, 23), BackgroundColor3 = UI.CLAIR }, haut)
-	UI.arrondi(rond, 52)
-	UI.contour(rond, UI.CYAN, 0, 4)
-	local niveau = UI.texte({ Size = UDim2.new(1, 0, 0, 44), Position = UDim2.fromOffset(0, 22), Font = UI.TITRE, TextSize = 34, TextXAlignment = Enum.TextXAlignment.Center }, rond)
-	UI.texte({ Size = UDim2.new(1, 0, 0, 14), Position = UDim2.fromOffset(0, 68), Text = "NIVEAU", TextSize = 12, TextColor3 = UI.GRIS, TextXAlignment = Enum.TextXAlignment.Center }, rond)
-	UI.texte({ Size = UDim2.fromOffset(600, 36), Position = UDim2.fromOffset(152, 28), Text = Players.LocalPlayer.DisplayName, TextSize = 30 }, haut)
-	local xp = UI.texte({ Size = UDim2.fromOffset(600, 20), Position = UDim2.fromOffset(152, 68), Font = UI.TEXTE, TextSize = 15, TextColor3 = UI.GRIS }, haut)
-	local jaugeXp = UI.jauge(UDim2.new(1, -470, 0, 14), UDim2.fromOffset(152, 98), haut, UI.CYAN)
-	local eclats = UI.texte({ Size = UDim2.fromOffset(280, 44), Position = UDim2.new(1, -24, 0, 32), AnchorPoint = Vector2.new(1, 0), TextSize = 34, TextColor3 = UI.JAUNE, TextXAlignment = Enum.TextXAlignment.Right }, haut)
-	UI.texte({ Size = UDim2.fromOffset(280, 20), Position = UDim2.new(1, -24, 0, 78), AnchorPoint = Vector2.new(1, 0), Text = Economie.MONNAIE, Font = UI.TEXTE, TextColor3 = UI.GRIS, TextXAlignment = Enum.TextXAlignment.Right }, haut)
-	local sauvegarde = UI.texte({ Size = UDim2.fromOffset(300, 16), Position = UDim2.new(1, -24, 0, 106), AnchorPoint = Vector2.new(1, 0), Font = UI.TEXTE, TextSize = 12, TextColor3 = UI.GRIS, TextXAlignment = Enum.TextXAlignment.Right }, haut)
+	-- identité et niveau, en grand, sans cadre
+	local haut = UI.boite({ Size = UDim2.new(1, -128, 0, 130), Position = UDim2.fromOffset(64, 100) }, cadre)
+	local niveau = UI.texte({ Size = UDim2.fromOffset(130, 110), Font = UI.TITRE, TextSize = 122 }, haut)
+	UI.texte({ Size = UDim2.fromOffset(600, 44), Position = UDim2.fromOffset(150, 14), Text = Players.LocalPlayer.DisplayName, TextSize = 40 }, haut)
+	local xp = UI.texte({ Size = UDim2.fromOffset(600, 22), Position = UDim2.fromOffset(150, 60), Font = UI.TEXTE, TextSize = 19, TextColor3 = UI.GRIS }, haut)
+	local jaugeXp = UI.jauge(UDim2.fromOffset(560, 6), UDim2.fromOffset(150, 94), haut, UI.BLANC)
+	local eclats = UI.texte({ Size = UDim2.fromOffset(300, 50), Position = UDim2.new(1, 0, 0, 12), AnchorPoint = Vector2.new(1, 0), TextSize = 42, TextColor3 = UI.JAUNE, TextXAlignment = Enum.TextXAlignment.Right }, haut)
+	local sauvegarde = UI.texte({ Size = UDim2.fromOffset(400, 20), Position = UDim2.new(1, 0, 0, 66), AnchorPoint = Vector2.new(1, 0), Font = UI.TEXTE, TextSize = 17, TextColor3 = UI.GRIS, TextXAlignment = Enum.TextXAlignment.Right }, haut)
 
 	-- statistiques
-	local stats = UI.panneau({ Size = UDim2.new(0.5, -90, 1, -320), Position = UDim2.fromOffset(80, 280) }, cadre)
-	UI.section("STATISTIQUES", UDim2.fromOffset(20, 18), stats, UI.CYAN)
+	local stats = UI.boite({ Size = UDim2.new(0.5, -88, 1, -304), Position = UDim2.fromOffset(64, 256) }, cadre)
+	UI.section("STATISTIQUES", UDim2.fromOffset(0, 0), stats)
 	type Stat = { nom: string, lire: () -> string }
 	local function brut(cle: string): () -> string
 		return function()
@@ -66,30 +61,30 @@ function Profil.creer(parent: Frame, aller: (string, any?) -> ())
 			return meilleure
 		end },
 	}
-	local grille = UI.boite({ Size = UDim2.new(1, -40, 1, -64), Position = UDim2.fromOffset(20, 52) }, stats)
-	UI.creer("UIGridLayout", { CellSize = UDim2.new(1 / 3, -8, 0.25, -9), CellPadding = UDim2.fromOffset(12, 12), SortOrder = Enum.SortOrder.LayoutOrder }, grille)
+	local grille = UI.boite({ Size = UDim2.new(1, 0, 1, -42), Position = UDim2.fromOffset(0, 42) }, stats)
+	UI.creer("UIGridLayout", { CellSize = UDim2.new(1 / 3, -14, 0.25, 0), CellPadding = UDim2.fromOffset(20, 0), SortOrder = Enum.SortOrder.LayoutOrder }, grille)
 	local valeurs: { TextLabel } = {}
 	for i, s in STATS do
-		local c = UI.cadre({ BackgroundColor3 = UI.CLAIR, BackgroundTransparency = 0.45, LayoutOrder = i }, grille)
-		UI.arrondi(c, 8)
-		valeurs[i] = UI.texte({ Size = UDim2.new(1, -28, 0, 32), Position = UDim2.new(0, 14, 0.5, -30), TextSize = 26 }, c)
-		UI.texte({ Size = UDim2.new(1, -28, 0, 18), Position = UDim2.new(0, 14, 0.5, 8), Text = s.nom, Font = UI.TEXTE, TextSize = 14, TextColor3 = UI.GRIS }, c)
+		local c = UI.boite({ LayoutOrder = i }, grille)
+		UI.filet(UDim2.new(), UDim2.new(1, 0, 0, 1), c)
+		valeurs[i] = UI.texte({ Size = UDim2.new(1, 0, 0, 44), Position = UDim2.fromOffset(0, 18), TextSize = 38 }, c)
+		UI.texte({ Size = UDim2.new(1, 0, 0, 22), Position = UDim2.fromOffset(0, 64), Text = s.nom, Font = UI.TEXTE, TextSize = 18, TextColor3 = UI.GRIS }, c)
 	end
 
 	-- équipement et collection
-	local droite = UI.panneau({ Size = UDim2.new(0.5, -90, 1, -320), Position = UDim2.new(0.5, 10, 0, 280) }, cadre)
-	UI.section("MON ÉQUIPEMENT", UDim2.fromOffset(20, 18), droite, UI.ORANGE)
-	local equipement = UI.boite({ Size = UDim2.new(1, -40, 0, 150), Position = UDim2.fromOffset(20, 52) }, droite)
+	local droite = UI.boite({ Size = UDim2.new(0.5, -88, 1, -304), Position = UDim2.new(0.5, 24, 0, 256) }, cadre)
+	UI.section("ÉQUIPEMENT", UDim2.fromOffset(0, 0), droite)
+	local equipement = UI.boite({ Size = UDim2.new(1, 0, 0, 190), Position = UDim2.fromOffset(0, 42) }, droite)
 	UI.creer("UIGridLayout", { CellSize = UDim2.new(0.25, -9, 1, 0), CellPadding = UDim2.fromOffset(12, 0), SortOrder = Enum.SortOrder.LayoutOrder }, equipement)
-	UI.section("COLLECTION", UDim2.fromOffset(20, 224), droite, UI.MAGENTA)
+	UI.section("COLLECTION", UDim2.fromOffset(0, 266), droite)
 	local lignes: { [string]: { jauge: UI.Jauge, texte: TextLabel } } = {}
 	for i, nom in Economie.ORDRE_RARETES do
 		local r = Economie.rarete(nom)
-		local l = UI.boite({ Size = UDim2.new(1, -40, 0, 34), Position = UDim2.fromOffset(20, 256 + (i - 1) * 34) }, droite)
-		UI.texte({ Size = UDim2.fromOffset(130, 20), Text = nom, TextSize = 15, TextColor3 = r.couleur }, l)
+		local l = UI.boite({ Size = UDim2.new(1, 0, 0, 44), Position = UDim2.fromOffset(0, 308 + (i - 1) * 46) }, droite)
+		UI.texte({ Size = UDim2.fromOffset(130, 24), Text = nom, TextSize = 20, TextColor3 = r.couleur:Lerp(UI.BLANC, 0.25) }, l)
 		lignes[nom] = {
-			jauge = UI.jauge(UDim2.new(1, -220, 0, 9), UDim2.fromOffset(130, 6), l, r.couleur),
-			texte = UI.texte({ Size = UDim2.fromOffset(80, 20), Position = UDim2.fromScale(1, 0), AnchorPoint = Vector2.new(1, 0), TextSize = 15, TextXAlignment = Enum.TextXAlignment.Right }, l),
+			jauge = UI.jauge(UDim2.new(1, -220, 0, 6), UDim2.fromOffset(130, 10), l, r.couleur),
+			texte = UI.texte({ Size = UDim2.fromOffset(80, 24), Position = UDim2.fromScale(1, 0), AnchorPoint = Vector2.new(1, 0), TextSize = 20, TextXAlignment = Enum.TextXAlignment.Right }, l),
 		}
 	end
 
@@ -123,12 +118,11 @@ function Profil.creer(parent: Frame, aller: (string, any?) -> ())
 			UI.vider(equipement)
 			for i, nom in Armes.ORDRE do
 				local skin = Assembleur.skin(ProfilLocal.equipe(nom))
-				local c = UI.cadre({ BackgroundColor3 = UI.CLAIR, LayoutOrder = i }, equipement)
-				UI.arrondi(c, 8)
-				UI.contour(c, skin.couleurRarete, 0.4)
-				Vignettes.arme(UI.boite({ Size = UDim2.new(1, -8, 1, -50), Position = UDim2.fromOffset(4, 4) }, c), nom, skin.id, skin.neon)
-				UI.texte({ Size = UDim2.new(1, -16, 0, 18), Position = UDim2.new(0, 10, 1, -44), Text = Armes.liste[nom].affichage, TextSize = 14 }, c)
-				UI.texte({ Size = UDim2.new(1, -16, 0, 16), Position = UDim2.new(0, 10, 1, -24), Text = skin.nom, TextSize = 12, Font = UI.TEXTE, TextColor3 = skin.couleurRarete, TextTruncate = Enum.TextTruncate.AtEnd }, c)
+				local c = UI.cadre({ LayoutOrder = i }, equipement)
+				UI.arrondi(c)
+				Vignettes.arme(UI.boite({ Size = UDim2.new(1, -8, 1, -64), Position = UDim2.fromOffset(4, 4) }, c), nom, skin.id, skin.neon)
+				UI.texte({ Size = UDim2.new(1, -24, 0, 22), Position = UDim2.new(0, 12, 1, -54), Text = Armes.liste[nom].affichage, TextSize = 18 }, c)
+				UI.texte({ Size = UDim2.new(1, -24, 0, 20), Position = UDim2.new(0, 12, 1, -30), Text = skin.nom, TextSize = 16, Font = UI.TEXTE, TextColor3 = skin.couleurRarete, TextTruncate = Enum.TextTruncate.AtEnd }, c)
 				UI.zone(c, function()
 					aller("Arsenal", `skin:{nom}:{skin.id}`)
 				end)

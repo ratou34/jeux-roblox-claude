@@ -39,18 +39,18 @@ local pages: { [string]: Page } = {}
 -- Messages en bas de l'écran
 --------------------------------------------------------------------------------
 
-local zoneMessages = UI.boite({ Size = UDim2.fromOffset(900, 46), Position = UDim2.new(0.5, 0, 0, 92), AnchorPoint = Vector2.new(0.5, 0), ZIndex = 50 }, racine)
+local zoneMessages = UI.boite({ Size = UDim2.fromOffset(900, 44), Position = UDim2.new(0.5, 0, 0, 80), AnchorPoint = Vector2.new(0.5, 0), ZIndex = 50 }, racine)
 local jetonMessage = 0
 local function message(t: string, couleur: Color3?)
 	jetonMessage += 1
 	local jeton = jetonMessage
 	UI.vider(zoneMessages)
-	local large = math.clamp((utf8.len(t) or #t) * 9.6 + 60, 220, 900)
-	local b = UI.texte({ Size = UDim2.new(0, large, 1, 0), Text = t, TextSize = 17, BackgroundColor3 = UI.FOND, BackgroundTransparency = 0.08, TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = true, ZIndex = 50 }, zoneMessages)
-	UI.arrondi(b, 10)
-	UI.contour(b, couleur or UI.CYAN, 0.1, 2)
-	b.Position = UDim2.fromOffset((900 - large) / 2, -20)
-	UI.anim(b, 0.2, { Position = UDim2.fromOffset((900 - large) / 2, 0) }, Enum.EasingStyle.Back)
+	local large = math.clamp((utf8.len(t) or #t) * 9 + 60, 220, 900)
+	local b = UI.cadre({ Size = UDim2.new(0, large, 1, 0), BackgroundColor3 = UI.BLANC, ZIndex = 50 }, zoneMessages)
+	UI.arrondi(b)
+	UI.texte({ Size = UDim2.new(1, -24, 1, 0), Position = UDim2.fromOffset(12, 0), Text = t, TextSize = 19, TextColor3 = if couleur == UI.ROUGE then Color3.fromRGB(176, 34, 26) else UI.FOND, TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = true, ZIndex = 51 }, b)
+	b.Position = UDim2.fromOffset((900 - large) / 2, -14)
+	UI.anim(b, 0.18, { Position = UDim2.fromOffset((900 - large) / 2, 0) })
 	task.delay(3.2, function()
 		if jeton == jetonMessage then
 			UI.vider(zoneMessages)
@@ -63,52 +63,48 @@ end
 --------------------------------------------------------------------------------
 
 local contenu = UI.boite({ Name = "Pages", Size = UDim2.fromScale(1, 1) }, racine)
-local barre = UI.cadre({ Name = "Barre", Size = UDim2.new(1, 0, 0, 78), BackgroundColor3 = UI.FOND, BackgroundTransparency = 0.12, ZIndex = 5 }, racine)
-local filet = UI.cadre({ Size = UDim2.new(1, 0, 0, 2), Position = UDim2.fromScale(0, 1), BackgroundColor3 = UI.BLANC, ZIndex = 5 }, barre)
-UI.creer("UIGradient", { Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, UI.CYAN), ColorSequenceKeypoint.new(0.5, UI.MAGENTA), ColorSequenceKeypoint.new(1, UI.JAUNE) }) }, filet)
+local barre = UI.cadre({ Name = "Barre", Size = UDim2.new(1, 0, 0, 64), ZIndex = 5 }, racine)
 
 local ONGLETS = {
-	{ id = "Accueil", nom = "JOUER", largeur = 130 },
-	{ id = "Arsenal", nom = "ARSENAL", largeur = 150 },
-	{ id = "Boutique", nom = "BOUTIQUE", largeur = 160 },
-	{ id = "Coffres", nom = "COFFRES", largeur = 150 },
-	{ id = "Profil", nom = "PROFIL", largeur = 130 },
-	{ id = "Reglages", nom = "RÉGLAGES", largeur = 160 },
+	{ id = "Accueil", nom = "JOUER", largeur = 112 },
+	{ id = "Arsenal", nom = "ARSENAL", largeur = 124 },
+	{ id = "Boutique", nom = "BOUTIQUE", largeur = 130 },
+	{ id = "Coffres", nom = "COFFRES", largeur = 130 },
+	{ id = "Profil", nom = "PROFIL", largeur = 112 },
+	{ id = "Reglages", nom = "RÉGLAGES", largeur = 132 },
 }
-type Onglet = { texte: TextLabel, trait: Frame, badge: TextLabel }
+type Onglet = { texte: TextLabel, fond: Frame, badge: TextLabel }
 local onglets: { [string]: Onglet } = {}
 local aller: (string, any?) -> ()
 
-local x = 40
+local x = 64
 for _, d in ONGLETS do
-	local b = UI.boite({ Size = UDim2.fromOffset(d.largeur, 78), Position = UDim2.fromOffset(x, 0), ZIndex = 6 }, barre)
+	local b = UI.cadre({ Size = UDim2.fromOffset(d.largeur, 64), Position = UDim2.fromOffset(x, 0), BackgroundColor3 = UI.ACCENT, BackgroundTransparency = 1, ZIndex = 6 }, barre)
 	x += d.largeur
-	local t = UI.texte({ Size = UDim2.fromScale(1, 1), Text = d.nom, Font = UI.TITRE, TextSize = 15, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 6 }, b)
-	local trait = UI.cadre({ Size = UDim2.new(0, 0, 0, 4), Position = UDim2.new(0.5, 0, 1, -4), AnchorPoint = Vector2.new(0.5, 0), BackgroundColor3 = UI.CYAN, ZIndex = 6 }, b)
-	local badge = UI.texte({ Size = UDim2.fromOffset(26, 22), Position = UDim2.new(1, -26, 0, 12), TextSize = 13, BackgroundColor3 = UI.MAGENTA, TextXAlignment = Enum.TextXAlignment.Center, Visible = false, ZIndex = 7 }, b)
-	UI.arrondi(badge, 11)
-	onglets[d.id] = { texte = t, trait = trait, badge = badge }
+	local t = UI.texte({ Size = UDim2.fromScale(1, 1), Text = d.nom, TextSize = 21, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 6 }, b)
+	local badge = UI.texte({ Size = UDim2.fromOffset(24, 20), Position = UDim2.new(1, -20, 0, 8), TextSize = 15, BackgroundColor3 = UI.ROUGE, TextXAlignment = Enum.TextXAlignment.Center, Visible = false, ZIndex = 7 }, b)
+	UI.arrondi(badge)
+	onglets[d.id] = { texte = t, fond = b, badge = badge }
 	UI.zone(b, function()
 		aller(d.id)
 	end, function(oui)
 		if ouverte ~= d.id then
-			t.TextColor3 = if oui then UI.CYAN else UI.BLANC
+			t.TextColor3 = if oui then UI.BLANC else UI.GRIS
 		end
 	end)
 end
 
 -- à droite : fermer, Éclats, niveau
-local boutonFermer = UI.bouton("RETOUR AU JEU", UDim2.fromOffset(170, 42), UDim2.new(1, -40, 0, 18), barre, { couleur = UI.VERT, taille = 14, clic = function()
+local boutonFermer = UI.bouton("RETOUR AU JEU", UDim2.fromOffset(172, 40), UDim2.new(1, -64, 0, 12), barre, { couleur = UI.BLANC, plein = true, taille = 19, clic = function()
 	aller("")
 end })
 boutonFermer.objet.AnchorPoint = Vector2.new(1, 0)
 boutonFermer.objet.ZIndex = 6
-local bourse = UI.cadre({ Size = UDim2.fromOffset(170, 42), Position = UDim2.new(1, -40, 0, 18), AnchorPoint = Vector2.new(1, 0), BackgroundColor3 = UI.CLAIR, ZIndex = 6 }, barre)
-UI.arrondi(bourse, 21)
-local eclats = UI.texte({ Size = UDim2.new(1, -24, 1, 0), Position = UDim2.fromOffset(12, 0), TextSize = 19, TextColor3 = UI.JAUNE, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 6 }, bourse)
-local blocNiveau = UI.boite({ Size = UDim2.fromOffset(150, 42), Position = UDim2.new(1, -226, 0, 18), AnchorPoint = Vector2.new(1, 0), ZIndex = 6 }, barre)
-local niveau = UI.texte({ Size = UDim2.new(1, 0, 0, 20), Position = UDim2.fromOffset(0, 4), TextSize = 14, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 6 }, blocNiveau)
-local jaugeXp = UI.jauge(UDim2.new(1, 0, 0, 6), UDim2.fromOffset(0, 30), blocNiveau, UI.CYAN)
+local bourse = UI.boite({ Size = UDim2.fromOffset(150, 64), AnchorPoint = Vector2.new(1, 0), ZIndex = 6 }, barre)
+local eclats = UI.texte({ Size = UDim2.fromScale(1, 1), TextSize = 24, TextColor3 = UI.JAUNE, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 6 }, bourse)
+local blocNiveau = UI.boite({ Size = UDim2.fromOffset(130, 64), AnchorPoint = Vector2.new(1, 0), ZIndex = 6 }, barre)
+local niveau = UI.texte({ Size = UDim2.new(1, 0, 0, 22), Position = UDim2.fromOffset(0, 16), TextSize = 18, ZIndex = 6 }, blocNiveau)
+local jaugeXp = UI.jauge(UDim2.new(1, 0, 0, 4), UDim2.fromOffset(0, 42), blocNiveau, UI.BLANC)
 jaugeXp.fond.ZIndex = 6
 
 local montres = -1 -- Éclats affichés (le compteur défile vers la vraie valeur)
@@ -146,7 +142,7 @@ pages.Reglages = ReglagesPage.creer(contenu)
 
 local function majBarre()
 	local n, dans, pour = ProfilLocal.niveau()
-	niveau.Text = `NIVEAU {n}`
+	niveau.Text = `Niveau {n}`
 	jaugeXp:regler(dans / math.max(1, pour), 0.3)
 	local coffres = ProfilLocal.totalCoffres()
 	onglets.Coffres.badge.Visible = coffres > 0
@@ -174,12 +170,12 @@ aller = function(id: string, arg: any?)
 	Etat.reglagesOuverts = id == "Reglages"
 	barre.Visible = true
 	gui.Enabled = page ~= nil
-	bourse.Position = UDim2.new(1, if enPartie then -226 else -40, 0, 18)
-	blocNiveau.Position = UDim2.new(1, if enPartie then -412 else -226, 0, 18)
+	bourse.Position = UDim2.new(1, if enPartie then -262 else -64, 0, 0)
+	blocNiveau.Position = UDim2.new(1, if enPartie then -430 else -232, 0, 0)
 	boutonFermer.objet.Visible = enPartie
 	for nom, o in onglets do
-		o.texte.TextColor3 = if nom == id then UI.CYAN else UI.BLANC
-		UI.anim(o.trait, 0.18, { Size = UDim2.new(0, if nom == id then 74 else 0, 0, 4) })
+		o.texte.TextColor3 = if nom == id then UI.BLANC else UI.GRIS
+		o.fond.BackgroundTransparency = if nom == id then 0 else 1
 	end
 	if page then
 		-- on entre dans la vitrine ou on en sort : un court fondu au noir

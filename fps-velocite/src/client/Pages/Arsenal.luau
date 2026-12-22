@@ -30,22 +30,22 @@ function Arsenal.creer(parent: Frame, message: (string, Color3?) -> ())
 	table.insert(CATEGORIES, { id = "corde", nom = "GRAPPIN", sous = "La corde de ton grappin" })
 
 	-- à droite : la collection
-	local droite = UI.panneau({ Size = UDim2.new(0, 446, 1, -140), Position = UDim2.new(1, -40, 0, 104), AnchorPoint = Vector2.new(1, 0) }, cadre)
-	local compte = UI.section("COLLECTION", UDim2.fromOffset(18, 16), droite, UI.ORANGE)
+	local droite = UI.panneau({ Size = UDim2.new(0, 472, 1, -104), Position = UDim2.new(1, 0, 0, 64), AnchorPoint = Vector2.new(1, 0) }, cadre)
+	local compte = UI.section("COLLECTION", UDim2.fromOffset(24, 20), droite)
 	local grille = UI.creer("ScrollingFrame", {
-		Size = UDim2.new(1, -24, 1, -58),
-		Position = UDim2.fromOffset(16, 48),
+		Size = UDim2.new(1, -34, 1, -72),
+		Position = UDim2.fromOffset(21, 60),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		ScrollBarThickness = 5,
 		ScrollBarImageColor3 = UI.GRIS,
 		CanvasSize = UDim2.fromOffset(0, 0),
 	}, droite) :: ScrollingFrame
-	UI.creer("UIGridLayout", { CellSize = UDim2.fromOffset(198, 142), CellPadding = UDim2.fromOffset(12, 12), SortOrder = Enum.SortOrder.LayoutOrder }, grille)
+	UI.creer("UIGridLayout", { CellSize = UDim2.fromOffset(206, 156), CellPadding = UDim2.fromOffset(12, 12), SortOrder = Enum.SortOrder.LayoutOrder }, grille)
 	UI.marge(grille, 3, 0, 3, 3)
 
-	local fiche = Fiche.creer(cadre, UDim2.new(0, 330, 1, -36), UDim2.new(1, -330 - 510, 0, 146), message)
-	UI.texte({ Size = UDim2.new(1, -840, 0, 18), Position = UDim2.new(0, 330, 1, -206), Text = "Fais glisser la souris pour tourner · molette pour zoomer", Font = UI.TEXTE, TextSize = 13, TextColor3 = UI.GRIS, TextXAlignment = Enum.TextXAlignment.Center }, cadre)
+	local fiche = Fiche.creer(cadre, UDim2.new(0, 330, 1, -44), UDim2.new(1, -330 - 520, 0, 164), message)
+	UI.texte({ Size = UDim2.new(1, -850, 0, 20), Position = UDim2.new(0, 330, 1, -238), Text = "Fais glisser la souris pour tourner · molette pour zoomer", Font = UI.TEXTE, TextSize = 16, TextColor3 = UI.GRIS, TextXAlignment = Enum.TextXAlignment.Center }, cadre)
 
 	type Entree = { objet: Economie.Objet?, carte: Vignettes.Carte? }
 	local entrees: { Entree } = {}
@@ -77,10 +77,10 @@ function Arsenal.creer(parent: Frame, message: (string, Color3?) -> ())
 				total += 1
 				carte:choisir(idChoisi == ob.id)
 				if ob.cle == equipe then
-					carte:etat("ÉQUIPÉ", UI.VERT)
+					carte:etat("Équipé", UI.VERT)
 					eus += 1
 				elseif ProfilLocal.possede(ob.id) then
-					carte:etat("POSSÉDÉ", UI.BLANC)
+					carte:etat("Possédé", UI.BLANC)
 					eus += 1
 				else
 					carte:etat(`{UI.nombre((ProfilLocal.prix(ob)))} {Economie.SYMBOLE}`, UI.GRIS)
@@ -89,10 +89,9 @@ function Arsenal.creer(parent: Frame, message: (string, Color3?) -> ())
 		end
 		compte.Text = `COLLECTION   {eus} / {total}`
 		if baseTrait and baseEtat then
-			baseTrait.Transparency = if choisi == nil then 0 else 0.65
-			baseTrait.Thickness = if choisi == nil then 3 else 1.5
+			baseTrait.Transparency = if choisi == nil then 0 else 1
 			local parDefaut = if Armes.liste[categorie] then equipe == Assembleur.skinValide(nil) else equipe == ""
-			baseEtat.Text = if parDefaut then "ÉQUIPÉ" else "OFFERT"
+			baseEtat.Text = if parDefaut then "Équipé" else "Offert"
 			baseEtat.TextColor3 = if parDefaut then UI.VERT else UI.GRIS
 		end
 		fiche:maj()
@@ -115,30 +114,30 @@ function Arsenal.creer(parent: Frame, message: (string, Color3?) -> ())
 		maj()
 	end
 
-	local boutons: { [string]: { trait: UIStroke, fond: Frame } } = {}
+	local boutons: { [string]: { sous: TextLabel, fond: Frame } } = {}
 
 	local function remplir()
 		UI.vider(grille)
 		table.clear(entrees)
 		-- la carte « de base »
 		local c = UI.cadre({ LayoutOrder = 0, BackgroundColor3 = UI.CLAIR }, grille)
-		UI.arrondi(c, 8)
-		baseTrait = UI.contour(c, UI.GRIS, 0.65)
-		local image = UI.boite({ Size = UDim2.new(1, -8, 1, -46), Position = UDim2.fromOffset(4, 4) }, c)
+		UI.arrondi(c)
+		baseTrait = UI.contour(c, UI.BLANC, 1, 2)
+		local image = UI.boite({ Size = UDim2.new(1, -8, 1, -58), Position = UDim2.fromOffset(4, 4) }, c)
 		if Armes.liste[categorie] then
 			Vignettes.arme(image, categorie, Assembleur.skinValide(nil), UI.BLANC)
 		else
 			UI.texte({ Size = UDim2.fromScale(1, 1), Text = "—", TextSize = 40, TextColor3 = UI.GRIS, TextXAlignment = Enum.TextXAlignment.Center }, image)
 		end
-		UI.texte({ Size = UDim2.new(1, -16, 0, 18), Position = UDim2.new(0, 9, 1, -38), Text = if Armes.liste[categorie] then "Usine" else "Aucun", TextSize = 14 }, c)
-		baseEtat = UI.texte({ Size = UDim2.new(1, -16, 0, 14), Position = UDim2.new(0, 9, 1, -20), TextSize = 12, TextXAlignment = Enum.TextXAlignment.Right }, c)
+		UI.texte({ Size = UDim2.new(1, -24, 0, 22), Position = UDim2.new(0, 14, 1, -50), Text = if Armes.liste[categorie] then "Usine" else "Aucun", TextSize = 18 }, c)
+		baseEtat = UI.texte({ Size = UDim2.new(1, -24, 0, 18), Position = UDim2.new(0, 12, 1, -28), TextSize = 16, TextXAlignment = Enum.TextXAlignment.Right }, c)
 		UI.zone(c, function()
 			choisir(nil)
 		end)
 		local actuel: Economie.Objet? = nil
 		local liste = objets()
 		for i, ob in liste do
-			local carte = Vignettes.carte(grille, ob, UDim2.fromOffset(198, 142), i, function()
+			local carte = Vignettes.carte(grille, ob, UDim2.fromOffset(206, 156), i, function()
 				choisir(ob)
 			end)
 			table.insert(entrees, { objet = ob, carte = carte })
@@ -146,35 +145,29 @@ function Arsenal.creer(parent: Frame, message: (string, Color3?) -> ())
 				actuel = ob
 			end
 		end
-		grille.CanvasSize = UDim2.fromOffset(0, math.ceil((#liste + 1) / 2) * 154 + 6)
+		grille.CanvasSize = UDim2.fromOffset(0, math.ceil((#liste + 1) / 2) * 168 + 6)
 		grille.CanvasPosition = Vector2.zero
 		for id, b in boutons do
-			b.trait.Transparency = if id == categorie then 0 else 0.8
-			b.fond.BackgroundTransparency = if id == categorie then 0.05 else 0.35
-			b.fond.BackgroundColor3 = if id == categorie then UI.CLAIR else UI.PANNEAU
+			b.fond.BackgroundColor3 = if id == categorie then UI.ACCENT else UI.PANNEAU
+			b.sous.TextColor3 = if id == categorie then UI.BLANC else UI.GRIS
 		end
 		choisir(actuel)
 	end
 
 	-- à gauche : les catégories
-	local gauche = UI.boite({ Size = UDim2.new(0, 260, 1, -140), Position = UDim2.fromOffset(40, 104) }, cadre)
-	UI.liste(gauche, true, 9)
+	local gauche = UI.boite({ Size = UDim2.new(0, 226, 1, -140), Position = UDim2.fromOffset(64, 104) }, cadre)
+	UI.liste(gauche, true, 2)
 	for i, c in CATEGORIES do
-		local b = UI.cadre({ Size = UDim2.fromOffset(260, 66), LayoutOrder = i }, gauche)
-		UI.arrondi(b, 8)
-		local couleur = if Armes.liste[c.id] then Armes.liste[c.id].couleur else UI.MAGENTA
-		local trait = UI.contour(b, couleur, 0.8, 2)
-		local pastille = UI.cadre({ Size = UDim2.fromOffset(4, 38), Position = UDim2.fromOffset(12, 14), BackgroundColor3 = couleur }, b)
-		UI.arrondi(pastille, 2)
-		UI.texte({ Size = UDim2.new(1, -34, 0, 22), Position = UDim2.fromOffset(28, 12), Text = c.nom, Font = UI.TITRE, TextSize = 15 }, b)
-		UI.texte({ Size = UDim2.new(1, -34, 0, 16), Position = UDim2.fromOffset(28, 36), Text = c.sous, Font = UI.TEXTE, TextSize = 13, TextColor3 = UI.GRIS }, b)
+		local b = UI.cadre({ Size = UDim2.fromOffset(226, 66), LayoutOrder = i }, gauche)
+		UI.texte({ Size = UDim2.new(1, -36, 0, 26), Position = UDim2.fromOffset(18, 10), Text = c.nom, TextSize = 22 }, b)
+		local sous = UI.texte({ Size = UDim2.new(1, -36, 0, 18), Position = UDim2.fromOffset(18, 36), Text = c.sous, Font = UI.TEXTE, TextSize = 16, TextColor3 = UI.GRIS }, b)
 		UI.zone(b, function()
 			if categorie ~= c.id then
 				categorie = c.id
 				remplir()
 			end
 		end)
-		boutons[c.id] = { trait = trait, fond = b }
+		boutons[c.id] = { sous = sous, fond = b }
 	end
 
 	return {
@@ -182,7 +175,7 @@ function Arsenal.creer(parent: Frame, message: (string, Color3?) -> ())
 		vitrine = true,
 		-- arg : un objet à montrer tout de suite
 		ouvrir = function(arg: any)
-			Vitrine.decalage = 0.2
+			Vitrine.decalage = 0.26
 			local ob = Economie.objet(arg)
 			if ob then
 				categorie = ProfilLocal.emplacement(ob)

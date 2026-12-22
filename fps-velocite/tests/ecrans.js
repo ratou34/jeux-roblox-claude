@@ -30,9 +30,10 @@ function dessiner(ecrans, W, H, polices, images, fond) {
     if (trait && o.Text !== undefined && t < 1) d.style.boxShadow = `0 0 0 ${trait.Thickness ?? 1}px ${col(trait.Color || [0, 0, 0], 1 - (trait.Transparency || 0))}`;
     if (o.Text && (o.TextTransparency ?? 0) < 1) {
       const sp = document.createElement('div');
-      const p = polices[o.Font] || '700 Montserrat';
+      const F = Array.isArray(o.FontFace) ? o.FontFace : null;
+      const p = F ? (F[1] === 'Regular' ? 400 : 700) + ' ' + F[0].replace(/([a-z])([A-Z])/g, '$1 $2') : polices[o.Font] || '700 Montserrat';
       const m = p.match(/^(\d+) (.*)$/);
-      sp.style.cssText = `position:absolute;inset:0;display:flex;font-family:'${m ? m[2] : p}';font-weight:${m ? m[1] : 400};font-size:${o.TextSize * 0.8}px;line-height:1.2;color:${col(o.TextColor3, 1 - (o.TextTransparency || 0))};white-space:${o.TextWrapped ? 'pre-wrap' : 'pre'};`;
+      sp.style.cssText = `position:absolute;inset:0;display:flex;font-family:'${m ? m[2] : p}';font-weight:${m ? m[1] : 400};font-size:${o.TextSize * (F ? 0.853 : 0.8)}px;line-height:1.2;font-style:${F && F[2] === 'Italic' ? 'italic' : 'normal'};color:${col(o.TextColor3, 1 - (o.TextTransparency || 0))};white-space:${o.TextWrapped ? 'pre-wrap' : 'pre'};`;
       sp.style.justifyContent = { Left: 'flex-start', Right: 'flex-end', Center: 'center' }[o.TextXAlignment || 'Center'];
       sp.style.textAlign = (o.TextXAlignment || 'Center').toLowerCase();
       sp.style.alignItems = { Top: 'flex-start', Bottom: 'flex-end', Center: 'center' }[o.TextYAlignment || 'Center'];

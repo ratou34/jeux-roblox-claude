@@ -85,7 +85,7 @@ for _, id in Arene.ordre do
 		for _, p in parts do
 			if p.Transparency < 0.98 then
 				local c = { p.CFrame:GetComponents() }
-				table.insert(sortie, { t = if p.ClassName == "WedgePart" then "W" elseif p.ClassName == "Part" then p.Shape.Name else "B", s = { p.Size.X, p.Size.Y, p.Size.Z }, c = c, r = { p.Color.R, p.Color.G, p.Color.B }, m = p.Material.Name, a = p.Transparency })
+				table.insert(sortie, { t = if p.ClassName == "WedgePart" then "W" elseif p.ClassName == "Part" then p.Shape.Name else "B", s = { p.Size.X, p.Size.Y, p.Size.Z }, c = c, r = { p.Color.R, p.Color.G, p.Color.B }, m = p.Material.Name, a = p.Transparency, k = p.CanCollide })
 			end
 		end
 		fs.writeFile(process.args[2] .. "/carte_" .. id .. ".json", serde.encode("json", sortie))

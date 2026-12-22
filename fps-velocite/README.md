@@ -85,23 +85,27 @@ grappin, escalade) : tu ne perds jamais ton élan en changeant de technique, tou
 ## La partie
 
 - Le jeu commence sur le **menu principal** (jouer, arsenal, boutique, coffres, profil, réglages),
-  la caméra tourne autour de la carte.
+  avec l'arme équipée au centre et le choix de l'arène en bas.
 - **Chacun pour soi** : le premier à **25 éliminations** gagne (ou le meilleur au bout de 8 minutes).
 - Chaque partie commence par un **compte à rebours** (3, 2, 1, GO !) : on peut déjà bouger.
 - **Séries** : double / triple élimination, « inarrêtable » à 5 éliminations sans mourir…
-- Podium à la fin, puis **vote** entre 3 cartes. Seul sur le serveur, tu changes de carte depuis le menu.
-- **Bots** : ils complètent la partie jusqu'à 6 combattants (`Config.BOTS`) et rapportent moitié moins.
+- Résultats et classement à la fin, puis **vote** entre 3 cartes. Seul sur le serveur, tu changes de carte depuis le menu.
+- **Bots** : ils complètent la partie jusqu'à 10 combattants (`Config.BOTS`) et rapportent moitié moins.
 - Réapparition en 3 s, loin des autres joueurs, avec 2 s de protection.
 - La vie remonte toute seule après 5 s sans dégâts ; les **croix vertes** soignent de 50.
-- Tomber dans une **fosse** élimine (et compte pour le dernier joueur qui t'a touché !).
+- **On ne meurt jamais d'une chute** : il y a un sol partout et des murs invisibles au bord des cartes.
+- Une **mini-carte** (en haut à gauche) montre l'arène et les adversaires proches, en rouge.
 
 ## Les cartes
+
+Elles font environ 500 × 500 studs. Les plans du menu et de la mini-carte sont dessinés à partir des
+vraies cartes : après avoir modifié une carte, relance `tests/cartes.luau` puis `tests/plans_cartes.py`.
 
 | Carte             | Ce qui la rend spéciale                                                  |
 | ----------------- | ------------------------------------------------------------------------ |
 | Arène Néon        | l'arène d'origine : murs à courir, trampolines et points de grappin      |
-| Toits de Néo-Cité | des gratte-ciel, des panneaux géants et le vide en dessous               |
-| Forge infernale   | un volcan, des chaînes, une enclume géante ; la lave tue                 |
+| Toits de Néo-Cité | vingt-cinq toits, des panneaux géants et les rues de la ville en dessous |
+| Forge infernale   | un volcan, des chaînes, une enclume géante, des mines et des fourneaux   |
 | Station orbitale  | gravité faible : on vole de module en module au-dessus d'une planète     |
 | Temple perdu      | une pyramide dans la jungle, des cascades et un passage secret           |
 
@@ -162,15 +166,14 @@ est une « région » (`src/shared/SonsAtlas.luau`). Chaque son existe aussi à 
 4. **Enregistre** le jeu (Ctrl+S), puis **Play** : tout le jeu a ses sons.
 
 **Pourquoi c'est obligatoire** : Roblox ne peut pas lire un fichier audio rangé dans le `.rbxlx` ;
-il ne joue que les sons importés sur un compte Roblox. Le bas du **menu principal** dit toujours
-où en sont les sons :
+il ne joue que les sons importés sur un compte Roblox. Le **menu principal** affiche un message
+s'il y a un problème (rien du tout quand les sons marchent) :
 
 | Message du menu                 | Ce qu'il faut faire                                                       |
 | ------------------------------- | ------------------------------------------------------------------------- |
 | 🔇 Sons désactivés              | l'ID n'est pas mis : étapes 1 à 3                                         |
 | 🔇 Roblox refuse l'audio        | attends quelques minutes (vérification de Roblox), ou publie le jeu avec le même compte que l'audio |
 | 🔇 … n'est pas la version actuelle | c'est un ancien fichier (ou un autre) : importe le nouveau `VelociteAudio.ogg` |
-| 🔊 Sons chargés                  | tout marche                                                               |
 
 Tant que les sons ne sont pas chargés, le jeu utilise quelques sons intégrés à Roblox
 (sauts, atterrissages, touches). Si Roblox refuse le fichier unique, tu peux importer les fichiers de
@@ -263,7 +266,7 @@ ogive séparés). Avec la première, tout marche, mais la main apporte une cellu
 > ✅ L'ID `73733176316301` (deuxième version, pièces mobiles séparées) est dans `Config.luau`. Le jeu charge les armes tout seul,
 > à condition d'être ouvert avec le **compte Roblox qui possède ce modèle**.
 
-Le menu principal affiche l'état des armes (🔫 chargées, ⏳ en cours, ⚠ avec l'explication). Le jeu retrouve
+Le menu principal n'affiche un message sur les armes que s'il y a un problème. Le jeu retrouve
 les pièces par leur nom : peu importe le nom du modèle importé ou le dossier où il est rangé.
 Si l'ID est refusé, tu peux aussi poser le modèle dans Workspace depuis la **Boîte à outils** (Inventaire > Mes modèles).
 
@@ -424,7 +427,7 @@ fps-velocite/
     │   ├── Armes.client.luau        tir, visée, rechargement, arme à l'écran
     │   ├── Menu.client.luau         le menu, avec ses pages dans Pages/
     │   ├── HUD.client.luau          l'affichage pendant la partie
-    │   ├── Bilan.client.luau        podium, résultats et vote
+    │   ├── Bilan.client.luau        résultats, classement et vote
     │   ├── UI.luau                  boutons, panneaux et couleurs communs
     │   ├── Vitrine.luau             la scène 3D de l'arsenal et des coffres
     │   ├── Auras.luau               l'aura de chaque skin

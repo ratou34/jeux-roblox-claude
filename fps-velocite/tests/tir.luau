@@ -67,7 +67,7 @@ local function cibler(code, nom, decalage)
 		end
 		if but then
 			local v = but.HumanoidRootPart.Position - oeil
-			local cote = CF.lookAt(V.new(0, 0, 0), V.new(-v.X, -v.Y, -v.Z)).RightVector
+			local cote = v:Cross(V.new(0, 1, 0)).Unit -- bien perpendiculaire, même si la cible est très haut
 			local vers = v + cote * decalage
 			F.regard = CF.Angles(0, math.atan2(-vers.X, -vers.Z), 0) * CF.Angles(math.asin(vers.Unit.Y), 0, 0)
 			F.avancer(dt, dt)

@@ -20,36 +20,34 @@ function Boutique.creer(parent: Frame, message: (string, Color3?) -> (), aller: 
 	local cartes: { { objet: Economie.Objet, carte: Vignettes.Carte, prix: number } } = {}
 
 	-- à droite : les offres, puis les coffres
-	local droite = UI.panneau({ Size = UDim2.new(0, 700, 1, -140), Position = UDim2.new(1, -40, 0, 104), AnchorPoint = Vector2.new(1, 0) }, cadre)
-	UI.section("OFFRES DU JOUR", UDim2.fromOffset(20, 18), droite, UI.JAUNE)
-	local chrono = UI.texte({ Size = UDim2.fromOffset(340, 22), Position = UDim2.new(1, -20, 0, 18), AnchorPoint = Vector2.new(1, 0), Font = UI.TEXTE, TextSize = 14, TextColor3 = UI.GRIS, TextXAlignment = Enum.TextXAlignment.Right }, droite)
-	local grille = UI.boite({ Size = UDim2.new(1, -40, 0, 366), Position = UDim2.fromOffset(20, 52) }, droite)
-	UI.creer("UIGridLayout", { CellSize = UDim2.fromOffset(212, 176), CellPadding = UDim2.fromOffset(12, 12), SortOrder = Enum.SortOrder.LayoutOrder }, grille)
+	local droite = UI.panneau({ Size = UDim2.new(0, 724, 1, -64), Position = UDim2.new(1, 0, 0, 64), AnchorPoint = Vector2.new(1, 0) }, cadre)
+	UI.section("OFFRES DU JOUR", UDim2.fromOffset(24, 20), droite)
+	local chrono = UI.texte({ Size = UDim2.fromOffset(340, 22), Position = UDim2.new(1, -24, 0, 22), AnchorPoint = Vector2.new(1, 0), Font = UI.TEXTE, TextSize = 17, TextColor3 = UI.GRIS, TextXAlignment = Enum.TextXAlignment.Right }, droite)
+	local grille = UI.boite({ Size = UDim2.new(1, -48, 0, 404), Position = UDim2.fromOffset(24, 62) }, droite)
+	UI.creer("UIGridLayout", { CellSize = UDim2.fromOffset(217, 192), CellPadding = UDim2.fromOffset(12, 12), SortOrder = Enum.SortOrder.LayoutOrder }, grille)
 
-	UI.section("COFFRES", UDim2.fromOffset(20, 440), droite, UI.MAGENTA)
-	local rangee = UI.boite({ Size = UDim2.new(1, -40, 0, 210), Position = UDim2.fromOffset(20, 472) }, droite)
+	UI.section("COFFRES", UDim2.fromOffset(24, 492), droite)
+	local rangee = UI.boite({ Size = UDim2.new(1, -48, 0, 220), Position = UDim2.fromOffset(24, 534) }, droite)
 	UI.liste(rangee, false, 12)
 	local compteurs: { [string]: TextLabel } = {}
 	for i, c in Economie.coffres() do
-		local b = UI.cadre({ Size = UDim2.fromOffset(212, 204), LayoutOrder = i, BackgroundColor3 = Color3.new(1, 1, 1), ClipsDescendants = true }, rangee)
-		UI.arrondi(b, 8)
-		UI.degrade(b, c.couleur2:Lerp(Color3.new(0, 0, 0), 0.3), c.couleur:Lerp(Color3.new(0, 0, 0), 0.62))
-		local trait = UI.contour(b, c.couleur, 0.55)
+		local b = UI.cadre({ Size = UDim2.fromOffset(217, 216), LayoutOrder = i, BackgroundColor3 = UI.CLAIR, ClipsDescendants = true }, rangee)
+		UI.arrondi(b)
 		local image = UI.boite({ Size = UDim2.new(1, 0, 0, 136) }, b)
 		Vignettes.coffre(image, c.id)
-		UI.texte({ Size = UDim2.new(1, -20, 0, 20), Position = UDim2.fromOffset(12, 142), Text = c.nom, TextSize = 16 }, b)
-		UI.texte({ Size = UDim2.new(1, -20, 0, 18), Position = UDim2.fromOffset(12, 166), Text = `{UI.nombre(c.prix)} {Economie.SYMBOLE}`, TextSize = 15, TextColor3 = UI.JAUNE }, b)
-		compteurs[c.id] = UI.texte({ Size = UDim2.new(1, -24, 0, 18), Position = UDim2.fromOffset(12, 166), TextSize = 13, TextColor3 = UI.VERT, TextXAlignment = Enum.TextXAlignment.Right }, b)
+		UI.texte({ Size = UDim2.new(1, -20, 0, 20), Position = UDim2.fromOffset(14, 150), Text = c.nom, TextSize = 19 }, b)
+		UI.texte({ Size = UDim2.new(1, -20, 0, 18), Position = UDim2.fromOffset(14, 180), Text = `{UI.nombre(c.prix)} {Economie.SYMBOLE}`, TextSize = 18, TextColor3 = UI.JAUNE }, b)
+		compteurs[c.id] = UI.texte({ Size = UDim2.new(1, -28, 0, 18), Position = UDim2.fromOffset(14, 180), TextSize = 16, TextColor3 = UI.BLANC, TextXAlignment = Enum.TextXAlignment.Right }, b)
 		UI.zone(b, function()
 			aller("Coffres", c.id)
 		end, function(oui)
-			trait.Transparency = if oui then 0 else 0.55
+			b.BackgroundColor3 = if oui then UI.LIGNE else UI.CLAIR
 		end)
 	end
-	UI.texte({ Size = UDim2.new(1, -40, 0, 18), Position = UDim2.new(0, 20, 1, -34), Text = `Les {Economie.MONNAIE} ({Economie.SYMBOLE}) se gagnent en jouant. Rien ne s'achète avec de l'argent réel.`, Font = UI.TEXTE, TextSize = 13, TextColor3 = UI.GRIS }, droite)
+	UI.texte({ Size = UDim2.new(1, -48, 0, 20), Position = UDim2.new(0, 24, 1, -52), Text = `Les {Economie.MONNAIE} ({Economie.SYMBOLE}) se gagnent en jouant. Rien ne s'achète avec de l'argent réel.`, Font = UI.TEXTE, TextSize = 16, TextColor3 = UI.GRIS }, droite)
 
-	local fiche = Fiche.creer(cadre, UDim2.new(0, 40, 1, -36), UDim2.new(1, -40 - 760, 0, 146), message)
-	UI.bouton("TOUT L'ARSENAL", UDim2.fromOffset(210, 42), UDim2.fromOffset(40, 104), cadre, { couleur = UI.ORANGE, taille = 14, clic = function()
+	local fiche = Fiche.creer(cadre, UDim2.new(0, 64, 1, -44), UDim2.new(1, -64 - 772, 0, 164), message)
+	UI.bouton("VOIR TOUS LES OBJETS", UDim2.fromOffset(230, 44), UDim2.fromOffset(64, 104), cadre, { taille = 18, clic = function()
 		aller("Arsenal")
 	end })
 
@@ -59,7 +57,7 @@ function Boutique.creer(parent: Frame, message: (string, Color3?) -> (), aller: 
 		for _, c in cartes do
 			c.carte:choisir(idChoisi == c.objet.id)
 			if ProfilLocal.possede(c.objet.id) then
-				c.carte:etat("POSSÉDÉ", UI.VERT)
+				c.carte:etat("Possédé", UI.VERT)
 			else
 				c.carte:etat(`{UI.nombre(c.prix)} {Economie.SYMBOLE}`, UI.JAUNE)
 			end
@@ -84,11 +82,10 @@ function Boutique.creer(parent: Frame, message: (string, Color3?) -> (), aller: 
 		table.clear(cartes)
 		for i, offre in Economie.offres(jourAffiche) do
 			local ob = offre.objet
-			local carte = Vignettes.carte(grille, ob, UDim2.fromOffset(212, 176), i, function()
+			local carte = Vignettes.carte(grille, ob, UDim2.fromOffset(217, 192), i, function()
 				choisir(ob)
 			end, Vignettes.genre(ob))
-			local badge = UI.texte({ Size = UDim2.fromOffset(54, 24), Position = UDim2.new(1, -62, 0, 8), Text = `-{offre.remise}%`, TextSize = 14, TextColor3 = UI.FOND, BackgroundColor3 = UI.JAUNE, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 3 }, carte.cadre)
-			UI.arrondi(badge, 6)
+			UI.texte({ Size = UDim2.fromOffset(58, 28), Position = UDim2.new(1, -58, 0, 0), Text = `-{offre.remise}%`, TextSize = 18, TextColor3 = UI.FOND, BackgroundColor3 = UI.JAUNE, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 3 }, carte.cadre)
 			table.insert(cartes, { objet = ob, carte = carte, prix = offre.prix })
 		end
 	end

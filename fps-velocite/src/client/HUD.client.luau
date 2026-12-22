@@ -16,6 +16,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Economie = require(ReplicatedStorage.Shared.Economie)
 local Remotes = require(ReplicatedStorage.Shared.Reseau)
 local Sons = require(ReplicatedStorage.Shared.Sons)
+local CartesUI = require(script.Parent.CartesUI)
 local Etat = require(script.Parent.Etat)
 local Reglages = require(script.Parent.Reglages)
 local UI = require(script.Parent.UI)
@@ -45,7 +46,7 @@ task.spawn(function()
 	end
 end)
 
-local NOMS_ARMES: { [string]: string } = { Vide = "LE VIDE" }
+local NOMS_ARMES: { [string]: string } = { Vide = "s'est éliminé" }
 for nom, a in Armes.liste do
 	NOMS_ARMES[nom] = a.affichage
 end
@@ -92,41 +93,49 @@ couleursEcran.Parent = camera
 
 local lunette = UI.boite({ Size = UDim2.fromScale(1, 1), Visible = false }, racine)
 do
-	local R = 360 -- rayon du rond
+	local R = 390 -- rayon du rond
 	for _, d in {
 		{ UDim2.new(0.5, -R, 1, 0), UDim2.fromScale(0, 0) },
 		{ UDim2.new(0.5, -R, 1, 0), UDim2.new(0.5, R, 0, 0) },
 		{ UDim2.new(0, R * 2, 0.5, -R), UDim2.new(0.5, -R, 0, 0) },
 		{ UDim2.new(0, R * 2, 0.5, -R), UDim2.new(0.5, -R, 0.5, R) },
 	} do
-		UI.cadre({ Size = d[1], Position = d[2], BackgroundColor3 = NOIR, BackgroundTransparency = 0.08 }, lunette)
+		UI.cadre({ Size = d[1], Position = d[2], BackgroundColor3 = NOIR }, lunette)
 	end
 	-- un anneau très épais cache les coins entre le rond et le carré
 	local anneau = UI.boite({ Size = UDim2.fromOffset(R * 2, R * 2), Position = CENTRE, AnchorPoint = MILIEU }, lunette)
 	UI.arrondi(anneau, R)
-	UI.contour(anneau, NOIR, 0.08, 150)
-	local fin = UI.boite({ Size = UDim2.fromOffset(R * 2 - 16, R * 2 - 16), Position = CENTRE, AnchorPoint = MILIEU }, lunette)
-	UI.arrondi(fin, R)
-	UI.contour(fin, UI.VERT, 0.7, 1.5)
+	UI.contour(anneau, NOIR, 0, 165)
+	-- bord flou du verre
+	for k = 1, 4 do
+		local bord = UI.boite({ Size = UDim2.fromOffset(R * 2 - k * 8, R * 2 - k * 8), Position = CENTRE, AnchorPoint = MILIEU }, lunette)
+		UI.arrondi(bord, R)
+		UI.contour(bord, NOIR, 0.25 + k * 0.15, 4)
+	end
+	-- réticule : traits fins au centre, épais vers les bords, graduations sous le centre
 	for _, d in { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } } do
 		local horizontal = d[1] ~= 0
-		UI.cadre({ Size = if horizontal then UDim2.fromOffset(R - 60, 1.5) else UDim2.fromOffset(1.5, R - 60), Position = UDim2.new(0.5, d[1] * (R / 2 + 16), 0.5, d[2] * (R / 2 + 16)), AnchorPoint = MILIEU, BackgroundColor3 = UI.VERT, BackgroundTransparency = 0.15 }, lunette)
-		UI.cadre({ Size = if horizontal then UDim2.fromOffset(150, 5) else UDim2.fromOffset(5, 150), Position = UDim2.new(0.5, d[1] * (R - 82), 0.5, d[2] * (R - 82)), AnchorPoint = MILIEU, BackgroundColor3 = NOIR }, lunette)
-		for k = 1, 4 do
-			UI.cadre({ Size = if horizontal then UDim2.fromOffset(1.5, 10) else UDim2.fromOffset(10, 1.5), Position = UDim2.new(0.5, d[1] * k * 42, 0.5, d[2] * k * 42), AnchorPoint = MILIEU, BackgroundColor3 = UI.VERT, BackgroundTransparency = 0.3 }, lunette)
-		end
+		UI.cadre({ Size = if horizontal then UDim2.fromOffset(R - 8, 1) else UDim2.fromOffset(1, R - 8), Position = UDim2.new(0.5, d[1] * (R / 2 + 4), 0.5, d[2] * (R / 2 + 4)), AnchorPoint = MILIEU, BackgroundColor3 = NOIR }, lunette)
+		UI.cadre({ Size = if horizontal then UDim2.fromOffset(R - 190, 4) else UDim2.fromOffset(4, R - 190), Position = UDim2.new(0.5, d[1] * (R / 2 + 95), 0.5, d[2] * (R / 2 + 95)), AnchorPoint = MILIEU, BackgroundColor3 = NOIR }, lunette)
 	end
-	local p = UI.cadre({ Size = UDim2.fromOffset(5, 5), Position = CENTRE, AnchorPoint = MILIEU, BackgroundColor3 = UI.ROUGE }, lunette)
-	UI.arrondi(p, 3)
+	for k = 1, 4 do
+		UI.cadre({ Size = UDim2.fromOffset(26 - k * 4, 1), Position = UDim2.new(0.5, 0, 0.5, k * 38), AnchorPoint = MILIEU, BackgroundColor3 = NOIR }, lunette)
+	end
+	UI.arrondi(UI.cadre({ Size = UDim2.fromOffset(4, 4), Position = CENTRE, AnchorPoint = MILIEU, BackgroundColor3 = UI.ROUGE }, lunette), 2)
 end
-local lunetteDistance = UI.texte({ Size = UDim2.fromOffset(120, 20), Position = UDim2.new(0.5, 22, 0.5, 18), TextSize = 14, TextColor3 = UI.VERT }, lunette)
+local lunetteDistance = UI.ombre(UI.texte({ Size = UDim2.fromOffset(120, 24), Position = UDim2.new(0.5, 210, 0.5, 12), TextSize = 20 }, lunette))
 
 --------------------------------------------------------------------------------
 -- Autour du viseur
 --------------------------------------------------------------------------------
 
 local mire = Viseur.creer(racine)
+-- quand on vise, il ne reste qu'un point : rien ne cache la cible
+local pointVisee = UI.cadre({ Size = UDim2.fromOffset(4, 4), Position = CENTRE, AnchorPoint = MILIEU, BackgroundColor3 = UI.BLANC, Visible = false }, racine)
+UI.arrondi(pointVisee, 2)
+UI.contour(pointVisee, NOIR, 0.4, 1)
 local function majStyleViseur()
+	pointVisee.BackgroundColor3 = Viseur.VALEURS[Reglages.valeurs.couleurViseur] or UI.BLANC
 	mire:style(Reglages.valeurs.viseur, Reglages.valeurs.couleurViseur)
 end
 Reglages.surChangement(majStyleViseur)
@@ -136,12 +145,12 @@ majStyleViseur()
 local marqueur = UI.boite({ Size = UDim2.fromOffset(0, 0), Position = CENTRE }, racine)
 local branchesMarqueur: { Frame } = {}
 for i = 1, 4 do
-	branchesMarqueur[i] = UI.cadre({ AnchorPoint = MILIEU, Size = UDim2.fromOffset(13, 3), Rotation = 45 + 90 * (i - 1), BackgroundColor3 = UI.BLANC, BackgroundTransparency = 1 }, marqueur)
+	branchesMarqueur[i] = UI.cadre({ AnchorPoint = MILIEU, Size = UDim2.fromOffset(12, 2), Rotation = 45 + 90 * (i - 1), BackgroundColor3 = UI.BLANC, BackgroundTransparency = 1 }, marqueur)
 end
 local toucheA, toucheForte = -10, false
 
 -- Dégâts infligés : les coups rapprochés s'additionnent
-local degatsTexte = UI.texte({ Size = UDim2.fromOffset(160, 34), Position = UDim2.new(0.5, 34, 0.5, -52), TextSize = 26, TextTransparency = 1, TextStrokeTransparency = 1 }, racine)
+local degatsTexte = UI.texte({ Size = UDim2.fromOffset(160, 34), Position = UDim2.new(0.5, 34, 0.5, -52), TextSize = 28, TextTransparency = 1, TextStrokeTransparency = 1 }, racine)
 local cumulDegats, cumulA = 0, -10
 
 -- Grappin : losange sur le point jaune accroché, petit trait sous le viseur si une surface est à portée
@@ -164,125 +173,159 @@ local arcs: { Arc } = {}
 -- En bas à gauche : la vie
 --------------------------------------------------------------------------------
 
-local SEGMENTS = 10
-local blocVie = UI.panneau({ Size = UDim2.fromOffset(372, 92), Position = UDim2.new(0, 32, 1, -32), AnchorPoint = Vector2.new(0, 1), BackgroundTransparency = 0.35 }, racine)
-local vieTrait = UI.cadre({ Size = UDim2.new(0, 5, 1, -24), Position = UDim2.fromOffset(12, 12), BackgroundColor3 = UI.CYAN }, blocVie)
-UI.arrondi(vieTrait, 3)
-local vieChiffre = UI.texte({ Size = UDim2.fromOffset(110, 50), Position = UDim2.fromOffset(28, 10), Text = "100", Font = UI.TITRE, TextSize = 40 }, blocVie)
-UI.texte({ Size = UDim2.fromOffset(60, 14), Position = UDim2.fromOffset(30, 62), Text = "VIE", TextSize = 12, TextColor3 = UI.GRIS }, blocVie)
-local vieAide = UI.texte({ Size = UDim2.fromOffset(212, 14), Position = UDim2.fromOffset(146, 62), TextSize = 12, Font = UI.TEXTE, TextColor3 = UI.GRIS }, blocVie)
-type Segment = { plein: Frame, perte: Frame }
-local segments: { Segment } = {}
-for i = 1, SEGMENTS do
-	local s = UI.cadre({ Size = UDim2.fromOffset(18, 24), Position = UDim2.fromOffset(146 + (i - 1) * 21, 26), BackgroundColor3 = UI.CLAIR, ClipsDescendants = true }, blocVie)
-	UI.arrondi(s, 3)
-	local perte = UI.cadre({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = UI.ROUGE }, s)
-	local plein = UI.cadre({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = UI.CYAN }, s)
-	segments[i] = { plein = plein, perte = perte }
-end
+local blocVie = UI.boite({ Size = UDim2.fromOffset(340, 84), Position = UDim2.new(0, 40, 1, -36), AnchorPoint = Vector2.new(0, 1) }, racine)
+local vieChiffre = UI.ombre(UI.texte({ Size = UDim2.fromOffset(130, 60), Text = "100", Font = UI.TITRE, TextSize = 66 }, blocVie))
+local vieAide = UI.ombre(UI.texte({ Size = UDim2.fromOffset(210, 22), Position = UDim2.fromOffset(126, 34), TextSize = 17, Font = UI.TEXTE }, blocVie))
+local vieFond = UI.cadre({ Size = UDim2.fromOffset(340, 10), Position = UDim2.fromOffset(0, 70), BackgroundColor3 = NOIR, BackgroundTransparency = 0.45 }, blocVie)
+local viePerte = UI.cadre({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = UI.ROUGE }, vieFond)
+local viePleine = UI.cadre({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = UI.BLANC }, vieFond)
 local vieFantome = 100 -- la partie rouge qui descend doucement après un coup
 local vieAvant = 100
 
 --------------------------------------------------------------------------------
--- En bas à droite : l'arme
+-- En bas à droite : l'arme et ses munitions, la liste des armes au-dessus
 --------------------------------------------------------------------------------
 
-local blocArme = UI.panneau({ Size = UDim2.fromOffset(372, 126), Position = UDim2.new(1, -32, 1, -32), AnchorPoint = Vector2.new(1, 1), BackgroundTransparency = 0.35 }, racine)
-local armeTrait = UI.cadre({ Size = UDim2.new(0, 5, 1, -24), Position = UDim2.new(1, -17, 0, 12), BackgroundColor3 = UI.CYAN }, blocArme)
-UI.arrondi(armeTrait, 3)
-local nomArme = UI.texte({ Size = UDim2.fromOffset(200, 20), Position = UDim2.fromOffset(18, 14), Font = UI.TITRE, TextSize = 15 }, blocArme)
-local nomSkin = UI.texte({ Size = UDim2.fromOffset(200, 16), Position = UDim2.fromOffset(18, 36), Font = UI.TEXTE, TextSize = 13 }, blocArme)
-local munitions = UI.texte({ Size = UDim2.fromOffset(120, 46), Position = UDim2.new(1, -78, 0, 10), AnchorPoint = Vector2.new(1, 0), Font = UI.TITRE, TextSize = 38, TextXAlignment = Enum.TextXAlignment.Right }, blocArme)
-local chargeur = UI.texte({ Size = UDim2.fromOffset(50, 20), Position = UDim2.new(1, -24, 0, 30), AnchorPoint = Vector2.new(1, 0), TextSize = 16, TextColor3 = UI.GRIS, TextXAlignment = Enum.TextXAlignment.Left }, blocArme)
-type Case = { cadre: Frame, texte: TextLabel, trait: Frame, reste: TextLabel }
+local DROITE = Enum.TextXAlignment.Right
+local blocArme = UI.boite({ Size = UDim2.fromOffset(340, 250), Position = UDim2.new(1, -40, 1, -36), AnchorPoint = Vector2.new(1, 1) }, racine)
+local chargeur = UI.ombre(UI.texte({ Size = UDim2.fromOffset(60, 30), Position = UDim2.new(1, 0, 1, -40), AnchorPoint = Vector2.new(1, 0), TextSize = 28, TextXAlignment = DROITE }, blocArme))
+local munitions = UI.ombre(UI.texte({ Size = UDim2.fromOffset(150, 70), Position = UDim2.new(1, -62, 1, -72), AnchorPoint = Vector2.new(1, 0), Font = UI.TITRE, TextSize = 80, TextXAlignment = DROITE }, blocArme))
+type Case = { cadre: Frame, texte: TextLabel, numero: TextLabel, reste: TextLabel }
 local cases: { [string]: Case } = {}
 for i, nom in Armes.ORDRE do
-	local a = Armes.liste[nom]
-	local c = UI.cadre({ Size = UDim2.fromOffset(78, 46), Position = UDim2.fromOffset(16 + (i - 1) * 83, 68), BackgroundColor3 = UI.CLAIR }, blocArme)
-	UI.arrondi(c, 6)
-	UI.texte({ Size = UDim2.fromOffset(16, 14), Position = UDim2.fromOffset(7, 5), Text = tostring(i), TextSize = 11, TextColor3 = UI.GRIS }, c)
-	local reste = UI.texte({ Size = UDim2.fromOffset(40, 14), Position = UDim2.new(1, -7, 0, 5), AnchorPoint = Vector2.new(1, 0), TextSize = 11, TextColor3 = UI.GRIS, TextXAlignment = Enum.TextXAlignment.Right }, c)
-	local t = UI.texte({ Size = UDim2.new(1, -8, 0, 16), Position = UDim2.fromOffset(4, 21), Text = a.affichage, TextSize = 12, TextXAlignment = AUCUN }, c)
-	local trait = UI.cadre({ Size = UDim2.new(1, -16, 0, 3), Position = UDim2.new(0, 8, 1, -6), BackgroundColor3 = a.couleur }, c)
-	cases[nom] = { cadre = c, texte = t, trait = trait, reste = reste }
+	local c = UI.cadre({ Size = UDim2.fromOffset(212, 32), Position = UDim2.new(1, 0, 0, 24 + (i - 1) * 35), AnchorPoint = Vector2.new(1, 0), BackgroundColor3 = NOIR, BackgroundTransparency = 0.6 }, blocArme)
+	local numero = UI.texte({ Size = UDim2.fromOffset(20, 32), Position = UDim2.fromOffset(10, 0), Text = tostring(i), TextSize = 16, Font = UI.TEXTE }, c)
+	local t = UI.texte({ Size = UDim2.new(1, -90, 1, 0), Position = UDim2.fromOffset(32, 0), Text = Armes.liste[nom].affichage, TextSize = 19 }, c)
+	local reste = UI.texte({ Size = UDim2.new(1, -10, 1, 0), TextSize = 17, Font = UI.TEXTE, TextXAlignment = DROITE }, c)
+	cases[nom] = { cadre = c, texte = t, numero = numero, reste = reste }
 end
 
 --------------------------------------------------------------------------------
--- En bas au centre : vitesse, dash, grappin
+-- En bas au centre : dash, vitesse, grappin
 --------------------------------------------------------------------------------
 
-local blocVitesse = UI.boite({ Size = UDim2.fromOffset(360, 108), Position = UDim2.new(0.5, 0, 1, -28), AnchorPoint = Vector2.new(0.5, 1) }, racine)
-local modeTexte = UI.texte({ Size = UDim2.new(1, 0, 0, 16), TextSize = 13, TextColor3 = UI.CYAN, TextXAlignment = AUCUN }, blocVitesse)
-local vitesseTexte = UI.texte({ Size = UDim2.new(1, 0, 0, 44), Position = UDim2.fromOffset(0, 16), Text = "0", Font = UI.TITRE, TextSize = 36, TextXAlignment = AUCUN }, blocVitesse)
-local jaugeVitesse = UI.jauge(UDim2.fromOffset(200, 4), UDim2.fromOffset(80, 64), blocVitesse, UI.CYAN)
-jaugeVitesse.fond.BackgroundTransparency = 0.4
-UI.degrade(jaugeVitesse.barre, Color3.new(1, 1, 1), Color3.fromRGB(255, 120, 200), 0)
+local blocVitesse = UI.boite({ Size = UDim2.fromOffset(420, 76), Position = UDim2.new(0.5, 0, 1, -30), AnchorPoint = Vector2.new(0.5, 1) }, racine)
+local modeTexte = UI.ombre(UI.texte({ Size = UDim2.new(1, 0, 0, 20), TextSize = 17, TextXAlignment = AUCUN }, blocVitesse))
+local vitesseTexte = UI.ombre(UI.texte({ Size = UDim2.new(1, 0, 0, 46), Position = UDim2.fromOffset(0, 22), Text = "0", Font = UI.TITRE, TextSize = 46, TextXAlignment = AUCUN }, blocVitesse))
 local dashs: { UI.Jauge } = {}
 for i = 1, Config.MOUVEMENT.DASH_CHARGES do
-	dashs[i] = UI.jauge(UDim2.fromOffset(56, 8), UDim2.fromOffset(44 + (i - 1) * 62, 78), blocVitesse, UI.CYAN)
+	dashs[i] = UI.jauge(UDim2.fromOffset(64, 7), UDim2.fromOffset((i - 1) * 68, 60), blocVitesse, UI.BLANC)
 end
-local jaugeGrappin = UI.jauge(UDim2.fromOffset(118, 8), UDim2.fromOffset(198, 78), blocVitesse, UI.JAUNE)
-UI.texte({ Size = UDim2.fromOffset(118, 14), Position = UDim2.fromOffset(44, 91), Text = `{UI.touche(Enum.KeyCode.Q)}   DASH`, TextSize = 11, TextColor3 = UI.GRIS, TextXAlignment = AUCUN }, blocVitesse)
-local grappinTexte = UI.texte({ Size = UDim2.fromOffset(118, 14), Position = UDim2.fromOffset(198, 91), TextSize = 11, TextColor3 = UI.GRIS, TextXAlignment = AUCUN }, blocVitesse)
-local MODES: { [string]: string } = { Glissade = "GLISSADE", Mur = "COURSE MURALE", Dash = "DASH", Grappin = "GRAPPIN", Escalade = "ESCALADE" }
+local jaugeGrappin = UI.jauge(UDim2.fromOffset(132, 7), UDim2.fromOffset(288, 60), blocVitesse, UI.BLANC)
+UI.ombre(UI.texte({ Size = UDim2.fromOffset(132, 22), Position = UDim2.fromOffset(0, 33), Text = `{UI.touche(Enum.KeyCode.Q)}  Dash`, TextSize = 19 }, blocVitesse))
+local grappinTexte = UI.ombre(UI.texte({ Size = UDim2.fromOffset(132, 22), Position = UDim2.fromOffset(288, 33), TextSize = 19, TextXAlignment = DROITE }, blocVitesse))
+local MODES: { [string]: string } = { Glissade = "Glissade", Mur = "Course murale", Dash = "Dash", Grappin = "Grappin", Escalade = "Escalade" }
 
 --------------------------------------------------------------------------------
--- En haut au centre : chrono et score
+-- En haut au centre : mon score, le chrono, le score du premier (ou du second)
 --------------------------------------------------------------------------------
 
-local blocHaut = UI.panneau({ Size = UDim2.fromOffset(520, 70), Position = UDim2.new(0.5, 0, 0, 16), AnchorPoint = Vector2.new(0.5, 0), BackgroundTransparency = 0.35 }, racine)
-local chrono = UI.texte({ Size = UDim2.fromOffset(120, 34), Position = UDim2.new(0.5, -60, 0, 8), Font = UI.TITRE, TextSize = 26, TextXAlignment = AUCUN }, blocHaut)
-local objectif = UI.texte({ Size = UDim2.fromOffset(140, 14), Position = UDim2.new(0.5, -70, 0, 46), TextSize = 11, Font = UI.TEXTE, TextColor3 = UI.GRIS, TextXAlignment = AUCUN }, blocHaut)
-type Camp = { nom: TextLabel, score: TextLabel, jauge: UI.Jauge }
-local function camp(xNom: number, xScore: number, couleur: Color3, droite: boolean): Camp
-	local sens = if droite then Enum.TextXAlignment.Right else Enum.TextXAlignment.Left
+local blocHaut = UI.boite({ Size = UDim2.fromOffset(284, 78), Position = UDim2.new(0.5, 0, 0, 20), AnchorPoint = Vector2.new(0.5, 0) }, racine)
+local fondChrono = UI.cadre({ Size = UDim2.fromOffset(124, 48), Position = UDim2.fromOffset(80, 0), BackgroundColor3 = UI.FOND, BackgroundTransparency = 0.12 }, blocHaut)
+local chrono = UI.texte({ Size = UDim2.fromScale(1, 1), TextSize = 30, TextXAlignment = AUCUN }, fondChrono)
+local objectif = UI.ombre(UI.texte({ Size = UDim2.fromOffset(200, 20), Position = UDim2.fromOffset(42, 54), TextSize = 16, Font = UI.TEXTE, TextXAlignment = AUCUN }, blocHaut))
+type Camp = { nom: TextLabel, score: TextLabel }
+local function camp(x: number, couleur: Color3, droite: boolean): Camp
+	local carre = UI.cadre({ Size = UDim2.fromOffset(80, 48), Position = UDim2.fromOffset(x, 0), BackgroundColor3 = couleur }, blocHaut)
 	return {
-		nom = UI.texte({ Size = UDim2.fromOffset(124, 18), Position = UDim2.fromOffset(xNom, 12), TextSize = 14, TextXAlignment = sens, TextTruncate = Enum.TextTruncate.AtEnd }, blocHaut),
-		score = UI.texte({ Size = UDim2.fromOffset(44, 30), Position = UDim2.fromOffset(xScore, 8), TextSize = 26, TextColor3 = couleur, TextXAlignment = AUCUN }, blocHaut),
-		jauge = UI.jauge(UDim2.fromOffset(168, 6), UDim2.fromOffset(if droite then 336 else 16, 48), blocHaut, couleur),
+		score = UI.texte({ Size = UDim2.fromScale(1, 1), Font = UI.TITRE, TextSize = 38, TextXAlignment = AUCUN }, carre),
+		nom = UI.ombre(UI.texte({ Size = UDim2.fromOffset(180, 48), Position = UDim2.fromOffset(if droite then 296 else -192, 0), TextSize = 21, TextXAlignment = if droite then Enum.TextXAlignment.Left else DROITE, TextTruncate = Enum.TextTruncate.AtEnd }, blocHaut)),
 	}
 end
-local campMoi = camp(16, 144, UI.CYAN, false)
-local campAutre = camp(380, 332, UI.ROUGE, true)
+local campMoi = camp(0, UI.ACCENT, false)
+local campAutre = camp(204, Color3.fromRGB(196, 48, 38), true)
+
+--------------------------------------------------------------------------------
+-- En haut à gauche : la mini-carte (le nord est en haut ; les adversaires proches sont en rouge)
+--------------------------------------------------------------------------------
+
+local COTE = 208
+local PORTEE_RADAR = 150
+local blocPlan = UI.cadre({ Size = UDim2.fromOffset(COTE, COTE), Position = UDim2.fromOffset(40, 28), BackgroundColor3 = UI.FOND, BackgroundTransparency = 0.25, ClipsDescendants = true }, racine)
+local fondPlan = UI.boite({ Size = UDim2.fromScale(1, 1) }, blocPlan)
+local reperes = UI.boite({ Size = UDim2.fromScale(1, 1), ZIndex = 3 }, blocPlan)
+local function majPlan()
+	UI.vider(fondPlan)
+	CartesUI.plan(fondPlan, tostring(ReplicatedStorage:GetAttribute("Carte") or ""), COTE, UI.CLAIR, Color3.fromRGB(148, 152, 160), 0.1)
+end
+ReplicatedStorage:GetAttributeChangedSignal("Carte"):Connect(majPlan)
+majPlan()
+local flecheMoi = UI.cadre({ Size = UDim2.fromOffset(3, 16), AnchorPoint = MILIEU, BackgroundColor3 = UI.BLANC }, reperes)
+local pointMoi = UI.cadre({ Size = UDim2.fromOffset(9, 9), AnchorPoint = MILIEU, BackgroundColor3 = UI.BLANC }, reperes)
+UI.arrondi(pointMoi, 5)
+local pointsAdverses: { Frame } = {}
+local moiMeme: Instance = joueur
+
+local function surPlan(p: Vector3): UDim2
+	local e = COTE / (CartesUI.DEMI * 2)
+	return UDim2.fromOffset(math.clamp((p.X + CartesUI.DEMI) * e, 4, COTE - 4), math.clamp((p.Z + CartesUI.DEMI) * e, 4, COTE - 4))
+end
+
+local function majRadar(ici: Vector3)
+	pointMoi.Position = surPlan(ici)
+	local regard = camera.CFrame.LookVector
+	local plat = Vector3.new(regard.X, 0, regard.Z)
+	if plat.Magnitude > 0.01 then
+		plat = plat.Unit
+		flecheMoi.Position = pointMoi.Position + UDim2.fromOffset(plat.X * 9, plat.Z * 9)
+		flecheMoi.Rotation = math.deg(math.atan2(plat.X, -plat.Z))
+	end
+	local n = 0
+	for _, c in Combattants.tous() do
+		local perso = if c ~= moiMeme then Combattants.personnage(c) else nil
+		local corps = perso and perso:FindFirstChild("HumanoidRootPart") :: BasePart?
+		local hum = perso and perso:FindFirstChildOfClass("Humanoid")
+		if corps and hum and hum.Health > 0 then
+			local p = corps.CFrame.Position
+			if (p - ici).Magnitude < PORTEE_RADAR then
+				n += 1
+				if not pointsAdverses[n] then
+					local nouveau = UI.cadre({ Size = UDim2.fromOffset(8, 8), AnchorPoint = MILIEU, BackgroundColor3 = UI.ROUGE }, reperes)
+					UI.arrondi(nouveau, 4)
+					pointsAdverses[n] = nouveau
+				end
+				local point = pointsAdverses[n]
+				point.Position = surPlan(p)
+				point.Visible = true
+			end
+		end
+	end
+	for i = n + 1, #pointsAdverses do
+		pointsAdverses[i].Visible = false
+	end
+end
 
 --------------------------------------------------------------------------------
 -- Fil des éliminations (en haut à droite)
 --------------------------------------------------------------------------------
 
-local fil = UI.boite({ Size = UDim2.fromOffset(460, 220), Position = UDim2.new(1, -24, 0, 20), AnchorPoint = Vector2.new(1, 0) }, racine)
-UI.liste(fil, true, 5, Enum.HorizontalAlignment.Right)
+local fil = UI.boite({ Size = UDim2.fromOffset(460, 220), Position = UDim2.new(1, -40, 0, 28), AnchorPoint = Vector2.new(1, 0) }, racine)
+UI.liste(fil, true, 3, Enum.HorizontalAlignment.Right)
 local ordreFil = 0
 
 local function largeur(t: string, taille: number): number
-	return (utf8.len(t) or #t) * taille * 0.62 + 6
+	return (utf8.len(t) or #t) * taille * 0.52 + 6
 end
 
 local function ajouterAuFil(info: any, moi: boolean)
 	ordreFil += 1
 	local arme = NOMS_ARMES[info.arme] or tostring(info.arme)
-	local couleurArme = if info.skin then Assembleur.skin(info.skin).neon else UI.GRIS
 	local t1, t2 = tostring(info.nomTueur or ""), tostring(info.nomVictime or "")
 	local seul = info.nomTueur == nil or info.tueur == info.victime
 	if seul then
 		t1 = ""
 	end
-	local l1, lA, l2 = if seul then 0 else largeur(t1, 15), largeur(arme, 12) + (if info.tete then 24 else 8), largeur(t2, 15)
-	local ligne = UI.cadre({ Size = UDim2.fromOffset(l1 + lA + l2 + 40, 30), LayoutOrder = -ordreFil, BackgroundColor3 = UI.FOND, BackgroundTransparency = 0.3 }, fil)
-	UI.arrondi(ligne, 6)
-	if moi then
-		UI.contour(ligne, if info.tueur == joueur then UI.CYAN else UI.ROUGE, 0.1, 2)
-	end
-	UI.texte({ Size = UDim2.new(0, l1, 1, 0), Position = UDim2.fromOffset(12, 0), Text = t1, TextSize = 15, TextColor3 = if info.tueur == joueur then UI.CYAN else UI.BLANC }, ligne)
-	local badge = UI.cadre({ Size = UDim2.fromOffset(lA, 20), Position = UDim2.fromOffset(l1 + 18, 5), BackgroundColor3 = couleurArme, BackgroundTransparency = 0.75 }, ligne)
-	UI.arrondi(badge, 4)
-	UI.texte({ Size = UDim2.new(1, if info.tete then -20 else 0, 1, 0), Text = arme, TextSize = 12, TextColor3 = couleurArme:Lerp(UI.BLANC, 0.35), TextXAlignment = AUCUN }, badge)
+	local l1, lA, l2 = if seul then 0 else largeur(t1, 19), largeur(arme, 16) + (if info.tete then 20 else 0), largeur(t2, 19)
+	local fond = if not moi then NOIR elseif info.tueur == joueur then UI.ACCENT else Color3.fromRGB(196, 48, 38)
+	local ligne = UI.cadre({ Size = UDim2.fromOffset(l1 + lA + l2 + 44, 32), LayoutOrder = -ordreFil, BackgroundColor3 = fond, BackgroundTransparency = if moi then 0.1 else 0.5 }, fil)
+	UI.texte({ Size = UDim2.new(0, l1, 1, 0), Position = UDim2.fromOffset(12, 0), Text = t1, TextSize = 19 }, ligne)
+	UI.texte({ Size = UDim2.new(0, lA, 1, 0), Position = UDim2.fromOffset(l1 + 22, 0), Text = arme, TextSize = 16, Font = UI.TEXTE, TextColor3 = if moi then UI.BLANC else UI.GRIS }, ligne)
 	if info.tete then -- une petite cible : tir dans la tête
-		local r = UI.boite({ Size = UDim2.fromOffset(11, 11), Position = UDim2.new(1, -19, 0.5, -5) }, badge)
+		local r = UI.boite({ Size = UDim2.fromOffset(10, 10), Position = UDim2.new(0, l1 + lA + 10, 0.5, -5) }, ligne)
 		UI.arrondi(r, 6)
 		UI.contour(r, UI.JAUNE, 0, 2)
-		UI.arrondi(UI.cadre({ Size = UDim2.fromOffset(4, 4), Position = CENTRE, AnchorPoint = MILIEU, BackgroundColor3 = UI.JAUNE }, r), 2)
 	end
-	UI.texte({ Size = UDim2.new(0, l2, 1, 0), Position = UDim2.fromOffset(l1 + lA + 28, 0), Text = t2, TextSize = 15, TextColor3 = if info.victime == joueur then UI.ROUGE else UI.BLANC }, ligne)
+	UI.texte({ Size = UDim2.new(0, l2, 1, 0), Position = UDim2.fromOffset(l1 + lA + 32, 0), Text = t2, TextSize = 19 }, ligne)
 	task.delay(6, function()
 		if ligne.Parent then
 			ligne:Destroy()
@@ -294,40 +337,35 @@ end
 -- Messages au centre
 --------------------------------------------------------------------------------
 
-local message = UI.texte({ Size = UDim2.fromOffset(1000, 46), Position = UDim2.fromScale(0.5, 0.27), AnchorPoint = MILIEU, Font = UI.TITRE, TextSize = 34, TextXAlignment = AUCUN, TextTransparency = 1 }, racine)
-local sousMessage = UI.texte({ Size = UDim2.fromOffset(820, 48), Position = UDim2.new(0.5, 0, 0.27, 50), AnchorPoint = MILIEU, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, TextSize = 17, Font = UI.TEXTE, TextXAlignment = AUCUN, TextTransparency = 1 }, racine)
-local traitMessage = UI.cadre({ Size = UDim2.fromOffset(0, 2), Position = UDim2.new(0.5, 0, 0.27, 24), AnchorPoint = MILIEU }, racine)
-UI.creer("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0), NumberSequenceKeypoint.new(1, 1) }) }, traitMessage)
+local message = UI.texte({ Size = UDim2.fromOffset(1200, 60), Position = UDim2.fromScale(0.5, 0.27), AnchorPoint = MILIEU, Font = UI.TITRE, TextSize = 54, TextXAlignment = AUCUN, TextTransparency = 1 }, racine)
+local sousMessage = UI.texte({ Size = UDim2.fromOffset(820, 48), Position = UDim2.new(0.5, 0, 0.27, 50), AnchorPoint = MILIEU, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, TextSize = 22, Font = UI.TEXTE, TextXAlignment = AUCUN, TextTransparency = 1 }, racine)
 local jetonMessage = 0
 
 local function annoncer(titre: string, sous: string?, couleur: Color3?, duree: number?)
 	jetonMessage += 1
 	local jeton = jetonMessage
 	local c = couleur or UI.BLANC
-	message.Text, message.TextColor3, message.TextTransparency, message.TextSize = titre, c, 0, 44
+	message.Text, message.TextColor3, message.TextTransparency, message.TextSize = titre, c, 0, 62
 	sousMessage.Text, sousMessage.TextTransparency = sous or "", 0
-	traitMessage.BackgroundColor3, traitMessage.BackgroundTransparency, traitMessage.Size = c, 0, UDim2.fromOffset(0, 2)
-	UI.anim(message, 0.18, { TextSize = 34 })
-	UI.anim(traitMessage, 0.35, { Size = UDim2.fromOffset(620, 2) })
+	UI.anim(message, 0.18, { TextSize = 54 })
 	task.delay(duree or 2.5, function()
 		if jeton == jetonMessage then
 			UI.anim(message, 0.35, { TextTransparency = 1 })
 			UI.anim(sousMessage, 0.35, { TextTransparency = 1 })
-			UI.anim(traitMessage, 0.35, { BackgroundTransparency = 1 })
 		end
 	end)
 end
 
 -- « ÉLIMINÉ Nova » sous le viseur
-local confirmation = UI.texte({ Size = UDim2.fromOffset(700, 30), Position = UDim2.new(0.5, 0, 0.5, 128), AnchorPoint = MILIEU, TextSize = 22, TextXAlignment = AUCUN, TextTransparency = 1, RichText = true }, racine)
+local confirmation = UI.texte({ Size = UDim2.fromOffset(700, 30), Position = UDim2.new(0.5, 0, 0.5, 128), AnchorPoint = MILIEU, TextSize = 27, TextXAlignment = AUCUN, TextTransparency = 1, RichText = true }, racine)
 local jetonConfirmation = 0
 local function confirmer(nom: string, tete: boolean)
 	jetonConfirmation += 1
 	local jeton = jetonConfirmation
 	nom = string.gsub(string.gsub(string.gsub(nom, "&", "&amp;"), "<", "&lt;"), ">", "&gt;")
-	confirmation.Text = `<font color="#FF485C">{if tete then "TÊTE" else "ÉLIMINÉ"}</font>  {nom}`
-	confirmation.TextTransparency, confirmation.TextSize = 0, 28
-	UI.anim(confirmation, 0.15, { TextSize = 22 })
+	confirmation.Text = `<font color="#EE483C">{if tete then "TIR EN TÊTE" else "ÉLIMINÉ"}</font>  {nom}`
+	confirmation.TextTransparency, confirmation.TextSize = 0, 33
+	UI.anim(confirmation, 0.15, { TextSize = 27 })
 	task.delay(1.8, function()
 		if jeton == jetonConfirmation then
 			UI.anim(confirmation, 0.3, { TextTransparency = 1 })
@@ -351,8 +389,8 @@ Remotes.Gain.OnClientEvent:Connect(function(genre: any, t: any, valeur: any)
 	end
 	ordreGain += 1
 	local l = UI.boite({ Size = UDim2.fromOffset(320, 22), LayoutOrder = ordreGain }, gains)
-	local a = UI.texte({ Size = UDim2.fromOffset(80, 22), Text = `+{valeur} {Economie.SYMBOLE}`, TextSize = 17, TextColor3 = UI.JAUNE }, l)
-	local b = UI.texte({ Size = UDim2.fromOffset(230, 22), Position = UDim2.fromOffset(84, 0), Text = tostring(t), TextSize = 14, Font = UI.TEXTE }, l)
+	local a = UI.texte({ Size = UDim2.fromOffset(80, 24), Text = `+{valeur} {Economie.SYMBOLE}`, TextSize = 20, TextColor3 = UI.JAUNE }, l)
+	local b = UI.texte({ Size = UDim2.fromOffset(230, 22), Position = UDim2.fromOffset(84, 0), Text = tostring(t), TextSize = 18, Font = UI.TEXTE }, l)
 	task.delay(1.9, function()
 		UI.anim(a, 0.35, { TextTransparency = 1 })
 		UI.anim(b, 0.35, { TextTransparency = 1 })
@@ -373,53 +411,51 @@ end
 --------------------------------------------------------------------------------
 
 local ecranMort = UI.boite({ Size = UDim2.fromScale(1, 1), Visible = false }, racine)
-do
-	local fond = UI.cadre({ Size = UDim2.new(1, 0, 0, 230), Position = UDim2.fromScale(0.5, 0.74), AnchorPoint = MILIEU, BackgroundColor3 = NOIR, BackgroundTransparency = 0.2 }, ecranMort)
-	UI.creer("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0.2), NumberSequenceKeypoint.new(0.7, 0.2), NumberSequenceKeypoint.new(1, 1) }) }, fond)
-end
-local mortTitre = UI.texte({ Size = UDim2.fromOffset(900, 24), Position = UDim2.new(0.5, 0, 0.74, -78), AnchorPoint = MILIEU, TextSize = 16, TextColor3 = UI.ROUGE, TextXAlignment = AUCUN }, ecranMort)
-local mortNom = UI.texte({ Size = UDim2.fromOffset(900, 48), Position = UDim2.new(0.5, 0, 0.74, -40), AnchorPoint = MILIEU, Font = UI.TITRE, TextSize = 36, TextXAlignment = AUCUN }, ecranMort)
-local mortArme = UI.texte({ Size = UDim2.fromOffset(900, 22), Position = UDim2.new(0.5, 0, 0.74, 2), AnchorPoint = MILIEU, TextSize = 16, TextXAlignment = AUCUN }, ecranMort)
-local mortJauge = UI.jauge(UDim2.fromOffset(300, 6), UDim2.new(0.5, -150, 0.74, 34), ecranMort, UI.CYAN)
-local mortReste = UI.texte({ Size = UDim2.fromOffset(900, 20), Position = UDim2.new(0.5, 0, 0.74, 58), AnchorPoint = MILIEU, TextSize = 14, Font = UI.TEXTE, TextColor3 = UI.GRIS, TextXAlignment = AUCUN }, ecranMort)
+local bandeauMort = UI.cadre({ Size = UDim2.new(1, 0, 0, 190), Position = UDim2.fromScale(0, 0.62), BackgroundColor3 = UI.FOND, BackgroundTransparency = 0.1 }, ecranMort)
+local mortTitre = UI.texte({ Size = UDim2.new(1, 0, 0, 24), Position = UDim2.fromOffset(0, 20), TextSize = 20, TextColor3 = UI.ROUGE, TextXAlignment = AUCUN }, bandeauMort)
+local mortNom = UI.texte({ Size = UDim2.new(1, 0, 0, 60), Position = UDim2.fromOffset(0, 44), Font = UI.TITRE, TextSize = 62, TextXAlignment = AUCUN }, bandeauMort)
+local mortArme = UI.texte({ Size = UDim2.new(1, 0, 0, 24), Position = UDim2.fromOffset(0, 106), Font = UI.TEXTE, TextSize = 20, TextXAlignment = AUCUN }, bandeauMort)
+local mortReste = UI.texte({ Size = UDim2.new(1, 0, 0, 22), Position = UDim2.fromOffset(0, 142), TextSize = 18, Font = UI.TEXTE, TextColor3 = UI.GRIS, TextXAlignment = AUCUN }, bandeauMort)
+local mortJauge = UI.jauge(UDim2.new(1, 0, 0, 5), UDim2.new(0, 0, 1, -5), bandeauMort, UI.BLANC)
 local mortA = -100
 
 --------------------------------------------------------------------------------
 -- Tableau des scores (Tab)
 --------------------------------------------------------------------------------
 
-local tableau = UI.panneau({ Size = UDim2.fromOffset(860, 560), Position = UDim2.fromScale(0.5, 0.48), AnchorPoint = MILIEU, BackgroundTransparency = 0.08, Visible = false, ZIndex = 8 }, racine, UI.CYAN)
-local tableauTitre = UI.texte({ Size = UDim2.new(1, -60, 0, 30), Position = UDim2.fromOffset(30, 20), Font = UI.TITRE, TextSize = 20 }, tableau)
-for _, c in { { "#", 30, 40 }, { "JOUEUR", 84, 300 }, { "NIVEAU", 420, 90 }, { "ÉLIMS", 540, 80 }, { "MORTS", 640, 80 }, { "RATIO", 740, 80 } } :: { { any } } do
-	UI.texte({ Size = UDim2.fromOffset(c[3], 18), Position = UDim2.fromOffset(c[2], 64), Text = c[1], TextSize = 13, TextColor3 = UI.GRIS }, tableau)
+local tableau = UI.panneau({ Size = UDim2.fromOffset(900, 590), Position = UDim2.fromScale(0.5, 0.48), AnchorPoint = MILIEU, Visible = false, ZIndex = 8 }, racine)
+local tableauTitre = UI.texte({ Size = UDim2.new(1, -60, 0, 40), Position = UDim2.fromOffset(30, 20), Font = UI.TITRE, TextSize = 36 }, tableau)
+local tableauBut = UI.texte({ Size = UDim2.new(1, -60, 0, 40), Position = UDim2.fromOffset(30, 20), Font = UI.TEXTE, TextSize = 19, TextColor3 = UI.GRIS, TextXAlignment = DROITE }, tableau)
+-- { titre, position, largeur } : les nombres sont alignés à droite
+for _, c in { { "Joueur", 84, 300 }, { "Niveau", 420, 90 }, { "Élims", 540, 90 }, { "Morts", 660, 90 }, { "RATIO", 780, 90 } } :: { { any } } do
+	UI.texte({ Size = UDim2.fromOffset(c[3], 20), Position = UDim2.fromOffset(c[2], 74), Text = c[1], Font = UI.TEXTE, TextSize = 17, TextColor3 = UI.GRIS, TextXAlignment = if c[2] > 100 then DROITE else Enum.TextXAlignment.Left }, tableau)
 end
-local listeScores = UI.boite({ Size = UDim2.new(1, -40, 1, -106), Position = UDim2.fromOffset(20, 90) }, tableau)
-UI.liste(listeScores, true, 5)
+local listeScores = UI.boite({ Size = UDim2.new(1, 0, 1, -104), Position = UDim2.fromOffset(0, 102) }, tableau)
+UI.liste(listeScores, true, 2)
 
 local function remplirTableau()
 	UI.vider(listeScores)
-	tableauTitre.Text = `{UI.majuscules(tostring(ReplicatedStorage:GetAttribute("NomCarte") or "SCORES"))}   ·   PREMIER À {ReplicatedStorage:GetAttribute("ScoreVictoire") or Config.PARTIE.SCORE_VICTOIRE}`
+	tableauTitre.Text = UI.majuscules(tostring(ReplicatedStorage:GetAttribute("NomCarte") or "SCORES"))
+	tableauBut.Text = `Premier à {ReplicatedStorage:GetAttribute("ScoreVictoire") or Config.PARTIE.SCORE_VICTOIRE} éliminations`
 	for i, c in Combattants.classement() do
 		if i > 11 then
 			break
 		end
 		local moi = c == joueur
 		local elims, morts = Combattants.score(c, "Élims"), Combattants.score(c, "Morts")
-		local l = UI.cadre({ Size = UDim2.new(1, 0, 0, 36), LayoutOrder = i, BackgroundColor3 = if moi then UI.CYAN else UI.CLAIR, BackgroundTransparency = if moi then 0.75 else 0.5 }, listeScores)
-		UI.arrondi(l, 6)
+		local l = UI.cadre({ Size = UDim2.new(1, 0, 0, 40), LayoutOrder = i, BackgroundColor3 = if moi then UI.ACCENT else UI.CLAIR, BackgroundTransparency = if moi then 0 else 0.55 }, listeScores)
 		local function cellule(t: string, x: number, larg: number, couleur: Color3?)
-			UI.texte({ Size = UDim2.new(0, larg, 1, 0), Position = UDim2.fromOffset(x - 20, 0), Text = t, TextSize = 16, TextColor3 = couleur or UI.BLANC, TextTruncate = Enum.TextTruncate.AtEnd }, l)
+			UI.texte({ Size = UDim2.new(0, larg, 1, 0), Position = UDim2.fromOffset(x, 0), Text = t, TextSize = 20, TextColor3 = if moi then UI.BLANC else couleur or UI.BLANC, TextTruncate = Enum.TextTruncate.AtEnd, TextXAlignment = if x > 100 then DROITE else Enum.TextXAlignment.Left }, l)
 		end
 		cellule(tostring(i), 30, 40, if i == 1 then UI.JAUNE else UI.GRIS)
 		cellule(Combattants.nom(c), 84, 250)
 		if Combattants.estBot(c) then
-			local b = UI.texte({ Size = UDim2.fromOffset(40, 18), Position = UDim2.fromOffset(326, 9), Text = "BOT", TextSize = 11, TextColor3 = UI.GRIS, BackgroundColor3 = UI.PANNEAU, TextXAlignment = AUCUN }, l)
-			UI.arrondi(b, 4)
+			UI.texte({ Size = UDim2.fromOffset(40, 40), Position = UDim2.fromOffset(340, 0), Text = "Bot", Font = UI.TEXTE, TextSize = 16, TextColor3 = UI.GRIS }, l)
 		end
-		cellule(tostring(c:GetAttribute("Niveau") or 1), 420, 80, UI.GRIS)
-		cellule(tostring(elims), 540, 80)
-		cellule(tostring(morts), 640, 80)
-		cellule((string.gsub(string.format("%.1f", elims / math.max(1, morts)), "%.", ",")), 740, 80)
+		cellule(tostring(c:GetAttribute("Niveau") or 1), 420, 90, UI.GRIS)
+		cellule(tostring(elims), 540, 90)
+		cellule(tostring(morts), 660, 90)
+		cellule((string.gsub(string.format("%.1f", elims / math.max(1, morts)), "%.", ",")), 780, 90)
 	end
 end
 
@@ -427,8 +463,8 @@ end
 -- Aide des touches (H)
 --------------------------------------------------------------------------------
 
-local aide = UI.panneau({ Size = UDim2.fromOffset(372, 452), Position = UDim2.new(0, 32, 0.46, 0), AnchorPoint = Vector2.new(0, 0.5), BackgroundTransparency = 0.2, Visible = false }, racine)
-UI.section("COMMENT JOUER", UDim2.fromOffset(18, 16), aide, UI.CYAN)
+local aide = UI.panneau({ Size = UDim2.fromOffset(372, 462), Position = UDim2.fromOffset(40, 252), BackgroundTransparency = 0.12, Visible = false }, racine)
+UI.section("Comment jouer", UDim2.fromOffset(20, 16), aide)
 do
 	local K = Enum.KeyCode
 	local T = UI.touche
@@ -447,10 +483,9 @@ do
 		{ "Tab", "scores" },
 		{ `M  {T(K.K)}  {T(K.B)}`, "menu, arsenal, boutique" },
 	} do
-		local y = 48 + (i - 1) * 30
-		local t = UI.texte({ Size = UDim2.fromOffset(126, 24), Position = UDim2.fromOffset(18, y), Text = l[1], TextSize = 13, BackgroundColor3 = UI.CLAIR, TextXAlignment = AUCUN }, aide)
-		UI.arrondi(t, 5)
-		UI.texte({ Size = UDim2.fromOffset(206, 24), Position = UDim2.fromOffset(156, y), Text = l[2], TextSize = 14, Font = UI.TEXTE, TextColor3 = UI.GRIS }, aide)
+		local y = 54 + (i - 1) * 30
+		UI.texte({ Size = UDim2.fromOffset(126, 26), Position = UDim2.fromOffset(20, y), Text = l[1], TextSize = 18 }, aide)
+		UI.texte({ Size = UDim2.fromOffset(212, 26), Position = UDim2.fromOffset(150, y), Text = l[2], TextSize = 18, Font = UI.TEXTE, TextColor3 = UI.GRIS }, aide)
 	end
 end
 local jetonAide = 0
@@ -501,8 +536,8 @@ Remotes.Touche.OnClientEvent:Connect(function(degats: number, tete: boolean, eli
 	cumulA = t
 	degatsTexte.Text = tostring(math.floor(cumulDegats + 0.5))
 	degatsTexte.TextColor3 = couleur
-	degatsTexte.TextTransparency, degatsTexte.TextSize = 0, 32
-	UI.anim(degatsTexte, 0.12, { TextSize = 26 })
+	degatsTexte.TextTransparency, degatsTexte.TextSize = 0, 34
+	UI.anim(degatsTexte, 0.12, { TextSize = 28 })
 end)
 
 Remotes.Degats.OnClientEvent:Connect(function(source: Vector3, degats: number)
@@ -557,15 +592,15 @@ Remotes.Elimination.OnClientEvent:Connect(function(info: any)
 			mortTitre.Text = "ÉLIMINÉ PAR"
 			mortNom.Text = tostring(info.nomTueur)
 			local skin = Assembleur.skin(info.skin)
-			mortArme.Text = `{NOMS_ARMES[info.arme] or ""}  ·  {skin.nom}` .. (if info.tete then "  ·  dans la tête" else "")
+			mortArme.Text = `{NOMS_ARMES[info.arme] or ""}  –  {skin.nom}` .. (if info.tete then ", dans la tête" else "")
 			mortArme.TextColor3 = skin.couleurRarete
 		else
-			mortTitre.Text = "OUPS"
-			mortNom.Text = "TU ES TOMBÉ"
+			mortTitre.Text = "ÉLIMINÉ"
+			mortNom.Text = "Par toi-même"
 			mortArme.Text = ""
 		end
 	elseif info.nomTueur and serie >= 5 and SERIES[serie] then
-		annoncer(SERIES[serie], `{info.nomTueur} enchaîne {serie} éliminations`, UI.MAGENTA, 1.8)
+		annoncer(SERIES[serie], `{info.nomTueur} enchaîne {serie} éliminations`, UI.BLANC, 1.8)
 	end
 end)
 
@@ -576,23 +611,22 @@ end)
 local etatPrecedent = ""
 local dernierCompte = -1
 local prochainLent = 0
+local prochainPlan = 0
 local premiereFois = true
 local lignesVisibles = false
 local ecartMire = 0
 
 local function majScore()
 	local but = tonumber(ReplicatedStorage:GetAttribute("ScoreVictoire")) or Config.PARTIE.SCORE_VICTOIRE
-	objectif.Text = `PREMIER À {but}`
+	objectif.Text = `Premier à {but}`
 	local classement = Combattants.classement()
 	local rang = table.find(classement, joueur :: Instance) or 1
 	local rival = if rang == 1 then classement[2] else classement[1]
 	local moi = Combattants.score(joueur, "Élims")
-	campMoi.nom.Text = `{rang}{if rang == 1 then "er" else "e"}  ·  TOI`
+	campMoi.nom.Text = `Toi ({rang}{if rang == 1 then "er" else "e"})`
 	campMoi.score.Text = tostring(moi)
-	campMoi.jauge:regler(moi / but, 0.2)
 	campAutre.nom.Text = if rival then Combattants.nom(rival) else ""
 	campAutre.score.Text = if rival then tostring(Combattants.score(rival, "Élims")) else ""
-	campAutre.jauge:regler(if rival then Combattants.score(rival, "Élims") / but else 0, 0.2)
 end
 
 local prochaineCase, derniereCase = 0, ""
@@ -601,15 +635,10 @@ local function majArme(t: number)
 	if not arme then
 		return
 	end
-	local skin = Assembleur.skin(tostring(joueur:GetAttribute("Skin_" .. arme.nom) or ""))
-	nomArme.Text = arme.affichage
-	armeTrait.BackgroundColor3 = arme.couleur
-	nomSkin.Text = skin.nom
-	nomSkin.TextColor3 = skin.couleurRarete
 	local reste = Etat.munitions[arme.nom] or 0
 	munitions.Text = tostring(reste)
 	munitions.TextColor3 = if reste == 0 then UI.ROUGE elseif reste <= arme.chargeur * 0.25 then UI.JAUNE else UI.BLANC
-	chargeur.Text = `/ {arme.chargeur}`
+	chargeur.Text = `/{arme.chargeur}`
 	recharge.fond.Visible = Etat.enRecharge and gui.Enabled
 	if Etat.enRecharge then
 		recharge:regler((t - Etat.debutRecharge) / math.max(0.05, Etat.finRecharge - Etat.debutRecharge))
@@ -620,9 +649,10 @@ local function majArme(t: number)
 	prochaineCase, derniereCase = t + 0.2, arme.nom
 	for nom, c in cases do
 		local actif = nom == arme.nom
-		c.cadre.BackgroundTransparency = if actif then 0 else 0.55
-		c.texte.TextColor3 = if actif then UI.BLANC else UI.GRIS
-		c.trait.BackgroundTransparency = if actif then 0 else 0.7
+		c.cadre.BackgroundColor3 = if actif then UI.BLANC else NOIR
+		c.cadre.BackgroundTransparency = if actif then 0.05 else 0.6
+		local encre = if actif then UI.FOND else UI.BLANC
+		c.texte.TextColor3, c.numero.TextColor3, c.reste.TextColor3 = encre, encre, encre
 		c.reste.Text = tostring(Etat.munitions[nom] or 0)
 	end
 end
@@ -630,9 +660,7 @@ end
 local function majMouvement(t: number)
 	local v = Etat.vitesse
 	vitesseTexte.Text = tostring(math.floor(v + 0.5))
-	local ratio = math.clamp((v - 20) / 80, 0, 1)
-	vitesseTexte.TextColor3 = UI.BLANC:Lerp(UI.CYAN, math.min(1, ratio * 1.6)):Lerp(UI.MAGENTA, math.max(0, ratio * 2 - 1))
-	jaugeVitesse:regler(v / 110)
+	vitesseTexte.TextColor3 = UI.BLANC:Lerp(UI.JAUNE, math.clamp((v - 45) / 45, 0, 1))
 	modeTexte.Text = MODES[Etat.mode] or ""
 	for i, d in dashs do
 		if i <= Etat.chargesDash then
@@ -648,27 +676,23 @@ local function majMouvement(t: number)
 	local attente = Etat.grappinPretA - t
 	jaugeGrappin:regler(if attente > 0 then 1 - attente / Config.MOUVEMENT.GRAPPIN_RECHARGE else 1)
 	jaugeGrappin.barre.BackgroundTransparency = if attente > 0 then 0.5 else 0
-	grappinTexte.Text = `{UI.touche(Enum.KeyCode.E)}   GRAPPIN` .. (if attente <= 0 and Etat.mode ~= "Sol" and Etat.mode ~= "Glissade" then "  ∞" else "")
+	grappinTexte.Text = `{UI.touche(Enum.KeyCode.E)}  Grappin` .. (if attente <= 0 and Etat.mode ~= "Sol" and Etat.mode ~= "Glissade" then "  ∞" else "")
 end
 
 local function majVie(dt: number, vie: number, max: number)
 	vieChiffre.Text = tostring(math.ceil(vie))
 	local faible = vie / max < 0.35
-	local couleur = if faible then UI.ROUGE else UI.CYAN
-	vieTrait.BackgroundColor3 = couleur
 	vieChiffre.TextColor3 = if faible then UI.ROUGE else UI.BLANC
 	if vie > vieAvant + 8 and vieAvant > 0 then
 		voileSoin.force = 0.7
 	end
 	vieAvant = vie
 	vieFantome = if vie >= vieFantome then vie else math.max(vie, vieFantome - dt * 70)
-	for i, s in segments do
-		local bas = (i - 1) / SEGMENTS
-		s.plein.Size = UDim2.fromScale(math.clamp((vie / max - bas) * SEGMENTS, 0, 1), 1)
-		s.plein.BackgroundColor3 = couleur
-		s.perte.Size = UDim2.fromScale(math.clamp((vieFantome / max - bas) * SEGMENTS, 0, 1), 1)
-	end
-	vieAide.Text = if vie >= max or vie <= 0 then "" elseif faible then "Cherche une croix de soin, ou cache-toi" else "La vie revient si tu évites les tirs"
+	viePleine.Size = UDim2.fromScale(math.clamp(vie / max, 0, 1), 1)
+	viePleine.BackgroundColor3 = if faible then UI.ROUGE else UI.BLANC
+	viePerte.Size = UDim2.fromScale(math.clamp(vieFantome / max, 0, 1), 1)
+	viePerte.BackgroundTransparency = if faible then 0.5 else 0
+	vieAide.Text = if vie >= max or vie <= 0 then "" elseif faible then "Cherche une croix de soin" else "Mets-toi à couvert"
 end
 
 local function majVoile(v: Voile, dt: number, minimum: number)
@@ -692,10 +716,10 @@ local function majPartie()
 		end
 		dernierCompte = n
 		if etatPrecedent ~= "Depart" and visible then
-			annoncer(UI.majuscules(tostring(ReplicatedStorage:GetAttribute("NomCarte") or "PRÉPARE-TOI")), "Prépare-toi, la partie commence", UI.CYAN, 2)
+			annoncer(UI.majuscules(tostring(ReplicatedStorage:GetAttribute("NomCarte") or "PRÉPARE-TOI")), "Prépare-toi, la partie commence", UI.BLANC, 2)
 		end
 	elseif etat == "EnCours" and etatPrecedent == "Depart" and visible then
-		grand("GO !", UI.CYAN)
+		grand("GO !", UI.BLANC)
 		Sons.jouer("partie_debut", { groupe = "Interface" })
 	elseif etat == "Fin" and etatPrecedent ~= "Fin" and etatPrecedent ~= "" and not Etat.menuPrincipal then
 		Sons.jouer("partie_fin", { groupe = "Interface" })
@@ -713,7 +737,7 @@ RunService.RenderStepped:Connect(function(dt: number)
 			premiereFois = false
 			montrerAide(14)
 			if Sons.etat() == "ok" or Sons.etat() == "chargement" then
-				annoncer("BIENVENUE DANS L'ARÈNE", "Cours, glisse, saute sur les murs… et ne t'arrête jamais.", UI.CYAN, 3)
+				annoncer("BIENVENUE DANS L'ARÈNE", "Cours, glisse, saute sur les murs… et ne t'arrête jamais.", UI.BLANC, 3)
 			else
 				annoncer("PAS DE SON", Sons.explication(), UI.JAUNE, 7)
 			end
@@ -746,6 +770,13 @@ RunService.RenderStepped:Connect(function(dt: number)
 		end
 	end
 
+	-- mini-carte, dix fois par seconde
+	local corps = perso and perso:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if t >= prochainPlan and corps then
+		prochainPlan = t + 0.1
+		majRadar(corps.CFrame.Position)
+	end
+
 	-- viseur
 	-- (il montre la vraie précision : les balles tombent toujours à l'intérieur des branches)
 	local ecart = math.tan(math.rad(Etat.dispersion)) / math.tan(math.rad(camera.FieldOfView / 2)) * camera.ViewportSize.Y / 2 / UI.facteur()
@@ -753,7 +784,8 @@ RunService.RenderStepped:Connect(function(dt: number)
 	mire:maj(2 + ecartMire)
 	local avecLunette = Etat.zoomFov ~= nil and Etat.arme == "Aiguille" and vivant
 	lunette.Visible = avecLunette
-	mire.cadre.Visible = vivant and not avecLunette
+	mire.cadre.Visible = vivant and not Etat.vise
+	pointVisee.Visible = vivant and Etat.vise and not avecLunette
 	if avecLunette then
 		local r = workspace:Raycast(camera.CFrame.Position, camera.CFrame.LookVector * 1000)
 		lunetteDistance.Text = if r then `{math.floor(r.Distance)} studs` else ""
@@ -824,6 +856,8 @@ RunService.RenderStepped:Connect(function(dt: number)
 	confirmation.Visible = not mort
 	gains.Visible = not mort
 	blocVitesse.Visible = not mort
+	blocVie.Visible = not mort
+	blocArme.Visible = not mort
 	if mort then
 		local reste = math.max(0, Config.PARTIE.DELAI_REAPPARITION - depuis)
 		mortJauge:regler(depuis / Config.PARTIE.DELAI_REAPPARITION)
