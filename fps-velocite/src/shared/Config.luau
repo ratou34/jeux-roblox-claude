@@ -160,7 +160,7 @@ Config.ARMES_3D = {
 	--   2 = VelociteSkins2.glb, 3 = VelociteSkins3.glb (nouveaux skins)
 	--   4 = VelociteSkins4.glb (sculptures des skins Carbone, Néon, Or et Dragon)
 	--   5 = VelociteSkins5.glb (Infernal Wrath)
-	ID_SKINS = { [2] = 76772061929357, [3] = 89293941951365, [4] = 125704890052906 } :: { [number]: number },
+	ID_SKINS = { [2] = 76772061929357, [3] = 89293941951365, [4] = 125704890052906, [5] = 78193664100579 } :: { [number]: number },
 }
 
 Config.DECORS_3D = {
