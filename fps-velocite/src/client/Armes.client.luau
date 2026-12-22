@@ -29,6 +29,10 @@ local camera = workspace.CurrentCamera
 local POSITION_HANCHE = CFrame.new(0.7, -1.0, -1.7) * CFrame.Angles(math.rad(4), math.rad(3), 0)
 local DISTANCE_VISEUR = 1.15 -- en visant, le viseur de l'arme est à cette distance de l'œil
 
+-- Un clic fait juste avant la fin de la cadence (ou de la recharge) compte encore pendant ce temps.
+-- Au-delà il est oublié : l'arme ne tire JAMAIS toute seule.
+local TAMPON_TIR = 0.2
+
 type Vue = {
 	modele: Model,
 	arme: Model,
@@ -48,7 +52,8 @@ local vue: Vue? = nil
 local armeActuelle = Armes.PAR_DEFAUT
 local pretA = 0
 local tirEnfonce = false
-local tirDemande = false
+local tirDemandeA = -10 -- moment du dernier clic : gardé un court instant seulement (voir TAMPON_TIR)
+local boutonTir: Enum.UserInputType? = nil -- la souris, pour vérifier qu'elle est vraiment enfoncée
 local jetonRecharge = 0
 local perso: Model? = nil
 
@@ -404,21 +409,34 @@ local function tirer()
 	end
 end
 
+local function relacherTir()
+	tirEnfonce = false
+	tirDemandeA = -10
+end
+
 local function boucleTir()
-	if not vivant() or not vue then
+	-- le relâchement du clic peut se perdre (fenêtre quittée, menu ouvert…) : on vérifie la vraie souris
+	if tirEnfonce and boutonTir == Enum.UserInputType.MouseButton1 and not UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton1) then
+		tirEnfonce = false
+	end
+	if Etat.menuOuvert or not vivant() or not vue then
+		relacherTir()
 		return
 	end
 	local a = arme()
-	if (tirEnfonce or tirDemande) and os.clock() >= pretA and not Etat.enRecharge then
+	local t = os.clock()
+	local clic = t - tirDemandeA <= TAMPON_TIR
+	-- bouton maintenu : seules les armes automatiques continuent
+	if (clic or (tirEnfonce and a.auto)) and t >= pretA and not Etat.enRecharge then
+		tirDemandeA = -10
 		if Etat.munitions[a.nom] > 0 then
 			tirer()
 		else
-			if tirDemande then
+			if clic then
 				Sons.jouer("vide")
 			end
 			recharger()
 		end
-		tirDemande = false
 	end
 end
 
@@ -581,7 +599,8 @@ local TOUCHES_ARMES = {
 
 local function action(nom: string, etatEntree: Enum.UserInputState, entree: InputObject): Enum.ContextActionResult
 	if Etat.menuOuvert then
-		tirEnfonce, tirDemande, Etat.vise = false, false, false
+		relacherTir()
+		Etat.vise = false
 		return Enum.ContextActionResult.Pass
 	end
 	local debut = etatEntree == Enum.UserInputState.Begin
@@ -589,7 +608,8 @@ local function action(nom: string, etatEntree: Enum.UserInputState, entree: Inpu
 	if nom == "VelociteTir" then
 		if debut then
 			tirEnfonce = true
-			tirDemande = true
+			tirDemandeA = os.clock()
+			boutonTir = entree.UserInputType
 		elseif fin then
 			tirEnfonce = false
 		end
@@ -637,6 +657,12 @@ UserInputService.InputChanged:Connect(function(entree, traite)
 	end
 end)
 
+-- Fenêtre quittée (Alt+Tab, notification…) : plus rien n'est enfoncé
+UserInputService.WindowFocusReleased:Connect(function()
+	relacherTir()
+	Etat.vise = false
+end)
+
 -- Correction des munitions par le serveur (il a toujours le dernier mot).
 Remotes.Munitions.OnClientEvent:Connect(function(nom: string, quantite: number)
 	if Armes.liste[nom] then
@@ -653,7 +679,7 @@ local function surPersonnage(p: Model)
 	for nom, a in Armes.liste do
 		Etat.munitions[nom] = a.chargeur
 	end
-	tirEnfonce = false
+	relacherTir()
 	Etat.vise = false
 	p:WaitForChild("HumanoidRootPart")
 	changerArme(armeActuelle, true)

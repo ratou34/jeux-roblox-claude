@@ -101,6 +101,8 @@ local vitesseAvantDash = 0
 
 -- grappin
 local pointGrappin: Vector3? = nil
+local normaleGrappin: Vector3? = nil -- la surface accrochée (nil pour un point jaune, dans le vide)
+local grappinUtilise = false -- lancé depuis la dernière fois au sol : la recharge attend le sol
 local debutGrappin = 0
 local cordeArrivee = 0
 local corde: Beam? = nil
@@ -232,8 +234,23 @@ local function retirerCorde()
 	end
 end
 
+-- Déjà accroché : la cible n'est intéressante que si l'on vise vraiment ailleurs.
+local function ailleurs(p: Vector3): boolean
+	local actuel = pointGrappin
+	if not actuel then
+		return true
+	end
+	local o = camera.CFrame.Position
+	local a, b = p - o, actuel - o
+	if a.Magnitude < 1 or b.Magnitude < 1 then
+		return false
+	end
+	return (p - actuel).Magnitude > 10 and a.Unit:Dot(b.Unit) < math.cos(math.rad(C.GRAPPIN_ANGLE_RELANCE))
+end
+
 -- Le point que le grappin accrocherait maintenant (assistance vers les points jaunes).
-local function chercherCibleGrappin(): (Vector3?, boolean)
+-- Renvoie : position, point jaune ou non, normale de la surface.
+local function chercherCibleGrappin(): (Vector3?, boolean, Vector3?)
 	local cf = camera.CFrame
 	local origine, regard = cf.Position, cf.LookVector
 	local meilleur: Vector3? = nil
@@ -243,7 +260,7 @@ local function chercherCibleGrappin(): (Vector3?, boolean)
 			local p = m:GetPivot().Position
 			local vers = p - origine
 			local d = vers.Magnitude
-			if d > 6 and d < C.GRAPPIN_PORTEE then
+			if d > 6 and d < C.GRAPPIN_PORTEE and ailleurs(p) then
 				local angle = math.acos(math.clamp(vers.Unit:Dot(regard), -1, 1))
 				if angle < meilleurAngle then
 					local res = rayon(origine, vers - vers.Unit * 1.5)
@@ -255,16 +272,21 @@ local function chercherCibleGrappin(): (Vector3?, boolean)
 		end
 	end
 	if meilleur then
-		return meilleur, true
+		return meilleur, true, nil
 	end
 	local res = rayon(origine, regard * C.GRAPPIN_PORTEE)
-	if res then
-		return res.Position, false
+	if res and res.Distance > 6 and ailleurs(res.Position) then
+		return res.Position, false, res.Normal
 	end
-	return nil, false
+	return nil, false, nil
 end
 
-local function lacherGrappin(avecSaut: boolean)
+local function grappinPret(t: number): boolean
+	return t >= Etat.grappinPretA
+end
+
+-- `arrive` : on a atteint le point (sinon on lâche en route)
+local function lacherGrappin(avecSaut: boolean, arrive: boolean?)
 	if not pointGrappin then
 		return
 	end
@@ -272,10 +294,24 @@ local function lacherGrappin(avecSaut: boolean)
 	retirerCorde()
 	Remotes.Grappin:FireServer(nil)
 	local t = os.clock()
-	Etat.grappinPretA = t + C.GRAPPIN_RECHARGE
 	local r = racine
 	if r then
 		local v = r.AssemblyLinearVelocity
+		if arrive then
+			-- l'élan qui allait dans le mur repart le long de la surface, avec un peu de hauteur :
+			-- on passe par-dessus le rebord, ou on enchaîne en course murale
+			local n = normaleGrappin
+			if n and math.abs(n.Y) < 0.6 then
+				local vitesse = horizontal(v).Magnitude
+				local long = horizontal(v) - horizontal(n).Unit * horizontal(v):Dot(horizontal(n).Unit)
+				if long.Magnitude > 4 then
+					v = Vector3.new(0, v.Y, 0) + long.Unit * vitesse * 0.8
+				end
+			end
+			v = Vector3.new(v.X, math.max(v.Y * 0.6, C.GRAPPIN_ARRIVEE_HAUT), v.Z)
+			r.AssemblyLinearVelocity = v
+			forcerAirJusqua = t + 0.1
+		end
 		if avecSaut then
 			v = Vector3.new(v.X, math.max(v.Y, 0) + C.GRAPPIN_BONUS_SAUT, v.Z)
 			r.AssemblyLinearVelocity = v
@@ -293,17 +329,16 @@ local function lancerGrappin()
 	if not r or mode == "Escalade" then
 		return
 	end
-	if pointGrappin then
-		lacherGrappin(false)
-		return
-	end
 	local t = os.clock()
-	if t < Etat.grappinPretA then
+	if not grappinPret(t) then
 		Sons.jouer("vide", { groupe = "Interface" })
 		return
 	end
-	majFiltre()
-	local point = chercherCibleGrappin()
+	local point, _, normale = chercherCibleGrappin()
+	if pointGrappin and not point then
+		lacherGrappin(false) -- on revise le même endroit : on lâche
+		return
+	end
 	if not point then
 		Sons.jouer("vide", { groupe = "Interface" })
 		return
@@ -315,6 +350,8 @@ local function lancerGrappin()
 		mode = "Air"
 	end
 	pointGrappin = point
+	normaleGrappin = normale
+	grappinUtilise = true
 	debutGrappin = t
 	cordeArrivee = t + (point - r.Position).Magnitude / C.GRAPPIN_VITESSE_CORDE
 	doubleSautDispo = true
@@ -373,6 +410,7 @@ local function majGlissade(dt: number, souhait: Vector3, auSol: boolean)
 		mode = "Air"
 		return
 	end
+	tSol = os.clock()
 	local sol = rayon(r.Position, Vector3.new(0, -5, 0))
 	local acceleration = Vector3.zero
 	local plat = true
@@ -703,6 +741,20 @@ local function doubleSaut(souhait: Vector3)
 	signaler("double_saut")
 end
 
+-- Va-t-on toucher le sol avant la fin du tampon de saut ? (évite de gâcher le double saut)
+local function presqueAuSol(): boolean
+	local r = racine
+	if not r then
+		return false
+	end
+	local vy = r.AssemblyLinearVelocity.Y
+	if vy > -8 or plongeon then
+		return false
+	end
+	local reste = C.TAMPON_SAUT - (os.clock() - sautDemandeA)
+	return rayon(r.Position, Vector3.new(0, -(3.1 - vy * reste * 0.9), 0)) ~= nil
+end
+
 -- Essaie de sauter maintenant. Renvoie false si ce n'est pas possible (le saut reste
 -- alors « en attente » un court instant : tampon de saut).
 local function sauter(souhait: Vector3, auSol: boolean): boolean
@@ -729,6 +781,10 @@ local function sauter(souhait: Vector3, auSol: boolean): boolean
 	elseif mode == "Air" then
 		if not sautUtilise and t - tSol < C.TEMPS_COYOTE then
 			sautSol() -- saut « coyote » : on vient juste de quitter un rebord
+		elseif t - finMur < C.TEMPS_COYOTE_MUR and t - Etat.dernierSautMural > 0.3 then
+			sautMural() -- on vient juste de quitter un mur : ça compte encore
+		elseif presqueAuSol() then
+			return false -- on touche le sol dans un instant : le saut part à l'atterrissage
 		elseif doubleSautDispo then
 			doubleSaut(souhait)
 		else
@@ -887,6 +943,7 @@ local function atterrir()
 	sautUtilise = false
 	doubleSautDispo = true
 	dernierMur = nil
+	finMur = -10
 	mode = "Sol"
 	Etat.dernierAtterrissage = t
 	Etat.forceAtterrissage = math.clamp((impact - 25) / 100, 0, 1)
@@ -951,11 +1008,15 @@ local function majGrappin(dt: number, souhait: Vector3)
 		return
 	end
 	local vers = point - r.Position
-	if vers.Magnitude < 6 or t - debutGrappin > C.GRAPPIN_DUREE_MAX then
+	local v = r.AssemblyLinearVelocity
+	-- arrivé (ou on passerait le point pendant cette image)
+	if vers.Magnitude < 6 + math.max(0, v:Dot(vers.Unit)) * dt then
+		lacherGrappin(false, true)
+		return
+	elseif t - cordeArrivee > C.GRAPPIN_DUREE_MAX then
 		lacherGrappin(false)
 		return
 	end
-	local v = r.AssemblyLinearVelocity
 	v += vers.Unit * C.GRAPPIN_ACCEL * dt
 	v += souhait * 50 * dt
 	v += Vector3.new(0, -workspace.Gravity * 0.3 * dt, 0)
@@ -1059,6 +1120,12 @@ local function etape(dt: number)
 		Etat.chargesDash += 1
 		Etat.prochaineChargeDash = t + C.DASH_RECHARGE
 		Sons.jouer("menu_survol", { groupe = "Interface", volume = 0.6, vitesse = 0.8 })
+	end
+
+	-- le grappin se recharge à partir du moment où l'on touche le sol (en l'air, il est illimité)
+	if grappinUtilise and auSol and mode ~= "Grappin" then
+		grappinUtilise = false
+		Etat.grappinPretA = t + C.GRAPPIN_RECHARGE
 	end
 
 	verifierTrampoline()
@@ -1208,7 +1275,7 @@ local function majCamera(dt: number)
 	h.CameraOffset = Vector3.new(bx, -baisseCamera + math.clamp(ressortY * 0.45, -1.2, 0.6) - by, 0)
 
 	-- point visé par le grappin (pour l'interface)
-	if t >= Etat.grappinPretA and not pointGrappin then
+	if grappinPret(t) then
 		local cible, assistee = chercherCibleGrappin()
 		Etat.cibleGrappin = cible
 		Etat.cibleGrappinAssistee = assistee
@@ -1309,6 +1376,7 @@ local function surPersonnage(perso: Model)
 	local r = perso:WaitForChild("HumanoidRootPart") :: BasePart
 	retirerCorde()
 	pointGrappin = nil
+	grappinUtilise = false
 	h.UseJumpPower = false
 	h.JumpHeight = C.HAUTEUR_SAUT
 	h.WalkSpeed = C.VITESSE_MARCHE

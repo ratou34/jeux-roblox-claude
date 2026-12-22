@@ -18,6 +18,7 @@ Config.MOUVEMENT = {
 	HAUTEUR_SAUT = 8,
 	TAMPON_SAUT = 0.15, -- un saut demandé juste avant d'atterrir part dès l'atterrissage
 	TEMPS_COYOTE = 0.14, -- on peut encore sauter juste après avoir quitté un rebord
+	TEMPS_COYOTE_MUR = 0.18, -- pareil pour le saut mural, juste après avoir quitté un mur
 
 	-- En l'air
 	VITESSE_AIR_CIBLE = 24,
@@ -70,8 +71,10 @@ Config.MOUVEMENT = {
 	GRAPPIN_ACCEL = 150,
 	GRAPPIN_VITESSE_MAX = 110,
 	GRAPPIN_DUREE_MAX = 2.5,
-	GRAPPIN_RECHARGE = 3.2,
+	GRAPPIN_RECHARGE = 1.5, -- compte seulement à partir du moment où l'on touche le sol : en l'air, c'est illimité
 	GRAPPIN_BONUS_SAUT = 36,
+	GRAPPIN_ARRIVEE_HAUT = 30, -- petit élan vers le haut en arrivant au point (on passe par-dessus)
+	GRAPPIN_ANGLE_RELANCE = 9, -- degrés : en visant ailleurs, E relance directement le grappin là-bas
 
 	-- Caméra
 	FOV_BASE = 80,
