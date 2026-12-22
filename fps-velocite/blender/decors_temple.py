@@ -84,6 +84,7 @@ def visage(m, or_=True):
 
 def mur():  # 32 x 20 x 3, posé
     m = Modele("TempleMur")
+    m.seuil = 0.6
     al = random.Random(4)
     m.boite((31.4, 19, 2), (0, 9.8, 0), "creux", ch=0)
     m.boite((33.4, 1.7, 4.4), (0, 0.85, 0), "bloc2", ch=0.3)
@@ -120,6 +121,7 @@ def mur():  # 32 x 20 x 3, posé
 
 def facade():  # parement de pyramide : 16 x 10, plaqué sur z = 0, vers +z
     m = Modele("TempleFacade")
+    m.seuil = 0.6
     al = random.Random(7)
     for j in range(3):
         x = -8.0

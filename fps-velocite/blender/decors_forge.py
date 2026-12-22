@@ -1,7 +1,7 @@
 """🌋 La Forge infernale : basalte, obsidienne gravée, fer noir et lave."""
 from decors_outils import *
 
-CLARTE = 1.7
+CLARTE = 2.3
 PALETTE = {
     "basalte": ((104, 92, 92), 0.0, 0.85, 1.4, {"fissures": 0.7, "usure": 0.8, "salete": 0.4}),
     "basalte2": ((82, 72, 76), 0.0, 0.85, 1.4, {"fissures": 0.8, "usure": 0.8, "salete": 0.4}),

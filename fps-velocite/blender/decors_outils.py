@@ -17,6 +17,7 @@ class Modele:
         self.z = {}
         self.pile = [Matrix.Identity(4)]
         self.alea = random.Random(nom)
+        self.seuil = 0  # modèle répété des centaines de fois : pas d'arêtes cassées sur les pièces plus fines que ça
 
     # --- repères -------------------------------------------------------------
     def dans(self, pos=(0, 0, 0), rot=(0, 0, 0), ech=1.0):
@@ -45,6 +46,8 @@ class Modele:
         a, b, d = t[0] / 2, t[1] / 2, t[2] / 2
         if ch is None:
             ch = 0 if mat in ZONES else min(0.12, min(t) * 0.22)
+        if min(t) < self.seuil:
+            ch = 0
         ch = min(ch, min(t) * 0.42)
         with self.dans(c, rot):
             if ch <= 0:
@@ -404,9 +407,8 @@ def feuilles(m, c, r, n, t, mats, bas=-0.35):
         u = d.cross(Vector((al.uniform(-1, 1), al.uniform(-1, 1), al.uniform(-1, 1)))).normalized()
         w = (u.cross(d) + d * 0.55 + Vector((0, -0.35, 0))).normalized()
         A, B, C, D = p - w * s * 0.35, p + w * s * 0.25 + u * s * 0.4, p + w * s, p + w * s * 0.25 - u * s * 0.4
-        E = p + d * s * 0.22 + w * s * 0.25
-        F = p - d * s * 0.05 + w * s * 0.25
-        m.poser([tuple(x) for x in (A, B, C, D, E, F)], [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4), (1, 0, 5), (2, 1, 5), (3, 2, 5), (0, 3, 5)], mats[i % len(mats)])
+        A, C = A + d * s * 0.16, C + d * s * 0.1  # pliée le long de la nervure
+        m.poser([tuple(x) for x in (A, B, C, D)], [(0, 1, 2), (0, 2, 3), (2, 1, 0), (3, 2, 0)], mats[i % len(mats)])
 
 
 def buisson(m, c, r, mats, graine=0, n=60, t=0.7, detail=1):

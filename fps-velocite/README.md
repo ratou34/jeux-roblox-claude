@@ -107,13 +107,33 @@ vraies cartes : après avoir modifié une carte, relance `tests/cartes.luau` pui
 
 | Carte             | Ce qui la rend spéciale                                                  |
 | ----------------- | ------------------------------------------------------------------------ |
-| Arène Néon        | l'arène d'origine : murs à courir, trampolines et points de grappin      |
-| Toits de Néo-Cité | vingt-cinq toits, des panneaux géants et les rues de la ville en dessous |
+| Arène Néon        | la nuit violette : torii, enseignes, démon en hologramme, sol mouillé    |
+| Toits de Néo-Cité | vingt-cinq toits au coucher du soleil et les rues de la ville en dessous |
 | Forge infernale   | un volcan, des chaînes, une enclume géante, des mines et des fourneaux   |
 | Station orbitale  | gravité faible : on vole de module en module au-dessus d'une planète     |
 | Temple perdu      | une pyramide dans la jungle, des cascades et un passage secret           |
 
 Chaque carte est un fichier de `src/server/Cartes/`. La carte de départ se choisit dans `Config.CARTE_DEPART`.
+
+### Importer les décors 3D des cartes (une seule fois)
+
+Chaque carte a ses propres modèles Blender (121 en tout), avec des textures peintes par `blender/generer_decors.py`.
+Ils sont tous dans un seul fichier : `blender/export/VelociteDecors.glb`.
+
+1. **Importer 3D** → `VelociteDecors.glb` → **Importer**. Clique sur **Play** : les cartes sont habillées.
+2. Clic droit sur le modèle `VelociteDecors` → **Enregistrer sur Roblox** → copie l'ID dans
+   `Config.DECORS_3D.ID_MODELE`. Le jeu le téléchargera tout seul, et tu peux effacer le modèle.
+
+Sans ce fichier, le jeu marche quand même : les cartes sont construites avec des formes simples, et le menu le signale.
+
+Pour changer un modèle : modifie `blender/decors_<carte>.py`, puis
+
+```bash
+blender --background --python blender/generer_decors.py -- Forge
+blender --background --python blender/generer_decors.py -- assembler
+```
+
+(la première ligne refait une carte, la deuxième réunit les cinq ; il faut avoir cuit les cinq au moins une fois).
 
 ## Éclats, boutique et coffres
 
@@ -397,8 +417,10 @@ fps-velocite/
 │   ├── generer_armes.py        les 4 armes détaillées + les skins (textures cuites) → .glb
 │   ├── skins_plus.py           les 11 nouveaux skins
 │   ├── ornements.py            les sculptures 3D de chaque skin
+│   ├── generer_decors.py       les décors 3D des cartes (textures cuites) → VelociteDecors.glb
+│   ├── decors_*.py             les modèles de chaque carte, et decors_outils.py (les formes de base)
 │   ├── generer_modeles.py      roquette, bras, arène et objets → FBX
-│   ├── export/                 VelociteArmes.glb, VelociteSkins2/3/4.glb, FBX, OBJ, .blend, textures des skins
+│   ├── export/                 VelociteArmes.glb, VelociteSkins2/3/4.glb, VelociteDecors.glb, FBX, OBJ, .blend, textures des skins
 │   └── apercus/                rendus des modèles (armes/ : chaque arme dans chaque skin)
 ├── sons/
 │   ├── sources/                vrais enregistrements CC0 (voir SOURCES.md)
@@ -422,6 +444,7 @@ fps-velocite/
     │   ├── Main.server.luau     démarre tout
     │   ├── Arene.luau           charge une carte et son éclairage
     │   ├── Cartes/              les 5 cartes, et Kit.luau (les briques communes)
+    │   ├── Decors.luau          range les décors 3D importés et les pose sur les cartes
     │   ├── Bots.luau            les bots : chemins, combat
     │   ├── Combat.luau          tirs vérifiés (anti-triche), roquettes, dégâts, sons des mouvements
     │   ├── Profil.luau          Éclats, objets, coffres, défis, statistiques (vérifiés, sauvegardés)

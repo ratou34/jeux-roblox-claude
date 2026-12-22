@@ -86,8 +86,6 @@ def apparition():
     return m
 
 
-def roquette():
-    return None
 
 
 def modeles():

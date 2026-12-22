@@ -62,6 +62,7 @@ def fenetre(m, x, y, l, h, volets=None, store=None):
 
 def facade(v):  # 20 x 10
     m = Modele("ToitsFacade" + v)
+    m.seuil = 0.75
     m.boite((20, 10, 0.5), (0, 5, -0.05), "brique" if v == "A" else "crepi" if v == "B" else "brique2", ch=0)
     m.boite((20, 0.7, 1.0), (0, 9.65, 0.35), "creme", ch=0.15)
     for k in range(14):
