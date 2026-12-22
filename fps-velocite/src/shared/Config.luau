@@ -137,7 +137,7 @@ Config.ARMES_3D = {
 	-- Les fichiers en plus, à importer de la même façon (ou mets leur ID ici) :
 	--   2 = VelociteSkins2.glb, 3 = VelociteSkins3.glb (nouveaux skins)
 	--   4 = VelociteSkins4.glb (sculptures des skins Carbone, Néon, Or, Dragon et Démoniaque)
-	ID_SKINS = { [2] = 0, [3] = 0, [4] = 0 } :: { [number]: number },
+	ID_SKINS = { [2] = 76772061929357, [3] = 89293941951365, [4] = 125704890052906 } :: { [number]: number },
 }
 
 -- Réglages du joueur par défaut (modifiables dans le menu RÉGLAGES du jeu)

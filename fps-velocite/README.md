@@ -282,6 +282,8 @@ Même méthode que pour les armes, avec trois fichiers de plus :
 **Importer 3D** → clic droit sur le modèle → **Enregistrer sur Roblox** → copie l'ID dans
 `Config.ARMES_3D.ID_SKINS` (ou dans les attributs `IdSkins2`, `IdSkins3`, `IdSkins4` de ReplicatedStorage).
 
+> ✅ **Déjà fait** : `76772061929357`, `89293941951365` et `125704890052906` sont dans `Config.luau`.
+
 Pour modifier une arme ou un skin, change le script puis relance-le (environ 30 minutes, les textures
 sont cuites par Cycles) :
 
