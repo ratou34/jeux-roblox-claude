@@ -7,6 +7,7 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local Economie = require(ReplicatedStorage.Shared.Economie)
+local Modes = require(ReplicatedStorage.Shared.Modes)
 local Remotes = require(ReplicatedStorage.Shared.Reseau)
 local Sons = require(ReplicatedStorage.Shared.Sons)
 local CartesUI = require(script.Parent.CartesUI)
@@ -30,11 +31,12 @@ local moi = UI.boite({ Size = UDim2.new(0.5, -104, 0, 320), Position = UDim2.fro
 UI.section("TA PARTIE", UDim2.new(), moi)
 local place = UI.texte({ Size = UDim2.fromScale(1, 0) + UDim2.fromOffset(0, 26), TextSize = 21, TextXAlignment = Enum.TextXAlignment.Right }, moi)
 local valeurs: { TextLabel } = {}
+local noms: { TextLabel } = {}
 for i, nom in { "Éliminations", "Morts", "Tirs dans la tête", "Meilleure série" } do
 	local c = UI.boite({ Size = UDim2.new(0.25, -12, 0, 100), Position = UDim2.new((i - 1) / 4, 0, 0, 40) }, moi)
 	UI.filet(UDim2.new(), UDim2.new(1, 0, 0, 1), c)
 	valeurs[i] = UI.texte({ Size = UDim2.new(1, 0, 0, 56), Position = UDim2.fromOffset(0, 12), TextSize = 56 }, c)
-	UI.texte({ Size = UDim2.new(1, 0, 0, 22), Position = UDim2.fromOffset(0, 70), Text = nom, Font = UI.TEXTE, TextSize = 18, TextColor3 = UI.GRIS }, c)
+	noms[i] = UI.texte({ Size = UDim2.new(1, 0, 0, 22), Position = UDim2.fromOffset(0, 70), Text = nom, Font = UI.TEXTE, TextSize = 18, TextColor3 = UI.GRIS }, c)
 end
 UI.filet(UDim2.fromOffset(0, 176), UDim2.new(1, -12, 0, 1), moi)
 local gagnes = UI.texte({ Size = UDim2.new(1, 0, 0, 48), Position = UDim2.fromOffset(0, 192), TextSize = 42, TextColor3 = UI.JAUNE }, moi)
@@ -44,7 +46,7 @@ local jauge = UI.jauge(UDim2.new(1, -12, 0, 6), UDim2.fromOffset(0, 284), moi, U
 -- à droite : le classement complet
 local classement = UI.boite({ Size = UDim2.new(0.5, -104, 0, 460), Position = UDim2.new(0.5, 40, 0, 72) }, racine)
 UI.section("CLASSEMENT", UDim2.new(), classement)
-UI.texte({ Size = UDim2.fromScale(1, 0) + UDim2.fromOffset(-14, 26), Text = "Éliminations / morts", Font = UI.TEXTE, TextSize = 17, TextColor3 = UI.GRIS, TextXAlignment = Enum.TextXAlignment.Right }, classement)
+local uniteScore = UI.texte({ Size = UDim2.fromScale(1, 0) + UDim2.fromOffset(-14, 26), Text = "Éliminations / morts", Font = UI.TEXTE, TextSize = 17, TextColor3 = UI.GRIS, TextXAlignment = Enum.TextXAlignment.Right }, classement)
 local lignes = UI.boite({ Size = UDim2.new(1, 0, 1, -40), Position = UDim2.fromOffset(0, 38) }, classement)
 UI.liste(lignes, true, 2)
 
@@ -135,11 +137,14 @@ Remotes.Bilan.OnClientEvent:Connect(function(b: any)
 	local p = tonumber(b.place) or 1
 	titre.Text = if p == 1 then "VICTOIRE" elseif p <= 3 then "SUR LE PODIUM" else "PARTIE TERMINÉE"
 	titre.TextColor3 = MEDAILLES[p] or UI.BLANC
-	sousTitre.Text = CartesUI.nom(tostring(b.carte))
+	local surtension = b.mode == "Surtension"
+	sousTitre.Text = `{(Modes.liste[tostring(b.mode)] or Modes.liste.Melee).nom}, {CartesUI.nom(tostring(b.carte))}`
+	uniteScore.Text = if surtension then "Points (élim. / morts)" else "Éliminations / morts"
+	noms[4].Text = if surtension then "Points" else "Meilleure série"
 	place.Text = if p == 1 then "1re place" else `{p}e place`
 	place.TextColor3 = MEDAILLES[p] or UI.BLANC
 	for i, cle in { "elims", "morts", "tetes", "serie" } do
-		valeurs[i].Text = tostring(b[cle] or 0)
+		valeurs[i].Text = tostring(b[if i == 4 and surtension then "points" else cle] or 0)
 	end
 	compter(gagnes, tonumber(b.eclats) or 0, 1.4, function(n: number)
 		return `+{UI.nombre(n)} {Economie.SYMBOLE}`
@@ -151,7 +156,7 @@ Remotes.Bilan.OnClientEvent:Connect(function(b: any)
 			local ligne = UI.cadre({ Size = UDim2.new(1, 0, 0, 40), LayoutOrder = i, BackgroundColor3 = if moiMeme then UI.ACCENT else UI.PANNEAU }, lignes)
 			UI.texte({ Size = UDim2.new(0, 30, 1, 0), Position = UDim2.fromOffset(14, 0), Text = tostring(i), TextSize = 20, TextColor3 = if moiMeme then UI.BLANC else MEDAILLES[i] or UI.GRIS }, ligne)
 			UI.texte({ Size = UDim2.new(1, -160, 1, 0), Position = UDim2.fromOffset(50, 0), Text = tostring(l.nom), TextSize = 20, TextTruncate = Enum.TextTruncate.AtEnd }, ligne)
-			UI.texte({ Size = UDim2.new(1, -14, 1, 0), Text = `{l.elims} / {l.morts}`, TextSize = 20, TextXAlignment = Enum.TextXAlignment.Right }, ligne)
+			UI.texte({ Size = UDim2.new(1, -14, 1, 0), Text = if surtension then `{l.points}   ({l.elims} / {l.morts})` else `{l.elims} / {l.morts}`, TextSize = 20, TextXAlignment = Enum.TextXAlignment.Right }, ligne)
 		end
 	end
 	local n, dans, pour = ProfilLocal.niveau()
@@ -177,5 +182,6 @@ RunService.RenderStepped:Connect(function()
 	gui.Enabled = not Etat.pageOuverte
 	UserInputService.MouseIconEnabled = true
 	local reste = math.max(0, math.ceil((tonumber(ReplicatedStorage:GetAttribute("FinPhase")) or 0) - workspace:GetServerTimeNow()))
-	voteTitre.Text = if etat == "Fin" then `VOTE POUR LA PROCHAINE ARÈNE : {reste} s` else "FIN DE LA PARTIE"
+	local suivant = Modes.liste[tostring(ReplicatedStorage:GetAttribute("ModeSuivant"))] or Modes.liste.Melee
+	voteTitre.Text = if etat == "Fin" then `PROCHAINE PARTIE EN {suivant.nom} : vote pour l'arène, {reste} s` else "FIN DE LA PARTIE"
 end)

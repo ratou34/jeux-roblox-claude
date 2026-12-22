@@ -1,6 +1,6 @@
 --!strict
--- 🏆 LA PARTIE : chacun pour soi
--- Le premier à SCORE_VICTOIRE éliminations (ou le meilleur à la fin du temps) gagne.
+-- 🏆 LA PARTIE : deux modes qui alternent (voir shared/Modes.luau), chacun pour soi
+-- Le premier au score demandé (ou le meilleur à la fin du temps) gagne.
 -- Gère aussi les apparitions, la vie (régénération, soins), le score,
 -- les bots qui complètent la partie, les récompenses, et le vote pour la carte suivante.
 
@@ -17,7 +17,9 @@ local Arene = require(script.Parent.Arene)
 local Bots = require(script.Parent.Bots)
 local Entrainement = require(script.Parent.Entrainement)
 local Profil = require(script.Parent.Profil)
+local Surtension = require(script.Parent.Surtension)
 
+local Modes = require(ReplicatedStorage.Shared.Modes)
 local Remotes = require(ReplicatedStorage.Shared.Reseau)
 local Style = require(ReplicatedStorage.Shared.Style)
 local P = Config.PARTIE
@@ -98,12 +100,29 @@ end
 
 local function majMeneur()
 	local premier = Combattants.classement()[1]
-	local elims = if premier then Combattants.score(premier, "Élims") else 0
-	ReplicatedStorage:SetAttribute("Meneur", if premier and elims > 0 then `{Combattants.nom(premier)} ({elims})` else "")
+	local n = if premier then Combattants.points(premier) else 0
+	ReplicatedStorage:SetAttribute("Meneur", if premier and n > 0 then `{Combattants.nom(premier)} ({n})` else "")
 end
 
 local victoireAtteinte = false
 local carteDemandee: string? = nil
+local modeDemande: string? = nil
+
+local function verifierVictoire(c: Instance)
+	if Combattants.points(c) >= Modes.actuel().but then
+		victoireAtteinte = true
+	end
+end
+
+-- Surtension : des points pour quelqu'un
+local function marquerPoints(c: Instance, n: number)
+	if not Combat.actif then
+		return
+	end
+	c:SetAttribute("Points", ((c:GetAttribute("Points") :: number?) or 0) + n)
+	verifierVictoire(c)
+	majMeneur()
+end
 
 -- Récompenses et statistiques d'une élimination
 local function crediter(tueur: Player, victime: Instance, arme: string, tete: boolean, serie: number)
@@ -166,8 +185,13 @@ local function surMort(victime: Instance)
 		local elims = Combattants.valeur(tueur, "Élims")
 		if elims and Combat.actif then
 			elims.Value += 1
-			if elims.Value >= P.SCORE_VICTOIRE then
-				victoireAtteinte = true
+			if Modes.actuel().id == "Surtension" then
+				marquerPoints(tueur, if Surtension.porteur() == victime then Modes.POINTS_PORTEUR else Modes.POINTS_ELIMINATION)
+				if Surtension.porteur() == victime and tueur:IsA("Player") then
+					recompenser(tueur, Economie.GAINS.PORTEUR, "Porteur éliminé")
+				end
+			else
+				verifierVictoire(tueur)
 			end
 			if tueur:IsA("Player") then
 				crediter(tueur, victime, arme or "Pulsar", tete, serie)
@@ -184,6 +208,7 @@ local function surMort(victime: Instance)
 			end
 		end
 	end
+	Surtension.lacher(victime)
 	local perso = Combattants.personnage(victime)
 	local racine = perso and perso:FindFirstChild("HumanoidRootPart") :: BasePart?
 	Remotes.Elimination:FireAllClients({
@@ -283,7 +308,7 @@ local function remettreAZero()
 				v.Value = 0
 			end
 		end
-		for _, nom in { "Assists", "Tetes", "Degats" } do
+		for _, nom in { "Assists", "Tetes", "Degats", "Points" } do
 			c:SetAttribute(nom, 0)
 		end
 	end
@@ -396,16 +421,16 @@ local function finDePartie()
 	for i, c in classement do
 		local elims = Combattants.score(c, "Élims")
 		if i <= 3 then
-			table.insert(podium, `{Combattants.nom(c)}:{elims}`)
+			table.insert(podium, `{Combattants.nom(c)}:{Combattants.points(c)}`)
 		end
-		table.insert(lignes, { nom = Combattants.nom(c), elims = elims, morts = Combattants.score(c, "Morts"), ref = c })
+		table.insert(lignes, { nom = Combattants.nom(c), elims = elims, points = Combattants.points(c), morts = Combattants.score(c, "Morts"), ref = c })
 	end
 	ReplicatedStorage:SetAttribute("Podium", table.concat(podium, "|"))
 	for i, c in classement do
 		if c:IsA("Player") and enJeu[c] and not Entrainement.actif(c) then
 			local elims = Combattants.score(c, "Élims")
 			Profil.compter(c, "parties")
-			if i <= 3 and elims > 0 then
+			if i <= 3 and Combattants.points(c) > 0 then
 				Profil.compter(c, "podiums")
 				if i == 1 then
 					Profil.compter(c, "victoires")
@@ -419,6 +444,8 @@ local function finDePartie()
 			Remotes.Bilan:FireClient(c, {
 				place = i,
 				elims = elims,
+				points = Combattants.points(c),
+				mode = Modes.actuel().id,
 				morts = Combattants.score(c, "Morts"),
 				tetes = b.tetes,
 				serie = b.serie,
@@ -436,6 +463,9 @@ local function boucleParties()
 		-- ⏱️ Compte à rebours : tout le monde réapparaît, on peut bouger mais pas blesser
 		remettreAZero()
 		Combat.actif = false
+		Surtension.arreter()
+		local mode = Modes.actuel()
+		ReplicatedStorage:SetAttribute("ScoreVictoire", mode.but)
 		for _, joueur in Players:GetPlayers() do
 			if not Entrainement.actif(joueur) then
 				task.spawn(chargerPersonnage, joueur)
@@ -451,11 +481,14 @@ local function boucleParties()
 
 		-- ▶️ Une partie
 		Combat.actif = true
-		local fin = workspace:GetServerTimeNow() + P.DUREE
+		local fin = workspace:GetServerTimeNow() + mode.duree
+		if mode.id == "Surtension" then
+			Surtension.demarrerPartie()
+		end
 		ReplicatedStorage:SetAttribute("EtatPartie", "EnCours")
 		ReplicatedStorage:SetAttribute("FinPhase", fin)
 		local minute = os.clock() + 60
-		while workspace:GetServerTimeNow() < fin and not victoireAtteinte and not carteDemandee do
+		while workspace:GetServerTimeNow() < fin and not victoireAtteinte and not carteDemandee and not modeDemande do
 			task.wait(0.25)
 			if os.clock() >= minute then
 				minute += 60
@@ -467,11 +500,17 @@ local function boucleParties()
 		end
 
 		Combat.actif = false
-		local demandee: string? = carteDemandee
-		if demandee then
-			-- un joueur seul a choisi sa carte dans le menu : on y va tout de suite
-			chargerCarte(demandee)
-			carteDemandee = nil
+		Surtension.arreter()
+		local demandee: string?, nouveauMode: string? = carteDemandee, modeDemande
+		if demandee or nouveauMode then
+			-- un joueur seul a choisi sa carte ou son mode dans le menu : on y va tout de suite
+			carteDemandee, modeDemande = nil, nil
+			if nouveauMode then
+				ReplicatedStorage:SetAttribute("Mode", nouveauMode)
+			end
+			if demandee then
+				chargerCarte(demandee)
+			end
 			continue
 		end
 
@@ -480,12 +519,19 @@ local function boucleParties()
 		ouvrirVote()
 		ReplicatedStorage:SetAttribute("EtatPartie", "Fin")
 		ReplicatedStorage:SetAttribute("FinPhase", workspace:GetServerTimeNow() + P.ENTRACTE)
+		-- les modes alternent ; le bilan annonce le suivant
+		local i = table.find(Modes.ORDRE, mode.id) or 1
+		local suivant = Modes.ORDRE[i % #Modes.ORDRE + 1]
+		ReplicatedStorage:SetAttribute("ModeSuivant", suivant)
 		task.wait(P.ENTRACTE)
-		chargerCarte(resultatVote())
+		local carte = resultatVote()
+		ReplicatedStorage:SetAttribute("Mode", suivant)
+		chargerCarte(carte)
 	end
 end
 
 function Partie.demarrer()
+	ReplicatedStorage:SetAttribute("Mode", Config.MODE_DEPART)
 	chargerCarte(Config.CARTE_DEPART)
 	local cartes = {}
 	for _, id in Arene.ordre do
@@ -510,6 +556,12 @@ function Partie.demarrer()
 
 	-- Vote de fin de partie ; ou, quand on est seul, changement de carte immédiat depuis le menu
 	Remotes.Vote.OnServerEvent:Connect(function(joueur: Player, id: any, toutDeSuite: any)
+		if typeof(id) == "string" and Modes.liste[id] and toutDeSuite == true then
+			if #Players:GetPlayers() == 1 and ReplicatedStorage:GetAttribute("EtatPartie") == "EnCours" and Modes.actuel().id ~= id then
+				modeDemande = id
+			end
+			return
+		end
 		if typeof(id) ~= "string" or not table.find(Arene.ordre, id) then
 			return
 		end
@@ -537,7 +589,18 @@ function Partie.demarrer()
 			task.wait(2)
 		end
 	end)
-	ReplicatedStorage:SetAttribute("ScoreVictoire", P.SCORE_VICTOIRE)
+	Surtension.demarrer(function(c: Instance, n: number)
+		marquerPoints(c, n)
+		if c:IsA("Player") then
+			local avant = Profil.donnees(c)
+			local total = if avant then avant.stats.points_noyau or 0 else 0
+			Profil.compter(c, "points_noyau", n)
+			-- une petite récompense tous les dix points marqués avec le noyau
+			if (total + n) // 10 > total // 10 then
+				recompenser(c, Economie.GAINS.NOYAU, "Noyau")
+			end
+		end
+	end)
 	ReplicatedStorage:SetAttribute("Meneur", "")
 
 	-- L'entraînement : le joueur va et vient, la partie continue
@@ -577,6 +640,7 @@ function Partie.demarrer()
 		series[joueur] = nil
 		bilans[joueur] = nil
 		votes[joueur] = nil
+		Surtension.lacher(joueur)
 		task.defer(majMeneur)
 		task.defer(ajusterBots)
 	end)

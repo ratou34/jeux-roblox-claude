@@ -14,6 +14,7 @@ local Assembleur = require(ReplicatedStorage.Shared.Assembleur)
 local Combattants = require(ReplicatedStorage.Shared.Combattants)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Economie = require(ReplicatedStorage.Shared.Economie)
+local Modes = require(ReplicatedStorage.Shared.Modes)
 local Remotes = require(ReplicatedStorage.Shared.Reseau)
 local Sons = require(ReplicatedStorage.Shared.Sons)
 local Style = require(ReplicatedStorage.Shared.Style)
@@ -664,21 +665,22 @@ local dernierCompte = -1
 local prochainLent = 0
 local prochainPlan = 0
 local premiereFois = true
+local modeAnnonce = ""
 local lignesVisibles = false
 local ecartMire = 0
 
 local function majScore()
-	local but = tonumber(ReplicatedStorage:GetAttribute("ScoreVictoire")) or Config.PARTIE.SCORE_VICTOIRE
+	local but = Modes.actuel().but
 	objectif.Text = `Premier à {but}`
 	local classement = Combattants.classement()
 	barreScores:maj(classement)
 	local rang = table.find(classement, joueur :: Instance) or 1
 	local rival = if rang == 1 then classement[2] else classement[1]
-	local moi = Combattants.score(joueur, "Élims")
+	local moi = Combattants.points(joueur)
 	campMoi.nom.Text = `Toi ({rang}{if rang == 1 then "er" else "e"})`
 	campMoi.score.Text = tostring(moi)
 	campAutre.nom.Text = if rival then Combattants.nom(rival) else ""
-	campAutre.score.Text = if rival then tostring(Combattants.score(rival, "Élims")) else ""
+	campAutre.score.Text = if rival then tostring(Combattants.points(rival)) else ""
 end
 
 local prochaineCase, derniereCase = 0, ""
@@ -770,7 +772,7 @@ local function majPartie()
 		end
 		dernierCompte = n
 		if etatPrecedent ~= "Depart" and visible then
-			annoncer(UI.majuscules(tostring(ReplicatedStorage:GetAttribute("NomCarte") or "PRÉPARE-TOI")), "Prépare-toi, la partie commence", UI.BLANC, 2)
+			annoncer(UI.majuscules(tostring(ReplicatedStorage:GetAttribute("NomCarte") or "PRÉPARE-TOI")), `{Modes.actuel().nom} : {Modes.actuel().regle}`, UI.BLANC, 3)
 		end
 	elseif etat == "EnCours" and etatPrecedent == "Depart" and visible then
 		grand("GO !", UI.BLANC)
@@ -787,14 +789,18 @@ RunService.RenderStepped:Connect(function(dt: number)
 	if gui.Enabled ~= visible then
 		gui.Enabled = visible
 		tableau.cadre.Visible = false
-		if visible and premiereFois then
+		if visible and premiereFois and Etat.entrainement == nil then
 			premiereFois = false
 			montrerAide(14)
 			if Sons.etat() == "ok" or Sons.etat() == "chargement" then
-				annoncer("BIENVENUE DANS L'ARÈNE", "Cours, glisse, saute sur les murs… et ne t'arrête jamais.", UI.BLANC, 3)
+				annoncer("BIENVENUE DANS L'ARÈNE", if Modes.actuel().id == "Melee" then "Cours, glisse, saute sur les murs… et ne t'arrête jamais." else Modes.actuel().regle, UI.BLANC, 3)
 			else
 				annoncer("PAS DE SON", Sons.explication(), UI.JAUNE, 7)
 			end
+			modeAnnonce = Modes.actuel().id
+		elseif visible and Etat.entrainement == nil and modeAnnonce ~= Modes.actuel().id then
+			modeAnnonce = Modes.actuel().id -- on a changé de mode dans le menu
+			annoncer(Modes.actuel().nom, Modes.actuel().regle, UI.BLANC, 3)
 		end
 	end
 	majPartie()
@@ -913,7 +919,7 @@ RunService.RenderStepped:Connect(function(dt: number)
 	local mort = not vivant and depuis < Config.PARTIE.DELAI_REAPPARITION + 1.5
 	ecranMort.Visible = mort
 	confirmation.Visible = not mort
-	gains.Visible = not mort
+	gains.Visible = not mort and Etat.entrainement == nil
 	blocVitesse.Visible = not mort
 	blocVie.Visible = not mort
 	blocArme.Visible = not mort

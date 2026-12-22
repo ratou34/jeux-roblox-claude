@@ -1,5 +1,5 @@
 -- 🎯 Vérifie le tir : le recul revient, la visée ne se décale jamais, les balles touchent.
---   lune run tests/tir.luau build/Velocite.rbxlx [images par seconde]
+--   lune run tests/tir.luau build/Velocite.rbxlx [images par seconde] [recul|cible|cible1|cible2|cible3]   (sans rien : tout)
 local process = require("@lune/process")
 local roblox = require("@lune/roblox")
 local Faux = require("./faux_roblox")
@@ -38,6 +38,8 @@ local function mesurer(code, nom, vise)
 	F.action("VelociteVisee", false) F.avancer(2.5)
 	verifier(reste < 0.25 and pire < 3.2, string.format("%s %s à %d images/s : écart maximum %.2f°, une seconde après %.2f°", nom, if vise then "en visant" else "à la hanche", ips, pire, reste))
 end
+local partie = process.args[3]
+if not partie or partie == "recul" then
 for code, nom in { One = "Pulsar", Two = "Eventail", Three = "Comete", Four = "Aiguille" } do
 	mesurer(code, nom, false) mesurer(code, nom, true)
 end
@@ -47,6 +49,8 @@ RS.Remotes.Explosion:FireAllClients(cam.CFrame.Position + V.new(0, 0, 8), 14, "S
 for _ = 1, 5 do RS.Remotes.Degats:FireClient(F.joueur, V.new(0, 0, 0), 20) F.avancer(0.1, dt) end
 F.avancer(1, dt)
 verifier(deg(avant, cam.CFrame.LookVector) < 0.2, string.format("explosion et dégâts : visée décalée de %.2f°", deg(avant, cam.CFrame.LookVector)))
+end
+if partie ~= "recul" then
 -- toucher un ennemi qui court : on vise à côté de lui, de quelques studs (comme en vrai)
 F.cameraLibre = false
 local function cibler(code, nom, decalage)
@@ -65,8 +69,32 @@ local function cibler(code, nom, decalage)
 				if v.Magnitude < d and v.Magnitude > 8 and not F.murs(oeil, v) then but, d = p, v.Magnitude end
 			end
 		end
+		if not but then -- personne en vue : on amène un bot à un endroit visible
+			for _ = 1, 60 do
+				local a, l = math.random() * 2 * math.pi, 40 + math.random() * 90
+				local sol = WS:Raycast(oeil + V.new(math.cos(a) * l, 30, math.sin(a) * l), V.new(0, -140, 0), { FilterDescendantsInstances = { WS.Arene }, FilterType = "Include" })
+				local q = sol and sol.Position + V.new(0, 3, 0)
+				if q and not F.murs(oeil, q - oeil) then
+					for _, b in Combattants.bots() do
+						local p = Combattants.personnage(b)
+						if p and p.Humanoid.Health > 0 and not p:FindFirstChildOfClass("ForceField") then p:PivotTo(CF.new(q.X, q.Y, q.Z)) but = p d = (q - oeil).Magnitude F.avancer(0.2) break end
+					end
+					break
+				end
+			end
+		end
+		if but then -- pas pendant un bond au grappin : le tir part une image plus tard, la cible est déjà loin
+			local x = but.HumanoidRootPart.Position
+			F.avancer(dt, dt)
+			if (but.HumanoidRootPart.Position - x).Magnitude > 50 * dt or but.Humanoid.Health <= 0 then but = nil end
+		end
 		if but then
-			local v = but.HumanoidRootPart.Position - oeil
+			-- le bot bouge pendant l'image où l'on tourne la tête : on vise là où il sera (à l'écran, un joueur le voit déjà là)
+			local p0 = but.HumanoidRootPart.Position
+			F.avancer(dt, dt)
+			local p1 = but.HumanoidRootPart.Position
+			oeil = perso.Head.Position
+			local v = p1 + (p1 - p0) - oeil
 			local cote = v:Cross(V.new(0, 1, 0)).Unit -- bien perpendiculaire, même si la cible est très haut
 			local vers = v + cote * decalage
 			F.regard = CF.Angles(0, math.atan2(-vers.X, -vers.Z), 0) * CF.Angles(math.asin(vers.Unit.Y), 0, 0)
@@ -95,9 +123,11 @@ local function cibler(code, nom, decalage)
 	F.action("VelociteVisee", false)
 	return touches / math.max(1, tirs), string.format("%s, visée à %.1f stud du milieu du corps : %d touches sur %d tirs (dont %d sur un autre bot ; distance moyenne %.0f)", nom, decalage, touches, tirs, autres, loin / math.max(1, tirs))
 end
-for _, e in { { "One", "Pulsar", 1.7, 0.9 }, { "Four", "Aiguille", 1.5, 0.8 }, { "One", "Pulsar", 6, -0.1 } } do
+for k, e in { { "One", "Pulsar", 1.7, 0.9 }, { "Four", "Aiguille", 1.5, 0.8 }, { "One", "Pulsar", 6, -0.1 } } do
+	if partie and partie ~= "cible" and partie ~= `cible{k}` then continue end
 	local part, texte = cibler(e[1], e[2], e[3])
 	verifier(if e[4] < 0 then part < 0.1 else part >= e[4], texte)
+end
 end
 for i, e in F.erreurs do if type(i) == "number" then print("💥", e) rate += 1 end end
 print(if rate == 0 then "OK" else rate .. " problèmes")

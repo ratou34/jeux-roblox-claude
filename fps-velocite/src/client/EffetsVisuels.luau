@@ -45,8 +45,9 @@ end
 
 local MAX_MAILLONS = 34
 
-local function maillon(couleur: Color3, taille: Vector3, materiau: Enum.Material): BasePart
+local function maillon(couleur: Color3, taille: Vector3, materiau: Enum.Material, forme: Enum.PartType?): BasePart
 	local p = Instance.new("Part")
+	p.Shape = forme or Enum.PartType.Block
 	p.Name = "Maillon"
 	p.Size = taille
 	p.Color = couleur
@@ -101,6 +102,33 @@ function EffetsVisuels.corde(style: any, depart: Attachment, bout: Attachment): 
 		faisceaux = { faisceau(depart, bout, 0.05, c2, c2, 0.2) }
 		for _ = 1, 16 do
 			table.insert(maillons, maillon(if #maillons % 3 == 0 then c2 else c1, Vector3.new(0.07, 0.07, 1), Enum.Material.Neon))
+		end
+	elseif cle == "Ruban" then
+		faisceaux = { faisceau(depart, bout, 0.42, c1, c1), faisceau(depart, bout, 0.3, c2, c2, 0.1) }
+		for _, b in faisceaux do -- du tissu : il ne brille pas
+			b.LightEmission = 0.15
+			b.FaceCamera = false
+			b.Brightness = 1
+		end
+	elseif cle == "Bulles" then
+		faisceaux = { faisceau(depart, bout, 0.05, c2, c1, 0.3) }
+		for k = 1, 26 do
+			table.insert(maillons, maillon(c1:Lerp(c2, (k % 5) / 4), Vector3.one * (if k % 3 == 0 then 0.36 else 0.24), Enum.Material.Glass, Enum.PartType.Ball))
+		end
+	elseif cle == "Adn" then
+		for k = 1, MAX_MAILLONS do -- un sur trois est un barreau, les autres suivent les deux brins
+			local barreau = k % 3 == 0
+			table.insert(maillons, maillon(if barreau then BLANC elseif k % 3 == 1 then c1 else c2, if barreau then Vector3.new(0.62, 0.06, 0.06) else Vector3.new(0.13, 0.13, 0.5), Enum.Material.Neon))
+		end
+	elseif cle == "Vertebres" then
+		faisceaux = { faisceau(depart, bout, 0.12, c2, c2, 0.25) }
+		for k = 1, MAX_MAILLONS do -- une vertèbre, puis ses côtes
+			table.insert(maillons, maillon(if k % 2 == 0 then c1 else c1:Lerp(c2, 0.35), if k % 2 == 0 then Vector3.new(0.34, 0.4, 0.3) else Vector3.new(1.05, 0.12, 0.14), if k % 2 == 0 then Enum.Material.SmoothPlastic else Enum.Material.Neon))
+		end
+	elseif cle == "Comete" then
+		faisceaux = { faisceau(depart, bout, 0.07, c1, c2, 0.35), faisceau(depart, bout, 0.24, c2, c1, 0.75) }
+		for k = 1, 16 do
+			table.insert(maillons, maillon(if k % 2 == 0 then c1 else BLANC, Vector3.new(0.16, 0.16, if k % 2 == 0 then 0.9 else 0.16), Enum.Material.Neon))
 		end
 	else
 		faisceaux = { faisceau(depart, bout, 0.18, c1, c1) }
@@ -171,16 +199,29 @@ RunService.RenderStepped:Connect(function()
 		end
 		-- les maillons se suivent ; si la corde est très longue, ils s'espacent
 		local chaine = a.style == "ChaineOr" or a.style == "Infernal"
+		if a.style == "Vertebres" then
+			chaine = true
+		end
 		local pas = if chaine then math.max(0.38, distance / n) else distance / n
 		for k, m in a.maillons do
 			local d = (k - 0.5) * pas
+			if a.style == "Comete" then -- les étoiles glissent vers le crochet
+				d = (d + t * 26) % distance
+			end
 			if d > distance then
 				m.CFrame = LOIN
 				continue
 			end
 			local x = math.sin(d / distance * math.pi) * mou * 0.7
 			local pose = cf * CFrame.new(0, x, -d)
-			if chaine then
+			if a.style == "Vertebres" then
+				m.CFrame = pose * CFrame.Angles(0, 0, math.sin(t * 2 + k * 0.35) * 0.35)
+			elseif a.style == "Adn" then
+				local tour = CFrame.Angles(0, 0, d * 0.9 + t * 2.5)
+				m.CFrame = pose * tour * (if k % 3 == 0 then CFrame.identity else CFrame.new(if k % 3 == 1 then 0.33 else -0.33, 0, 0) * CFrame.Angles(if k % 3 == 1 then 0.3 else -0.3, 0, 0))
+			elseif a.style == "Comete" or a.style == "Bulles" then
+				m.CFrame = pose * CFrame.Angles(0, 0, k * 2.4 + t) * CFrame.new(if a.style == "Comete" then 0.16 else 0.05, 0, 0)
+			elseif chaine then
 				m.CFrame = pose * CFrame.Angles(0, 0, (k % 2) * math.pi / 2 + t * 0.6)
 			elseif a.style == "Liane" then
 				m.CFrame = pose * CFrame.Angles(0, 0, k * 2.4) * CFrame.new(0.2, 0, 0) * CFrame.Angles(0.4, 0, 0.3)
@@ -293,9 +334,108 @@ function EffetsVisuels.trainee(cle: any, racine: BasePart): Trainee?
 		ruban(-1, 1.2, -0.3, sequence(c1, c2), 0.7, 0.3)
 		ruban(-0.6, 0.9, 0.3, sequence(c2, c2), 0.9, 0.2)
 	end
+	local animer: ((force: number) -> ())? = nil
+	if def.cle == "Givre" then
+		ruban(-0.2, 0.7, 0, sequence(c2, c1), 0.7, 0.35)
+		souffle(ETINCELLE, sequence(BLANC, c2, c1), 0.35, 1.2, 40, -3, 0.8, 0.2)
+	elseif def.cle == "Helice" then
+		ruban(-0.22, 0.22, 0, sequence(BLANC, c1), 0.9, 0.1)
+		ruban(-0.22, 0.22, 0, sequence(BLANC, c2), 0.9, 0.1)
+		local attaches: { Attachment } = {}
+		for _, o in objets do
+			if o:IsA("Attachment") then
+				table.insert(attaches, o)
+			end
+		end
+		animer = function(_: number)
+			local t = os.clock() * 11
+			for i, a in attaches do -- deux attaches par ruban, les rubans sont face à face
+				local ang = t + (if i > 2 then math.pi else 0)
+				local r = if i % 2 == 0 then 1.75 else 1.4
+				a.Position = Vector3.new(math.cos(ang) * r, math.sin(ang) * r, 0.4)
+			end
+		end
+	elseif def.cle == "Ailes" then
+		-- sept plumes par aile, qui s'ouvrent avec la vitesse et battent doucement
+		local plumes: { { p: BasePart, cote: number, k: number } } = {}
+		for _, cote in { -1, 1 } do
+			for k = 0, 6 do
+				local p = maillon(c1:Lerp(c2, k / 6), Vector3.new(0.05, 0.62 - k * 0.04, 4.4 - math.abs(k - 4) * 0.55), Enum.Material.Neon)
+				p.Transparency = 1
+				table.insert(objets, p)
+				table.insert(plumes, { p = p, cote = cote, k = k })
+			end
+		end
+		souffle(ETINCELLE, sequence(BLANC, c1, c2), 0.35, 1, 22, -2, 1, 0.6)
+		local ouvert = 0
+		animer = function(force: number)
+			ouvert += (math.clamp(force * 1.5, 0, 1) - ouvert) * 0.12
+			local t = os.clock()
+			for _, x in plumes do
+				if ouvert < 0.03 then
+					x.p.CFrame = LOIN
+					continue
+				end
+				local bat = math.sin(t * 5 - x.k * 0.3) * 0.16 * ouvert
+				local eventail = math.rad(12 + x.k * 14) * ouvert + bat
+				x.p.Transparency = 0.12 + 0.88 * (1 - ouvert)
+				x.p.CFrame = racine.CFrame
+					* CFrame.new(x.cote * 0.35, 0.75, 0.62)
+					* CFrame.Angles(0, 0, -x.cote * (math.rad(48) - eventail))
+					* CFrame.Angles(0, x.cote * math.rad(90 - 22 * ouvert), 0)
+					* CFrame.new(0, x.k * -0.05, x.p.Size.Z / 2 + 0.15)
+			end
+		end
+	elseif def.cle == "Echos" then
+		-- quatre silhouettes gardées en réserve : à tour de rôle, elles prennent la pose du joueur
+		ruban(-0.8, 0.9, 0, sequence(c1, c2), 0.45, 0.55)
+		local perso = racine.Parent
+		type Image = { a: number, parts: { BasePart } }
+		local images: { Image } = {}
+		local prochaine, tour = 0, 0
+		animer = function(force: number)
+			local t = os.clock()
+			if force > 0.05 and t >= prochaine and perso then
+				prochaine = t + 0.11
+				tour = tour % 4 + 1
+				local ancienne: Image? = images[tour]
+				local image: Image = ancienne or { a = 0, parts = {} }
+				images[tour] = image
+				image.a = t
+				local n = 0
+				for _, d in perso:GetChildren() do
+					if d:IsA("BasePart") and d.Name ~= "HumanoidRootPart" and n < 16 then
+						n += 1
+						local connue: BasePart? = image.parts[n]
+						local p = connue or maillon(if tour % 2 == 0 then c2 else c1, Vector3.one, Enum.Material.Neon)
+						if not connue then
+							image.parts[n] = p
+							table.insert(objets, p)
+						end
+						p.Size = d.Size * 0.94
+						p.CFrame = d.CFrame
+					end
+				end
+			end
+			for _, image in images do
+				local q = (t - image.a) / 0.42
+				for _, p in image.parts do
+					if q < 1 then
+						p.Transparency = 0.7 + 0.3 * q
+					elseif p.Transparency < 1 then
+						p.Transparency = 1
+						p.CFrame = LOIN
+					end
+				end
+			end
+		end
+	end
 	local actif = false
 	local trainee = {}
 	function trainee.regler(_: any, force: number)
+		if animer then
+			animer(force)
+		end
 		local a = force > 0.05
 		if a ~= actif then
 			actif = a

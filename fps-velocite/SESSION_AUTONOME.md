@@ -1,14 +1,14 @@
 # Session autonome — VÉLOCITÉ
 
 - **Début** : 22 décembre 2026, 22 h 16 (UTC)
-- **Heure limite** : 23 décembre 2026, 8 h 16 (UTC)
+- **Heure limite** : 23 décembre 2026, 8 h 16 (UTC), puis on continue jusqu'à ce que le propriétaire dise stop
 - **Branche** : `claude/nice-newton-6qtfsr` (dédiée ; rien n'est publié sur Roblox)
 
 ## État initial
 
 - Dernier commit : ID Roblox des fichiers VelociteSkins6 et 7, dépôt propre.
 - 23 000 lignes de Luau, 5 cartes, 4 armes, 27 skins, bots, économie sauvegardée.
-- Tests au départ : en cours (voir plus bas).
+- Tests au départ : tous réussis (partie complète, tirs, bots, économie, 27 skins, 5 cartes).
 
 ## Ce que je ne peux pas vérifier ici
 
@@ -39,5 +39,37 @@
 | 9 | Nouveaux effets d'élimination, traînées, cordes | moyen | – | moyen | faible |
 | 10 | Tests complets, README, bilan | – | fort | moyen | – |
 
+## Fait
+
+| # | Tâche | État |
+|---|-------|------|
+| 1 | Commandes tactiles, manette dans les menus | ✅ |
+| 2 | Sauvegarde plus solide (nouveaux essais, fermeture propre) | ✅ |
+| 3 | Enchaînements de mouvements et défis de mouvement | ✅ |
+| 4 | Confort et qualité automatique | ✅ |
+| 5 | Centre d'entraînement : tutoriel et 2 parcours chronométrés | ✅ |
+| 6 | Bots : cible partagée, fuite, soins, dash, glissade, niveau qui s'adapte | ✅ |
+| 7 | Mode **Surtension** (le noyau : plus on va vite, plus on marque) | ✅ |
+| 8 | Nouvelle carte | à faire |
+| 9 | 15 nouveaux cosmétiques : 6 éliminations, 5 traînées, 4 cordes | ✅ |
+| 10 | README, bilan, tests complets | à faire |
+
 ## Journal
 
+- **22 h 16** : audit et plan.
+- **22 h 35** : tâches 1 à 5 finies et envoyées sur la branche.
+- **Bots** : j'ai cru que 87 % des bots restaient immobiles. C'était faux : ils s'envolaient dans mon
+  simulateur seulement. Le simulateur est corrigé. J'ai aussi essayé une navigation plus compliquée : elle
+  coûtait deux à quatre fois plus de calculs sans rien apporter, je l'ai retirée.
+- **23 h 15** : mode Surtension fini. Les tests de tir ont été adaptés, parce que les bots du simulateur
+  bougent maintenant comme dans le jeu. Le simulateur range les murs dans une grille (tests plus rapides).
+- **23 h 45** : 15 cosmétiques ajoutés (`tests/cosmetiques.luau` les joue tous). Suite complète réussie avant cet ajout.
+
+## Problèmes connus
+
+- Rien n'a été essayé dans le vrai Roblox Studio pendant cette session.
+
+## Prochaine action
+
+1. Tâche 8 : nouvelle carte (Kit.luau + décors déjà importés).
+2. README (27 skins, Surtension, entraînement, tactile), puis `BILAN_SESSION.md`.

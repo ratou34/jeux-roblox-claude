@@ -58,34 +58,49 @@ local COSMETIQUES: { [string]: { Cosmetique } } = {
 	-- ce qui arrive aux adversaires que tu élimines
 	elim = {
 		{ cle = "Confettis", nom = "Confettis", rarete = "Commun", description = "Une explosion de confettis multicolores.", couleur = rgb(255, 90, 150), couleur2 = rgb(80, 200, 255) },
+		{ cle = "Bulle", nom = "Bulle de savon", rarete = "Commun", description = "Enfermé dans une bulle, il s'envole… et ploc.", couleur = rgb(150, 225, 255), couleur2 = rgb(255, 190, 240) },
 		{ cle = "Fantome", nom = "Esprit libéré", rarete = "Rare", description = "Son fantôme s'envole doucement vers le ciel.", couleur = rgb(170, 220, 255), couleur2 = rgb(235, 245, 255) },
 		{ cle = "Pixels", nom = "Désintégration", rarete = "Rare", description = "Il se défait en pixels qui remontent.", couleur = rgb(255, 40, 190), couleur2 = rgb(0, 240, 255) },
+		{ cle = "Fusee", nom = "Décollage", rarete = "Rare", description = "Il part comme une fusée et finit en feu d'artifice.", couleur = rgb(255, 120, 60), couleur2 = rgb(110, 200, 255) },
 		{ cle = "Foudre", nom = "Coup de foudre", rarete = "Épique", description = "Un éclair tombe du ciel sur lui.", couleur = rgb(120, 190, 255), couleur2 = rgb(255, 255, 255) },
 		{ cle = "Glace", nom = "Statue de glace", rarete = "Épique", description = "Il gèle sur place, puis éclate en morceaux.", couleur = rgb(150, 225, 255), couleur2 = rgb(235, 250, 255) },
+		{ cle = "Tornade", nom = "Tornade", rarete = "Épique", description = "Un tourbillon le soulève et le fait tourner.", couleur = rgb(190, 205, 225), couleur2 = rgb(120, 220, 200) },
 		{ cle = "Brasier", nom = "Brasier", rarete = "Légendaire", description = "Une colonne de feu l'emporte.", couleur = rgb(255, 100, 15), couleur2 = rgb(255, 210, 90) },
 		{ cle = "StatueOr", nom = "Toucher de Midas", rarete = "Légendaire", description = "Transformé en or, il s'effondre en pièces.", couleur = rgb(255, 190, 50), couleur2 = rgb(255, 240, 170) },
+		{ cle = "Portail", nom = "Sans fin", rarete = "Légendaire", description = "Il tombe dans un portail, encore et encore.", couleur = rgb(255, 140, 40), couleur2 = rgb(60, 150, 255) },
 		{ cle = "TrouNoir", nom = "Trou noir", rarete = "Mythique", description = "L'espace se replie et l'avale.", couleur = rgb(130, 70, 255), couleur2 = rgb(20, 10, 40) },
+		{ cle = "Serpent", nom = "Serpent de lumière", rarete = "Mythique", description = "Un grand serpent d'étoiles l'encercle et l'avale.", couleur = rgb(60, 255, 190), couleur2 = rgb(255, 225, 120) },
 		{ cle = "Rituel", nom = "Sacrifice", rarete = "Ultime", description = "Un cercle rituel s'ouvre sous lui et l'aspire.", couleur = rgb(255, 20, 10), couleur2 = rgb(255, 130, 50) },
+		{ cle = "Horloge", nom = "Fin des temps", rarete = "Ultime", description = "Une horloge s'ouvre sous lui et arrête son temps.", couleur = rgb(255, 205, 110), couleur2 = rgb(120, 235, 255) },
 	},
 	-- la traînée derrière toi quand tu vas vite (vue par les autres)
 	trainee = {
 		{ cle = "Vapeur", nom = "Sillage blanc", rarete = "Commun", description = "Deux filets de vapeur, comme un avion.", couleur = rgb(235, 240, 255), couleur2 = rgb(160, 180, 210) },
 		{ cle = "Neon", nom = "Néon", rarete = "Rare", description = "Une bande lumineuse cyan et magenta.", couleur = rgb(0, 230, 255), couleur2 = rgb(255, 40, 190) },
 		{ cle = "Etincelles", nom = "Étincelles", rarete = "Rare", description = "Tes bottes crachent des étincelles.", couleur = rgb(255, 180, 60), couleur2 = rgb(255, 90, 20) },
+		{ cle = "Givre", nom = "Sillage de givre", rarete = "Rare", description = "Un ruban gelé et des flocons derrière toi.", couleur = rgb(150, 225, 255), couleur2 = rgb(235, 250, 255) },
 		{ cle = "ArcEnCiel", nom = "Arc-en-ciel", rarete = "Épique", description = "Toutes les couleurs, tout le temps.", couleur = rgb(255, 80, 80), couleur2 = rgb(90, 120, 255) },
 		{ cle = "Petales", nom = "Pétales", rarete = "Épique", description = "Une pluie de pétales de cerisier.", couleur = rgb(255, 150, 185), couleur2 = rgb(255, 215, 225) },
+		{ cle = "Helice", nom = "Double hélice", rarete = "Épique", description = "Deux rubans qui s'enroulent autour de toi.", couleur = rgb(80, 255, 170), couleur2 = rgb(170, 90, 255) },
 		{ cle = "Flammes", nom = "Traînée de feu", rarete = "Légendaire", description = "Tu laisses des flammes derrière toi.", couleur = rgb(255, 110, 20), couleur2 = rgb(255, 220, 110) },
 		{ cle = "Etoiles", nom = "Poussière d'étoiles", rarete = "Mythique", description = "Une queue de comète pleine d'étoiles.", couleur = rgb(170, 120, 255), couleur2 = rgb(255, 245, 255) },
+		{ cle = "Ailes", nom = "Ailes de lumière", rarete = "Mythique", description = "Des ailes s'ouvrent dans ton dos quand tu vas vite.", couleur = rgb(255, 225, 130), couleur2 = rgb(120, 220, 255) },
 		{ cle = "Ombres", nom = "Ombres vivantes", rarete = "Ultime", description = "Des ombres rouges et noires te poursuivent.", couleur = rgb(160, 0, 20), couleur2 = rgb(12, 4, 8) },
+		{ cle = "Echos", nom = "Échos du temps", rarete = "Ultime", description = "Des copies de toi te suivent, un instant en retard.", couleur = rgb(80, 210, 255), couleur2 = rgb(255, 90, 210) },
 	},
 	-- la corde de ton grappin
 	corde = {
 		{ cle = "Liane", nom = "Liane", rarete = "Commun", description = "Une liane bien solide.", couleur = rgb(90, 190, 70), couleur2 = rgb(40, 110, 40) },
+		{ cle = "Ruban", nom = "Ruban de fête", rarete = "Commun", description = "Un ruban rose et blanc, comme sur un cadeau.", couleur = rgb(255, 110, 170), couleur2 = rgb(255, 240, 245) },
 		{ cle = "Laser", nom = "Laser", rarete = "Rare", description = "Un rayon rouge parfaitement droit.", couleur = rgb(255, 40, 50), couleur2 = rgb(255, 170, 170) },
 		{ cle = "Toile", nom = "Fil de soie", rarete = "Rare", description = "Un fil blanc, fin et brillant.", couleur = rgb(245, 248, 255), couleur2 = rgb(190, 205, 230) },
+		{ cle = "Bulles", nom = "Perles de verre", rarete = "Rare", description = "Un collier de perles colorées.", couleur = rgb(90, 220, 255), couleur2 = rgb(255, 150, 220) },
 		{ cle = "Glace", nom = "Pic de glace", rarete = "Épique", description = "Un trait de givre bleu pâle.", couleur = rgb(150, 225, 255), couleur2 = rgb(240, 252, 255) },
+		{ cle = "Adn", nom = "Code génétique", rarete = "Épique", description = "Une double hélice, avec ses barreaux.", couleur = rgb(80, 255, 170), couleur2 = rgb(90, 140, 255) },
 		{ cle = "ChaineOr", nom = "Chaîne d'or", rarete = "Légendaire", description = "Une grosse chaîne en or massif.", couleur = rgb(255, 190, 50), couleur2 = rgb(255, 236, 160) },
+		{ cle = "Vertebres", nom = "Colonne d'os", rarete = "Légendaire", description = "Les vertèbres d'une très vieille bête.", couleur = rgb(236, 226, 200), couleur2 = rgb(120, 255, 190) },
 		{ cle = "Eclair", nom = "Éclair", rarete = "Mythique", description = "La foudre, tenue en laisse.", couleur = rgb(110, 170, 255), couleur2 = rgb(255, 255, 255) },
+		{ cle = "Comete", nom = "Pluie d'étoiles", rarete = "Mythique", description = "Des étoiles filent sans arrêt le long de la corde.", couleur = rgb(255, 220, 120), couleur2 = rgb(150, 120, 255) },
 		{ cle = "Infernal", nom = "Chaîne infernale", rarete = "Ultime", description = "Une chaîne brûlante, forgée tout en bas.", couleur = rgb(255, 30, 10), couleur2 = rgb(255, 150, 60) },
 	},
 }
@@ -287,6 +302,8 @@ Economie.GAINS = {
 	TETE = 8, -- en plus, pour une élimination d'un tir dans la tête
 	SERIE = 10, -- en plus, par élimination à partir de la 3e sans mourir
 	BOT = 0.5, -- éliminer un bot rapporte la moitié
+	PORTEUR = 15, -- en plus, pour avoir éliminé le porteur du noyau (mode Surtension)
+	NOYAU = 10, -- tous les 10 points marqués avec le noyau
 	VICTOIRE = 180,
 	PODIUM = { 0, 110, 70 }, -- 2e et 3e
 	MINUTE = 12, -- par minute de partie jouée

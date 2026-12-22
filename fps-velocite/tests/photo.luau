@@ -64,7 +64,8 @@ local function photo(nom)
 		local oeil = cam.CFrame.Position
 		scenes[nom] = { cam = vueDe(cam), parts = pieces(ws, function(p) return (p.Position - oeil).Magnitude - p.Size.Magnitude / 2 < 420 end) }
 		local r = {}
-		for _, g in F.joueur.PlayerGui:GetChildren() do local x = decrire(g) if x then table.insert(r, x) end end
+		local gui = F.joueur:FindFirstChildOfClass("PlayerGui") or F.joueur:FindFirstChild("PlayerGui")
+		for _, g in (if gui then gui:GetChildren() else {}) do local x = decrire(g) if x then table.insert(r, x) end end
 		ecrans[nom] = r
 	end
 end

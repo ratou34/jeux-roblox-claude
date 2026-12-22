@@ -138,7 +138,7 @@ function Faux.creer(chemin)
 	function proprio.TextBounds() return roblox.Vector2.new(50, 20) end
 	function proprio.TimeLength() return 72.596 end
 	function proprio.IsLoaded() return true end
-	function proprio.FloorMaterial() return roblox.Enum.Material.Plastic end
+	function proprio.FloorMaterial(o) return donnees[o].sol or roblox.Enum.Material.Plastic end
 	function proprio.ViewportSize() return F.taille or roblox.Vector2.new(1600, 900) end
 
 	meta.__index = function(o, k)
@@ -614,19 +614,35 @@ function Faux.creer(chemin)
 				local h = donnees[m].classe == "Model" and m ~= donnees[J].props.Character and m:FindFirstChildOfClass("Humanoid")
 				local r = h and m.PrimaryPart
 				if r and h.Health > 0 then
+					-- des bots tombent, marchent sur l'arène et s'arrêtent aux murs (jamais sur les personnages)
+					local filtre = { FilterDescendantsInstances = { ws:FindFirstChild("Arene") }, FilterType = "Include" }
 					local d = if donnees[h].but then donnees[h].but - r.Position else donnees[h].dir or V0
 					d = V3.new(d.X, 0, d.Z)
 					local v = donnees[r].props.AssemblyLinearVelocity -- pendant un bond, la vitesse est imposée à chaque image
+					local p = r.Position
 					if v and v.Magnitude > 1 then
-						m:PivotTo(r.CFrame + v * dt) -- les membres sont soudés : tout le corps suit
+						p += v * dt
 						donnees[r].props.AssemblyLinearVelocity = V0
-						d = V0
+						donnees[h].chute = 0
+					elseif d.Magnitude > 0.3 then
+						local pas = d.Unit * math.min(d.Magnitude, h.WalkSpeed * dt)
+						if not donnees[ws].extra.Raycast(ws, p, pas + d.Unit * 1.2, filtre) then p += pas end
 					end
-					if d.Magnitude > 0.3 then
-						local p = r.Position + d.Unit * math.min(d.Magnitude, h.WalkSpeed * dt)
-						local sol = donnees[ws].extra.Raycast(ws, p + V3.new(0, 4, 0), V3.new(0, -60, 0))
-						m:PivotTo(CF.new(if sol then sol.Position + V3.new(0, 3, 0) else p) * (r.CFrame - r.CFrame.Position))
+					local sol = donnees[ws].extra.Raycast(ws, p + V3.new(0, 1, 0), V3.new(0, -60, 0), filtre)
+					local haut = sol and sol.Position.Y + 3
+					if v and v.Magnitude > 1 and not (haut and p.Y < haut) then
+						donnees[h].sol = roblox.Enum.Material.Air
+					elseif haut and p.Y > haut + 1 or not haut then
+						donnees[h].chute = (donnees[h].chute or 0) + ws.Gravity * dt
+						p -= V3.new(0, donnees[h].chute * dt, 0)
+						if haut and p.Y < haut then p = V3.new(p.X, haut, p.Z) end
+						donnees[h].sol = roblox.Enum.Material.Air
+					else
+						donnees[h].chute = 0
+						p = V3.new(p.X, haut, p.Z)
+						donnees[h].sol = roblox.Enum.Material.Plastic
 					end
+					m:PivotTo(CF.new(p) * (r.CFrame - r.CFrame.Position)) -- les membres sont soudés : tout le corps suit
 				end
 			end
 			local rs = services.RunService

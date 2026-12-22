@@ -99,8 +99,7 @@ Config.MOUVEMENT = {
 }
 
 Config.PARTIE = {
-	DUREE = 8 * 60,
-	SCORE_VICTOIRE = 25,
+	-- (la durée et le score à atteindre dépendent du mode : voir shared/Modes.luau)
 	ENTRACTE = 14,
 	DELAI_REAPPARITION = 3,
 	PROTECTION = 2,
@@ -116,6 +115,7 @@ Config.PARTIE = {
 	DELAI_CREDIT = 8, -- secondes pendant lesquelles le dernier agresseur est crédité
 }
 
+Config.MODE_DEPART = "Melee" -- Melee ou Surtension ; ensuite les deux alternent
 Config.CARTE_DEPART = "Toits" -- Neon, Toits, Forge, Orbite ou Temple ; ensuite les joueurs votent
 
 Config.BOTS = {
@@ -124,7 +124,13 @@ Config.BOTS = {
 	REACTION = { 0.35, 0.75 }, -- secondes avant de tirer sur quelqu'un qu'ils découvrent
 	PRECISION = { 2.0, 5.2 }, -- degrés d'erreur (le meilleur bot, le moins bon)
 	VITESSE = 27,
+	VITESSE_GLISSE = 40, -- en se déplaçant loin de l'ennemi, ils glissent de temps en temps
 	PORTEE_VUE = 220,
+	PEUR = 38, -- sous ce nombre de points de vie, ils cherchent un soin ou un abri
+	ESQUIVE = 0.55, -- chance (pour le meilleur bot) d'esquiver d'un dash quand on les touche
+	MEUTE = 45, -- plus ce nombre est grand, moins ils s'acharnent à plusieurs sur la même cible
+	-- Ils s'adaptent au joueur : ils visent moins bien quelqu'un qui perd, un peu mieux quelqu'un qui gagne
+	ADAPTATION = { 0.8, 1.7 }, -- multiplie leur erreur de visée (joueur très fort, joueur débutant)
 	-- Au sniper, ils sont volontairement mauvais : se faire tuer de loin par un bot n'est pas drôle
 	SNIPER_CHANCE = 0.2, -- chance d'en prendre un quand la cible est loin
 	SNIPER_MAX = 1, -- combien de bots peuvent en avoir un en même temps

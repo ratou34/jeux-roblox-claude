@@ -49,19 +49,55 @@ local function solide(p)
 	else
 		plan(y, t.Y) plan(z, t.Z) plan(-z, t.Z)
 	end
-	return { plans = plans, centre = c, rayon = t.Magnitude, part = p }
+	-- demi-largeurs de la boîte alignée sur les axes (pour ranger le solide dans la grille)
+	local bx = math.abs(x.X) * t.X + math.abs(y.X) * t.Y + math.abs(z.X) * t.Z
+	local bz = math.abs(x.Z) * t.X + math.abs(y.Z) * t.Y + math.abs(z.Z) * t.Z
+	return { plans = plans, centre = c, rayon = t.Magnitude, part = p, bx = bx, bz = bz, vu = 0 }
 end
 
 function Sim.monde(solides)
 	local M = { solides = {}, gravite = 196.2 }
 	for _, p in solides do table.insert(M.solides, solide(p)) end
+	-- Une grille vue du dessus : un rayon court ne regarde que les solides des cases qu'il traverse
+	local CASE, grille, tampon = 24, nil, 0
+	local function ranger()
+		grille = {}
+		for _, s in M.solides do
+			for i = math.floor((s.centre.X - s.bx) / CASE), math.floor((s.centre.X + s.bx) / CASE) do
+				local col = grille[i] or {}
+				grille[i] = col
+				for j = math.floor((s.centre.Z - s.bz) / CASE), math.floor((s.centre.Z + s.bz) / CASE) do
+					local l = col[j] or {}
+					col[j] = l
+					table.insert(l, s)
+				end
+			end
+		end
+	end
+	local function candidats(ox, oz, ex, ez)
+		local i0, i1 = math.floor(math.min(ox, ex) / CASE), math.floor(math.max(ox, ex) / CASE)
+		local j0, j1 = math.floor(math.min(oz, ez) / CASE), math.floor(math.max(oz, ez) / CASE)
+		if #M.solides < 40 or (i1 - i0 + 1) * (j1 - j0 + 1) > 60 then return M.solides end
+		if not grille then ranger() end
+		if i0 == i1 and j0 == j1 then return grille[i0] and grille[i0][j0] or {} end
+		tampon += 1
+		local l = {}
+		for i = i0, i1 do
+			local col = grille[i]
+			if col then for j = j0, j1 do
+				local c = col[j]
+				if c then for _, s in c do if s.vu ~= tampon then s.vu = tampon table.insert(l, s) end end end
+			end end
+		end
+		return l
+	end
 	function M:rayon(o, d)
 		local L = d.Magnitude
 		if L < 1e-6 then return nil end
 		local u = d / L
 		local ox, oy, oz, ux, uy, uz = o.X, o.Y, o.Z, u.X, u.Y, u.Z
 		local meilleur, normale, touche = L, nil, nil
-		for _, s in self.solides do
+		for _, s in candidats(ox, oz, ox + ux * L, oz + uz * L) do
 			local c = s.centre
 			local mx, my, mz = c.X - ox, c.Y - oy, c.Z - oz
 			local b = mx * ux + my * uy + mz * uz

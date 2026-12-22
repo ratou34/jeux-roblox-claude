@@ -46,7 +46,7 @@ UI.arrondi(leconTouche)
 local leconTexte = UI.texte({ Size = UDim2.new(1, -190, 1, 0), Position = UDim2.fromOffset(178, 0), TextSize = 21, Font = UI.TEXTE, TextWrapped = true }, lecon)
 
 -- le résultat
-local bilan = UI.panneau({ Size = UDim2.fromOffset(520, 214), Position = UDim2.fromScale(0.5, 0.42), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundTransparency = 0.08, Visible = false }, racine)
+local bilan = UI.panneau({ Size = UDim2.fromOffset(520, 214), Position = UDim2.fromScale(0.5, 0.46), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundTransparency = 0.08, Visible = false }, racine)
 local bilanTitre = UI.texte({ Size = UDim2.new(1, 0, 0, 30), Position = UDim2.fromOffset(0, 20), TextSize = 25, TextXAlignment = AUCUN }, bilan)
 local bilanTemps = UI.texte({ Size = UDim2.new(1, 0, 0, 74), Position = UDim2.fromOffset(0, 52), Font = UI.TITRE, TextSize = 76, TextXAlignment = AUCUN }, bilan)
 local bilanDetail = UI.texte({ Size = UDim2.new(1, 0, 0, 26), Position = UDim2.fromOffset(0, 130), TextSize = 21, TextColor3 = UI.JAUNE, TextXAlignment = AUCUN }, bilan)

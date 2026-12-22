@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Armes = require(ReplicatedStorage.Shared.Armes)
 local Assembleur = require(ReplicatedStorage.Shared.Assembleur)
 local Economie = require(ReplicatedStorage.Shared.Economie)
+local Modes = require(ReplicatedStorage.Shared.Modes)
 local Parcours = require(ReplicatedStorage.Shared.Parcours)
 local Remotes = require(ReplicatedStorage.Shared.Reseau)
 local Sons = require(ReplicatedStorage.Shared.Sons)
@@ -55,7 +56,7 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 
 	-- au centre : l'arme en main, dans le studio
 	local armeMontree = ""
-	local nomArme = UI.ombre(UI.texte({ Size = UDim2.fromOffset(500, 30), Position = UDim2.fromOffset(500, 606), TextSize = 22, TextXAlignment = Enum.TextXAlignment.Center }, cadre))
+	local nomArme = UI.ombre(UI.texte({ Size = UDim2.fromOffset(500, 30), Position = UDim2.fromOffset(500, 572), TextSize = 22, TextXAlignment = Enum.TextXAlignment.Center }, cadre))
 	local function montrerArme(force: boolean)
 		if not cadre.Visible then
 			return
@@ -114,7 +115,31 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 	end)
 
 	-- en bas : les cartes
-	local titreCartes = UI.texte({ Size = UDim2.fromOffset(900, 26), Position = UDim2.new(0, 64, 1, -280), TextSize = 21 }, cadre)
+	local titreCartes = UI.texte({ Size = UDim2.fromOffset(570, 26), Position = UDim2.new(0, 64, 1, -280), TextSize = 21 }, cadre)
+	-- le mode de jeu (quand on est seul, on le choisit ; sinon les deux alternent)
+	local boutonsMode: { [string]: UI.Bouton } = {}
+	for i, id in Modes.ORDRE do
+		local mode = Modes.liste[id]
+		boutonsMode[id] = UI.bouton(mode.nom, UDim2.fromOffset(150, 34), UDim2.new(0, 64 + 588 + (i - 1) * 158, 1, -286), cadre, { taille = 17, plein = true, clic = function()
+			if id == Modes.actuel().id then
+				message(`{mode.nom} : {mode.regle}`)
+			elseif #Players:GetPlayers() > 1 then
+				message(`Il y a d'autres joueurs : les modes alternent. {mode.nom} : {mode.regle}`)
+			elseif ReplicatedStorage:GetAttribute("EtatPartie") ~= "EnCours" then
+				message("Attends que la partie commence pour changer de mode.")
+			else
+				Remotes.Vote:FireServer(id, true)
+				message(`{mode.nom} : {mode.regle}`)
+			end
+		end })
+	end
+	local function majMode()
+		for id, b in boutonsMode do
+			b:couleur(if id == Modes.actuel().id then UI.ACCENT else UI.CLAIR)
+		end
+	end
+	ReplicatedStorage:GetAttributeChangedSignal("Mode"):Connect(majMode)
+	majMode()
 	local rangee = UI.boite({ Size = UDim2.fromOffset(900, 204), Position = UDim2.new(0, 64, 1, -40), AnchorPoint = Vector2.new(0, 1) }, cadre)
 	UI.liste(rangee, false, 12)
 	local tuiles: { [string]: Cartes.Tuile } = {}

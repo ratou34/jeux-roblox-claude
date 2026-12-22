@@ -23,7 +23,7 @@ verifier(Style.nombre(c, 5 + Style.FENETRE + 0.1) == 0, "l'enchaînement se perd
 Style.noter(c, "dash", 20) verifier(c.nombre == 1, "et repart de 1")
 for j = 1, 40 do
 	local d, m = Economie.defis(j), 0
-	for _, x in d do for _, nom in { "elims_style", "saut_mural", "grappin", "glisse", "trampoline", "enchainements" } do if x.mesure == nom then m += 1 end end end
+	for _, x in d do for _, nom in { "elims_style", "saut_mural", "grappin", "glisse", "trampoline", "enchainements", "parcours" } do if x.mesure == nom then m += 1 end end end
 	assert(m == 1 and #d == 3, "un défi de mouvement par jour")
 end
 verifier(true, "chaque jour a exactement un défi de mouvement")
@@ -46,8 +46,12 @@ for _, nom in { "glisse", "mur", "saut_mural", "dash" } do StyleJ.noter(Etat.enc
 F.avancer(0.3)
 local vu = table.concat(F.textes(), "|")
 verifier(vu:find("×", 1, true) ~= nil, "le compteur est affiché") photo("enchainement")
-local cible = Combattants.bots()[1]
-local perso = Combattants.personnage(cible)
+-- un bot en vie (il a pu se faire éliminer entre-temps)
+local cible, perso = nil, nil
+for _, b in Combattants.bots() do
+	local p = Combattants.personnage(b)
+	if p and p.Humanoid.Health > 0 then cible, perso = b, p break end
+end
 local bouclier = perso:FindFirstChildOfClass("ForceField") if bouclier then bouclier:Destroy() end
 local charges, eclats, style = Etat.chargesDash, J:GetAttribute("Eclats"), Combat.enchainement(J)
 Combat.infliger(cible, 500, J, "Pulsar", nil, false) F.avancer(0.2)

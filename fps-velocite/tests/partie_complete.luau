@@ -140,18 +140,18 @@ F.avancer(30)
 local total = 0
 for _, c in Combattants.tous() do total += Combattants.score(c, "Élims") end
 verifier(total > 0, `les bots se battent : {total} éliminations`)
-F.requerirServeur(RS.Shared.Config).PARTIE.DUREE = 0
+F.requerirServeur(RS.Shared.Modes).liste.Melee.duree = 0
 Combattants.valeur(F.joueur, "Élims").Value = 25
 F.horloge = math.max(F.horloge, (RS:GetAttribute("FinPhase") or 0)) F.avancer(3)
 photo("20_bilan")
-verifier(contient("VOTE POUR") and contient("TA PARTIE"), "bilan et vote")
+verifier(contient("PROCHAINE PARTIE") and contient("TA PARTIE"), "bilan et vote")
 local choix = string.split(RS:GetAttribute("VoteChoix"), ",")
 F.touche("One") F.avancer(0.5)
 verifier(RS:GetAttribute("Votes_" .. choix[1]) == 1, `vote pour {choix[1]}`) photo("21_vote")
-F.requerirServeur(RS.Shared.Config).PARTIE.DUREE = 480
+F.requerirServeur(RS.Shared.Modes).liste.Melee.duree = 480
 F.avancer(16)
 verifier(RS:GetAttribute("Carte") == choix[1], `la carte {choix[1]} est chargée`)
-verifier(not contient("VOTE POUR"), "le bilan se referme")
+verifier(not contient("PROCHAINE PARTIE"), "le bilan se referme")
 F.avancer(3)
 F.touche("Semicolon") F.avancer(1) photo("22_menu_en_jeu")
 F.cliquer(RS:GetAttribute("CarteNom_" .. (if RS:GetAttribute("Carte") == "Forge" then "Neon" else "Forge"))) F.avancer(8)

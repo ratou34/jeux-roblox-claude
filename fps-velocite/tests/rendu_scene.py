@@ -22,7 +22,7 @@ for f in besoin:
             mi = Vector([min(x[k] for x in v) for k in range(3)]); ma = Vector([max(x[k] for x in v) for k in range(3)])
             MESH[o.name] = (me, (mi + ma) / 2, ma - mi); MATS[o.name] = me.materials[0] if me.materials else None
         bpy.data.objects.remove(o)
-sc.render.engine = 'CYCLES'; sc.cycles.samples = 10; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 3; sc.cycles.transparent_max_bounces = 12
+sc.render.engine = 'CYCLES'; sc.cycles.samples = int(os.environ.get('RENDU_FINESSE', 10)); sc.cycles.use_denoising = True; sc.cycles.max_bounces = 3; sc.cycles.transparent_max_bounces = 12
 sc.render.threads_mode = 'FIXED'; sc.render.threads = 2; sc.view_settings.view_transform = 'Standard'
 w = bpy.data.worlds.new('w'); w.use_nodes = True; sc.world = w; fond = w.node_tree.nodes['Background']
 def mesh(n, f):
@@ -84,7 +84,7 @@ for nom in noms:
     l = bpy.data.lights.new('soleil', 'SUN'); l.energy = 2.5 if vig else 1.2; o = bpy.data.objects.new('soleil', l); sc.collection.objects.link(o)
     o.matrix_world = cam.matrix_world @ Matrix.Rotation(math.radians(-35), 4, 'X') @ Matrix.Rotation(math.radians(25), 4, 'Y')
     sc.render.film_transparent = vig
-    sc.render.resolution_x, sc.render.resolution_y = (300, 190) if vig else (1200, 675)
+    sc.render.resolution_x, sc.render.resolution_y = (300, 190) if vig else ((640, 360) if os.environ.get('RENDU_PETIT') else (1200, 675))
     if vig: cam.data.angle = 2 * math.atan(math.tan(math.radians(d['cam']['fov']) / 2))
     sc.render.filepath = f"{sortie}/{'v' if vig else 's'}_{nom}.png"; bpy.ops.render.render(write_still=True)
 print('OK', len(noms))

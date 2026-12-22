@@ -3,6 +3,7 @@
 -- Ils courent, bondissent de toit en toit (avec leur grappin), choisissent leur arme selon la
 -- distance et visent… plus ou moins bien. Tout passe par le même combat que les joueurs.
 
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -18,6 +19,10 @@ local Combat = require(script.Parent.Combat)
 local B = Config.BOTS
 
 local Bots = {}
+
+-- Donnés par le mode Surtension : ce qu'un bot doit faire (« prendre », « chasser », « fuir ») et où
+Bots.consigne = nil :: ((bot: Instance) -> (string?, Vector3?))?
+Bots.porteur = nil :: (() -> Instance?)?
 
 local NOMS = { "Nova", "Zéphyr", "Kobalt", "Ryx", "Mistral", "Echo", "Vulkan", "Orion", "Pixel", "Saphir", "Turbo", "Lynx" }
 local COULEURS = {
@@ -50,6 +55,10 @@ type Cerveau = {
 	esquive: number,
 	immobile: number,
 	dernierePos: Vector3,
+	elan: Vector3?, -- dash d'esquive en cours
+	elanJusqua: number,
+	prochainElan: number,
+	glisseJusqua: number,
 }
 
 local cerveaux: { [Instance]: Cerveau } = {}
@@ -122,6 +131,23 @@ function Bots.preparerCarte(apparitions: { CFrame }, vide: number)
 			end
 		end
 	end
+end
+
+-- Un endroit où l'on tient debout, à moins de `rayon` studs du centre de la carte
+function Bots.endroit(rayon: number): Vector3
+	for _ = 1, 60 do
+		local p = points[alea:NextInteger(1, math.max(1, #points))]
+		if p and Vector3.new(p.X, 0, p.Z).Magnitude < rayon then
+			return p
+		end
+	end
+	return points[1] or Vector3.new(0, 10, 0)
+end
+
+-- Le sol sous un point, à hauteur de personnage (nil s'il n'y en a pas)
+function Bots.solSous(p: Vector3): Vector3?
+	local touche = workspace:Raycast(p + Vector3.new(0, 1, 0), Vector3.new(0, -200, 0), decor)
+	return if touche then touche.Position + Vector3.new(0, 3, 0) else nil
 end
 
 function Bots.nombreDePoints(): number
@@ -301,6 +327,7 @@ function Bots.apparaitre(bot: Instance, cf: CFrame)
 	c.objectif = nil
 	c.visible = false
 	c.immobile, c.dernierePos = 0, cf.Position
+	c.elan, c.glisseJusqua = nil, 0
 	c.pauseJusqua = os.clock() + 1
 	c.pistes, c.pisteActive = {}, ""
 	if hum.RigType == Enum.HumanoidRigType.R15 then
@@ -399,6 +426,7 @@ function Bots.ajouter(): Instance
 		bot = bot, perso = nil, hum = nil, racine = nil, tete = nil, orientation = nil, pistes = {}, pisteActive = "",
 		niveau = alea:NextNumber(), cible = nil, vueDepuis = 0, visible = false, reaction = 0.5, objectif = nil, objectifJusqua = 0,
 		bond = nil, rafaleJusqua = 0, pauseJusqua = 0, changementArme = 0, prochainePensee = 0, esquive = 1, immobile = 0, dernierePos = Vector3.zero,
+		elan = nil, elanJusqua = 0, prochainElan = 0, glisseJusqua = 0,
 	}
 	bot.Parent = dossier
 	return bot
@@ -418,6 +446,10 @@ end
 -- Réfléchir
 --------------------------------------------------------------------------------
 
+local function versTousLesEcrans(remote: RemoteEvent, bot: Instance, quoi: any)
+	remote:FireAllClients(bot, quoi)
+end
+
 local function voit(c: Cerveau, perso: Model): (boolean, Vector3)
 	local racine = perso:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if not racine or not c.tete then
@@ -435,15 +467,36 @@ local function vivant(perso: Model?): boolean
 	return hum ~= nil and hum.Health > 0
 end
 
+-- Combien d'autres bots visent déjà cette cible ? (sans ça, tous s'acharnent sur le même joueur)
+local function poursuivants(cible: Instance, sauf: Cerveau): number
+	local n = 0
+	for _, autre in cerveaux do
+		if autre ~= sauf and autre.cible == cible and autre.visible then
+			n += 1
+		end
+	end
+	return n
+end
+
+-- Un joueur qui perd est visé moins bien, un joueur qui domine un peu mieux (1 = normal)
+local function adaptation(cible: Instance?): number
+	if not cible or Combattants.estBot(cible) then
+		return 1
+	end
+	local ratio = (Combattants.score(cible, "Élims") + 3) / (Combattants.score(cible, "Morts") + 3)
+	return math.clamp(1 / ratio, B.ADAPTATION[1], B.ADAPTATION[2])
+end
+
 local function choisirCible(c: Cerveau)
 	local meilleure: Instance?, meilleurScore, meilleurVu = nil, math.huge, false
 	local agresseur = Combat.dernierAttaquant(c.bot, 3)
 	local ici = (c.racine :: BasePart).Position
+	local porteur = if Bots.porteur then Bots.porteur() else nil
 	for _, autre in Combattants.tous() do
 		local perso = Combattants.personnage(autre)
-		if autre ~= c.bot and perso and vivant(perso) and not perso:FindFirstChildOfClass("ForceField") then
+		if autre ~= c.bot and perso and not autre:GetAttribute("Entrainement") and vivant(perso) and not perso:FindFirstChildOfClass("ForceField") then
 			local vu, position = voit(c, perso)
-			local score = (position - ici).Magnitude + (if vu then 0 else 110) - (if autre == agresseur then 60 else 0) - (if autre == c.cible then 25 else 0)
+			local score = (position - ici).Magnitude + (if vu then 0 else 110) - (if autre == agresseur then 60 else 0) - (if autre == c.cible then 25 else 0) + math.min(3, poursuivants(autre, c)) * B.MEUTE - (if autre == porteur then 90 else 0)
 			if score < meilleurScore then
 				meilleure, meilleurScore, meilleurVu = autre, score, vu
 			end
@@ -500,10 +553,6 @@ local function calculerBond(a: Vector3, b: Vector3): Bond?
 	return nil
 end
 
-local function versTousLesEcrans(remote: RemoteEvent, bot: Instance, quoi: any)
-	remote:FireAllClients(bot, quoi)
-end
-
 local function bondir(c: Cerveau, bond: Bond)
 	c.bond = bond
 	if bond.corde then
@@ -543,6 +592,37 @@ local function choisirObjectif(c: Cerveau)
 	local racineCible = persoCible and persoCible:FindFirstChild("HumanoidRootPart") :: BasePart?
 	local ideale = if Combat.arme(c.bot) == "Eventail" then 14 elseif Combat.arme(c.bot) == "Aiguille" then 75 else 38
 	local meilleur: Vector3?, meilleurScore = nil, math.huge
+	-- mode Surtension : aller vers le noyau, ou s'enfuir avec
+	local consigne: string?, but: Vector3? = nil, nil
+	if Bots.consigne then
+		consigne, but = Bots.consigne(c.bot)
+	end
+	if consigne == "prendre" and but and c.niveau > 0.25 then
+		if (but - ici).Magnitude < PAS_MAX and cheminDirect(ici, but) then
+			c.objectif = but
+			c.objectifJusqua = os.clock() + (but - ici).Magnitude / B.VITESSE + 1
+			return
+		end
+	elseif consigne == "chasser" and Bots.porteur and c.cible == Bots.porteur() then
+		ideale = math.min(ideale, 22)
+	else
+		but = nil
+	end
+	-- blessé : un soin tout proche, sinon loin de l'ennemi et hors de sa vue
+	local blesse = (c.hum :: Humanoid).Health < B.PEUR
+	if blesse then
+		ideale = 85
+		for _, soin in CollectionService:GetTagged("Soin") do
+			if soin:IsA("Model") and soin:GetAttribute("Disponible") then
+				local p = soin:GetPivot().Position
+				if (p - ici).Magnitude < 60 and cheminDirect(ici, p) then
+					c.objectif = p
+					c.objectifJusqua = os.clock() + (p - ici).Magnitude / B.VITESSE + 1
+					return
+				end
+			end
+		end
+	end
 	-- le plus souvent, ils courent : un bot qui vole tout le temps est impossible à viser
 	local aPied = alea:NextNumber() < 0.7
 	-- les cartes sont grandes : on tire au sort seulement parmi les endroits du coin
@@ -556,8 +636,16 @@ local function choisirObjectif(c: Cerveau)
 	for _ = 1, math.min(16, #proches) do
 		local p = proches[alea:NextInteger(1, #proches)]
 		local score = alea:NextNumber(0, 34) + (p - ici).Magnitude * 0.1
-		if racineCible then
+		if but then
+			score += (p - but).Magnitude * 0.7
+		elseif consigne == "fuir" then
+			score -= (p - ici).Magnitude * 0.9 -- loin, donc vite
+		end
+		if racineCible and not but then
 			score += math.abs((p - racineCible.Position).Magnitude - ideale) * 0.6
+			if blesse and not workspace:Raycast(racineCible.Position, p - racineCible.Position, decor) then
+				score += 60 -- à découvert
+			end
 		end
 		if score < meilleurScore and (not aPied or cheminDirect(ici, p)) then
 			meilleur, meilleurScore = p, score
@@ -569,6 +657,11 @@ local function choisirObjectif(c: Cerveau)
 	if cheminDirect(ici, meilleur) then
 		c.objectif = meilleur
 		c.objectifJusqua = os.clock() + (meilleur - ici).Magnitude / B.VITESSE + 1
+		-- personne en vue et de la place devant : il glisse, comme un joueur
+		if (not c.visible or consigne == "fuir") and (meilleur - ici).Magnitude > 26 and alea:NextNumber() < 0.6 then
+			c.glisseJusqua = os.clock() + 0.7
+			versTousLesEcrans(Remotes.MouvementAutre, c.bot, "glisse")
+		end
 	else
 		local bond = calculerBond(ici, meilleur)
 		if bond then
@@ -627,6 +720,25 @@ local function penser(c: Cerveau)
 			choisirObjectif(c)
 		end
 	end
+	-- touché : les bons bots s'écartent d'un dash (seulement s'il y a du sol de ce côté)
+	local t = os.clock()
+	if t >= c.prochainElan and t - Combat.dernierDegat(c.bot) < 0.25 and racineCible and hum.FloorMaterial ~= Enum.Material.Air then
+		c.prochainElan = t + 1
+		if alea:NextNumber() < B.ESQUIVE * (0.3 + 0.7 * c.niveau) then
+			local vers = racineCible.Position - racine.Position
+			local cote = Vector3.new(-vers.Z, 0, vers.X)
+			if cote.Magnitude > 1 then
+				for _, sens in { c.esquive, -c.esquive } do
+					local d = cote.Unit * sens
+					if cheminDirect(racine.Position, racine.Position + d * 14) then
+						c.elan, c.elanJusqua, c.prochainElan = d, t + 0.16, t + 3.5
+						versTousLesEcrans(Remotes.MouvementAutre, c.bot, "dash")
+						break
+					end
+				end
+			end
+		end
+	end
 	if c.visible and alea:NextNumber() < 0.12 then
 		c.esquive = -c.esquive
 		if alea:NextNumber() < 0.5 and hum.FloorMaterial ~= Enum.Material.Air then
@@ -669,7 +781,16 @@ local function agir(c: Cerveau)
 			direction = vers.Unit
 		end
 	end
+	hum.WalkSpeed = if t < c.glisseJusqua then B.VITESSE_GLISSE else B.VITESSE
 	hum:Move(direction, false)
+	local elan = c.elan
+	if elan then
+		if t >= c.elanJusqua or c.bond then
+			c.elan = nil
+		else
+			racine.AssemblyLinearVelocity = Vector3.new(elan.X * 72, racine.AssemblyLinearVelocity.Y, elan.Z * 72)
+		end
+	end
 
 	-- Regarder et tirer
 	local regard = if direction.Magnitude > 0.1 then direction else nil
@@ -690,7 +811,7 @@ local function agir(c: Cerveau)
 				c.rafaleJusqua = t + alea:NextNumber(0.35, 0.9)
 			end
 			local rapidite = racineCible.AssemblyLinearVelocity.Magnitude
-			local erreur = math.rad((B.PRECISION[2] + (B.PRECISION[1] - B.PRECISION[2]) * c.niveau) * (1 + rapidite / 55) * (if auSniper then B.SNIPER_ERREUR else 1))
+			local erreur = math.rad((B.PRECISION[2] + (B.PRECISION[1] - B.PRECISION[2]) * c.niveau) * (1 + rapidite / 55) * (if auSniper then B.SNIPER_ERREUR else 1) * adaptation(c.cible))
 			local a = alea:NextNumber(0, 2 * math.pi)
 			local r = erreur * math.sqrt(alea:NextNumber())
 			local dir = (CFrame.lookAt(Vector3.zero, vers) * CFrame.Angles(math.sin(a) * r, math.cos(a) * r, 0)).LookVector

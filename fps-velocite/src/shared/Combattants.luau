@@ -71,10 +71,22 @@ function Combattants.score(c: Combattant, nom: string): number
 	return if v then v.Value else 0
 end
 
+-- Ce qui fait gagner la partie : les éliminations, ou les points du mode Surtension
+function Combattants.points(c: Combattant): number
+	if ReplicatedStorage:GetAttribute("Mode") == "Surtension" then
+		return (c:GetAttribute("Points") :: number?) or 0
+	end
+	return Combattants.score(c, "Élims")
+end
+
 -- Du meilleur au moins bon
 function Combattants.classement(): { Combattant }
 	local liste = Combattants.tous()
 	table.sort(liste, function(a, b)
+		local pa, pb = Combattants.points(a), Combattants.points(b)
+		if pa ~= pb then
+			return pa > pb
+		end
 		local ea, eb = Combattants.score(a, "Élims"), Combattants.score(b, "Élims")
 		if ea ~= eb then
 			return ea > eb

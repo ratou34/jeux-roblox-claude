@@ -7,7 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Armes = require(ReplicatedStorage.Shared.Armes)
 local Combattants = require(ReplicatedStorage.Shared.Combattants)
-local Config = require(ReplicatedStorage.Shared.Config)
+local Modes = require(ReplicatedStorage.Shared.Modes)
 local UI = require(script.Parent.UI)
 
 local Scores = {}
@@ -29,7 +29,7 @@ local function stat(c: Instance, nom: string): number
 end
 
 local function but(): number
-	return tonumber(ReplicatedStorage:GetAttribute("ScoreVictoire")) or Config.PARTIE.SCORE_VICTOIRE
+	return Modes.actuel().but
 end
 
 --------------------------------------------------------------------------------
@@ -105,7 +105,7 @@ function Scores.barre(parent: Instance): Barre
 				if c then
 					local vivant = enVie(c)
 					case.portrait.montrer(c, vivant)
-					case.score.Text = tostring(Combattants.score(c, "Élims"))
+					case.score.Text = tostring(Combattants.points(c))
 					case.score.TextColor3 = if vivant then UI.BLANC else UI.GRIS
 					case.trait.BackgroundColor3 = if c == joueur then UI.BLEU elseif i == 1 then UI.JAUNE else UI.LIGNE
 				end
@@ -145,8 +145,12 @@ function Scores.tableau(parent: Instance): Tableau
 	local sousTitre = UI.texte({ Size = UDim2.fromOffset(700, 24), Position = UDim2.fromOffset(28, 50), Font = UI.TEXTE, TextSize = 19, TextColor3 = UI.GRIS }, cadre)
 	local temps = UI.texte({ Size = UDim2.fromOffset(200, 48), Position = UDim2.new(1, -224, 0, 16), Font = UI.TITRE, TextSize = 46, TextXAlignment = DROITE }, cadre)
 	local entete = UI.cadre({ Size = UDim2.new(1, 0, 0, 34), Position = UDim2.fromOffset(0, 88), BackgroundColor3 = UI.FOND, BackgroundTransparency = 0.2 }, cadre)
+	local titreScore: TextLabel
 	for _, c in COLONNES do
-		UI.texte({ Size = UDim2.new(0, c[3], 1, 0), Position = UDim2.fromOffset(c[2], 0), Text = UI.majuscules(c[1]), TextSize = 15, TextColor3 = if c[1] == "Élims" then UI.BLANC else UI.GRIS, TextXAlignment = c[4] }, entete)
+		local titreColonne = UI.texte({ Size = UDim2.new(0, c[3], 1, 0), Position = UDim2.fromOffset(c[2], 0), Text = UI.majuscules(c[1]), TextSize = 15, TextColor3 = if c[1] == "Élims" then UI.BLANC else UI.GRIS, TextXAlignment = c[4] }, entete)
+		if c[1] == "Élims" then
+			titreScore = titreColonne
+		end
 	end
 
 	type Ligne = { fond: Frame, trait: Frame, rang: TextLabel, portrait: Portrait, cellules: { TextLabel } }
@@ -176,8 +180,10 @@ function Scores.tableau(parent: Instance): Tableau
 			for _, c in classement do
 				vivants += if enVie(c) then 1 else 0
 			end
-			sousTitre.Text = `Chacun pour soi, premier à {but()} éliminations.  {vivants} en vie sur {#classement}`
+			sousTitre.Text = `{Modes.actuel().nom}, premier à {but()} {Modes.actuel().unite}.  {vivants} en vie sur {#classement}`
 			temps.Text = chrono
+			local surtension = Modes.actuel().id == "Surtension"
+			titreScore.Text = if surtension then "POINTS" else "ÉLIMS"
 			local monRang = table.find(classement, joueur) or 1
 			for i, l in lignes do
 				-- si je suis trop loin dans le classement, la dernière ligne est pour moi
@@ -202,7 +208,7 @@ function Scores.tableau(parent: Instance): Tableau
 					if bot then "BOT" else tostring(ping),
 					Combattants.nom(c),
 					if vivant and arme then arme.affichage else "",
-					tostring(elims),
+					tostring(Combattants.points(c)),
 					tostring(stat(c, "Assists")),
 					tostring(morts),
 					(string.gsub(string.format("%.1f", elims / math.max(1, morts)), "%.", ",")),
