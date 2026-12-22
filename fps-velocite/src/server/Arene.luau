@@ -346,6 +346,7 @@ function Arene.charger(id: string): Infos
 	local dossier = Instance.new("Folder")
 	dossier.Name = "Arene"
 	dossier:SetAttribute("Carte", carte.id)
+	workspace.Gravity = carte.gravite
 	local kit = Kit.nouveau(dossier, carte.accent)
 	carte.construire(kit)
 	dossier.Parent = workspace
@@ -356,7 +357,6 @@ function Arene.charger(id: string): Infos
 		effets.Parent = workspace
 	end
 
-	workspace.Gravity = carte.gravite
 	Arene.eclairage(carte.lumiere)
 	Arene.carte = carte.id
 	Arene.vide = carte.vide

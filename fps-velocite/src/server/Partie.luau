@@ -1,7 +1,7 @@
 --!strict
 -- 🏆 LA PARTIE : chacun pour soi
 -- Le premier à SCORE_VICTOIRE éliminations (ou le meilleur à la fin du temps) gagne.
--- Gère aussi les apparitions, la vie (régénération, soins, chute dans le vide), le score,
+-- Gère aussi les apparitions, la vie (régénération, soins), le score,
 -- les bots qui complètent la partie, les récompenses, et le vote pour la carte suivante.
 
 local Players = game:GetService("Players")
@@ -85,7 +85,8 @@ local function choisirApparition(pour: Instance): CFrame
 				plusProche = math.min(plusProche, (racine.Position - cf.Position).Magnitude)
 			end
 		end
-		local score = plusProche + math.random() * 25
+		-- à l'abri, mais pas perdu à l'autre bout de la carte : l'idéal est entre 90 et 150 studs du premier ennemi
+		local score = math.min(plusProche, 90) - math.max(0, plusProche - 150) * 0.6 + math.random() * 25
 		if score > meilleurScore then
 			meilleure, meilleurScore = cf, score
 		end
@@ -203,7 +204,7 @@ local function surPersonnage(joueur: Player, perso: Model)
 	Combat.preparerPersonnage(joueur)
 end
 
--- Vie : régénération, soins ramassés, chute dans le vide.
+-- Vie : régénération, soins ramassés.
 local function boucleVie()
 	local accumulateur = 0
 	RunService.Heartbeat:Connect(function(dt)
@@ -218,9 +219,12 @@ local function boucleVie()
 			local perso = Combattants.personnage(joueur)
 			local hum = perso and perso:FindFirstChildOfClass("Humanoid")
 			local racine = perso and perso:FindFirstChild("HumanoidRootPart") :: BasePart?
-			if hum and racine and hum.Health > 0 then
+			if perso and hum and racine and hum.Health > 0 then
 				if racine.Position.Y < Arene.vide then
-					hum.Health = 0
+					-- On ne meurt jamais d'une chute. Les cartes ont un sol partout et des bords fermés :
+					-- si quelqu'un passe quand même à travers, on le ramène simplement en jeu.
+					perso:PivotTo(choisirApparition(joueur))
+					racine.AssemblyLinearVelocity = Vector3.zero
 				elseif hum.Health < hum.MaxHealth then
 					if t - Combat.dernierDegat(joueur) > P.REGEN_DELAI then
 						hum.Health = math.min(hum.MaxHealth, hum.Health + P.REGEN_PAR_SECONDE * pas)

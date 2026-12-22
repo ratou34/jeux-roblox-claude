@@ -29,7 +29,7 @@ for _, id in Arene.ordre do
 	local infos = Arene.charger(id)
 	local solides = {}
 	for _, d in ws.Arene:GetDescendants() do
-		if d:IsA("BasePart") and d.CanCollide then table.insert(solides, d) end
+		if d:IsA("BasePart") and d.CanCollide and d.CanQuery then table.insert(solides, d) end
 	end
 	monde = Sim.monde(solides)
 	local M = luau.load(luau.compile(source), { debugName = "Bots", environment = setmetatable(env, { __index = getfenv() }) })()
@@ -40,10 +40,11 @@ for _, id in Arene.ordre do
 	local ici, vus, nbVus, bonds, marches, echecs = pts[1], {}, 0, 0, 0, 0
 	for _ = 1, 160 do
 		local fait = false
-		for _ = 1, 10 do
-			local p = pts[alea:NextInteger(1, #pts)]
-			local d = (p - ici).Magnitude
-			if d > 10 and d < 78 then
+		local proches = {}
+		for _, p in pts do local d = (p - ici).Magnitude if d > 10 and d < 84 then table.insert(proches, p) end end
+		for _ = 1, 16 do
+			local p = proches[alea:NextInteger(1, math.max(1, #proches))]
+			if p then
 				if M.direct(ici, p) then marches += 1 fait = true
 				elseif M.bond(ici, p) then bonds += 1 fait = true end
 				if fait then

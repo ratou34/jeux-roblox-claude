@@ -392,7 +392,7 @@ function Faux.creer(chemin)
 			if mondePour ~= arene or mondeN ~= #arene:GetChildren() then
 				mondePour, mondeN = arene, #arene:GetChildren()
 				local l = {}
-				for _, p in arene:GetDescendants() do if estUn(p, "BasePart") and p.CanCollide then table.insert(l, p) end end
+				for _, p in arene:GetDescendants() do if estUn(p, "BasePart") and p.CanCollide and p.CanQuery then table.insert(l, p) end end
 				monde = Sim.monde(l)
 			end
 			F.rayons = (F.rayons or 0) + 1

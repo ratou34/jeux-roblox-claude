@@ -1,7 +1,7 @@
 --!strict
 -- 🌃 LES TOITS DE NÉO-CITÉ
--- Neuf toits de gratte-ciel au-dessus des nuages : on court le long des panneaux publicitaires,
--- on saute d'un immeuble à l'autre, et une chute est mortelle.
+-- Vingt-cinq toits au-dessus d'une ville où l'on peut aussi se battre : en bas, les rues ;
+-- en haut, les panneaux publicitaires et les passerelles. On tombe ? Un trampoline et on remonte.
 
 local Kit = require(script.Parent.Kit)
 local M = Enum.Material
@@ -26,11 +26,12 @@ local BLANC = S(235, 240, 255, M.Neon)
 local NEONS = { CYAN, ROSE, JAUNE, VIOLET, VERT, ORANGE }
 
 type K = Kit.Kit
+local RUE = -34 -- hauteur des rues
 
 -- Un immeuble dont le toit est à la hauteur y ; le dessus est le sol de jeu.
 local function immeuble(k: K, x: number, z: number, large: number, long: number, y: number, neon: Kit.Style)
 	k:dans(CFrame.new(x, y, z), function()
-		local h = 150
+		local h = y - 1 - RUE
 		k:bloc(V(large, h, long), CFrame.new(0, -h / 2 - 1, 0), FACADE)
 		k:bloc(V(large + 2, 2, long + 2), CFrame.new(0, -1, 0), TOIT)
 		k:decor(function()
@@ -45,8 +46,8 @@ local function immeuble(k: K, x: number, z: number, large: number, long: number,
 			for _, sx in { -1, 1 } do
 				k:bloc(V(0.5, 0.5, long + 2.4), CFrame.new(sx * (large / 2 + 1), 0.05, 0), neon)
 			end
-			for i = 1, 9 do
-				local yy = -5 - i * 8
+			for i = 1, math.floor((h - 6) / 8) do
+				local yy = 3 - i * 8
 				local fenetre = if (i * 7 + x) % 3 < 1 then S(198, 164, 114, M.Neon) else S(46, 62, 92, M.Neon)
 				for _, sx in { -1, 1 } do
 					k:bloc(V(0.2, 2.6, long * 0.86), CFrame.new(sx * (large / 2 + 0.05), yy, 0), fenetre)
@@ -188,28 +189,157 @@ local function passerelle(k: K, a: Vector3, b: Vector3)
 	end)
 end
 
+local function voitureGaree(k: K, cf: CFrame, couleur: Kit.Style)
+	k:dans(cf, function()
+		k:bloc(V(5.4, 2.4, 12), CFrame.new(0, 1.4, 0), couleur)
+		k:bloc(V(4.6, 1.8, 6), CFrame.new(0, 3.5, 0.6), VERRE)
+		k:decor(function()
+			k:bloc(V(5, 0.3, 0.2), CFrame.new(0, 1.8, -6.05), BLANC)
+			k:bloc(V(5, 0.3, 0.2), CFrame.new(0, 1.8, 6.05), S(255, 40, 40, M.Neon))
+		end)
+	end)
+end
+
+-- Ce qu'il y a sur les toits du deuxième cercle : quatre ambiances différentes
+local function decorToit(k: K, genre: number, neon: Kit.Style)
+	if genre == 0 then -- jardin suspendu
+		for _, sx in { -1, 1 } do
+			k:bloc(V(4, 2, 18), CFrame.new(sx * 9, 1, 0), BETON)
+			k:decor(function()
+				for q = -2, 2 do
+					k:boule(1.9, CFrame.new(sx * 9, 3, q * 3.6), S(46, 128 + q * 12, 74, M.LeafyGrass))
+				end
+				k:bloc(V(4.2, 0.2, 18.2), CFrame.new(sx * 9, 1.8, 0), VERT)
+			end)
+		end
+	elseif genre == 1 then -- panneaux solaires
+		for q = -1, 1 do
+			k:coin(V(16, 4, 6), CFrame.new(2, 2, q * 9), S(20, 40, 96, M.Glass, 0, 0.3))
+			k:decor(function()
+				k:bloc(V(16.2, 0.3, 0.3), CFrame.new(2, 4, q * 9 + 3), CYAN)
+			end)
+		end
+	elseif genre == 2 then
+		clim(k, CFrame.new(-8, 0, 6))
+		clim(k, CFrame.new(-8, 0, -4))
+		abri(k, CFrame.new(9, 0, 8) * CFrame.Angles(0, math.pi, 0), neon)
+	else
+		citerne(k, CFrame.new(9, 0, 9))
+		k:bloc(V(10, 3, 3), CFrame.new(-6, 1.5, 2) * CFrame.Angles(0, 0.7, 0), BETON)
+		k:bloc(V(4, 5, 4), CFrame.new(8, 2.5, -8), BETON_CLAIR)
+	end
+end
+
+-- Les rues, seize immeubles de plus et les chemins pour remonter
+local function ville(k: K)
+	k:bloc(V(480, 4, 480), CFrame.new(0, RUE - 2, 0), S(30, 32, 42, M.Asphalt))
+	local grands = { { 12, 20, 4, 26 }, { -4, 16, 22, 8 }, { 24, 2, 12, 18 }, { 8, 28, -2, 14 } }
+	k:autour(4, function(i)
+		local h = grands[i + 1]
+		local neon = NEONS[i + 1]
+		local neon2 = NEONS[(i + 3) % 6 + 1]
+		for q, b in { { 0, 168, 52, 40 }, { 88, 170, 36, 38 }, { -88, 170, 38, 36 }, { 174, 174, 46, 46 } } do
+			local y = h[q]
+			immeuble(k, b[1], b[2], b[3], b[4], y, if q % 2 == 0 then neon2 else neon)
+			k:dans(CFrame.new(b[1], y, b[2]), function()
+				decorToit(k, (q + i) % 4, if q % 2 == 0 then neon else neon2)
+				k:lumiere(V(0, 9, 0), if q % 2 == 0 then neon2.couleur else neon.couleur, 40, 1.4)
+				if q == 1 or q == 4 then
+					k:apparition(V(0, 0, -15))
+				elseif q == 2 then
+					k:soin(V(0, 0, 15))
+				end
+				k:trampoline(V(-b[3] / 2 + 6, 0, -b[4] / 2 + 6), 122, V(-1, 0, -0.7), 42)
+			end)
+			-- au pied de l'immeuble, un trampoline pour remonter
+			k:remonter(V(b[1] + b[3] / 2 + 11, RUE, b[2]), V(-1, 0, 0), y - RUE)
+			k:grappin(V(b[1] - 20, y + 34, b[2] - 34))
+		end
+		-- passerelles et panneaux entre les deux cercles
+		passerelle(k, V(8, ({ 9, -7, 15, 2 })[i + 1] - 0.05, 103.5), V(8, h[1] - 0.05, 147.5))
+		panneau(k, CFrame.new(44, 14, 128) * CFrame.Angles(0, math.rad(90), 0), neon, neon2, i % 3 + 1)
+		panneau(k, CFrame.new(-44, 10, 128) * CFrame.Angles(0, math.rad(60), 0), neon2, neon, (i + 1) % 3 + 1)
+		panneau(k, CFrame.new(130, 16, 130) * CFrame.Angles(0, math.rad(45), 0), neon, neon2, (i + 2) % 3 + 1)
+		k:decor(function()
+			for _, p in { V(44, 0, 128), V(-44, 0, 128), V(130, 0, 130) } do
+				k:bloc(V(1.2, 40, 1.2), CFrame.new(p.X, RUE + 20, p.Z), ACIER)
+			end
+		end)
+		-- au pied des immeubles du centre
+		k:remonter(V(34, RUE, 84), V(-1, 0, 0), ({ 9, -7, 15, 2 })[i + 1] - RUE)
+		k:remonter(V(106, RUE, 78), V(-1, 0, 0), ({ 22, 6, 30, 13 })[i + 1] - RUE)
+		k:remonter(V(16, RUE, 40), V(0, 0, -1), -RUE)
+		-- la rue : marquages, lampadaires, voitures, abris de bus
+		k:decor(function()
+			for q = -9, 9 do
+				k:bloc(V(8, 0.08, 0.6), CFrame.new(q * 22, RUE + 0.05, 126), JAUNE)
+				if math.abs(q) < 6 then
+					k:bloc(V(8, 0.08, 0.6), CFrame.new(q * 22, RUE + 0.05, 46), S(210, 214, 226, M.SmoothPlastic))
+				end
+			end
+		end)
+		for q, p in { V(24, 0, 112), V(-60, 0, 140), V(60, 0, 46), V(140, 0, 112), V(-30, 0, 200) } do
+			k:bloc(V(0.8, 14, 0.8), CFrame.new(p + V(0, RUE + 7, 0)), ACIER)
+			k:decor(function()
+				k:bloc(V(5, 0.5, 1), CFrame.new(p + V(0, RUE + 14, 0)), ACIER)
+				k:bloc(V(4.4, 0.25, 0.7), CFrame.new(p + V(0, RUE + 13.7, 0)), if q % 2 == 0 then neon else neon2)
+			end)
+			k:lumiere(p + V(0, RUE + 12, 0), if q % 2 == 0 then neon.couleur else neon2.couleur, 46, 1.9)
+		end
+		voitureGaree(k, CFrame.new(12, RUE, 118) * CFrame.Angles(0, 1.5, 0), S(150, 44, 60, M.Metal))
+		voitureGaree(k, CFrame.new(-62, RUE, 122) * CFrame.Angles(0, 1.7, 0), S(40, 88, 140, M.Metal))
+		voitureGaree(k, CFrame.new(112, RUE, 122) * CFrame.Angles(0, 0.4, 0), S(190, 150, 50, M.Metal))
+		voitureGaree(k, CFrame.new(38, RUE, 52) * CFrame.Angles(0, 0.9, 0), S(66, 70, 84, M.Metal))
+		for _, p in { V(-20, 0, 134), V(64, 0, 112), V(120, 0, 200) } do
+			k:dans(CFrame.new(p + V(0, RUE, 0)), function()
+				k:bloc(V(12, 0.8, 5), CFrame.new(0, 9, 0), ACIER)
+				k:bloc(V(12, 9, 0.6), CFrame.new(0, 4.5, 2.2), VERRE)
+				k:bloc(V(9, 1.6, 2), CFrame.new(0, 0.8, 0.6), BETON)
+				k:decor(function()
+					k:bloc(V(12.2, 0.3, 0.3), CFrame.new(0, 9.2, -2.5), neon)
+				end)
+			end)
+		end
+		k:apparition(V(-30, RUE, 122))
+		k:soin(V(48, RUE, 100))
+		-- le bord : une ligne d'immeubles fermés
+		k:decor(function()
+			for q = -4, 4 do
+				local haut = 70 + (q * 29 + i * 17) % 50
+				k:bloc(V(50, haut, 30), CFrame.new(q * 54, RUE + haut / 2, 256), FACADE)
+				for e = 1, 5 do
+					k:bloc(V(40, 2.4, 0.3), CFrame.new(q * 54, RUE + e * 10, 240.8), if (e + q) % 3 == 0 then S(198, 164, 114, M.Neon) else S(46, 62, 92, M.Neon))
+				end
+				k:bloc(V(0.6, haut, 0.4), CFrame.new(q * 54 + 24, RUE + haut / 2, 240.8), if q % 2 == 0 then neon else neon2)
+			end
+		end)
+	end)
+	k:limites(236, RUE - 6, 320)
+end
+
 local Toits = {
 	id = "Toits",
 	nom = "Toits de Néo-Cité",
-	description = "Des gratte-ciel, des panneaux géants et le vide en dessous.",
+	description = "Vingt-cinq toits, des panneaux géants, et les rues de la ville en dessous.",
 	accent = Color3.fromRGB(255, 60, 170),
-	vide = -45,
+	vide = -60,
 	gravite = 196.2,
 	lumiere = {
 		ClockTime = 0,
 		Brightness = 1.5,
 		ExposureCompensation = 0.35,
-		Ambient = Color3.fromRGB(52, 40, 78),
-		OutdoorAmbient = Color3.fromRGB(78, 62, 118),
+		Ambient = Color3.fromRGB(66, 56, 94),
+		OutdoorAmbient = Color3.fromRGB(100, 86, 142),
 		ColorShift_Top = Color3.fromRGB(150, 90, 200),
 		ColorShift_Bottom = Color3.fromRGB(20, 60, 90),
 		etoiles = 1800,
-		brume = { Density = 0.34, Offset = 0.1, Color = Color3.fromRGB(84, 52, 124), Decay = Color3.fromRGB(26, 20, 70), Glare = 0.2, Haze = 2.2 },
+		brume = { Density = 0.26, Offset = 0.1, Color = Color3.fromRGB(84, 52, 124), Decay = Color3.fromRGB(26, 20, 70), Glare = 0.2, Haze = 2.2 },
 		teinte = Color3.fromRGB(245, 235, 255),
 	},
 }
 
 function Toits.construire(k: K)
+	ville(k)
 	-- Place centrale : la tour la plus large, avec l'héliport et l'hologramme
 	immeuble(k, 0, 0, 58, 58, 0, ROSE)
 	k:cylindre(15, 1.4, CFrame.new(0, 0.7, 0), BETON_CLAIR)
@@ -296,8 +426,8 @@ function Toits.construire(k: K)
 			panneau(k, CFrame.new(-26, 12 + hauteurs[i + 1] * 0.5, 44) * CFrame.Angles(0, math.rad(90), 0), NEONS[(i + 4) % 6 + 1], NEONS[i + 1], (i + 1) % 3 + 1)
 			k:decor(function()
 				-- mâts qui tiennent les panneaux
-				k:bloc(V(1.2, 70, 1.2), CFrame.new(44, -24, 58), ACIER)
-				k:bloc(V(1.2, 70, 1.2), CFrame.new(-26, -24, 44), ACIER)
+				k:bloc(V(1.2, 44, 1.2), CFrame.new(44, -12, 58), ACIER)
+				k:bloc(V(1.2, 44, 1.2), CFrame.new(-26, -12, 44), ACIER)
 			end)
 		end)
 	end
@@ -317,8 +447,8 @@ function Toits.construire(k: K)
 	k:decor(function()
 		for i = 0, 7 do
 			local a = i / 8 * 2 * math.pi
-			local r = 128 + (i % 3) * 22
-			local depart = V(math.cos(a) * r, -14 + (i % 4) * 13, math.sin(a) * r)
+			local r = 200 + (i % 3) * 34
+			local depart = V(math.cos(a) * r, 58 + (i % 4) * 15, math.sin(a) * r)
 			local fin = V(math.cos(a + 2.1) * r, depart.Y, math.sin(a + 2.1) * r)
 			local cf = CFrame.lookAt(depart, fin)
 			local voiture = k:groupe("Voiture", cf, function()
@@ -335,10 +465,10 @@ function Toits.construire(k: K)
 		-- La ville au loin
 		for i = 1, 64 do
 			local a = i / 64 * 2 * math.pi + (i % 3) * 0.05
-			local r = 210 + (i * 53 % 150)
-			local h = 90 + (i * 37 % 130)
+			local r = 350 + (i * 53 % 130)
+			local h = 100 + (i * 37 % 130)
 			local l = 26 + (i * 17 % 26)
-			local cf = CFrame.Angles(0, a, 0) * CFrame.new(r, -110 + h / 2, 0)
+			local cf = CFrame.Angles(0, a, 0) * CFrame.new(r, RUE - 4 + h / 2, 0)
 			k:bloc(V(l, h, l), cf, FACADE)
 			local neon = NEONS[i % 6 + 1]
 			k:bloc(V(0.4, h * 0.7, 1.2), cf * CFrame.new(-l / 2 - 0.3, 0, (i % 5 - 2) * 3), neon)
@@ -346,14 +476,10 @@ function Toits.construire(k: K)
 				k:bloc(V(0.4, 1.6, l * 0.8), cf * CFrame.new(-l / 2 - 0.2, h / 2 - q * 14, 0), S(178, 144, 104, M.Neon))
 			end
 		end
-		-- Mer de nuages violets
-		for i = 0, 5 do
-			k:bloc(V(900, 1, 900), CFrame.new(0, -62 - i * 5, 0), S(96, 60, 150, M.SmoothPlastic, 0.72 - i * 0.05))
-		end
 	end)
-	k:particules(V(220, 1, 220), CFrame.new(0, 70, 0), {
+	k:particules(V(420, 1, 420), CFrame.new(0, 70, 0), {
 		Texture = "rbxasset://textures/particles/sparkles_main.dds",
-		Rate = 40,
+		Rate = 90,
 		Lifetime = NumberRange.new(7, 11),
 		Speed = NumberRange.new(7, 11),
 		EmissionDirection = Enum.NormalId.Bottom,

@@ -290,6 +290,27 @@ function Kit.soin(self: Kit, position: Vector3)
 	self:marquer(m, "Soin")
 end
 
+-- Les bords de la carte : des murs invisibles, très hauts. Impossible de tomber dehors, et le grappin
+-- comme les balles ne les « voient » pas. (demi = demi-largeur ; rond = carte circulaire)
+function Kit.limites(self: Kit, demi: number, bas: number, haut: number, rond: boolean?)
+	local n = if rond then 24 else 4
+	for i = 0, n - 1 do
+		local large = 2 * demi * math.tan(math.pi / n) + 12
+		local mur = self:bloc(Vector3.new(8, haut - bas, large), CFrame.Angles(0, i / n * 2 * math.pi, 0) * CFrame.new(demi + 4, (haut + bas) / 2, 0), Kit.style(0, 0, 0, Enum.Material.SmoothPlastic, 1))
+		mur.Name = "Limite"
+		mur.CanQuery = false
+	end
+end
+
+-- Trampoline au pied d'un mur, réglé pour déposer le joueur `hauteur` studs plus haut
+-- (`vers` : direction du mur, `recul` : distance entre le trampoline et le mur).
+function Kit.remonter(self: Kit, position: Vector3, vers: Vector3, hauteur: number, recul: number?)
+	local g = workspace.Gravity
+	local saut = math.sqrt(2 * g * (hauteur + 14))
+	local montee = (saut - math.sqrt(2 * g * 14)) / g
+	self:trampoline(position, saut, vers, math.clamp(((recul or 11) - 2) / montee, 8, 60))
+end
+
 function Kit.apparition(self: Kit, position: Vector3)
 	self:module("Apparition", CFrame.new(position), self.accent)
 	local p = (self.repere * CFrame.new(position)).Position + Vector3.new(0, 3.5, 0)

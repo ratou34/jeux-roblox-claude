@@ -96,20 +96,20 @@ Config.PARTIE = {
 	REGEN_PAR_SECONDE = 12,
 	SOIN_MONTANT = 50,
 	SOIN_RECHARGE = 20,
-	HAUTEUR_VIDE = -60, -- tomber sous cette hauteur = éliminé (chaque carte peut avoir la sienne)
+	HAUTEUR_VIDE = -60, -- sous cette hauteur on est ramené en jeu, sans mourir (chaque carte a la sienne)
 	COMPTE_A_REBOURS = 4, -- secondes de compte à rebours avant chaque partie
-	DELAI_CREDIT = 8, -- un joueur qui tombe dans le vide est compté pour son dernier agresseur
+	DELAI_CREDIT = 8, -- secondes pendant lesquelles le dernier agresseur est crédité
 }
 
 Config.CARTE_DEPART = "Toits" -- Neon, Toits, Forge, Orbite ou Temple ; ensuite les joueurs votent
 
 Config.BOTS = {
-	COMBATTANTS_MIN = 6, -- des bots complètent la partie jusqu'à ce nombre (0 = jamais de bots)
+	COMBATTANTS_MIN = 10, -- des bots complètent la partie jusqu'à ce nombre (0 = jamais de bots)
 	DEGATS = 0.55, -- leurs dégâts, par rapport à ceux d'un joueur
 	REACTION = { 0.35, 0.75 }, -- secondes avant de tirer sur quelqu'un qu'ils découvrent
 	PRECISION = { 2.0, 5.2 }, -- degrés d'erreur (le meilleur bot, le moins bon)
 	VITESSE = 27,
-	PORTEE_VUE = 170,
+	PORTEE_VUE = 220,
 }
 
 Config.ECONOMIE = {

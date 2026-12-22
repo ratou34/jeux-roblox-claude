@@ -25,6 +25,9 @@ local JADE = S(40, 230, 160, M.Neon)
 local JADE_MAT = S(46, 128, 98, M.Marble, 0, 0.1)
 local FLEUR = S(236, 78, 132, M.SmoothPlastic)
 
+local BOIS = S(124, 88, 56, M.WoodPlanks)
+local PAILLE = S(190, 158, 88, M.Fabric)
+
 type K = Kit.Kit
 
 local function arbre(k: K, p: Vector3, h: number, graine: number)
@@ -143,10 +146,148 @@ local function cascade(k: K, cf: CFrame, large: number, haut: number)
 	end)
 end
 
+-- Cabane sur pilotis : on joue dessus, dessous et sur son toit
+local function cabane(k: K, cf: CFrame, h: number)
+	k:dans(cf, function()
+		for _, sx in { -1, 1 } do
+			for _, sz in { -1, 1 } do
+				k:bloc(V(1.8, h + 11, 1.8), CFrame.new(sx * 10, (h + 11) / 2, sz * 8), ECORCE)
+			end
+		end
+		k:bloc(V(26, 1.4, 21), CFrame.new(0, h - 0.7, 0), BOIS)
+		k:bloc(V(20, 6, 0.8), CFrame.new(0, h + 3, 8.6), BOIS)
+		k:bloc(V(0.8, 3, 15), CFrame.new(10.6, h + 1.5, 0), BOIS)
+		k:bloc(V(28, 1, 23), CFrame.new(0, h + 11.5, 0), PAILLE)
+		k:decor(function()
+			k:coin(V(28, 6, 11.5), CFrame.new(0, h + 15, 5.75) * CFrame.Angles(0, math.pi, 0), PAILLE)
+			k:coin(V(28, 6, 11.5), CFrame.new(0, h + 15, -5.75), PAILLE)
+			for q = -4, 4 do
+				k:bloc(V(0.2, 0.1, 21), CFrame.new(q * 2.9, h + 0.03, 0), ECORCE)
+			end
+			for _, sx in { -10, 10 } do
+				k:boule(0.8, CFrame.new(sx, h + 8.4, -9), S(255, 196, 90, M.Neon))
+			end
+		end)
+		k:lumiere(V(0, h + 8, 0), Color3.fromRGB(255, 190, 100), 30, 1.4)
+	end)
+end
+
+local function pontCorde(k: K, a: Vector3, b: Vector3)
+	local cf = CFrame.lookAt((a + b) / 2, b)
+	local l = (b - a).Magnitude
+	k:dans(cf, function()
+		k:bloc(V(6, 0.7, l), CFrame.new(0, -0.35, 0), BOIS)
+		k:decor(function()
+			for q = 0, math.floor(l / 2.4) do
+				k:bloc(V(6.4, 0.2, 1.4), CFrame.new(0, 0.05, -l / 2 + 1 + q * 2.4), ECORCE)
+			end
+			for _, sx in { -3.1, 3.1 } do
+				k:bloc(V(0.3, 0.3, l), CFrame.new(sx, 3, 0), PAILLE)
+			end
+		end)
+	end)
+end
+
+-- Le deuxième cercle de la carte : petites pyramides, village, aqueduc, statue, grands arbres
+local function jungle(k: K, i: number)
+	-- petite pyramide dans l'angle, avec son obélisque
+	k:dans(CFrame.new(188, 0, 188), function()
+		k:bloc(V(58, 10, 58), CFrame.new(0, 5, 0), PIERRE)
+		k:bloc(V(40, 9, 40), CFrame.new(0, 14.5, 0), PIERRE_3)
+		k:bloc(V(24, 8, 24), CFrame.new(0, 23, 0), PIERRE)
+		k:coin(V(12, 27, 34), CFrame.new(0, 13.5, -29) , PIERRE_2)
+		k:coin(V(12, 10, 20), CFrame.new(-39, 5, 14) * CFrame.Angles(0, math.pi / 2, 0), PIERRE_2)
+		k:bloc(V(4, 15, 4), CFrame.new(0, 34.5, 5), JADE_MAT)
+		k:decor(function()
+			k:bloc(V(59, 1, 59), CFrame.new(0, 9.55, 0), PIERRE_2)
+			k:bloc(V(41, 1, 41), CFrame.new(0, 18.55, 0), PIERRE_2)
+			k:bloc(V(25, 1, 25), CFrame.new(0, 26.55, 0), PIERRE_2)
+			k:bloc(V(4.3, 0.6, 4.3), CFrame.new(0, 38, 5), OR)
+			k:bloc(V(4.3, 0.6, 4.3), CFrame.new(0, 33, 5), JADE)
+			for q = -2, 2 do
+				k:bloc(V(4, 4, 0.4), CFrame.new(q * 10, 5, -29.1), PIERRE_3)
+				k:bloc(V(2, 0.5, 0.5), CFrame.new(q * 10, 5.6, -29.2), JADE)
+				k:bloc(V(0.4, 4, 4), CFrame.new(-29.1, 5, q * 10), PIERRE_3)
+				k:bloc(V(0.5, 0.5, 2), CFrame.new(-29.2, 5.6, q * 10), OR)
+			end
+			k:bloc(V(0.5, 8, 12), CFrame.new(-29, 6, -20), MOUSSE)
+		end)
+		k:apparition(V(-24, 10, 24))
+		k:soin(V(0, 27, -6))
+		k:trampoline(V(-24, 10, -14), 124, V(-1, 0, -1), 46)
+		k:remonter(V(-38, 0, -20), V(1, 0, 0), 10, 9)
+		k:grappin(V(0, 62, 0))
+		k:lumiere(V(0, 34, 0), Color3.fromRGB(80, 255, 180), 40, 1.8)
+	end)
+	-- le village perché : trois cabanes et des ponts de corde
+	cabane(k, CFrame.new(108, 0, 206), 13)
+	cabane(k, CFrame.new(60, 0, 190) * CFrame.Angles(0, 0.4, 0), 17)
+	cabane(k, CFrame.new(62, 0, 146) * CFrame.Angles(0, -0.3, 0), 11)
+	pontCorde(k, V(95, 13, 203), V(72.6, 17, 192))
+	pontCorde(k, V(61, 17, 180), V(62, 11, 156))
+	k:coin(V(8, 11, 22), CFrame.new(84, 5.5, 146) * CFrame.Angles(0, -math.pi / 2, 0), BOIS)
+	k:remonter(V(108, 0, 184), V(0, 0, 1), 13, 11)
+	k:remonter(V(40, 0, 192), V(1, 0, 0), 17, 9)
+	k:apparition(V(120, 0, 160))
+	-- l'arche au-dessus du chemin, et l'aqueduc : de longs murs pour courir
+	for _, sx in { -1, 1 } do
+		k:bloc(V(7, 27.6, 8), CFrame.new(sx * 14.5, 11, 158), PIERRE)
+		k:decor(function()
+			k:bloc(V(7.6, 1, 8.6), CFrame.new(sx * 14.5, 14, 158), OR)
+			k:bloc(V(3, 5, 0.4), CFrame.new(sx * 14.5, 8, 153.9), JADE)
+		end)
+	end
+	k:bloc(V(40, 6, 9), CFrame.new(0, 27.8, 158), PIERRE_3)
+	k:decor(function()
+		k:bloc(V(8, 6.4, 1), CFrame.new(0, 28, 153.4), PIERRE_2)
+		k:bloc(V(1.6, 0.8, 0.5), CFrame.new(-1.8, 28.8, 152.8), JADE)
+		k:bloc(V(1.6, 0.8, 0.5), CFrame.new(1.8, 28.8, 152.8), JADE)
+	end)
+	k:grappin(V(0, 50, 158))
+	mur(k, CFrame.new(150, 0, 96) * CFrame.Angles(0, math.pi / 2, 0), 48, 20)
+	mur(k, CFrame.new(206, 0, 126), 44, 22)
+	mur(k, CFrame.new(150, 0, 128) * CFrame.Angles(0, 0.5, 0), 30, 16)
+	mur(k, CFrame.new(41, 0, 220) * CFrame.Angles(0, math.pi / 2, 0), 30, 18)
+	-- la tête de pierre géante, à moitié enterrée
+	k:dans(CFrame.new(214, 0, 66) * CFrame.Angles(0, -math.pi / 2 + 0.3, 0), function()
+		k:bloc(V(22, 24, 20), CFrame.new(0, 11, 0), PIERRE_2)
+		k:bloc(V(26, 5, 23), CFrame.new(0, 25, 0), PIERRE_3)
+		k:decor(function()
+			for _, sx in { -5, 5 } do
+				k:bloc(V(5, 2.6, 0.8), CFrame.new(sx, 16, -10.2), S(40, 36, 32, M.Slate))
+				k:bloc(V(2, 1.4, 0.6), CFrame.new(sx, 16, -10.6), JADE)
+				k:bloc(V(3, 12, 6), CFrame.new(sx * 2.4, 13, 0), PIERRE)
+			end
+			k:bloc(V(4, 8, 2.6), CFrame.new(0, 13, -10.6), PIERRE_3)
+			k:bloc(V(12, 2.4, 1), CFrame.new(0, 6.4, -10.2), S(40, 36, 32, M.Slate))
+			k:bloc(V(27, 1, 24), CFrame.new(0, 27.6, 0), MOUSSE)
+		end)
+	end)
+	k:remonter(V(200, 0, 78), V(1, 0, -0.8), 28, 11)
+	k:grappin(V(190, 56, 90))
+	k:trampoline(V(140, 0, 60), 122, V(-1, 0, 0), 54)
+	-- colonnes, blocs tombés, arbres et plantes
+	colonne(k, V(128, 0, 132), 18, false)
+	colonne(k, V(176, 0, 112), 12, true)
+	colonne(k, V(132, 0, 230), 20, false)
+	colonne(k, V(230, 0, 128), 9, true)
+	for q, c in { { 170, 76 }, { 134, 184 }, { 226, 152 }, { 92, 232 }, { 158, 44 }, { 62, 238 } } do
+		k:bloc(V(7, 4 + q % 3, 5), CFrame.new(c[1], (4 + q % 3) / 2, c[2]) * CFrame.Angles(0, q * 0.7, 0), if q % 2 == 0 then PIERRE else PIERRE_2)
+	end
+	for q, c in { { 236, 236 }, { 150, 232 }, { 236, 178 }, { 180, 40 }, { 236, 96 }, { 86, 170 }, { 38, 243 } } do
+		arbre(k, V(c[1], 0, c[2]), 56 + q * 13 % 24, 60 + i * 10 + q)
+	end
+	for q = 0, 12 do
+		local a = q * 2.4
+		fougere(k, V(170 + math.cos(a) * (20 + q * 2.6), 0, 130 + math.sin(a) * (18 + q * 2.6)), 1.1 + q % 3 * 0.4, q + i)
+	end
+	k:cable(V(150, 20, 96), V(108, 24, 200), 5, 0.4, FEUILLE)
+end
+
 local Temple = {
 	id = "Temple",
 	nom = "Temple perdu",
-	description = "Une pyramide dans la jungle, des cascades et un passage secret.",
+	description = "Une grande jungle : la pyramide, ses ruines, un village perché et un passage secret.",
 	accent = Color3.fromRGB(60, 230, 160),
 	vide = -40,
 	gravite = 196.2,
@@ -159,26 +300,26 @@ local Temple = {
 		ColorShift_Top = Color3.fromRGB(255, 226, 170),
 		ColorShift_Bottom = Color3.fromRGB(60, 110, 70),
 		etoiles = 0,
-		brume = { Density = 0.3, Offset = 0.2, Color = Color3.fromRGB(200, 220, 200), Decay = Color3.fromRGB(120, 150, 120), Glare = 0.4, Haze = 1.6 },
+		brume = { Density = 0.24, Offset = 0.2, Color = Color3.fromRGB(200, 220, 200), Decay = Color3.fromRGB(120, 150, 120), Glare = 0.4, Haze = 1.6 },
 		teinte = Color3.fromRGB(255, 250, 238),
 	},
 }
 
 function Temple.construire(k: K)
 	-- Le sol de la clairière, les bassins et les chemins
-	k:bloc(V(270, 6, 270), CFrame.new(0, -5.4, 0), TERRE)
+	k:bloc(V(540, 6, 540), CFrame.new(0, -5.4, 0), TERRE)
 	for i = 0, 3 do
 		k:dans(CFrame.Angles(0, i * math.pi / 2, 0), function()
-			k:bloc(V(94, 2.4, 94), CFrame.new(80, -1.2, 80), HERBE)
-			k:bloc(V(22, 2.4, 90), CFrame.new(0, -1.2, 82), PIERRE)
+			k:bloc(V(222, 2.4, 222), CFrame.new(144, -1.2, 144), HERBE)
+			k:bloc(V(22, 2.4, 218), CFrame.new(0, -1.2, 146), PIERRE)
 			k:decor(function()
-				for q = 0, 10 do
+				for q = 0, 26 do
 					k:bloc(V(20 - q % 3, 0.08, 0.4), CFrame.new(0, 0.03, 42 + q * 8), PIERRE_2)
 				end
 				for _, sx in { -1, 1 } do
-					k:bloc(V(1.4, 0.8, 90), CFrame.new(sx * 11.4, 0.1, 82), PIERRE_3)
+					k:bloc(V(1.4, 0.8, 218), CFrame.new(sx * 11.4, 0.1, 146), PIERRE_3)
 					-- rigoles d'eau de chaque côté du chemin
-					k:bloc(V(21, 0.4, 90), CFrame.new(sx * 22, -0.9, 82), EAU)
+					k:bloc(V(21, 0.4, 218), CFrame.new(sx * 22, -0.9, 146), EAU)
 				end
 			end)
 		end)
@@ -343,25 +484,30 @@ function Temple.construire(k: K)
 		end)
 	end
 
+	k:autour(4, function(i)
+		jungle(k, i)
+	end)
+	k:limites(249, -10, 320)
+
 	-- Falaises autour, avec quatre cascades
 	for i = 0, 3 do
 		k:dans(CFrame.Angles(0, i * math.pi / 2, 0), function()
-			for q = -6, 6 do
-				local h = 56 + (q * 23 + i * 11) % 34
-				k:bloc(V(24, h, 26), CFrame.new(q * 21, h / 2 - 5, 146 + (q % 2) * 5) * CFrame.Angles(0, (q % 3) * 0.12, 0), FALAISE)
+			for q = -11, 11 do
+				local h = 60 + (q * 23 + i * 11) % 40
+				k:bloc(V(24, h, 26), CFrame.new(q * 21, h / 2 - 5, 265 + (q % 2) * 5) * CFrame.Angles(0, (q % 3) * 0.12, 0), FALAISE)
 				k:decor(function()
-					k:bloc(V(25, 3, 27), CFrame.new(q * 21, h - 4, 146 + (q % 2) * 5), MOUSSE)
-					k:bloc(V(5, h * 0.4, 1), CFrame.new(q * 21 + 5, h * 0.72, 132.4), FEUILLE)
-					k:bloc(V(30, 14, 22), CFrame.new(q * 21, h + 4, 160) * CFrame.Angles(0.1, q, 0.1), if q % 2 == 0 then FEUILLE else FEUILLE_2)
+					k:bloc(V(25, 3, 27), CFrame.new(q * 21, h - 4, 265 + (q % 2) * 5), MOUSSE)
+					k:bloc(V(5, h * 0.4, 1), CFrame.new(q * 21 + 5, h * 0.72, 251.4), FEUILLE)
+					k:bloc(V(30, 14, 22), CFrame.new(q * 21, h + 4, 280) * CFrame.Angles(0.1, q, 0.1), if q % 2 == 0 then FEUILLE else FEUILLE_2)
 				end)
 			end
-			cascade(k, CFrame.new(-24, -1, 131.5) * CFrame.Angles(0, math.pi, 0), 13, 58)
-			cascade(k, CFrame.new(24, -1, 131.5) * CFrame.Angles(0, math.pi, 0), 13, 58)
+			cascade(k, CFrame.new(-24, -1, 250.5) * CFrame.Angles(0, math.pi, 0), 13, 58)
+			cascade(k, CFrame.new(24, -1, 250.5) * CFrame.Angles(0, math.pi, 0), 13, 58)
 		end)
 	end
-	k:particules(V(230, 40, 230), CFrame.new(0, 22, 0), { -- pollen dans la lumière
+	k:particules(V(440, 40, 440), CFrame.new(0, 22, 0), { -- pollen dans la lumière
 		Texture = "rbxasset://textures/particles/sparkles_main.dds",
-		Rate = 34,
+		Rate = 90,
 		Lifetime = NumberRange.new(5, 9),
 		Speed = NumberRange.new(0.4, 1.6),
 		SpreadAngle = Vector2.new(180, 180),

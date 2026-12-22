@@ -54,6 +54,7 @@ type Cerveau = {
 
 local cerveaux: { [Instance]: Cerveau } = {}
 local points: { Vector3 } = {}
+local PAS_MAX = 84 -- un déplacement (course ou bond) fait au plus cette distance
 local alea = Random.new()
 local surMort: (Instance) -> () = function() end
 
@@ -75,9 +76,28 @@ function Bots.preparerCarte(apparitions: { CFrame }, vide: number)
 		table.insert(points, cf.Position)
 	end
 	haut += 34
-	for x = -rayon, rayon, 11 do
-		for z = -rayon, rayon, 11 do
-			if x * x + z * z < (rayon + 6) ^ 2 then
+	-- on reste à l'intérieur des murs invisibles qui bordent la carte
+	local bords: { CFrame } = {}
+	if arene then
+		for _, mur in arene:GetChildren() do
+			if mur.Name == "Limite" and mur:IsA("BasePart") then
+				table.insert(bords, mur.CFrame)
+			end
+		end
+	end
+	local function dedans(x: number, z: number): boolean
+		for _, cf in bords do
+			local dehors = Vector3.new(cf.X, 0, cf.Z)
+			if Vector3.new(x, 0, z):Dot(dehors.Unit) > dehors.Magnitude - 9 then
+				return false
+			end
+		end
+		return true
+	end
+	local pas = if rayon > 170 then 13 else 11
+	for x = -rayon, rayon, pas do
+		for z = -rayon, rayon, pas do
+			if x * x + z * z < (rayon + 6) ^ 2 and dedans(x, z) then
 				local y = haut
 				for _ = 1, 4 do
 					local touche = workspace:Raycast(Vector3.new(x, y, z), Vector3.new(0, vide - y, 0), decor)
@@ -525,19 +545,22 @@ local function choisirObjectif(c: Cerveau)
 	local meilleur: Vector3?, meilleurScore = nil, math.huge
 	-- le plus souvent, ils courent : un bot qui vole tout le temps est impossible à viser
 	local aPied = alea:NextNumber() < 0.7
-	for _ = 1, 14 do
-		local p = points[alea:NextInteger(1, math.max(1, #points))]
-		if p then
-			local d = (p - ici).Magnitude
-			if d > 10 and d < 78 then
-				local score = alea:NextNumber(0, 34) + d * 0.15
-				if racineCible then
-					score += math.abs((p - racineCible.Position).Magnitude - ideale) * 0.6
-				end
-				if score < meilleurScore and (not aPied or cheminDirect(ici, p)) then
-					meilleur, meilleurScore = p, score
-				end
-			end
+	-- les cartes sont grandes : on tire au sort seulement parmi les endroits du coin
+	local proches: { Vector3 } = {}
+	for _, p in points do
+		local d = (p - ici).Magnitude
+		if d > 10 and d < PAS_MAX then
+			table.insert(proches, p)
+		end
+	end
+	for _ = 1, math.min(16, #proches) do
+		local p = proches[alea:NextInteger(1, #proches)]
+		local score = alea:NextNumber(0, 34) + (p - ici).Magnitude * 0.1
+		if racineCible then
+			score += math.abs((p - racineCible.Position).Magnitude - ideale) * 0.6
+		end
+		if score < meilleurScore and (not aPied or cheminDirect(ici, p)) then
+			meilleur, meilleurScore = p, score
 		end
 	end
 	if not meilleur then

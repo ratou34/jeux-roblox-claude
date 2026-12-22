@@ -17,7 +17,7 @@ local nomCarte = process.args[2]
 local infos = Arene.charger(nomCarte or "Neon")
 local solides = {}
 local arene = ws:FindFirstChild("Arene")
-for _, d in arene:GetDescendants() do if d:IsA("BasePart") and d.CanCollide then table.insert(solides, d) end end
+for _, d in arene:GetDescendants() do if d:IsA("BasePart") and d.CanCollide and d.CanQuery then table.insert(solides, d) end end
 local monde = Sim.monde(solides)
 monde.gravite = ws.Gravity
 
@@ -41,13 +41,14 @@ local function joueurNeuf(depart, regard)
 		return function() end
 	end })
 	local perso = { WaitForChild = function(_, n) return if n == "Humanoid" then hum else racine end, GetDescendants = function() return {} end, DescendantAdded = Sim.signal(), FindFirstChild = function(_, n) return if n == "HumanoidRootPart" then racine else nil end }
+	local avantCamera = {}
 	local camera = { CFrame = CFrame.lookAt(depart, depart + regard), FieldOfView = 80, ViewportSize = Vector2.new(1280, 720) }
 	local joueur = { Character = nil, CharacterAdded = Sim.signal(), PlayerScripts = {}, WaitForChild = function() return { WaitForChild = function() return { __module = { GetControls = function() return { GetMoveVector = function() return touches.mv or V0 end } end } } end } end, GetAttribute = function() return nil end, SetAttribute = function() end, UserId = 1 }
 	local bus = setmetatable({}, { __index = function(t, k) local r = { FireServer = function() end, OnClientEvent = Sim.signal() } rawset(t, k, r) return r end })
 	local services = {
 		CollectionService = collection, Players = { LocalPlayer = joueur },
 		ContextActionService = { BindActionAtPriority = function(_, n, f) actions[n] = f end, BindAction = function(_, n, f) actions[n] = f end, SetTitle = function() end },
-		RunService = { PreSimulation = { Connect = function(_, f) table.insert(presim, f) end }, BindToRenderStep = function(_, _, _, f) table.insert(rendu, f) end, Heartbeat = Sim.signal(), RenderStepped = Sim.signal() },
+		RunService = { PreSimulation = { Connect = function(_, f) table.insert(presim, f) end }, BindToRenderStep = function(_, _, prio, f) table.insert(if prio < Enum.RenderPriority.Camera.Value then avantCamera else rendu, f) end, Heartbeat = Sim.signal(), RenderStepped = Sim.signal() },
 		UserInputService = { JumpRequest = Sim.signal(), TouchEnabled = false, KeyboardEnabled = true, WindowFocusReleased = Sim.signal(), InputChanged = Sim.signal() },
 		TweenService = { Create = function() return { Play = function() end } end },
 	}
@@ -82,6 +83,7 @@ local function joueurNeuf(depart, regard)
 		while ctx.horloge < fin do
 			local dt = 1 / 60
 			ctx.horloge += dt
+			for _, g in avantCamera do g(dt) end
 			if self.cible then self.regard = (self.cible - R.pos).Unit end
 			camera.CFrame = CFrame.lookAt(R.pos + Vector3.new(0, 1.5, 0), R.pos + Vector3.new(0, 1.5, 0) + self.regard)
 			if f then f(self) end
@@ -214,7 +216,15 @@ end)
 essai("grappin : après le sol, la recharge dure bien 1,5 s", function()
 	local j = neuf()
 	local cible = nil
-	for a = 0, 191 do local d = Vector3.new(math.cos(a * math.pi / 24), 0.05 + (a // 48) * 0.12, math.sin(a * math.pi / 24)).Unit local r = monde:rayon(j.R.pos + Vector3.new(0, 1.5, 0), d * 150) if r and r.Distance > 20 then cible = r.Position break end end
+	for a = 0, 191 do local d = Vector3.new(math.cos(a * math.pi / 24), 0.05 + (a // 48) * 0.12, math.sin(a * math.pi / 24)).Unit local r = monde:rayon(j.R.pos + Vector3.new(0, 1.5, 0), d * 120) if r and r.Distance > 20 then
+		-- une vraie surface, pas un bord : les rayons voisins touchent au même endroit
+		local large = true
+		for _, e in { Vector3.new(0, 0.03, 0), Vector3.new(0, -0.03, 0), Vector3.new(0.03, 0, 0), Vector3.new(0, 0, 0.03), Vector3.new(-0.03, 0, 0), Vector3.new(0, 0, -0.03) } do
+			local v = monde:rayon(j.R.pos + Vector3.new(0, 1.5, 0), (d + e).Unit * 120)
+			if not v or math.abs(v.Distance - r.Distance) > 14 then large = false end
+		end
+		if large then cible = r.Position break end
+	end end
 	assert(cible, "rien à accrocher") j:viser(cible) j:avancer(1 / 60)
 	j:appuyer("VelociteGrappin") assert(j.sons[#j.sons] == "grappin_tir", "pas parti") j:avancer(0.15)
 	j:appuyer("VelociteSaut") j:relacher("VelociteSaut") -- on lâche en sautant
