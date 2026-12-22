@@ -7,7 +7,7 @@ local Faux = require("./faux_roblox")
 local F = Faux.creer(process.args[1])
 local roblox = require("@lune/roblox")
 local ecrans = {}
-if process.args[3] then F.pieces = serde.decode("json", fs.readFile(process.args[3])) local ids = F.requerirServeur(F.service("ReplicatedStorage").Shared.Config).ARMES_3D.ID_SKINS for k = 2, 5 do if ids[k] then F.pieces[tostring(ids[k])] = F.pieces[tostring(k)] end end end
+if process.args[3] then F.pieces = serde.decode("json", fs.readFile(process.args[3])) local ids = F.requerirServeur(F.service("ReplicatedStorage").Shared.Config).ARMES_3D.ID_SKINS ids[5] = ids[5] or 5555 for k = 2, 5 do if ids[k] then F.pieces[tostring(ids[k])] = F.pieces[tostring(k)] end end end
 local D = F.donnees
 
 -- enregistre l'interface visible, pour la dessiner avec tests/ecrans.js

@@ -12,6 +12,7 @@ local Armes3D = require(ReplicatedStorage.Shared.Armes3D)
 local Assembleur = require(ReplicatedStorage.Shared.Assembleur)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Ornements3D = require(ReplicatedStorage.Shared.Ornements3D)
+local Viseurs3D = require(ReplicatedStorage.Shared.Viseurs3D)
 
 local Kit = require(script.Parent.Cartes.Kit)
 
@@ -58,7 +59,7 @@ end
 -- Les pièces des fichiers en plus. Le jeu marche sans elles ; elles ajoutent :
 --   VelociteSkins2.glb et 3 : les nouveaux skins (et leurs sculptures)
 --   VelociteSkins4.glb : les sculptures des skins qui étaient déjà là (tête du Dragon…)
---   VelociteSkins5.glb : Infernal Wrath
+--   VelociteSkins5.glb : Infernal Wrath, et les lunettes en rectangle
 local PAQUET_RELIEFS = 4
 local DERNIER_PAQUET = 5
 local function piecesDuPaquet(paquet: number): { [string]: boolean }
@@ -76,6 +77,13 @@ local function piecesDuPaquet(paquet: number): { [string]: boolean }
 						noms[`{piece}_{nom}_{skin.id}`] = true
 					end
 				end
+			end
+		end
+	end
+	if paquet == DERNIER_PAQUET then
+		for _, pieces in Viseurs3D do
+			for _, piece in pieces do
+				noms[piece.nom] = true
 			end
 		end
 	end

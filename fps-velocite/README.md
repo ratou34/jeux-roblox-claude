@@ -312,7 +312,7 @@ Même méthode que pour les armes, avec quatre fichiers de plus :
 | `blender/export/VelociteSkins2.glb` | nouveaux skins (1re partie)                                    | `ID_SKINS[2]`        |
 | `blender/export/VelociteSkins3.glb` | nouveaux skins (2e partie)                                     | `ID_SKINS[3]`        |
 | `blender/export/VelociteSkins4.glb` | sculptures de Carbone, Néon, Or et Dragon                      | `ID_SKINS[4]`        |
-| `blender/export/VelociteSkins5.glb` | **Infernal Wrath** (textures et sculptures)                    | `ID_SKINS[5]`        |
+| `blender/export/VelociteSkins5.glb` | **Infernal Wrath** et les lunettes en rectangle                | `ID_SKINS[5]`        |
 
 **Importer 3D** → clic droit sur le modèle → **Enregistrer sur Roblox** → copie l'ID dans
 `Config.ARMES_3D.ID_SKINS` (ou dans les attributs `IdSkins2`, `IdSkins3`, `IdSkins4`, `IdSkins5` de ReplicatedStorage).
@@ -321,6 +321,8 @@ Même méthode que pour les armes, avec quatre fichiers de plus :
 > Il reste `VelociteSkins5.glb`.
 
 ### Infernal Wrath
+
+![Infernal Wrath](blender/apercus/Planche_Infernal.jpg)
 
 Il remplace l'ancien Démoniaque (ceux qui l'avaient le reçoivent à la place). Tout est dans `blender/infernal.py` :
 
@@ -331,6 +333,9 @@ Il remplace l'ancien Démoniaque (ceux qui l'avaient le reçoivent à la place).
   RÉGLAGES > *Auras autour des armes*, et s'allège avec *Effets réduits*.
 
 Les sculptures sont posées sur l'arme d'origine, qui n'est pas modifiée : mêmes dégâts, même visée, même recharge.
+`VelociteSkins5.glb` contient aussi les **lunettes en rectangle** du Pulsar et de l'Éventail, pour tous les skins
+(`lunettes_larges` dans `ornements.py`). Sans ce fichier, le jeu garde les anciennes.
+
 Moins de 16 000 triangles par arme pour le skin, avec une seule texture de 512 pixels pour les sculptures.
 
 Pour modifier une arme ou un skin, change le script puis relance-le (environ 30 minutes, les textures
@@ -509,6 +514,7 @@ lune run tests/partie_complete.luau build/Velocite.rbxlx
 | `partie_complete.luau`    | une session entière : menus, achats, coffres, combat, bots, mort, fin, vote       |
 | `tir.luau`                | le recul revient, la visée ne se décale pas, les balles touchent                  |
 | `visee_air.luau`          | la visée tient en l'air, assistances et dégâts comptés                            |
+| `rendu_skin.py`           | dessine un skin à partir des fichiers `.glb` exportés                             |
 | `economie.luau`           | chances des coffres, garantie, triche, sauvegarde                                 |
 | `mouvement.luau`          | course, sauts, glissade, dash, grappins enchaînés, murs, jeu au hasard             |
 | `cartes.luau`, `bots.luau` | apparitions, soins, blocs qui flottent ; bots qui se déplacent partout             |

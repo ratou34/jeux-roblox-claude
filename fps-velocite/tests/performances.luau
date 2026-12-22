@@ -4,7 +4,7 @@ local process = require("@lune/process")
 local fs, serde = require("@lune/fs"), require("@lune/serde")
 local Faux = require("./faux_roblox")
 local F = Faux.creer(process.args[1])
-if process.args[3] then F.pieces = serde.decode("json", fs.readFile(process.args[3])) local ids = F.requerirServeur(F.service("ReplicatedStorage").Shared.Config).ARMES_3D.ID_SKINS for k = 2, 5 do if ids[k] then F.pieces[tostring(ids[k])] = F.pieces[tostring(k)] end end end
+if process.args[3] then F.pieces = serde.decode("json", fs.readFile(process.args[3])) local ids = F.requerirServeur(F.service("ReplicatedStorage").Shared.Config).ARMES_3D.ID_SKINS ids[5] = ids[5] or 5555 for k = 2, 5 do if ids[k] then F.pieces[tostring(ids[k])] = F.pieces[tostring(k)] end end end
 local RS, WS = F.service("ReplicatedStorage"), F.service("Workspace")
 F.requerirServeur(RS.Shared.Config).CARTE_DEPART = process.args[2]
 F.demarrerServeur() F.connecter() F.avancer(2) F.cliquer("JOUER") F.avancer(6)

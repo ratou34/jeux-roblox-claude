@@ -40,6 +40,7 @@ def armure(points_zy, x, epaisseur=0.03, bord=0.016, creux=0.45, centre=None):
     """Plaque d'armure taillée : bord biseauté, liseré en relief, panneau creusé au milieu.
     `centre` = (z, y) : le panneau remonte en arête vers ce point, comme une pierre taillée."""
     bm = bmesh.new()
+    matiere = bm.faces.layers.int.new("mat")  # (avant les faces : une couche ajoutée après les invalide)
     vs = [bm.verts.new((x, y, z)) for z, y in points_zy]
     f = bm.faces.new(vs)
     bm.normal_update()
@@ -51,7 +52,6 @@ def armure(points_zy, x, epaisseur=0.03, bord=0.016, creux=0.45, centre=None):
         bm.faces.remove(f)
     bmesh.ops.translate(bm, vec=(epaisseur * 0.55, 0, 0), verts=haut.verts)
     bm.normal_update()
-    matiere = bm.faces.layers.int.new("mat")
     for ep, h in ((bord * 0.55, epaisseur * 0.45), (bord * 0.8, 0.0), (bord * 0.35, -epaisseur * creux)):
         for q in bmesh.ops.inset_region(bm, faces=[haut], thickness=ep, depth=h, use_even_offset=True)["faces"]:
             q[matiere] = ACIER if h >= 0 else OBSIDIENNE

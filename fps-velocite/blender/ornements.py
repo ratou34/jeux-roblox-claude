@@ -968,6 +968,7 @@ def separer_mobile(ob, nom, suffixe):
     """Coupe un relief en deux : ce qui est fixe, et ce qui suit le chargeur."""
     att = ob.data.attributes.get("mob")
     vals = [d.value for d in att.data] if att else [0] * len(ob.data.polygons)
+    ob.name = ob.data.name = "_" + ob.name  # libère le nom : les morceaux s'appellent exactement « Orne_Pulsar_Infernal »
     res = []
     for valeur, ajout in ((0, ""), (1, "Chargeur")):
         if valeur not in vals:
@@ -987,6 +988,50 @@ def separer_mobile(ob, nom, suffixe):
 
 
 PAQUET_RELIEFS = 4  # les reliefs des skins du premier fichier (VelociteArmes.glb, déjà importé)
+
+
+FICHIER_VISEURS = os.path.join(RACINE, "src", "shared", "Viseurs3D.luau")
+ELARGIR = 0.07  # de chaque côté : la fenêtre passe de 13 × 13 à 27 × 13
+
+
+def lunettes_larges(objets):
+    """Les lunettes du Pulsar et de l'Éventail en rectangle : on écarte leurs deux montants. Les UV ne bougent pas,
+    donc tous les skins déjà cuits vont dessus. Renvoie {arme: {pièce: (nom, centre, taille)}}."""
+    res = {}
+    for i, nom_arme in enumerate(("Pulsar", "Eventail")):
+        arme = ARMES[nom_arme]
+        for piece in ("Corps", "Lumieres", "Verre"):
+            for nom, ob in decouper(arme.objets[piece], nom_arme, piece, arme.groupe_des_blocs):
+                me, par_bloc = ob.data, {}
+                for p, d in zip(me.polygons, me.attributes["bloc"].data):
+                    par_bloc.setdefault(d.value, set()).update(p.vertices)
+                bouge = 0
+                for sommets in par_bloc.values():
+                    pts = [me.vertices[k].co for k in sommets]
+                    if min(p.z for p in pts) > 0.595 * ECHELLE and min(p.y for p in pts) > 0.1 * ECHELLE and max(p.y for p in pts) < 0.45 * ECHELLE:
+                        for p in pts:
+                            if abs(p.x) > 0.04 * ECHELLE:
+                                p.x += math.copysign(ELARGIR * ECHELLE, p.x)
+                                bouge += 1
+                if not bouge:
+                    supprimer(ob)
+                    continue
+                me.materials.clear()
+                ob.name = me.name = f"{nom_arme}_{nom}Large"
+                centre, taille = boite_roblox(ob)
+                res.setdefault(nom_arme, {})[nom] = (ob.name, centre, taille)
+                ob.location = (i * 4.0, 6.0, 0)
+                objets.append(ob)
+    L = ["--!strict", "-- ⚠️ FICHIER GÉNÉRÉ par blender/generer_armes.py (--exporter-paquets) — ne pas modifier à la main.",
+         "-- Les lunettes en rectangle (dans VelociteSkins5.glb) : elles remplacent les pièces d'origine du même nom.",
+         "export type Piece = { nom: string, taille: Vector3, centre: Vector3 }", "local viseurs: { [string]: { [string]: Piece } } = {"]
+    for arme, pieces in res.items():
+        L.append(f"\t{arme} = {{")
+        L += [f'\t\t{p} = {{ nom = "{n}", taille = {vec_luau(t)}, centre = {vec_luau(c)} }},' for p, (n, c, t) in pieces.items()]
+        L.append("\t},")
+    with open(FICHIER_VISEURS, "w", encoding="utf-8") as fh:
+        fh.write("\n".join(L + ["}", "", "return viseurs", ""]))
+    print("  lunettes larges : " + ", ".join(n for p in res.values() for n, _, _ in p.values()))
 
 
 def exporter_paquets(numeros):
@@ -1021,6 +1066,8 @@ def exporter_paquets(numeros):
                         morceau.location = (i * 4.0, k * 3.0, 0)
                         objets.append(morceau)
                     supprimer(ob)
+        if paquet == 5 and paquet in numeros:
+            lunettes_larges(objets)
         if paquet in numeros and objets:
             bpy.ops.object.select_all(action="DESELECT")
             for ob in objets:

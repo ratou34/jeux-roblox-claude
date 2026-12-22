@@ -16,6 +16,7 @@ local Manifeste = require(script.Parent.Modeles3D)
 local Armes3D = require(script.Parent.Armes3D)
 local Config = require(script.Parent.Config)
 local Ornements3D = require(script.Parent.Ornements3D)
+local Viseurs3D = require(script.Parent.Viseurs3D)
 
 export type Options = {
 	ancre: boolean?, -- true pour les éléments du décor, false pour ce qui bouge (armes portées)
@@ -269,17 +270,33 @@ local function construireArme(nom: string, opts: Options): Model
 
 	if avecMeshes then
 		local retournement = if importInverse(meshes) then CFrame.Angles(0, math.pi, 0) else CFrame.identity
-		for nomPiece, piece in pieces do
-			local source = meshes[piece.nom]
+		local larges: { [string]: Viseurs3D.Piece } = Viseurs3D[nom] or {}
+		for nomPiece, origine in pieces do
+			local source = meshes[origine.nom]
 			if not source then
 				continue
 			end
+			-- la lunette en rectangle, si son fichier est là (elle garde la texture de la pièce d'origine)
+			local large = larges[nomPiece]
+			local forme = if large then meshes[large.nom] else nil
+			local piece = if large and forme then large else origine
 			-- les grosses pièces sont découpées : Corps, Corps2, Corps3… (même texture)
 			local genre = if string.sub(nomPiece, 1, 5) == "Corps"
 				then "Corps"
 				elseif string.sub(nomPiece, 1, 8) == "Lumieres" then "Lumieres"
 				else "Verre"
-			local mesh = source:Clone()
+			local mesh = (forme or source):Clone()
+			if forme and genre == "Corps" then
+				mesh:ClearAllChildren()
+				local apparence = apparenceDe(source)
+				if apparence then
+					apparence:Clone().Parent = mesh
+				else
+					pcall(function()
+						mesh.TextureID = source.TextureID
+					end)
+				end
+			end
 			for _, enfant in mesh:GetChildren() do
 				if not (genre == "Corps" and enfant:IsA("SurfaceAppearance")) then
 					enfant:Destroy()
