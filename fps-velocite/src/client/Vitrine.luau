@@ -124,10 +124,12 @@ local function construire()
 			table.insert(lampes, l)
 		end
 	end
-	lampe(Vector3.new(4, 9, 9), rgb(255, 244, 228), 3.2, 26, false)
-	lampe(Vector3.new(-6, 6, 7), rgb(200, 215, 255), 1.6, 22, false)
-	lampe(Vector3.new(-6, 6, -5), couleurActuelle, 5, 18, true)
-	lampe(Vector3.new(6, 5, -5), couleurActuelle, 5, 18, true)
+	-- devant : du blanc, pour qu'on voie les vraies couleurs de l'arme ; derrière : la couleur de la rareté
+	lampe(Vector3.new(4, 9, 9), rgb(255, 246, 234), 3.8, 28, false)
+	lampe(Vector3.new(-6, 6, 8), rgb(214, 224, 255), 2.4, 26, false)
+	lampe(Vector3.new(1, 1.5, 9), rgb(255, 255, 255), 1.2, 20, false)
+	lampe(Vector3.new(-6, 6, -5), couleurActuelle, 2.2, 16, true)
+	lampe(Vector3.new(6, 5, -5), couleurActuelle, 2.2, 16, true)
 	lampe(Vector3.new(0, 10, -22), couleurActuelle, 4, 34, true)
 	local plafond = part(m, B, Vector3.new(3, 0.4, 3), C + Vector3.new(0, 18, 1), noir, M.Metal)
 	local spot = Instance.new("SpotLight")
@@ -563,7 +565,7 @@ function Vitrine.ouvrirCoffre(id: string, objet: Economie.Objet, fin: () -> ())
 			end
 			local secoue = CFrame.new(math.sin(s * 71) * 0.07 * tremble, math.abs(math.sin(s * 37)) * 0.12 * tremble, 0) * CFrame.Angles(math.sin(s * 53) * 0.05 * tremble, math.sin(s * 47) * 0.05 * tremble, math.sin(s * 61) * 0.06 * tremble)
 			coffre:poser(CFrame.new(SOL_COFFRE + Vector3.new(0, enfonce, 0)) * secoue, ouvert)
-			distanceVoulue = 9.5 - tremble * 2.2 + (if s > OUVRE then 0.6 else 0)
+			distanceVoulue = 10.8 - tremble * 2.2 + (if s > OUVRE then 0.6 else 0)
 			if s >= FIN and not termine then
 				termine = true
 				task.defer(function()

@@ -295,7 +295,7 @@ end
 --------------------------------------------------------------------------------
 
 local message = UI.texte({ Size = UDim2.fromOffset(1000, 46), Position = UDim2.fromScale(0.5, 0.27), AnchorPoint = MILIEU, Font = UI.TITRE, TextSize = 34, TextXAlignment = AUCUN, TextTransparency = 1 }, racine)
-local sousMessage = UI.texte({ Size = UDim2.fromOffset(1000, 24), Position = UDim2.new(0.5, 0, 0.27, 38), AnchorPoint = MILIEU, TextSize = 17, Font = UI.TEXTE, TextXAlignment = AUCUN, TextTransparency = 1 }, racine)
+local sousMessage = UI.texte({ Size = UDim2.fromOffset(820, 48), Position = UDim2.new(0.5, 0, 0.27, 50), AnchorPoint = MILIEU, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, TextSize = 17, Font = UI.TEXTE, TextXAlignment = AUCUN, TextTransparency = 1 }, racine)
 local traitMessage = UI.cadre({ Size = UDim2.fromOffset(0, 2), Position = UDim2.new(0.5, 0, 0.27, 24), AnchorPoint = MILIEU }, racine)
 UI.creer("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0), NumberSequenceKeypoint.new(1, 1) }) }, traitMessage)
 local jetonMessage = 0
@@ -445,7 +445,7 @@ do
 		{ "1 2 3 4", "changer d'arme" },
 		{ T(K.R), "recharger" },
 		{ "Tab", "scores" },
-		{ `{T(K.M)}  {T(K.K)}  {T(K.B)}`, "menu, arsenal, boutique" },
+		{ `M  {T(K.K)}  {T(K.B)}`, "menu, arsenal, boutique" },
 	} do
 		local y = 48 + (i - 1) * 30
 		local t = UI.texte({ Size = UDim2.fromOffset(126, 24), Position = UDim2.fromOffset(18, y), Text = l[1], TextSize = 13, BackgroundColor3 = UI.CLAIR, TextXAlignment = AUCUN }, aide)
@@ -810,6 +810,9 @@ RunService.RenderStepped:Connect(function(dt: number)
 	local depuis = t - mortA
 	local mort = not vivant and depuis < Config.PARTIE.DELAI_REAPPARITION + 1.5
 	ecranMort.Visible = mort
+	confirmation.Visible = not mort
+	gains.Visible = not mort
+	blocVitesse.Visible = not mort
 	if mort then
 		local reste = math.max(0, Config.PARTIE.DELAI_REAPPARITION - depuis)
 		mortJauge:regler(depuis / Config.PARTIE.DELAI_REAPPARITION)

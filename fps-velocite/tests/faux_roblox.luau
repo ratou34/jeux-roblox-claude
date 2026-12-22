@@ -1,0 +1,689 @@
+-- 🧪 UN FAUX ROBLOX, pour faire tourner ensemble les vrais scripts du serveur ET du joueur (sans Studio).
+-- Les propriétés et leurs types sont vérifiés avec la vraie base de données de Roblox (celle de Lune) :
+-- une faute de frappe dans un nom de propriété fait échouer le test.
+-- Pas de vraie physique : les personnages restent où on les pose.
+local luau = require("@lune/luau")
+local roblox = require("@lune/roblox")
+local Sim = require("./simulateur")
+
+local Faux = {}
+local V3, CF = roblox.Vector3, Sim.CFrame
+local V0 = V3.new(0, 0, 0)
+-- Dans Lune, Enum.KeyCode.K donne un nouvel objet à chaque fois : on garde le premier (pour s'en servir comme clé de table)
+local genres = {}
+local ENUM = setmetatable({}, { __index = function(_, genre)
+	if not genres[genre] then
+		local items = {}
+		local vrai = roblox.Enum[genre]
+		genres[genre] = setmetatable({}, { __index = function(_, n)
+			if n == "GetEnumItems" then return function() return vrai:GetEnumItems() end end
+			if items[n] == nil then items[n] = vrai[n] end
+			return items[n]
+		end })
+	end
+	return genres[genre]
+end })
+
+function Faux.creer(chemin)
+	local F = { horloge = 1000, erreurs = {}, avertis = {}, tweens = {}, fils = {} }
+
+	----------------------------------------------------------------------------
+	-- Les tâches (task.wait, spawn, delay…) sur une horloge simulée
+	----------------------------------------------------------------------------
+	local file = {}
+	local function noter(err, fil)
+		local texte = tostring(err)
+		if not F.erreurs[texte] then
+			F.erreurs[texte] = 0
+			table.insert(F.erreurs, texte .. "\n" .. (if fil then debug.traceback(fil) else ""))
+		end
+		F.erreurs[texte] += 1
+	end
+	local function reprendre(fil, ...)
+		local r = table.pack(coroutine.resume(fil, ...))
+		if not r[1] then noter(r[2], fil) end
+	end
+	local function lancer(f, ...)
+		local fil = if type(f) == "thread" then f else coroutine.create(f)
+		reprendre(fil, ...)
+		return fil
+	end
+	local task = {
+		spawn = lancer,
+		defer = function(f, ...) local a = table.pack(...) table.insert(file, { a = F.horloge, f = function() lancer(f, table.unpack(a, 1, a.n)) end }) end,
+		delay = function(d, f, ...) local a = table.pack(...) table.insert(file, { a = F.horloge + (d or 0), f = function() lancer(f, table.unpack(a, 1, a.n)) end }) end,
+		wait = function(d)
+			local fil, debut = coroutine.running(), F.horloge
+			table.insert(file, { a = F.horloge + math.max(d or 0, 1 / 60), f = function() reprendre(fil, F.horloge - debut) end })
+			return coroutine.yield()
+		end,
+		cancel = function() end,
+	}
+	local function signal()
+		local s = { liste = {} }
+		local function connecter(_, f, une)
+			local c = { Connected = true }
+			local e = { f = f, une = une, c = c }
+			function c.Disconnect() c.Connected = false local i = table.find(s.liste, e) if i then table.remove(s.liste, i) end end
+			table.insert(s.liste, e)
+			return c
+		end
+		function s:Connect(f) assert(type(f) == "function", "Connect sans fonction") return connecter(s, f, false) end
+		function s:Once(f) return connecter(s, f, true) end
+		function s:Wait()
+			local fil = coroutine.running()
+			connecter(s, function(...) reprendre(fil, ...) end, true)
+			return coroutine.yield()
+		end
+		function s:tirer(...)
+			for _, e in table.clone(s.liste) do
+				if e.une then e.c.Disconnect() end
+				lancer(e.f, ...)
+			end
+		end
+		return s
+	end
+	F.signal = signal
+
+	----------------------------------------------------------------------------
+	-- Les instances
+	----------------------------------------------------------------------------
+	local meta = {}
+	local donnees = setmetatable({}, { __mode = "k" }) -- objet -> { classe, props, enfants, signaux, attributs }
+	local modeles = {} -- une vraie instance Lune par classe, pour les valeurs par défaut et les types
+	local ABSTRAITES = { Players = "Folder", RunService = "Folder", UserInputService = "Folder" }
+	local function modele(classe)
+		local m = modeles[classe]
+		if m == nil then
+			local ok, r = pcall(roblox.Instance.new, ABSTRAITES[classe] or classe)
+			m = if ok then r else false
+			modeles[classe] = m
+		end
+		return m
+	end
+	local essais = {} -- une autre instance par classe, où l'on essaie les affectations
+	local function essai(classe)
+		if essais[classe] == nil and modele(classe) then essais[classe] = modele(classe):Clone() end
+		return essais[classe]
+	end
+	local REFERENCES = { Parent = true, PrimaryPart = true, CurrentCamera = true, Part0 = true, Part1 = true, Attachment0 = true, Attachment1 = true, Adornee = true, Value = true, Character = true, CameraSubject = true, SoundGroup = true, SelectedObject = true, WorldRoot = true, Root = true }
+	local EVENEMENTS = {}
+	for _, n in { "ChildAdded", "ChildRemoved", "DescendantAdded", "DescendantRemoving", "AncestryChanged", "Changed", "AttributeChanged", "Destroying", "MouseEnter", "MouseLeave", "MouseButton1Click", "MouseButton1Down", "MouseButton1Up", "Activated", "InputBegan", "InputChanged", "InputEnded", "Died", "StateChanged", "Touched", "Ended", "Loaded", "OnClientEvent", "OnServerEvent", "PlayerAdded", "PlayerRemoving", "CharacterAdded", "CharacterRemoving", "Heartbeat", "RenderStepped", "Stepped", "PreSimulation", "PostSimulation", "PreRender", "JumpRequest", "WindowFocusReleased", "WindowFocused", "LastInputTypeChanged", "FocusLost", "HealthChanged", "Running" } do EVENEMENTS[n] = true end
+	local M = {} -- méthodes
+	local nouveau
+	local function sig(o, nom)
+		local d = donnees[o]
+		local s = d.signaux[nom]
+		if not s then s = signal() d.signaux[nom] = s end
+		return s
+	end
+	F.signalDe = sig
+	local function estUn(o, classe)
+		local d = donnees[o]
+		if d.classe == classe or classe == "Instance" then return true end
+		local m = modele(d.classe)
+		return m and m:IsA(classe) or false
+	end
+	local proprio = {} -- propriétés calculées
+	function proprio.Position(o) return if estUn(o, "BasePart") then o.CFrame.Position elseif estUn(o, "Attachment") then (donnees[o].props.CFrame or CF.identity).Position else nil end
+	function proprio.WorldCFrame(o)
+		local p = donnees[o].parent
+		local base = if p and estUn(p, "BasePart") then p.CFrame else CF.identity
+		return base * (donnees[o].props.CFrame or CF.identity)
+	end
+	function proprio.WorldPosition(o) return proprio.WorldCFrame(o).Position end
+	function proprio.AbsolutePosition() return roblox.Vector2.new(0, 0) end
+	function proprio.AbsoluteSize() return roblox.Vector2.new(400, 100) end
+	function proprio.AssemblyMass() return 12 end
+	function proprio.TextBounds() return roblox.Vector2.new(50, 20) end
+	function proprio.TimeLength() return 72.596 end
+	function proprio.IsLoaded() return true end
+	function proprio.FloorMaterial() return roblox.Enum.Material.Plastic end
+	function proprio.ViewportSize() return F.taille or roblox.Vector2.new(1600, 900) end
+
+	meta.__index = function(o, k)
+		local d = donnees[o]
+		if k == "Parent" then return d.parent elseif k == "ClassName" then return d.classe elseif k == "Name" then return d.nom end
+		if M[k] then return M[k] end
+		if EVENEMENTS[k] then return sig(o, k) end
+		if d.extra and d.extra[k] ~= nil then return d.extra[k] end
+		if proprio[k] then local v = proprio[k](o) if v ~= nil then return v end end
+		local v = d.props[k]
+		if v ~= nil then return v end
+		if REFERENCES[k] and modele(d.classe) then
+			local ok = pcall(function() return modele(d.classe)[k] end)
+			if ok then
+				if k == "Value" then return modele(d.classe)[k] end
+				return nil
+			end
+		end
+		local m = modele(d.classe)
+		if m then
+			local ok, val = pcall(function() return m[k] end)
+			if ok and val ~= nil then
+				if k == "CFrame" and val then return CF.identity end
+				return val
+			end
+			if k == "CFrame" or k == "WorldCFrame" then return CF.identity end
+			if k == "Size" and m:IsA("BasePart") then return V3.new(4, 1.2, 2) end
+		end
+		for _, e in d.enfants do if donnees[e].nom == k then return e end end
+		local ANNEXES = { AssemblyLinearVelocity = V0, AssemblyAngularVelocity = V0, Reflectance = 0, LocalTransparencyModifier = 0, UserId = 1, DisplayName = d.nom, Character = false, CameraType = roblox.Enum.CameraType.Custom, MoveDirection = V0, AbsoluteRotation = 0, IsPlaying = false, TimePosition = 0, Length = 1, SelectedObject = false }
+		if ANNEXES[k] ~= nil then return ANNEXES[k] or nil end
+		if k == "PlayerModule" or REFERENCES[k] then return nil end
+		error(`« {k} » n'existe pas dans {d.classe} ({o:GetFullName()})`, 2)
+	end
+	local verifies = {}
+	local LIBRES = { AssemblyLinearVelocity = true, AssemblyAngularVelocity = true, LocalTransparencyModifier = true, Character = true, WorldPosition = true, WorldCFrame = true, OnServerInvoke = true, OnClientInvoke = true, RespawnTime = true, SelectedObject = true, UserId = true, DisplayName = true, Shape = true, TimePosition = true, SourceAssetId = true, MouseIconEnabled = true, MouseDeltaSensitivity = true, MouseBehavior = true, TextureID = true, FocusBehavior = true, WalkSpeed = true }
+	meta.__newindex = function(o, k, v)
+		local d = donnees[o]
+		assert(not d.detruit or k == "Parent" and v == nil or d.classe ~= "RemoteEvent", "objet détruit")
+		if k == "Parent" then
+			if d.detruit then if v ~= nil then error(`{d.nom} est détruit : Parent verrouillé`, 2) end return end
+			if v == d.parent then return end
+			assert(v == nil or donnees[v], "Parent : ce n'est pas une instance")
+			if d.parent then
+				local e = donnees[d.parent].enfants
+				table.remove(e, table.find(e, o))
+				if donnees[d.parent].signaux.ChildRemoved then donnees[d.parent].signaux.ChildRemoved:tirer(o) end
+			end
+			d.parent = v
+			if v then
+				table.insert(donnees[v].enfants, o)
+				if donnees[v].signaux.ChildAdded then donnees[v].signaux.ChildAdded:tirer(o) end
+				local a = v
+				while a do
+					if donnees[a].signaux.DescendantAdded then donnees[a].signaux.DescendantAdded:tirer(o) for _, x in o:GetDescendants() do donnees[a].signaux.DescendantAdded:tirer(x) end end
+					a = donnees[a].parent
+				end
+			end
+			if d.signaux.AncestryChanged then d.signaux.AncestryChanged:tirer(o, v) end
+			return
+		elseif k == "Name" then d.nom = v return end
+		if v ~= v then error(`{d.classe}.{k} = NaN`, 2) end
+		if typeof(v) == "Vector3" and v.X ~= v.X or typeof(v) == "CFrame" and v.Position.X ~= v.Position.X then error(`{d.classe}.{k} contient NaN`, 2) end
+		local m = modele(d.classe)
+		local cle = d.classe .. "." .. k
+		if m and not LIBRES[k] and not REFERENCES[k] and not (d.extra and d.extra[k] ~= nil) and (verifies[cle] or 0) < 40 then
+			verifies[cle] = (verifies[cle] or 0) + 1
+			local ok, err = pcall(function() essai(d.classe)[k] = v end)
+			if not ok and not (string.find(tostring(err), "read%-only") or k == "Position" or k == "FaceCamera") then
+				error(`{d.classe}.{k} = {typeof(v)} : {err}`, 2)
+			end
+		end
+		if v == nil and not REFERENCES[k] and not LIBRES[k] then error(`{d.classe}.{k} = nil`, 2) end
+		if k == "CFrame" and d.nom == "HumanoidRootPart" and d.parent and d.parent.PrimaryPart == o then d.parent:PivotTo(v)
+		elseif k == "Position" and estUn(o, "BasePart") then d.props.CFrame = CF.new(v) * (o.CFrame - o.CFrame.Position)
+		elseif k == "Position" and estUn(o, "Attachment") then d.props.CFrame = CF.new(v)
+		elseif k == "WorldPosition" then d.props.CFrame = (function() local p = d.parent return if p and estUn(p, "BasePart") then p.CFrame:Inverse() * CF.new(v) else CF.new(v) end)()
+		else d.props[k] = v end
+		if k == "Health" and d.classe == "Humanoid" then
+			if d.signaux.HealthChanged then d.signaux.HealthChanged:tirer(v) end
+			if v <= 0 and not d.mort then d.mort = true sig(o, "Died"):tirer() end
+		end
+		local s = d.signaux["prop:" .. k]
+		if s then s:tirer() end
+	end
+	meta.__tostring = function(o) return donnees[o].nom end
+	meta.__type = "Instance"
+
+	nouveau = function(classe, parent, nom)
+		local o = setmetatable({}, meta)
+		donnees[o] = { classe = classe, nom = nom or classe, props = {}, enfants = {}, signaux = {}, attributs = {}, parent = nil }
+		if parent then o.Parent = parent end
+		return o
+	end
+	F.nouveau, F.donnees = nouveau, donnees
+
+	function M.GetFullName(o) local d = donnees[o] return (if d.parent then d.parent:GetFullName() .. "." else "") .. d.nom end
+	function M.IsA(o, c) return estUn(o, c) end
+	function M.GetChildren(o) return table.clone(donnees[o].enfants) end
+	function M.GetDescendants(o)
+		local r = {}
+		local function va(x) for _, e in donnees[x].enfants do table.insert(r, e) va(e) end end
+		va(o)
+		return r
+	end
+	function M.FindFirstChild(o, n, rec)
+		for _, e in donnees[o].enfants do if donnees[e].nom == n then return e end end
+		if rec then for _, e in o:GetDescendants() do if donnees[e].nom == n then return e end end end
+		return nil
+	end
+	function M.WaitForChild(o, n, delai)
+		local fin = F.horloge + (delai or 20)
+		while true do
+			local e = o:FindFirstChild(n)
+			if e then return e end
+			if F.horloge > fin then if delai then return nil end error(`WaitForChild : {o:GetFullName()}.{n} n'arrive jamais`, 2) end
+			task.wait(0.1)
+		end
+	end
+	function M.FindFirstChildOfClass(o, c) for _, e in donnees[o].enfants do if donnees[e].classe == c then return e end end return nil end
+	function M.FindFirstChildWhichIsA(o, c, rec) for _, e in (if rec then o:GetDescendants() else donnees[o].enfants) do if estUn(e, c) then return e end end return nil end
+	function M.FindFirstAncestor(o, n) local p = donnees[o].parent while p do if donnees[p].nom == n then return p end p = donnees[p].parent end return nil end
+	function M.FindFirstAncestorOfClass(o, c) local p = donnees[o].parent while p do if donnees[p].classe == c then return p end p = donnees[p].parent end return nil end
+	function M.FindFirstAncestorWhichIsA(o, c) local p = donnees[o].parent while p do if estUn(p, c) then return p end p = donnees[p].parent end return nil end
+	function M.IsDescendantOf(o, a) local p = donnees[o].parent while p do if p == a then return true end p = donnees[p].parent end return false end
+	function M.Destroy(o)
+		local d = donnees[o]
+		if d.detruit then return end
+		if d.signaux.Destroying then d.signaux.Destroying:tirer() end
+		for _, e in table.clone(d.enfants) do e:Destroy() end
+		o.Parent = nil
+		d.detruit = true
+		F.retirerTags(o)
+		for _, s in d.signaux do table.clear(s.liste) end
+	end
+	function M.ClearAllChildren(o) for _, e in o:GetChildren() do e:Destroy() end end
+	function M.Clone(o)
+		local d = donnees[o]
+		local c = nouveau(d.classe, nil, d.nom)
+		local e = donnees[c]
+		e.props, e.attributs, e.extra = table.clone(d.props), table.clone(d.attributs), d.extra
+		local corr = { [o] = c }
+		for _, x in d.enfants do x:Clone().Parent = c end
+		if d.props.PrimaryPart then e.props.PrimaryPart = c:FindFirstChild(donnees[d.props.PrimaryPart].nom) end
+		return c, corr
+	end
+	function M.SetAttribute(o, n, v)
+		assert(string.match(n, "^[%w_]+$"), `nom d'attribut interdit : {n}`)
+		assert(v == nil or type(v) ~= "table", `attribut {n} : une table n'est pas permise`)
+		local d = donnees[o]
+		if d.attributs[n] == v then return end
+		d.attributs[n] = v
+		if d.signaux["att:" .. n] then d.signaux["att:" .. n]:tirer() end
+		if d.signaux.AttributeChanged then d.signaux.AttributeChanged:tirer(n) end
+	end
+	function M.GetAttribute(o, n) return donnees[o].attributs[n] end
+	function M.GetAttributes(o) return table.clone(donnees[o].attributs) end
+	function M.GetAttributeChangedSignal(o, n) return sig(o, "att:" .. n) end
+	function M.GetPropertyChangedSignal(o, n) return sig(o, "prop:" .. n) end
+	function M.GetPivot(o)
+		if estUn(o, "BasePart") then return o.CFrame end
+		if o.PrimaryPart then return o.PrimaryPart.CFrame end
+		return donnees[o].props.WorldPivot or CF.identity
+	end
+	function M.PivotTo(o, cf)
+		if estUn(o, "BasePart") then o.CFrame = cf return end
+		local delta = cf * o:GetPivot():Inverse()
+		donnees[o].props.WorldPivot = cf
+		for _, p in o:GetDescendants() do if estUn(p, "BasePart") then donnees[p].props.CFrame = delta * p.CFrame end end
+	end
+	function M.GetBoundingBox(o) return o:GetPivot(), V3.new(4, 5, 4) end
+	function M.GetExtentsSize() return V3.new(4, 5, 4) end
+	local function vide() end
+	for _, n in { "Emit", "Clear", "Play", "Stop", "Pause", "Resume", "ChangeState", "SetStateEnabled", "AdjustSpeed", "AdjustWeight", "ApplyImpulse", "BreakJoints", "UnequipTools", "SetNetworkOwner", "SetCoreGuiEnabled", "SetCore", "Kick", "CaptureFocus", "SetNetworkOwnershipAuto" } do M[n] = vide end
+	function M.Move(h, d) donnees[h].dir = d donnees[h].but = nil end
+	function M.MoveTo(h, p) donnees[h].but = p end
+	function M.TakeDamage(h, n) if not donnees[h].parent:FindFirstChildOfClass("ForceField") then h.Health = math.max(0, h.Health - n) end end
+	function M.LoadAnimation() return { Play = vide, Stop = vide, AdjustSpeed = vide, AdjustWeight = vide, IsPlaying = false, Looped = false, Priority = nil } end
+	function M.GetState() return roblox.Enum.HumanoidStateType.Running end
+	function M.EquipTool(h, outil) outil.Parent = donnees[h].parent end
+	function M.GetPlayingAnimationTracks() return {} end
+	function M.WorldToViewportPoint(_, p) return V3.new(800 + p.X, 450 - p.Y, 10), true end
+	M.WorldToScreenPoint = M.WorldToViewportPoint
+	function M.ViewportPointToRay(c) return { Origin = c.CFrame.Position, Direction = c.CFrame.LookVector } end
+	function M.GetMass() return 12 end
+
+	-- RemoteEvent / RemoteFunction (un seul joueur)
+	local function copie(...) return ... end
+	function M.FireServer(r, ...) local a = table.pack(...) task.defer(function() F.messages = (F.messages or 0) + 1 sig(r, "OnServerEvent"):tirer(F.joueur, table.unpack(a, 1, a.n)) end) end
+	function M.FireClient(r, j, ...) assert(donnees[j].classe == "Player") local a = table.pack(copie(...)) task.defer(function() sig(r, "OnClientEvent"):tirer(table.unpack(a, 1, a.n)) end) end
+	function M.FireAllClients(r, ...) local a = table.pack(...) task.defer(function() sig(r, "OnClientEvent"):tirer(table.unpack(a, 1, a.n)) end) end
+	function M.InvokeServer(r, ...) task.wait(0.05) return donnees[r].props.OnServerInvoke(F.joueur, ...) end
+
+	----------------------------------------------------------------------------
+	-- Le jeu, chargé depuis le vrai fichier
+	----------------------------------------------------------------------------
+	local place = Sim.place(chemin)
+	local jeu = nouveau("DataModel", nil, "Game")
+	local services = {}
+	local function convertir(vrai, parent)
+		local o = nouveau(vrai.ClassName, nil, vrai.Name)
+		if vrai:IsA("LuaSourceContainer") then donnees[o].source = vrai.Source end
+		for n, v in vrai:GetAttributes() do donnees[o].attributs[n] = v end
+		if vrai:IsA("SoundGroup") then donnees[o].props.Volume = vrai.Volume end
+		for _, e in vrai:GetChildren() do convertir(e, o) end
+		if parent then o.Parent = parent end
+		return o
+	end
+	local function service(nom)
+		if services[nom] then return services[nom] end
+		local s = nouveau(nom, nil, nom)
+		donnees[s].extra = {}
+		services[nom] = s
+		s.Parent = jeu
+		return s
+	end
+	F.service = service
+	for _, nom in { "Workspace", "ReplicatedStorage", "ServerScriptService", "StarterPlayer", "SoundService", "Lighting", "Players", "StarterGui" } do
+		local s = service(nom)
+		for _, e in place:GetService(nom):GetChildren() do convertir(e, s) end
+	end
+	donnees[services.SoundService].attributs.IdAudio = 1
+
+	-- étiquettes
+	local tags, sTags = {}, {}
+	local function sTag(genre, t) local c = genre .. t sTags[c] = sTags[c] or signal() return sTags[c] end
+	donnees[service("CollectionService")].extra = {
+		AddTag = function(_, i, t) tags[t] = tags[t] or {} if not table.find(tags[t], i) then table.insert(tags[t], i) sTag("+", t):tirer(i) end end,
+		RemoveTag = function(_, i, t) local k = tags[t] and table.find(tags[t], i) if k then table.remove(tags[t], k) sTag("-", t):tirer(i) end end,
+		HasTag = function(_, i, t) return tags[t] ~= nil and table.find(tags[t], i) ~= nil end,
+		GetTagged = function(_, t) local r = {} for _, i in tags[t] or {} do if i:IsDescendantOf(services.Workspace) then table.insert(r, i) end end return r end,
+		GetInstanceAddedSignal = function(_, t) return sTag("+", t) end,
+		GetInstanceRemovedSignal = function(_, t) return sTag("-", t) end,
+	}
+	function F.retirerTags(o) for t, l in tags do local k = table.find(l, o) if k then table.remove(l, k) sTag("-", t):tirer(o) end end end
+
+	-- monde : on lance les rayons dans la carte
+	local monde, mondePour, mondeN = nil, nil, 0
+	local ws = services.Workspace
+	local camera = nouveau("Camera", ws, "Camera")
+	donnees[ws].props.CurrentCamera = camera
+	donnees[ws].props.Gravity = 196.2
+	if not ws:FindFirstChild("Terrain") then nouveau("Folder", ws, "Terrain") end
+	donnees[ws].extra = {
+		Terrain = ws:FindFirstChild("Terrain"),
+		Raycast = function(_, o, d, params)
+			assert(typeof(o) == "Vector3" and typeof(d) == "Vector3", "Raycast : mauvais arguments")
+			local arene = ws:FindFirstChild("Arene")
+			if not arene then return nil end
+			if mondePour ~= arene or mondeN ~= #arene:GetChildren() then
+				mondePour, mondeN = arene, #arene:GetChildren()
+				local l = {}
+				for _, p in arene:GetDescendants() do if estUn(p, "BasePart") and p.CanCollide then table.insert(l, p) end end
+				monde = Sim.monde(l)
+			end
+			F.rayons = (F.rayons or 0) + 1
+			local touche = monde:rayon(o, d)
+			-- les corps : des boîtes, sauf ceux que le filtre exclut
+			local filtre = params and params.FilterDescendantsInstances or {}
+			local inclure = params and params.FilterType and tostring(params.FilterType):find("Include") ~= nil or false
+			local u = d.Unit
+			for _, m in ws:GetChildren() do
+				local c = m.PrimaryPart and donnees[m].classe == "Model" and m:FindFirstChildOfClass("Humanoid") and m
+				if c then
+					local dedans = false
+					for _, f in filtre do if f == m or f == ws then dedans = true end end
+					local vers = c.PrimaryPart.Position - o
+					local t = vers:Dot(u)
+					if dedans == inclure and t > -4 and (vers - u * t).Magnitude < 4 then
+						local corps = {}
+						for _, p in m:GetChildren() do if estUn(p, "BasePart") and p.CanQuery then table.insert(corps, p) end end
+						local r = Sim.monde(corps):rayon(o, d)
+						if r and (not touche or r.Distance < touche.Distance) then touche = r end
+					end
+				end
+			end
+			return touche
+		end,
+		BulkMoveTo = function(_, p, c) assert(#p == #c) for i, x in p do x.CFrame = c[i] end end,
+		GetServerTimeNow = function() return F.horloge end,
+		GetPartBoundsInRadius = function() return {} end,
+		GetPartBoundsInBox = function() return {} end,
+		Blockcast = function() return nil end,
+		Spherecast = function() return nil end,
+	}
+
+	-- joueurs
+	local joueurs = service("Players")
+	local J = nouveau("Player", nil, "Testeur")
+	donnees[J].extra = {
+		UserId = 1, DisplayName = "Testeur",
+		LoadCharacterAsync = function(j)
+			local vieux = donnees[j].props.Character
+			if vieux then vieux:Destroy() end
+			local m = nouveau("Model", nil, "Testeur")
+			local function bout(n, taille, p) local x = nouveau("Part", m, n) x.Size = taille x.CFrame = CF.new(p) return x end
+			local r = bout("HumanoidRootPart", V3.new(2, 2, 1), V0)
+			r.Transparency = 1
+			for n, d in { Head = { V3.new(1.2, 1.2, 1.2), V3.new(0, 1.6, 0) }, UpperTorso = { V3.new(2, 1.6, 1), V0 }, RightHand = { V3.new(1, 1, 1), V3.new(1.5, -1, 0) }, LeftHand = { V3.new(1, 1, 1), V3.new(-1.5, -1, 0) }, LeftFoot = { V3.new(1, 0.4, 1), V3.new(-0.5, -2.8, 0) } } do bout(n, d[1], d[2]) end
+			local h = nouveau("Humanoid", m, "Humanoid")
+			nouveau("Animator", h, "Animator")
+			h.MaxHealth = 100 h.Health = 100
+			for _, x in m:GetChildren() do if estUn(x, "BasePart") then x.LocalTransparencyModifier = 1 end end -- première personne
+			m.PrimaryPart = r
+			m.Parent = ws
+			donnees[j].props.Character = m
+			sig(j, "CharacterAdded"):tirer(m)
+		end,
+		GetMouse = function() return {} end,
+	}
+	F.joueur = J
+	donnees[joueurs].extra = {
+		LocalPlayer = J,
+		GetPlayers = function() local r = {} for _, e in donnees[joueurs].enfants do if donnees[e].classe == "Player" then table.insert(r, e) end end return r end,
+		GetPlayerFromCharacter = function(_, m) return if m ~= nil and donnees[J].props.Character == m then J else nil end,
+		CreateHumanoidModelFromDescription = function() error("hors ligne") end,
+		RespawnTime = 5,
+	}
+
+	-- souris, clavier, images par seconde
+	local uis = service("UserInputService")
+	donnees[uis].extra = {
+		TouchEnabled = false, KeyboardEnabled = true, MouseEnabled = true, GamepadEnabled = false, MouseIconEnabled = true, MouseDeltaSensitivity = 1, MouseBehavior = roblox.Enum.MouseBehavior.Default,
+		IsMouseButtonPressed = function() return F.souris == true end,
+		GetMouseDelta = function() return roblox.Vector2.new(0, 0) end, GetLastInputType = function() return ENUM.UserInputType.Keyboard end, GetConnectedGamepads = function() return {} end,
+		IsKeyDown = function() return false end,
+		GetStringForKeyCode = function(_, c) return if #c.Name == 1 then ({ Q = "A", A = "Q", W = "Z", Z = "W", M = "," })[c.Name] or c.Name elseif c.Name == "Semicolon" then "M" else "" end,
+		GetMouseLocation = function() return roblox.Vector2.new(800, 450) end,
+	}
+	local rendus = {}
+	donnees[service("RunService")].extra = {
+		BindToRenderStep = function(_, n, p, f) table.insert(rendus, { n = n, p = p, f = f }) table.sort(rendus, function(a, b) return a.p < b.p end) end,
+		UnbindFromRenderStep = function() end,
+		IsStudio = function() return F.studio ~= false end, IsClient = function() return true end, IsServer = function() return true end, IsRunning = function() return true end,
+	}
+	local actions = {}
+	donnees[service("ContextActionService")].extra = {
+		BindActionAtPriority = function(_, n, f) actions[n] = f end, BindAction = function(_, n, f) actions[n] = f end, UnbindAction = function(_, n) actions[n] = nil end,
+		SetTitle = vide, SetPosition = vide, SetImage = vide, GetButton = function() return nil end,
+	}
+	donnees[service("TweenService")].extra = {
+		Create = function(_, o, info, but)
+			assert(donnees[o], "Tween : ce n'est pas une instance")
+			for k in but do local _ = o[k] end
+			return { Play = function() table.insert(F.tweens, { o = o, but = but, fin = F.horloge + info.duree }) end, Cancel = vide, Completed = signal() }
+		end,
+		GetValue = function(_, a) return a end,
+	}
+	donnees[service("GuiService")].extra = { SelectedObject = false, GetGuiInset = function() return roblox.Vector2.new(0, 36), roblox.Vector2.new(0, 0) end }
+	donnees[service("Debris")].extra = { AddItem = function(_, o, d) task.delay(d or 10, function() o:Destroy() end) end }
+	donnees[service("ContentProvider")].extra = { PreloadAsync = function(_, l, f) for _, x in l do if f then f(if type(x) == "string" then x else x.SoundId, roblox.Enum.AssetFetchStatus.Success) end end end, GetAssetFetchStatus = function() return roblox.Enum.AssetFetchStatus.Success end }
+	donnees[service("DataStoreService")].extra = { GetDataStore = function() if F.magasin == nil then error("jeu pas publié") end return { GetAsync = function(_, k) return F.magasin[k] end, UpdateAsync = function(_, k, f) F.magasin[k] = f(F.magasin[k]) end, SetAsync = function(_, k, v) F.magasin[k] = v end } end }
+	-- F.pieces (facultatif) : { ["73733176316301"] = { { nom, taille, centre } … } }, les vraies pièces des .glb
+	donnees[service("InsertService")].extra = { LoadAsset = function(_, id)
+		local liste = F.pieces and F.pieces[tostring(id)]
+		if not liste then error("hors ligne") end
+		task.wait(0.5)
+		local m = nouveau("Model", nil, "Asset")
+		for _, p in liste do
+			local x = nouveau("MeshPart", m, p.nom)
+			local t = V3.new(p.taille[1], p.taille[2], p.taille[3])
+			donnees[x].extra = { MeshSize = t }
+			x.Size = t
+			x.CFrame = CF.new(p.centre[1], p.centre[2], p.centre[3])
+			x:SetAttribute("Mesh", p.nom) x:SetAttribute("Asset", id)
+			if not string.find(p.nom, "Lum") and not string.find(p.nom, "Verre") then nouveau("SurfaceAppearance", x, p.nom) end
+		end
+		return m
+	end }
+	donnees[service("AssetService")].extra = {}
+	donnees[service("StarterGui")].extra = {}
+	donnees[jeu].extra = { GetService = function(_, n) return service(n) end, BindToClose = vide, PlaceId = 0, Workspace = ws, workspace = ws }
+
+	----------------------------------------------------------------------------
+	-- Exécuter les scripts
+	----------------------------------------------------------------------------
+	local base = Sim.serveur(place).commun
+	local commun = table.clone(base)
+	commun.game, commun.workspace, commun.task = jeu, ws, task
+	commun.Instance = { new = function(c, p) if not modele(c) then error(`classe inconnue : {c}`, 2) end return nouveau(c, p) end }
+	commun.os = setmetatable({ clock = function() return F.horloge end, time = function() return 1766400000 + math.floor(F.horloge) end }, { __index = os })
+	commun.TweenInfo = { new = function(d) return { duree = d or 1 } end }
+	commun.RaycastParams = { new = function() return {} end }
+	commun.OverlapParams = { new = function() return {} end }
+	commun.Ray = roblox.Ray
+	commun.NumberSequence = setmetatable({ new = function(a, b) -- Lune oublie la deuxième valeur
+		if type(a) == "number" then return roblox.NumberSequence.new({ roblox.NumberSequenceKeypoint.new(0, a), roblox.NumberSequenceKeypoint.new(1, b or a) }) end
+		return roblox.NumberSequence.new(a)
+	end }, { __index = roblox.NumberSequence })
+	commun.typeof = function(v) return if type(v) == "table" and getmetatable(v) == meta then "Instance" else typeof(v) end
+	commun.warn = function(...) table.insert(F.avertis, table.concat({ ... }, " ")) end
+	commun.math = setmetatable({ noise = function(a, b, c) return math.sin((a or 0) * 1.7 + (b or 0) * 2.3 + (c or 0) * 0.9) * 0.5 end }, { __index = math })
+	commun.settings, commun.UserSettings = nil, nil
+	commun.Enum = setmetatable({ BulkMoveMode = { FireCFrameChanged = 1 }, RenderPriority = { Camera = { Value = 200 }, Last = { Value = 2000 }, First = { Value = 0 }, Input = { Value = 100 }, Character = { Value = 300 } } }, { __index = ENUM })
+
+	-- le serveur et le joueur ont chacun leurs modules
+	local function cote()
+		local cache = {}
+		local requerir
+		local function executer(m)
+			local e = setmetatable({}, { __index = getfenv() })
+			for k, v in commun do e[k] = v end
+			e.script = m
+			e.require = requerir
+			local f = luau.load(luau.compile(donnees[m].source, { debugLevel = 2 }), { debugName = donnees[m].nom, environment = e })
+			return f()
+		end
+		requerir = function(m)
+			if type(m) == "table" and donnees[m] == nil then return m.__module end
+			local r = cache[m]
+			if r == nil then
+				assert(donnees[m].source, "require : pas un module")
+				r = executer(m)
+				cache[m] = r
+			end
+			assert(r ~= nil, m:GetFullName() .. " ne renvoie rien")
+			return r
+		end
+		return executer, requerir
+	end
+	F.executerServeur, F.requerirServeur = cote()
+	F.executerClient, F.requerirClient = cote()
+
+	function F.demarrerServeur()
+		for _, s in services.ServerScriptService:GetDescendants() do
+			if donnees[s].classe == "Script" then lancer(function() F.executerServeur(s) end) end
+		end
+	end
+	function F.connecter()
+		nouveau("PlayerGui", J, "PlayerGui")
+		local ps = nouveau("PlayerScripts", J, "PlayerScripts")
+		local client = services.StarterPlayer:FindFirstChild("StarterPlayerScripts"):Clone()
+		for _, e in client:GetChildren() do e.Parent = ps end
+		-- les sources ne sont pas copiées par Clone : on les remet
+		local function sources(a, b) donnees[b].source = donnees[a].source for i, e in donnees[a].enfants do sources(e, donnees[b].enfants[i]) end end
+		for i, e in services.StarterPlayer:FindFirstChild("StarterPlayerScripts"):GetChildren() do sources(e, ps:GetChildren()[i]) end
+		local pm = nouveau("ModuleScript", ps, "PlayerModule")
+		donnees[pm].extra = { __module = nil }
+		donnees[pm].source = "return { GetControls = function() return { GetMoveVector = function() return Vector3.new(0, 0, 0) end, Enable = function() end, Disable = function() end } end }"
+		J.Parent = joueurs
+		sig(joueurs, "PlayerAdded"):tirer(J)
+		F.client = ps:FindFirstChild("Client")
+		for _, s in ps:GetDescendants() do
+			if donnees[s].classe == "LocalScript" then table.insert(F.fils, { nom = donnees[s].nom, fil = lancer(function() F.executerClient(s) end) }) end
+		end
+	end
+
+	-- avance le temps, image par image
+	function F.avancer(duree, dt)
+		dt = dt or 1 / 30
+		local fin = F.horloge + duree
+		while F.horloge < fin - 1e-6 do
+			F.horloge += dt
+			for passe = 1, 20 do
+				local prets = {}
+				for i = #file, 1, -1 do if file[i].a <= F.horloge then table.insert(prets, 1, table.remove(file, i)) end end
+				if #prets == 0 then break end
+				table.sort(prets, function(a, b) return a.a < b.a end)
+				for _, p in prets do p.f() end
+			end
+			for i = #F.tweens, 1, -1 do
+				local t = F.tweens[i]
+				if t.fin <= F.horloge then
+					table.remove(F.tweens, i)
+					if not donnees[t.o].detruit then for k, v in t.but do t.o[k] = v end end
+				end
+			end
+			for _, m in ws:GetChildren() do -- les bots marchent (tout droit, posés sur le sol)
+				local h = donnees[m].classe == "Model" and m ~= donnees[J].props.Character and m:FindFirstChildOfClass("Humanoid")
+				local r = h and m.PrimaryPart
+				if r and h.Health > 0 then
+					local d = if donnees[h].but then donnees[h].but - r.Position else donnees[h].dir or V0
+					d = V3.new(d.X, 0, d.Z)
+					local v = donnees[r].props.AssemblyLinearVelocity -- pendant un bond, la vitesse est imposée à chaque image
+					if v and v.Magnitude > 1 then
+						m:PivotTo(r.CFrame + v * dt) -- les membres sont soudés : tout le corps suit
+						donnees[r].props.AssemblyLinearVelocity = V0
+						d = V0
+					end
+					if d.Magnitude > 0.3 then
+						local p = r.Position + d.Unit * math.min(d.Magnitude, h.WalkSpeed * dt)
+						local sol = donnees[ws].extra.Raycast(ws, p + V3.new(0, 4, 0), V3.new(0, -60, 0))
+						m:PivotTo(CF.new(if sol then sol.Position + V3.new(0, 3, 0) else p) * (r.CFrame - r.CFrame.Position))
+					end
+				end
+			end
+			local rs = services.RunService
+			sig(rs, "PreSimulation"):tirer(dt) sig(rs, "Stepped"):tirer(F.horloge, dt) sig(rs, "Heartbeat"):tirer(dt)
+			local perso = donnees[J].props.Character
+			if perso and camera.CameraType.Name == "Custom" and perso:FindFirstChild("Head") then -- la caméra de Roblox suit le personnage
+				donnees[camera].props.CFrame = CF.new(perso.Head.Position) * (F.regard or CF.identity)
+			end
+			for _, r in rendus do lancer(r.f, dt) end
+			sig(rs, "RenderStepped"):tirer(dt) sig(rs, "PreRender"):tirer(dt)
+		end
+	end
+
+	-- ce que fait le joueur
+	function F.touche(code, relacher)
+		local e = { KeyCode = ENUM.KeyCode[code], UserInputType = ENUM.UserInputType.Keyboard, Position = V0, UserInputState = ENUM.UserInputState.Begin }
+		sig(uis, if relacher then "InputEnded" else "InputBegan"):tirer(e, false)
+	end
+	function F.action(nom, debut, code)
+		local f = actions[nom]
+		assert(f, "action inconnue : " .. nom)
+		lancer(f, nom, if debut then ENUM.UserInputState.Begin else ENUM.UserInputState.End, { UserInputType = ENUM.UserInputType.MouseButton1, KeyCode = ENUM.KeyCode[code or "Unknown"], Position = V0 })
+	end
+	local function visible(o)
+		local p = o
+		while p do
+			local c = donnees[p].classe
+			if c == "ScreenGui" then return p.Enabled end
+			if estUn(p, "GuiObject") and not p.Visible then return false end
+			p = donnees[p].parent
+		end
+		return false
+	end
+	F.visible = visible
+	-- clique sur le bouton (ou la zone cliquable) qui contient ce texte
+	function F.cliquer(texte, numero)
+		local n = 0
+		for _, o in J:FindFirstChild("PlayerGui"):GetDescendants() do
+			if (donnees[o].classe == "TextLabel" or donnees[o].classe == "TextButton") and string.find(o.Text, texte, 1, true) and visible(o) then
+				local b = if donnees[o].classe == "TextButton" then o else nil
+				local p = donnees[o].parent
+				while p and not b and donnees[p].classe ~= "ScreenGui" do
+					for _, e in donnees[p].enfants do if donnees[e].classe == "TextButton" and e.Text == "" and donnees[e].props.ZIndex == 20 then b = e end end
+					p = donnees[p].parent
+				end
+				if b then
+					n += 1
+					if n == (numero or 1) then sig(b, "MouseEnter"):tirer() sig(b, "Activated"):tirer() return true end
+				end
+			end
+		end
+		error(`rien à cliquer avec « {texte} »`, 2)
+	end
+	function F.textes()
+		local r = {}
+		for _, o in J:FindFirstChild("PlayerGui"):GetDescendants() do
+			if (donnees[o].classe == "TextLabel" or donnees[o].classe == "TextButton") and o.Text ~= "" and visible(o) then table.insert(r, o.Text) end
+		end
+		return r
+	end
+	return F
+end
+
+return Faux

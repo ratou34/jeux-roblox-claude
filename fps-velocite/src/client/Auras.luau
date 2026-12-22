@@ -707,7 +707,7 @@ function Auras.creer(skin: string, boite: Boite, options: Options?, modele: Inst
 	porteur.Size = Vector3.new(math.max(boite.taille.X * 0.8, 0.2), hauteur * 0.55, longueur * 0.92)
 	porteur.Parent = dossier
 	local lampe = Instance.new("PointLight")
-	lampe.Color = recette.lumiere
+	lampe.Color = recette.lumiere:Lerp(Color3.new(1, 1, 1), if vue then 0.45 else 0.2) -- éclaire l'arme sans la repeindre
 	lampe.Range = if vue then 5 else 9
 	lampe.Brightness = 0
 	lampe.Shadows = false
@@ -825,7 +825,7 @@ function Auras.creer(skin: string, boite: Boite, options: Options?, modele: Inst
 				contour.OutlineTransparency = 1 - 0.65 * force
 			end
 		end
-		lampe.Brightness = recette.eclat * force * (0.75 + 0.25 * math.sin(t * 2.3) + bouffee) * (if vue then 0.45 else 1)
+		lampe.Brightness = recette.eclat * force * (0.75 + 0.25 * math.sin(t * 2.3) + bouffee) * (if vue then 0.3 else 0.8)
 	end
 	function aura.tir(_: Aura)
 		bouffee = 1.5

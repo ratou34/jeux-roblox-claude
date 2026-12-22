@@ -170,7 +170,7 @@ function ReglagesPage.creer(parent: Frame)
 		{ T(K.R), "Recharger" },
 		{ "1 2 3 4, molette", "Armes" },
 		{ "Tab", "Tableau des scores" },
-		{ T(K.M), "Menu" },
+		{ "M", "Menu" },
 		{ T(K.K), "Arsenal" },
 		{ T(K.B), "Boutique" },
 		{ T(K.P), "Réglages" },

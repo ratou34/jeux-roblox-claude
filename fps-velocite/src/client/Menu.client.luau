@@ -45,11 +45,12 @@ local function message(t: string, couleur: Color3?)
 	jetonMessage += 1
 	local jeton = jetonMessage
 	UI.vider(zoneMessages)
-	local b = UI.texte({ Size = UDim2.fromScale(1, 1), Text = t, TextSize = 17, BackgroundColor3 = UI.FOND, BackgroundTransparency = 0.08, TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = true, ZIndex = 50 }, zoneMessages)
+	local large = math.clamp((utf8.len(t) or #t) * 9.6 + 60, 220, 900)
+	local b = UI.texte({ Size = UDim2.new(0, large, 1, 0), Text = t, TextSize = 17, BackgroundColor3 = UI.FOND, BackgroundTransparency = 0.08, TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = true, ZIndex = 50 }, zoneMessages)
 	UI.arrondi(b, 10)
 	UI.contour(b, couleur or UI.CYAN, 0.1, 2)
-	b.Position = UDim2.fromOffset(0, -20)
-	UI.anim(b, 0.2, { Position = UDim2.fromOffset(0, 0) }, Enum.EasingStyle.Back)
+	b.Position = UDim2.fromOffset((900 - large) / 2, -20)
+	UI.anim(b, 0.2, { Position = UDim2.fromOffset((900 - large) / 2, 0) }, Enum.EasingStyle.Back)
 	task.delay(3.2, function()
 		if jeton == jetonMessage then
 			UI.vider(zoneMessages)
@@ -229,6 +230,13 @@ local TOUCHES: { [Enum.KeyCode]: string } = {
 	[Enum.KeyCode.P] = "Reglages",
 	[Enum.KeyCode.ButtonStart] = "Accueil",
 }
+-- sur un clavier français, la touche marquée M est ailleurs : elle ouvre aussi le menu
+pcall(function()
+	if string.upper(UserInputService:GetStringForKeyCode(Enum.KeyCode.Semicolon)) == "M" then
+		TOUCHES[Enum.KeyCode.Semicolon] = "Accueil"
+		TOUCHES[Enum.KeyCode.M] = nil
+	end
+end)
 UserInputService.InputBegan:Connect(function(e: InputObject, pris: boolean)
 	local id = TOUCHES[e.KeyCode]
 	if pris or not id or not enPartie or not barre.Visible then

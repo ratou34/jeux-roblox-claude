@@ -30,7 +30,7 @@ local ASTUCES = {
 function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: () -> (), enPartie: () -> boolean)
 	local cadre = UI.boite({ Size = UDim2.fromScale(1, 1), Visible = false }, parent)
 	local voile = UI.cadre({ Size = UDim2.fromScale(0.62, 1), BackgroundColor3 = Color3.new(0, 0, 0), ZIndex = 0 }, cadre)
-	UI.fondu(voile, 0.18, 1, 0)
+	UI.creer("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(0.6, 0.35), NumberSequenceKeypoint.new(1, 1) }) }, voile)
 
 	local titre = UI.texte({ Size = UDim2.fromOffset(900, 110), Position = UDim2.fromOffset(76, 128), Text = "VÉLOCITÉ", Font = UI.TITRE, TextSize = 92 }, cadre)
 	UI.creer("UIGradient", { Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, UI.CYAN), ColorSequenceKeypoint.new(0.55, UI.BLANC), ColorSequenceKeypoint.new(1, UI.MAGENTA) }), Rotation = 12 }, titre)
@@ -40,11 +40,11 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 	local lieuDesc = UI.texte({ Size = UDim2.fromOffset(620, 22), Position = UDim2.fromOffset(82, 288), Font = UI.TEXTE, TextSize = 15, TextColor3 = UI.GRIS }, cadre)
 
 	local boutonJouer = UI.bouton("JOUER", UDim2.fromOffset(400, 88), UDim2.fromOffset(80, 340), cadre, { plein = true, police = UI.TITRE, taille = 34, clic = jouer })
-	local astuce = UI.texte({ Size = UDim2.fromOffset(760, 20), Position = UDim2.fromOffset(82, 446), Font = UI.TEXTE, TextSize = 15, TextColor3 = UI.GRIS }, cadre)
+	local astuce = UI.texte({ Size = UDim2.fromOffset(640, 20), Position = UDim2.fromOffset(82, 446), Font = UI.TEXTE, TextSize = 15, TextColor3 = UI.GRIS }, cadre)
 
 	-- état des fichiers importés : on dit clairement ce qui manque
-	local etatSons = UI.texte({ Size = UDim2.fromOffset(760, 20), Position = UDim2.fromOffset(82, 478), Font = UI.TEXTE, TextSize = 13 }, cadre)
-	local etatArmes = UI.texte({ Size = UDim2.fromOffset(760, 36), Position = UDim2.fromOffset(82, 498), Font = UI.TEXTE, TextSize = 13, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top }, cadre)
+	local etatSons = UI.texte({ Size = UDim2.fromOffset(560, 34), Position = UDim2.fromOffset(82, 476), Font = UI.TEXTE, TextSize = 13, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top }, cadre)
+	local etatArmes = UI.texte({ Size = UDim2.fromOffset(560, 36), Position = UDim2.fromOffset(82, 512), Font = UI.TEXTE, TextSize = 13, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top }, cadre)
 	local function majEtats()
 		local e = Sons.etat()
 		if e == "ok" then
@@ -52,6 +52,7 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 		else
 			etatSons.Text, etatSons.TextColor3 = "● " .. Sons.explication(), if e == "chargement" then UI.GRIS elseif e == "aucun" then UI.JAUNE else UI.ROUGE
 		end
+		etatArmes.Position = UDim2.fromOffset(82, if e == "ok" then 496 else 512)
 		local forme = Assembleur.problemeForme()
 		local etat, texteArmes = ReplicatedStorage:GetAttribute("EtatArmes"), ReplicatedStorage:GetAttribute("MessageArmes")
 		if forme then
