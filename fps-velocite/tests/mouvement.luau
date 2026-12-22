@@ -31,7 +31,7 @@ local function joueurNeuf(depart, regard)
 	setmetatable(racine, {
 		__index = function(_, k)
 			if k == "Position" then return R.pos elseif k == "AssemblyLinearVelocity" then return R.v elseif k == "CFrame" then return CFrame.new(R.pos) end
-			return ({ FindFirstChild = function(_, n) return n == "AttacheCorde" and { WorldPosition = R.pos } or nil end, GetChildren = function() return {} end, GetDescendants = function() return {} end, IsA = function(_, c) return c == "BasePart" end, ChildAdded = Sim.signal(), Parent = {} })[k]
+			return ({ FindFirstChild = function(_, n) return n == "AttacheCorde" and { WorldPosition = R.pos, IsA = function() return true end } or nil end, GetChildren = function() return {} end, GetDescendants = function() return {} end, IsA = function(_, c) return c == "BasePart" end, ChildAdded = Sim.signal(), Parent = {} })[k]
 		end,
 		__newindex = function(_, k, v) if k == "AssemblyLinearVelocity" then assert(v.X == v.X and v.Y == v.Y and v.Z == v.Z, "vitesse NaN") R.v = v end end,
 	})
@@ -66,6 +66,7 @@ local function joueurNeuf(depart, regard)
 	local sons = {}
 	cache.Sons = { jouer = function(n) table.insert(sons, n) end, boucle = function() return boucle end, etat = function() return "ok" end, volumeGroupe = function() end }
 	cache.Reseau = bus
+	cache.EffetsVisuels = { corde = function() return { mou = 0, detruire = function() end } end }
 	cache.Reglages = { valeurs = { sprintAuto = true, secousses = true, balancement = true, fov = 80, sensibilite = 1 } }
 	local Etat = charger(client.Etat)
 	Etat.menuOuvert = false
@@ -164,7 +165,7 @@ end)
 -- Grappin : enchaîner des surfaces sans jamais toucher le sol
 essai("grappins enchaînés en l'air, sans recharge", function()
 	local j = neuf()
-	local C = chargerServeur(place:GetService("ReplicatedStorage").Shared.Config).MOUVEMENT
+	local C = ctx.charger(place:GetService("ReplicatedStorage").Shared.Config).MOUVEMENT
 	local n, refus = 0, 0
 	local t0 = ctx.horloge
 	local touchesSol = 0
