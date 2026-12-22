@@ -588,6 +588,8 @@ function Faux.creer(chemin)
 	end
 
 	-- avance le temps, image par image
+	-- y a-t-il un mur sur ce trajet ?
+	function F.murs(o, d) return donnees[ws].extra.Raycast(ws, o, d, { FilterDescendantsInstances = { ws.Arene }, FilterType = "Include" }) ~= nil end
 	function F.avancer(duree, dt)
 		dt = dt or 1 / 30
 		local fin = F.horloge + duree
@@ -630,9 +632,17 @@ function Faux.creer(chemin)
 			sig(rs, "PreSimulation"):tirer(dt) sig(rs, "Stepped"):tirer(F.horloge, dt) sig(rs, "Heartbeat"):tirer(dt)
 			local perso = donnees[J].props.Character
 			if perso and camera.CameraType.Name == "Custom" and perso:FindFirstChild("Head") then -- la caméra de Roblox suit le personnage
-				donnees[camera].props.CFrame = CF.new(perso.Head.Position) * (F.regard or CF.identity)
+				-- comme la vraie caméra de Roblox : elle repart de la direction de l'image d'avant (le roulis est oublié)
+				for _, r in rendus do if r.p < 200 then lancer(r.f, dt) end end
+				local rot = F.regard or CF.identity
+				if F.cameraLibre then
+					local l = camera.CFrame.LookVector
+					local tourne = F.souris2 or { 0, 0 }
+					rot = CF.Angles(0, math.atan2(-l.X, -l.Z) + tourne[1], 0) * CF.Angles(math.asin(math.clamp(l.Y, -1, 1)) + tourne[2], 0, 0)
+				end
+				donnees[camera].props.CFrame = CF.new(perso.Head.Position) * rot
 			end
-			for _, r in rendus do lancer(r.f, dt) end
+			for _, r in rendus do if r.p >= 200 then lancer(r.f, dt) end end
 			sig(rs, "RenderStepped"):tirer(dt) sig(rs, "PreRender"):tirer(dt)
 		end
 	end

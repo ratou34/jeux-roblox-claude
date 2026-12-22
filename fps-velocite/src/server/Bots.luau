@@ -523,6 +523,8 @@ local function choisirObjectif(c: Cerveau)
 	local racineCible = persoCible and persoCible:FindFirstChild("HumanoidRootPart") :: BasePart?
 	local ideale = if Combat.arme(c.bot) == "Eventail" then 14 elseif Combat.arme(c.bot) == "Aiguille" then 75 else 38
 	local meilleur: Vector3?, meilleurScore = nil, math.huge
+	-- le plus souvent, ils courent : un bot qui vole tout le temps est impossible à viser
+	local aPied = alea:NextNumber() < 0.7
 	for _ = 1, 14 do
 		local p = points[alea:NextInteger(1, math.max(1, #points))]
 		if p then
@@ -532,7 +534,7 @@ local function choisirObjectif(c: Cerveau)
 				if racineCible then
 					score += math.abs((p - racineCible.Position).Magnitude - ideale) * 0.6
 				end
-				if score < meilleurScore then
+				if score < meilleurScore and (not aPied or cheminDirect(ici, p)) then
 					meilleur, meilleurScore = p, score
 				end
 			end

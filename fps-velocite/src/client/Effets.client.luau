@@ -76,7 +76,7 @@ Remotes.Explosion.OnClientEvent:Connect(function(centre: Vector3, rayon: number,
 	Sons.jouer("explosion", { position = centre, variation = 0.06, portee = 700 })
 	local distance = (camera.CFrame.Position - centre).Magnitude
 	if distance < rayon * 5 then
-		local force = (1 - distance / (rayon * 5)) * 6
+		local force = (1 - distance / (rayon * 5)) * 3
 		Etat.secousse += Vector2.new(-force, (math.random() - 0.5) * force)
 	end
 end)

@@ -1236,6 +1236,17 @@ end
 -- Caméra : champ de vision selon la vitesse, inclinaisons, amorti, balancement
 --------------------------------------------------------------------------------
 
+local cameraVraie: CFrame? = nil
+
+-- Juste avant la caméra de Roblox : on lui rend la vraie visée, sans recul ni tremblement.
+local function rendreVisee()
+	local vraie = cameraVraie
+	if vraie and not Etat.menuOuvert and camera.CameraType ~= Enum.CameraType.Scriptable then
+		camera.CFrame = vraie
+	end
+	cameraVraie = nil
+end
+
 local function majCamera(dt: number)
 	local h, r = humanoide, racine
 	if Etat.menuOuvert or not h or not r then
@@ -1263,13 +1274,23 @@ local function majCamera(dt: number)
 		else -lateral * C.INCLINAISON_STRAFE
 	inclinaison += (cibleInclinaison - inclinaison) * (1 - math.exp(-8 * dt))
 
-	-- secousses (tir, explosions, frappe au sol)
+	-- La caméra de Roblox repart de l'image précédente : tout ce qu'on lui ajoute s'accumulerait et
+	-- déplacerait la visée pour de bon. On garde donc la vraie visée de côté (voir rendreVisee).
+	local vraie = camera.CFrame
+	cameraVraie = vraie
+	local vise = Etat.zoomFov ~= nil
+	local recul = Etat.recul
+	local regard = vraie * CFrame.Angles(math.rad(recul.X), math.rad(recul.Y), 0)
+	Etat.regard = regard
+	-- tremblements (explosions, dégâts, frappe au sol) : seulement pour l'œil, et presque rien en visant
 	local secousse = Etat.secousse
 	Etat.secousse = secousse * math.exp(-16 * dt)
 	if not reglages.secousses then
 		secousse = Vector2.zero
 	end
-	camera.CFrame = camera.CFrame * CFrame.Angles(math.rad(secousse.X), math.rad(secousse.Y), math.rad(inclinaison))
+	local part = if vise then 0.25 else 1
+	local sx, sy = math.clamp(secousse.X * part, -3, 3), math.clamp(secousse.Y * part, -3, 3)
+	camera.CFrame = regard * CFrame.Angles(math.rad(sx), math.rad(sy), math.rad(inclinaison * (if vise then 0.35 else 1)))
 
 	-- hauteur : glissade, accroupi, amorti d'atterrissage, balancement
 	local cibleBaisse = if mode == "Glissade" or (accroupi and mode == "Sol") then C.BAISSE_CAMERA_GLISSADE else 0
@@ -1279,7 +1300,7 @@ local function majCamera(dt: number)
 	local bx, by = 0, 0
 	if reglages.balancement and mode == "Sol" and vh.Magnitude > 4 then
 		phaseBalancement += dt * (6 + vh.Magnitude * 0.22)
-		local force = math.clamp(vh.Magnitude / C.VITESSE_SPRINT, 0, 1)
+		local force = math.clamp(vh.Magnitude / C.VITESSE_SPRINT, 0, 1) * (if Etat.zoomFov then 0.15 else 1)
 		bx = math.sin(phaseBalancement) * 0.06 * force
 		by = math.abs(math.cos(phaseBalancement)) * 0.1 * force
 	end
@@ -1471,4 +1492,5 @@ if joueur.Character then
 end
 
 RunService.PreSimulation:Connect(etape)
+RunService:BindToRenderStep("VelociteVraieVisee", Enum.RenderPriority.Camera.Value - 1, rendreVisee)
 RunService:BindToRenderStep("VelociteCamera", Enum.RenderPriority.Camera.Value + 1, majCamera)

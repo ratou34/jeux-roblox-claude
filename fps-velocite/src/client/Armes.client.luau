@@ -14,6 +14,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Armes = require(ReplicatedStorage.Shared.Armes)
 local Assembleur = require(ReplicatedStorage.Shared.Assembleur)
+local Combattants = require(ReplicatedStorage.Shared.Combattants)
 local Sons = require(ReplicatedStorage.Shared.Sons)
 local Animations = require(script.Parent.AnimationsArmes)
 local Auras = require(script.Parent.Auras)
@@ -26,7 +27,7 @@ local joueur = Players.LocalPlayer
 local camera = workspace.CurrentCamera
 
 -- Position de l'arme par rapport à la caméra (réglée avec des rendus Blender de la vue FPS)
-local POSITION_HANCHE = CFrame.new(0.7, -1.0, -1.7) * CFrame.Angles(math.rad(4), math.rad(3), 0)
+local POSITION_HANCHE = CFrame.new(0.98, -1.12, -1.75) * CFrame.Angles(math.rad(4), math.rad(3), 0)
 local DISTANCE_VISEUR = 1.15 -- en visant, le viseur de l'arme est à cette distance de l'œil
 
 -- Un clic fait juste avant la fin de la cadence (ou de la recharge) compte encore pendant ce temps.
@@ -74,6 +75,9 @@ local vueCachee = false -- l'arme est cachée (lunette)
 local outilCache: Instance? = nil -- notre arme « troisième personne » et ses pièces
 local piecesOutil: { BasePart } = {}
 local prochainRecensement = 0
+local reculVoulu = Vector2.zero -- le recul de la caméra court après cette valeur, qui revient à zéro
+local chaleur = 0 -- dispersion ajoutée par les tirs qui s'enchaînent (degrés)
+local tirsDeSuite = 0
 local coteTir = 1 -- change à chaque tir, pour que l'arme ne bouge pas toujours pareil
 
 for nom, arme in Armes.liste do
@@ -302,6 +306,7 @@ local function changerArme(nom: string, force: boolean?)
 	Etat.arme = nom
 	Etat.enRecharge = false
 	tirAnime = -10
+	chaleur, tirsDeSuite = 0, 0
 	jetonRecharge += 1
 	pretA = os.clock() + 0.3
 	construireVue(nom)
@@ -360,6 +365,45 @@ end
 
 local paramsTir = RaycastParams.new()
 paramsTir.FilterType = Enum.RaycastFilterType.Exclude
+local paramsMurs = RaycastParams.new()
+paramsMurs.FilterType = Enum.RaycastFilterType.Include
+
+-- La précision du moment : elle s'ouvre en arrosant, et se referme dès qu'on lâche ou qu'on vise.
+local function dispersionActuelle(a: Armes.Arme): number
+	local hanche = math.min(a.dispersion + chaleur, a.dispersionMax)
+	return hanche * (1 + (a.dispersionVisee - 1) * math.clamp(progressionVisee * 1.15, 0, 1))
+end
+
+-- La balle passe à côté, mais tout près d'un ennemi visible ? Elle le touche.
+-- (à 100 studs/s, sans ça, un écran en retard d'une image suffit pour rater)
+local function rattraper(a: Armes.Arme, origine: Vector3, direction: Vector3): (BasePart?, Vector3?)
+	if a.aide <= 0 then
+		return nil, nil
+	end
+	local meilleurePart: BasePart?, meilleurPoint: Vector3?, meilleur = nil, nil, 1
+	for _, autre in Combattants.tous() do
+		local corps = Combattants.personnage(autre)
+		local h = corps and corps:FindFirstChildOfClass("Humanoid")
+		local r = corps and corps:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if autre ~= joueur and corps and h and r and h.Health > 0 then
+			for _, hauteur in { 0.6, 1.5, -0.6, -1.8 } do
+				local point = r.Position + Vector3.new(0, hauteur, 0)
+				local vers = point - origine
+				local loin = vers:Dot(direction)
+				if loin > 2 and loin < a.portee then
+					local ecart = (vers - direction * loin).Magnitude
+					local permis = 1 + math.min(a.aide + loin * math.tan(math.rad(a.aideAngle)), a.aide * 2.2)
+					if ecart / permis < meilleur and not workspace:Raycast(origine, vers, paramsMurs) then
+						meilleur = ecart / permis
+						meilleurePart = (corps:FindFirstChild("UpperTorso") or corps:FindFirstChild("Torso") or r) :: BasePart
+						meilleurPoint = point
+					end
+				end
+			end
+		end
+	end
+	return meilleurePart, meilleurPoint
+end
 
 local function tirer()
 	local a = arme()
@@ -369,8 +413,9 @@ local function tirer()
 	pretA = t + 1 / a.cadence
 	Etat.munitions[a.nom] -= 1
 
-	local origine = camera.CFrame.Position
-	local regard = camera.CFrame.LookVector
+	local viseeReelle = Etat.regard or camera.CFrame
+	local origine = viseeReelle.Position
+	local regard = viseeReelle.LookVector
 	local bouche = positionBouche()
 	local skin = if vue then vue.skin else "Standard"
 	local lunette = a.nom == "Aiguille" and progressionVisee > 0.85
@@ -385,11 +430,12 @@ local function tirer()
 		end
 	end
 	paramsTir.FilterDescendantsInstances = exclus
+	paramsMurs.FilterDescendantsInstances = { workspace:FindFirstChild("Arene") or workspace.Terrain }
 
 	if a.type == "Roquette" then
 		Remotes.Tirer:FireServer(a.nom, origine, regard)
 	else
-		local dispersion = a.dispersion * (if Etat.vise then 0.45 else 1)
+		local dispersion = dispersionActuelle(a)
 		local impacts = {}
 		local cfRegard = CFrame.lookAt(Vector3.zero, regard)
 		for i = 1, a.plombs do
@@ -407,14 +453,24 @@ local function tirer()
 				direction = disperser(regard, dispersion)
 			end
 			local resultat = workspace:Raycast(origine, direction * a.portee, paramsTir)
+			local modeleTouche = resultat and resultat.Instance:FindFirstAncestorWhichIsA("Model")
+			local direct = modeleTouche ~= nil and modeleTouche:FindFirstChildOfClass("Humanoid") ~= nil
 			local impact: { [string]: any } = { d = direction }
 			local fin = origine + direction * a.portee
-			if resultat then
+			local part: BasePart?, point: Vector3? = nil, nil
+			if not direct then
+				part, point = rattraper(a, origine, direction)
+			end
+			if part and point then
+				impact.d = (point - origine).Unit
+				impact.p, impact.x = part, point
+				fin = point
+				EffetsSkins.impact(skin, a.nom, point, -impact.d, true)
+			elseif resultat then
 				impact.p = resultat.Instance
 				impact.x = resultat.Position
 				fin = resultat.Position
-				local touchePerso = resultat.Instance.Parent and resultat.Instance.Parent:FindFirstChildOfClass("Humanoid")
-				EffetsSkins.impact(skin, a.nom, resultat.Position, resultat.Normal, touchePerso ~= nil or a.plombs > 1 and i > 3)
+				EffetsSkins.impact(skin, a.nom, resultat.Position, resultat.Normal, direct or a.plombs > 1 and i > 3)
 			end
 			table.insert(impacts, impact)
 			-- dans la lunette, la balle part d'un peu plus bas pour ne pas boucher la vue
@@ -442,9 +498,17 @@ local function tirer()
 			end
 		end)
 	end
-	reculAngle += a.recul
-	reculRecul += 0.06 + a.recul * 0.025
-	Etat.secousse += Vector2.new(a.recul * 0.35, (math.random() - 0.5) * a.recul * 0.25)
+	-- recul : la caméra monte un peu, avec un léger balancement régulier, puis revient d'elle-même
+	tirsDeSuite += 1
+	local force = 1 - 0.35 * progressionVisee
+	reculVoulu = Vector2.new(
+		math.min(a.reculMax, reculVoulu.X + a.recul * force),
+		math.clamp(reculVoulu.Y + math.sin(tirsDeSuite * 0.75) * a.reculCote * force, -a.reculMax * 0.4, a.reculMax * 0.4)
+	)
+	chaleur = math.min(a.dispersionMax, chaleur + a.gonflement)
+	-- l'arme à l'écran recule vers l'épaule, sans monter devant la cible
+	reculAngle += math.min(3.5, 0.5 + a.recul * 1.6) * (1 - 0.8 * progressionVisee)
+	reculRecul += 0.07 + a.recul * 0.07
 
 	if Etat.munitions[a.nom] <= 0 then
 		task.delay(0.15, recharger)
@@ -496,10 +560,19 @@ local function animer(dt: number)
 
 	-- visée
 	local veutViser = Etat.vise and not Etat.enRecharge and vivant()
-	progressionVisee += ((if veutViser then 1 else 0) - progressionVisee) * (1 - math.exp(-16 * dt))
+	progressionVisee += ((if veutViser then 1 else 0) - progressionVisee) * (1 - math.exp(-dt * 2.6 / a.tempsVisee))
+
+	-- recul de la caméra et précision : tout revient au calme en quelques dixièmes de seconde
+	reculVoulu *= math.exp(-a.reculRetour * dt)
+	Etat.recul += (reculVoulu - Etat.recul) * (1 - math.exp(-38 * dt))
+	if os.clock() - Etat.dernierTir > 1.6 / a.cadence then
+		chaleur *= math.exp(-14 * dt)
+		tirsDeSuite = 0
+	end
+	Etat.dispersion = dispersionActuelle(a)
 	Etat.zoomFov = if veutViser then a.zoomFov else nil
 	local sensibilite = Reglages.valeurs.sensibilite
-	UserInputService.MouseDeltaSensitivity = sensibilite * (if veutViser then math.clamp(a.zoomFov / 80, 0.3, 1) * Reglages.valeurs.sensibiliteVisee else 1)
+	UserInputService.MouseDeltaSensitivity = sensibilite * (if veutViser then math.tan(math.rad(a.zoomFov / 2)) / math.tan(math.rad(Reglages.valeurs.fov / 2)) * Reglages.valeurs.sensibiliteVisee else 1)
 
 	-- en sprint, l'arme se baisse (elle revient instantanément dès qu'on tire ou qu'on vise)
 	local t = os.clock()
@@ -521,8 +594,8 @@ local function animer(dt: number)
 	end
 
 	-- recul
-	reculAngle *= math.exp(-14 * dt)
-	reculRecul *= math.exp(-16 * dt)
+	reculAngle *= math.exp(-17 * dt)
+	reculRecul *= math.exp(-17 * dt)
 
 	-- postures (glissade, course murale, rechargement, sortie de l'arme)
 	local roulis = 0
@@ -580,7 +653,7 @@ local function animer(dt: number)
 			roulis
 		)
 		-- le mouvement propre au skin, plus discret en visant
-		* CFrame.identity:Lerp(EffetsSkins.mouvement(v.skin, t - Etat.dernierTir, EffetsSkins.force(a.nom), coteTir), 1 - 0.7 * progressionVisee)
+		* CFrame.identity:Lerp(EffetsSkins.mouvement(v.skin, t - Etat.dernierTir, EffetsSkins.force(a.nom), coteTir), 0.55 - 0.45 * progressionVisee)
 	local lueur = EffetsSkins.lumieres(v.skin, v.neon, t, t - Etat.dernierTir)
 	for _, part in v.lumieres do
 		part.Color = lueur
@@ -623,7 +696,7 @@ local function animer(dt: number)
 
 	-- l'aura suit l'arme ; elle s'efface en visant pour laisser voir la cible
 	if v.aura then
-		v.aura:maj(cfArme, if cacher then 0 else (1 - 0.88 * progressionVisee) * (1 - apparition))
+		v.aura:maj(cfArme, if cacher then 0 else (0.55 - 0.5 * progressionVisee) * (1 - apparition))
 	end
 
 	-- On cache notre propre arme « troisième personne » (vue seulement par les autres).

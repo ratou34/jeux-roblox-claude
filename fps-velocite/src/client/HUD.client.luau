@@ -509,7 +509,7 @@ Remotes.Degats.OnClientEvent:Connect(function(source: Vector3, degats: number)
 	local intensite = math.clamp(degats / 60, 0.25, 0.8)
 	Sons.jouer("degats", { variation = 0.08, volume = math.clamp(degats / 40, 0.5, 1) })
 	if Reglages.valeurs.secousses then
-		Etat.secousse += Vector2.new(intensite * 2, (math.random() - 0.5) * intensite * 3)
+		Etat.secousse += Vector2.new(intensite * 0.7, (math.random() - 0.5) * intensite * 1.2)
 	end
 	voileDegats.force = math.min(1, voileDegats.force + intensite)
 	for _, a in arcs do -- le même tireur : on ravive son arc
@@ -578,6 +578,7 @@ local dernierCompte = -1
 local prochainLent = 0
 local premiereFois = true
 local lignesVisibles = false
+local ecartMire = 0
 
 local function majScore()
 	local but = tonumber(ReplicatedStorage:GetAttribute("ScoreVictoire")) or Config.PARTIE.SCORE_VICTOIRE
@@ -746,9 +747,10 @@ RunService.RenderStepped:Connect(function(dt: number)
 	end
 
 	-- viseur
-	local ecartTir = math.clamp(1 - (t - Etat.dernierTir) * 4, 0, 1)
-	local ecart = 7 + ecartTir * 9 + math.clamp(Etat.vitesse / 12, 0, 6) + (if Etat.arme == "Eventail" then 12 else 0)
-	mire:maj(if Etat.vise then ecart * 0.45 else ecart)
+	-- (il montre la vraie précision : les balles tombent toujours à l'intérieur des branches)
+	local ecart = math.tan(math.rad(Etat.dispersion)) / math.tan(math.rad(camera.FieldOfView / 2)) * camera.ViewportSize.Y / 2 / UI.facteur()
+	ecartMire += (ecart - ecartMire) * (1 - math.exp(-24 * dt))
+	mire:maj(2 + ecartMire)
 	local avecLunette = Etat.zoomFov ~= nil and Etat.arme == "Aiguille" and vivant
 	lunette.Visible = avecLunette
 	mire.cadre.Visible = vivant and not avecLunette

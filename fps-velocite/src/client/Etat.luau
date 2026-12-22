@@ -37,7 +37,10 @@ local Etat = {
 	dernierTir = -10,
 	vise = false,
 	zoomFov = nil :: number?, -- quand on vise : le champ de vision voulu
-	secousse = Vector2.zero, -- petit à-coup de caméra au tir (degrés)
+	recul = Vector2.zero, -- recul de l'arme (degrés) : les balles suivent le viseur, il revient tout seul
+	dispersion = 0, -- précision actuelle (degrés) : le viseur s'ouvre d'autant
+	secousse = Vector2.zero, -- tremblement de l'image (explosions, dégâts) : ne change JAMAIS où on vise
+	regard = nil :: CFrame?, -- là où on vise vraiment, sans les tremblements
 }
 
 return Etat

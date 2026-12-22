@@ -1,0 +1,95 @@
+-- 🎯 Vérifie le tir : le recul revient, la visée ne se décale jamais, les balles touchent.
+--   lune run tests/tir.luau build/Velocite.rbxlx [images par seconde]
+local process = require("@lune/process")
+local roblox = require("@lune/roblox")
+local Faux = require("./faux_roblox")
+local V, CF = roblox.Vector3, roblox.CFrame
+local rate = 0
+local function verifier(ok, quoi) print((if ok then "  ✅ " else "  ❌ ") .. quoi) if not ok then rate += 1 end end
+local ips = tonumber(process.args[2] or "60")
+local dt = 1 / ips
+local F = Faux.creer(process.args[1])
+local RS, WS = F.service("ReplicatedStorage"), F.service("Workspace")
+F.requerirServeur(RS.Shared.Config).BOTS.DEGATS = 0
+F.demarrerServeur() F.connecter() F.avancer(2) F.cliquer("JOUER") F.avancer(7)
+local Etat = F.requerirClient(F.client.Etat)
+local Armes = F.requerirClient(RS.Shared.Armes)
+local Combattants = F.requerirServeur(RS.Shared.Combattants)
+local cam = WS.CurrentCamera
+F.cameraLibre = true
+-- plus aucun bot ne bouge ni ne tire : ce sont des cibles
+local perso = F.joueur.Character
+local function deg(a, b) return math.deg(math.acos(math.clamp(a:Dot(b), -1, 1))) end
+local function mesurer(code, nom, vise)
+	F.action("VelociteArme", true, code) F.avancer(0.6)
+	perso.Humanoid.Health = 100
+	F.action("VelociteVisee", vise) F.avancer(0.5, dt)
+	local avant = cam.CFrame.LookVector
+	local pire = 0
+	F.souris = true
+	for _ = 1, 3 * ips do
+		if not Armes.liste[nom].auto then F.action("VelociteTir", false) F.action("VelociteTir", true) else F.action("VelociteTir", true) end
+		F.avancer(dt, dt)
+		pire = math.max(pire, deg(avant, cam.CFrame.LookVector))
+	end
+	F.action("VelociteTir", false) F.souris = false
+	F.avancer(1, dt)
+	local reste = deg(avant, cam.CFrame.LookVector)
+	F.action("VelociteVisee", false) F.avancer(2.5)
+	verifier(reste < 0.25 and pire < 3.2, string.format("%s %s à %d images/s : écart maximum %.2f°, une seconde après %.2f°", nom, if vise then "en visant" else "à la hanche", ips, pire, reste))
+end
+for code, nom in { One = "Pulsar", Two = "Eventail", Three = "Comete", Four = "Aiguille" } do
+	mesurer(code, nom, false) mesurer(code, nom, true)
+end
+-- une explosion et des dégâts ne déplacent pas la visée
+local avant = cam.CFrame.LookVector
+RS.Remotes.Explosion:FireAllClients(cam.CFrame.Position + V.new(0, 0, 8), 14, "Standard")
+for _ = 1, 5 do RS.Remotes.Degats:FireClient(F.joueur, V.new(0, 0, 0), 20) F.avancer(0.1, dt) end
+F.avancer(1, dt)
+verifier(deg(avant, cam.CFrame.LookVector) < 0.2, string.format("explosion et dégâts : visée décalée de %.2f°", deg(avant, cam.CFrame.LookVector)))
+-- toucher un ennemi qui court : on vise à côté de lui, de quelques studs (comme en vrai)
+F.cameraLibre = false
+local function cibler(code, nom, decalage)
+	F.action("VelociteArme", true, code) F.avancer(0.6)
+	F.action("VelociteVisee", true) F.avancer(0.4)
+	local tirs, touches, loin = 0, 0, 0
+	local M = F.requerirClient(F.client.Etat)
+	for _ = 1, 40 do
+		perso.Humanoid.Health = 100
+		local oeil = perso.Head.Position
+		local but, d = nil, 1e9
+		for _, b in Combattants.bots() do
+			local p = Combattants.personnage(b)
+			if p and p.Humanoid.Health > 0 and not p:FindFirstChildOfClass("ForceField") then
+				local v = p.HumanoidRootPart.Position - oeil
+				if v.Magnitude < d and v.Magnitude > 8 and not F.murs(oeil, v) then but, d = p, v.Magnitude end
+			end
+		end
+		if but then
+			local v = but.HumanoidRootPart.Position - oeil
+			local cote = CF.lookAt(V.new(0, 0, 0), V.new(-v.X, -v.Y, -v.Z)).RightVector
+			local vers = v + cote * decalage
+			F.regard = CF.Angles(0, math.atan2(-vers.X, -vers.Z), 0) * CF.Angles(math.asin(vers.Unit.Y), 0, 0)
+			F.avancer(dt, dt)
+			local vie = but.Humanoid.Health
+			local m = M.munitions[nom]
+			F.souris = true F.action("VelociteTir", true) F.avancer(dt * 2, dt) F.action("VelociteTir", false) F.souris = false
+			if M.munitions[nom] < m then
+				tirs += 1 loin += d
+				if but.Humanoid.Health < vie then touches += 1 end
+				but.Humanoid.Health = 100
+			end
+		end
+		F.avancer(if nom == "Aiguille" then 0.9 else 0.35)
+		if M.munitions[nom] <= 1 then F.action("VelociteRecharge", true) F.avancer(2.6) end
+	end
+	F.action("VelociteVisee", false)
+	return touches / math.max(1, tirs), string.format("%s, visée à %.1f stud du milieu du corps : %d touches sur %d tirs (distance moyenne %.0f)", nom, decalage, touches, tirs, loin / math.max(1, tirs))
+end
+for _, e in { { "One", "Pulsar", 1.7, 0.9 }, { "Four", "Aiguille", 1.5, 0.8 }, { "One", "Pulsar", 6, -0.1 } } do
+	local part, texte = cibler(e[1], e[2], e[3])
+	verifier(if e[4] < 0 then part < 0.1 else part >= e[4], texte)
+end
+for i, e in F.erreurs do if type(i) == "number" then print("💥", e) rate += 1 end end
+print(if rate == 0 then "OK" else rate .. " problèmes")
+if rate > 0 then process.exit(1) end
