@@ -183,6 +183,22 @@ Dans le jeu : menu **SKINS D'ARMES** (ou touche **K**) → choisis l'arme, cliqu
 tourner en 3D, puis **ÉQUIPER**. Tout le monde voit ton skin, et il est gardé d'une partie à l'autre
 (si le jeu est publié).
 
+### Des effets de tir pour chaque skin
+
+Le skin change tout ce qu'on voit quand on tire : l'éclair au canon, la balle, l'impact, l'explosion de la
+Comète, le mouvement de l'arme, ses lumières et la hauteur du son. Les autres joueurs voient aussi tes effets.
+
+| Skin             | Tir                                                      | Impact                          | Explosion de la Comète                 |
+| ---------------- | -------------------------------------------------------- | ------------------------------- | -------------------------------------- |
+| Usine            | étoile et onde de plasma cyan                            | anneau cyan                     | onde de choc                           |
+| Fibre de carbone | jets de gaz, étincelles, douilles brûlantes              | gerbe d'étincelles              | pluie d'éclats brûlants                |
+| Néon digital     | carrés et pixels saccadés, rayons décalés cyan / magenta | cubes qui sautent               | nuage de pixels                        |
+| Or royal         | étoile à 8 branches, paillettes                          | étoile et éclats d'or           | anneaux et pluie d'or                  |
+| Dragon           | gueule de feu, flammes enroulées autour de la balle      | trois griffures brûlantes       | tornade de feu                         |
+| Démoniaque       | cercle rituel qui tourne au canon, éclair rouge          | sceau qui brûle sur le mur      | grand pentagramme et 5 piliers de feu  |
+
+Tout est dans `src/client/EffetsSkins.luau` (table `STYLES`).
+
 ### Importer les armes dans Studio (une seule fois)
 
 1. Onglet **Accueil** : **Importer 3D** → choisis `blender/export/VelociteArmes.glb` → **Importer**
@@ -331,7 +347,8 @@ fps-velocite/
     │   ├── Interface.client.luau    menu, réglages, interface
     │   ├── Reglages.luau            réglages du joueur
     │   ├── Effets.client.luau       effets et sons 3D des autres joueurs, soins animés
-    │   ├── EffetsVisuels.luau       traînées, impacts, explosions
+    │   ├── EffetsSkins.luau         effets de tir de chaque skin (éclair, balle, impact, explosion, lumières)
+    │   ├── EffetsVisuels.luau       corde de grappin des autres joueurs
     │   └── Etat.luau                état partagé entre les scripts du joueur
     └── personnage/Health.server.luau  désactive la régénération par défaut de Roblox
 ```

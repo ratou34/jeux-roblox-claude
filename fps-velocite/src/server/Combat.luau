@@ -240,9 +240,9 @@ end
 -- Roquettes (simulées par le serveur)
 --------------------------------------------------------------------------------
 
-local function exploser(tireur: Player, arme: Armes.Arme, centre: Vector3)
+local function exploser(tireur: Player, arme: Armes.Arme, centre: Vector3, skin: string)
 	local rayon = arme.rayonExplosion or 12
-	Remotes.Explosion:FireAllClients(centre, rayon, arme.couleur)
+	Remotes.Explosion:FireAllClients(centre, rayon, skin)
 	majFiltreDecor()
 	for _, joueur in Players:GetPlayers() do
 		local hum, racine = vivant(joueur.Character)
@@ -280,7 +280,10 @@ local function tirerRoquette(tireur: Player, arme: Armes.Arme, origine: Vector3,
 	end
 	direction = direction.Unit
 	local effets = workspace:FindFirstChild("Effets") or workspace
+	local skin = Assembleur.skinValide(tireur:GetAttribute("Skin_" .. arme.nom))
 	local modele = Assembleur.construire("Roquette", { ancre = true, collisions = false })
+	modele:SetAttribute("Skin", skin) -- les effets de la roquette et de l'explosion suivent le skin
+	Remotes.EffetTir:FireAllClients(tireur, arme.nom, origine, {})
 	local racine = modele.PrimaryPart :: BasePart
 	local a0 = Instance.new("Attachment")
 	a0.Position = Vector3.new(0.15, 0, 0.7)
@@ -323,7 +326,7 @@ local function tirerRoquette(tireur: Player, arme: Armes.Arme, origine: Vector3,
 		if resultat then
 			connexion:Disconnect()
 			modele:Destroy()
-			exploser(tireur, arme, resultat.Position + resultat.Normal * 0.6)
+			exploser(tireur, arme, resultat.Position + resultat.Normal * 0.6, skin)
 		elseif maintenant() - depart > 6 then
 			connexion:Disconnect()
 			modele:Destroy()

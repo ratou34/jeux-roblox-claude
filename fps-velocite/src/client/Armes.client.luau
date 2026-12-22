@@ -16,7 +16,7 @@ local Armes = require(ReplicatedStorage.Shared.Armes)
 local Assembleur = require(ReplicatedStorage.Shared.Assembleur)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Sons = require(ReplicatedStorage.Shared.Sons)
-local Effets = require(script.Parent.EffetsVisuels)
+local EffetsSkins = require(script.Parent.EffetsSkins)
 local Etat = require(script.Parent.Etat)
 local Reglages = require(script.Parent.Reglages)
 
@@ -36,6 +36,9 @@ type Vue = {
 	mainGauche: Vector3,
 	bouche: Vector3,
 	visee: CFrame,
+	skin: string,
+	neon: Color3,
+	lumieres: { BasePart }, -- les pièces lumineuses, qui vivent et s'embrasent au tir
 }
 
 local vue: Vue? = nil
@@ -54,6 +57,7 @@ local tempsPas = 0
 local progressionVisee = 0
 local progressionSprint = 0
 local apparition = 0
+local coteTir = 1 -- change à chaque tir, pour que l'arme ne bouge pas toujours pareil
 
 for nom, arme in Armes.liste do
 	Etat.munitions[nom] = arme.chargeur
@@ -79,12 +83,20 @@ local function construireVue(nom: string)
 	end
 	local modele = Instance.new("Model")
 	modele.Name = "VueArme"
-	local skin = joueur:GetAttribute("Skin_" .. nom)
-	local a = Assembleur.construire(nom, {
-		ancre = true,
-		collisions = false,
-		skin = if typeof(skin) == "string" then skin else nil,
-	})
+	local skin = Assembleur.skinValide(joueur:GetAttribute("Skin_" .. nom))
+	local a = Assembleur.construire(nom, { ancre = true, collisions = false, skin = skin })
+	local neon = Color3.new(1, 1, 1)
+	for _, s in Assembleur.skins() do
+		if s.id == skin then
+			neon = s.neon
+		end
+	end
+	local lumieres: { BasePart } = {}
+	for _, part in a:GetDescendants() do
+		if part:IsA("BasePart") and string.sub(part.Name, 1, 8) == "Lumieres" then
+			table.insert(lumieres, part)
+		end
+	end
 	local bd = Assembleur.construire("BrasDroit", { ancre = true, collisions = false })
 	local bg = Assembleur.construire("BrasGauche", { ancre = true, collisions = false })
 	for _, m in { a, bd, bg } do
@@ -120,8 +132,17 @@ local function construireVue(nom: string)
 		mainGauche = Assembleur.point(nom, "MainGauche") or Vector3.new(0, 0, -1.2),
 		bouche = Assembleur.point(nom, "Bouche") or Vector3.new(0, 0.3, -2.4),
 		visee = CFrame.new(0, -viseur.Y, -DISTANCE_VISEUR - viseur.Z),
+		skin = skin,
+		neon = neon,
+		lumieres = lumieres,
 	}
 	apparition = 1
+end
+
+-- Repère du bout du canon, qui suit l'arme : les effets de tir restent collés dessus.
+local function repereBouche(): CFrame?
+	local v = vue
+	return if v then v.arme:GetPivot() * CFrame.new(v.bouche) else nil
 end
 
 local function positionBouche(): Vector3
@@ -222,6 +243,8 @@ local function tirer()
 	local origine = camera.CFrame.Position
 	local regard = camera.CFrame.LookVector
 	local bouche = positionBouche()
+	local skin = if vue then vue.skin else "Standard"
+	local lunette = a.nom == "Aiguille" and progressionVisee > 0.85
 	local exclus: { Instance } = { camera }
 	if perso then
 		table.insert(exclus, perso)
@@ -262,16 +285,22 @@ local function tirer()
 				impact.x = resultat.Position
 				fin = resultat.Position
 				local touchePerso = resultat.Instance.Parent and resultat.Instance.Parent:FindFirstChildOfClass("Humanoid")
-				Effets.impact(resultat.Position, resultat.Normal, if touchePerso then Color3.fromRGB(255, 70, 70) else a.couleur)
+				EffetsSkins.impact(skin, a.nom, resultat.Position, resultat.Normal, touchePerso ~= nil or a.plombs > 1 and i > 3)
 			end
 			table.insert(impacts, impact)
-			Effets.traceur(bouche, fin, a.couleur, if a.nom == "Aiguille" then 0.18 else 0.07)
+			-- dans la lunette, la balle part d'un peu plus bas pour ne pas boucher la vue
+			local depart = if lunette then origine + camera.CFrame.UpVector * -0.6 + regard * 3 else bouche
+			EffetsSkins.balle(skin, a.nom, depart, fin, a.plombs > 1)
 		end
 		Remotes.Tirer:FireServer(a.nom, origine, impacts)
 	end
 
-	Effets.eclair(bouche, a.couleur)
-	Sons.jouer(string.lower(a.nom) .. "_tir", { variation = 0.05 })
+	coteTir = -coteTir
+	if not lunette then
+		-- en visant, l'éclair est plus petit pour bien voir sa cible
+		EffetsSkins.tir(skin, a.nom, repereBouche, "moi", 1 - 0.5 * progressionVisee)
+	end
+	Sons.jouer(string.lower(a.nom) .. "_tir", { vitesse = EffetsSkins.hauteurSon(skin), variation = 0.05 })
 	reculAngle += a.recul
 	reculRecul += 0.06 + a.recul * 0.025
 	Etat.secousse += Vector2.new(a.recul * 0.35, (math.random() - 0.5) * a.recul * 0.25)
@@ -375,6 +404,12 @@ local function animer(dt: number)
 			balancement.X,
 			roulis + baisse * 0.5
 		)
+		-- le mouvement propre au skin, plus discret en visant
+		* CFrame.identity:Lerp(EffetsSkins.mouvement(v.skin, t - Etat.dernierTir, EffetsSkins.force(a.nom), coteTir), 1 - 0.7 * progressionVisee)
+	local lueur = EffetsSkins.lumieres(v.skin, v.neon, t, t - Etat.dernierTir)
+	for _, part in v.lumieres do
+		part.Color = lueur
+	end
 
 	-- Avec la lunette de l'Aiguille, on cache l'arme quand on vise.
 	local cacher = a.nom == "Aiguille" and progressionVisee > 0.85

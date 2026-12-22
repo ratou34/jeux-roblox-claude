@@ -11,6 +11,7 @@ local Armes = require(ReplicatedStorage.Shared.Armes)
 local Assembleur = require(ReplicatedStorage.Shared.Assembleur)
 local Sons = require(ReplicatedStorage.Shared.Sons)
 local Effets = require(script.Parent.EffetsVisuels)
+local EffetsSkins = require(script.Parent.EffetsSkins)
 local Etat = require(script.Parent.Etat)
 
 local Remotes = require(ReplicatedStorage.Shared.Reseau)
@@ -34,21 +35,34 @@ Remotes.EffetTir.OnClientEvent:Connect(function(tireur: Player, nomArme: string,
 	if poignee and bouche then
 		depart = (poignee.CFrame * CFrame.new(bouche)).Position
 	end
-	Effets.eclair(depart, arme.couleur)
-	Sons.jouer(string.lower(nomArme) .. "_tir", { position = depart, variation = 0.06, portee = 500 })
+	local skin = Assembleur.skinValide(tireur:GetAttribute("Skin_" .. nomArme))
+	-- de loin, version simple : on ne verrait pas les détails et le jeu reste fluide
+	local loin = (camera.CFrame.Position - depart).Magnitude > 140
+	if not loin then
+		EffetsSkins.tir(skin, nomArme, function(): CFrame?
+			if poignee and poignee.Parent and bouche then
+				return poignee.CFrame * CFrame.new(bouche)
+			end
+			return if fins[1] then CFrame.lookAt(depart, fins[1]) else CFrame.new(depart)
+		end, tireur)
+	end
+	Sons.jouer(string.lower(nomArme) .. "_tir", { position = depart, vitesse = EffetsSkins.hauteurSon(skin), variation = 0.06, portee = 500 })
 	local premier = fins[1]
 	if typeof(premier) == "Vector3" then
 		Sons.jouer("impact", { position = premier, variation = 0.15, volume = 0.6, portee = 120 })
 	end
 	for _, fin in fins do
 		if typeof(fin) == "Vector3" then
-			Effets.traceur(depart, fin, arme.couleur, if nomArme == "Aiguille" then 0.18 else 0.07)
+			EffetsSkins.balle(skin, nomArme, depart, fin, loin or #fins > 1)
+			if (fin - depart).Magnitude < arme.portee * 0.95 and (fin - depart).Magnitude > 1 then
+				EffetsSkins.impact(skin, nomArme, fin, depart - fin, loin or #fins > 1)
+			end
 		end
 	end
 end)
 
-Remotes.Explosion.OnClientEvent:Connect(function(centre: Vector3, rayon: number, couleur: Color3)
-	Effets.explosion(centre, rayon, couleur)
+Remotes.Explosion.OnClientEvent:Connect(function(centre: Vector3, rayon: number, skin: string?)
+	EffetsSkins.explosion(skin, centre, rayon)
 	Sons.jouer("explosion", { position = centre, variation = 0.06, portee = 700 })
 	local distance = (camera.CFrame.Position - centre).Magnitude
 	if distance < rayon * 5 then
@@ -64,6 +78,8 @@ local function surEffetAjoute(e: Instance)
 		if corps then
 			local b = Sons.boucle("roquette_vol", corps, { portee = 300 })
 			b:volume(1)
+			local skin = e:GetAttribute("Skin")
+			EffetsSkins.roquette(if typeof(skin) == "string" then skin else nil, corps)
 		end
 	end
 end
