@@ -18,6 +18,7 @@ local Vitrine = require(script.Parent.Parent.Vitrine)
 local Accueil = {}
 
 local ASTUCES = {
+	"Vise pendant un saut : tu planes un instant, le temps d'ajuster ton tir.",
 	"Glisse dans les descentes : tu accélères au lieu de ralentir.",
 	"Garde Espace enfoncé pour enchaîner les sauts sans perdre ta vitesse.",
 	"En l'air, appuie sur glisser pour plonger, puis glisse avec toute la vitesse de la chute.",

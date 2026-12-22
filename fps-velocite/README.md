@@ -93,7 +93,12 @@ grappin, escalade) : tu ne perds jamais ton élan en changeant de technique, tou
 - **Bots** : ils complètent la partie jusqu'à 10 combattants (`Config.BOTS`) et rapportent moitié moins.
   Au sniper ils sont faibles exprès : un seul à la fois, lents, peu précis (`SNIPER_…`).
 - **Mode sangsue** : éliminer quelqu'un te rend 40 points de vie (`Config.PARTIE.SANGSUE`, 0 pour le couper).
-- **Adversaires** : contour lumineux et barre de vie maison (`src/client/Adversaires.client.luau`), jamais à travers les murs.
+- **Adversaires** : contour lumineux (le contour seulement) et barre de vie maison (`src/client/Adversaires.client.luau`),
+  jamais à travers les murs. Sa couleur change selon la carte pour trancher avec le décor ; on peut aussi la choisir dans RÉGLAGES.
+- **Scores** (`src/client/Scores.luau`) : portraits en haut de l'écran, et le grand tableau avec **Tab** (ping, arme,
+  éliminations, assistances, morts, ratio, tirs à la tête, dégâts, niveau).
+- **Viser en l'air** : le clic droit fait planer un instant, et la visée reste posée sur l'adversaire visé sans jamais être
+  attirée vers lui (`src/client/ViseeAir.luau`, constantes `PLANE_…` et `VISEE_AIR_…` de `Config.luau`).
 - **Image** : luminosité, halo et contours se règlent dans RÉGLAGES (`src/client/Eclairage.luau`).
 - Réapparition en 3 s, loin des autres joueurs, avec 2 s de protection.
 - La vie remonte toute seule après 5 s sans dégâts ; les **croix vertes** soignent de 50.
@@ -239,7 +244,7 @@ relief), avec leurs **sculptures 3D** (`blender/ornements.py`) : cornes, crânes
 | Épique     | Néon digital, Givre éternel, Circuit vivant            |
 | Légendaire | Or royal, Fleur de cerisier, Machine à vapeur          |
 | Mythique   | Dragon, Cosmos, Abysses                                |
-| Ultime     | Démoniaque, Céleste                                    |
+| Ultime     | Infernal Wrath, Céleste                                |
 
 ![Les sculptures](blender/apercus/Planche_reliefs.jpg)
 
@@ -260,7 +265,7 @@ Comète, le mouvement de l'arme, ses lumières et la hauteur du son. Les autres 
 | Néon digital     | carrés et pixels saccadés, rayons décalés cyan / magenta | cubes qui sautent               | nuage de pixels                        |
 | Or royal         | étoile à 8 branches, paillettes                          | étoile et éclats d'or           | anneaux et pluie d'or                  |
 | Dragon           | gueule de feu, flammes enroulées autour de la balle      | trois griffures brûlantes       | tornade de feu                         |
-| Démoniaque       | cercle rituel qui tourne au canon, éclair rouge          | sceau qui brûle sur le mur      | grand pentagramme et 5 piliers de feu  |
+| Infernal Wrath   | cercle rituel qui tourne au canon, éclair rouge          | sceau qui brûle sur le mur      | grand pentagramme et 5 piliers de feu  |
 
 Les 11 autres skins ont aussi leurs effets (`src/client/StylesPlus.luau`). Le reste est dans `src/client/EffetsSkins.luau`.
 
@@ -274,7 +279,7 @@ Chaque arme a sa vraie recharge à la première personne (`src/client/Animations
 - **Aiguille** : chargeur changé, puis verrou manœuvré de la main droite.
 
 La pompe, le verrou et la culasse bougent aussi **après chaque tir**. Chaque skin ajoute sa touche : le chargeur
-Démoniaque sort d'un cercle rituel, le Néon se forme en pixels, l'arme en Or fait un tour sur elle-même…
+d'Infernal Wrath sort d'un cercle rituel, le Néon se forme en pixels, l'arme en Or fait un tour sur elle-même…
 
 Pour voir bouger les chargeurs, il faut la **deuxième version** de `VelociteArmes.glb` (chargeur, pompe, culasse et
 ogive séparés). Avec la première, tout marche, mais la main apporte une cellule à la place.
@@ -300,18 +305,33 @@ Tant que ce n'est pas fait, les armes sont des formes simples aux couleurs du sk
 
 ### Importer les nouveaux skins (une seule fois)
 
-Même méthode que pour les armes, avec trois fichiers de plus :
+Même méthode que pour les armes, avec quatre fichiers de plus :
 
 | Fichier                            | Contenu                                                        | Où mettre l'ID       |
 | ---------------------------------- | -------------------------------------------------------------- | -------------------- |
 | `blender/export/VelociteSkins2.glb` | nouveaux skins (1re partie)                                    | `ID_SKINS[2]`        |
 | `blender/export/VelociteSkins3.glb` | nouveaux skins (2e partie)                                     | `ID_SKINS[3]`        |
-| `blender/export/VelociteSkins4.glb` | sculptures de Carbone, Néon, Or, Dragon et Démoniaque          | `ID_SKINS[4]`        |
+| `blender/export/VelociteSkins4.glb` | sculptures de Carbone, Néon, Or et Dragon                      | `ID_SKINS[4]`        |
+| `blender/export/VelociteSkins5.glb` | **Infernal Wrath** (textures et sculptures)                    | `ID_SKINS[5]`        |
 
 **Importer 3D** → clic droit sur le modèle → **Enregistrer sur Roblox** → copie l'ID dans
-`Config.ARMES_3D.ID_SKINS` (ou dans les attributs `IdSkins2`, `IdSkins3`, `IdSkins4` de ReplicatedStorage).
+`Config.ARMES_3D.ID_SKINS` (ou dans les attributs `IdSkins2`, `IdSkins3`, `IdSkins4`, `IdSkins5` de ReplicatedStorage).
 
 > ✅ **Déjà fait** : `76772061929357`, `89293941951365` et `125704890052906` sont dans `Config.luau`.
+> Il reste `VelociteSkins5.glb`.
+
+### Infernal Wrath
+
+Il remplace l'ancien Démoniaque (ceux qui l'avaient le reçoivent à la place). Tout est dans `blender/infernal.py` :
+
+- **sculpté** : crâne cornu, plaques d'obsidienne superposées bordées d'acier, pointes gothiques, cage thoracique
+  autour du chargeur, griffes sur la poignée, couronne de crocs au canon ;
+- **lumineux** (pièces `OrneLum_…`, en néon) : lave sous les plaques, fissures, symboles, yeux et gueule ;
+- **aura** : quelques braises et une lueur rouge (`RECETTES.Infernal` dans `Auras.luau`). Elle se coupe dans
+  RÉGLAGES > *Auras autour des armes*, et s'allège avec *Effets réduits*.
+
+Les sculptures sont posées sur l'arme d'origine, qui n'est pas modifiée : mêmes dégâts, même visée, même recharge.
+Moins de 16 000 triangles par arme pour le skin, avec une seule texture de 512 pixels pour les sculptures.
 
 Pour modifier une arme ou un skin, change le script puis relance-le (environ 30 minutes, les textures
 sont cuites par Cycles) :
@@ -331,7 +351,7 @@ Le script `blender/generer_modeles.py` fabrique le reste avec du code Blender :
 - les **objets de jeu** : trampoline, point de grappin, soin (croix + socle), zone d'apparition ;
 - la **disposition complète de l'arène** (189 éléments) et ses **131 lumières**.
 
-![Une arme](blender/apercus/armes/Detail_Eventail_Demon.png)
+![Une arme](blender/apercus/armes/Detail_Pulsar_Infernal.png)
 
 Il exporte :
 
@@ -419,6 +439,7 @@ fps-velocite/
 │   ├── generer_armes.py        les 4 armes détaillées + les skins (textures cuites) → .glb
 │   ├── skins_plus.py           les 11 nouveaux skins
 │   ├── ornements.py            les sculptures 3D de chaque skin
+│   ├── infernal.py             le skin Infernal Wrath
 │   ├── generer_decors.py       les décors 3D des cartes (textures cuites) → VelociteDecors.glb
 │   ├── decors_*.py             les modèles de chaque carte, et decors_outils.py (les formes de base)
 │   ├── generer_modeles.py      roquette, bras, arène et objets → FBX
@@ -464,6 +485,8 @@ fps-velocite/
     │   ├── Decor.client.luau        le décor animé des cartes, les soins
     │   ├── Reglages.luau            réglages du joueur
     │   ├── Eclairage.luau           luminosité, halo, lumière du studio
+    │   ├── Scores.luau              portraits et tableau des scores
+    │   ├── ViseeAir.luau            aide à la visée en l'air
     │   ├── Adversaires.client.luau  contour et barre de vie des adversaires
     │   ├── Effets.client.luau       effets et sons 3D des autres joueurs, soins animés
     │   ├── AnimationsArmes.luau     recharges, pompe, verrou et culasse
@@ -485,6 +508,7 @@ lune run tests/partie_complete.luau build/Velocite.rbxlx
 | ------------------------- | -------------------------------------------------------------------------------- |
 | `partie_complete.luau`    | une session entière : menus, achats, coffres, combat, bots, mort, fin, vote       |
 | `tir.luau`                | le recul revient, la visée ne se décale pas, les balles touchent                  |
+| `visee_air.luau`          | la visée tient en l'air, assistances et dégâts comptés                            |
 | `economie.luau`           | chances des coffres, garantie, triche, sauvegarde                                 |
 | `mouvement.luau`          | course, sauts, glissade, dash, grappins enchaînés, murs, jeu au hasard             |
 | `cartes.luau`, `bots.luau` | apparitions, soins, blocs qui flottent ; bots qui se déplacent partout             |

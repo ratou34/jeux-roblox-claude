@@ -33,6 +33,7 @@ Combat.actif = true -- false pendant l'entracte entre deux parties
 local etats: { [Combattant]: EtatJoueur } = {}
 local agressions: { [Combattant]: Agression } = {}
 local derniersDegats: { [Combattant]: number } = {}
+local contributions: { [Combattant]: { [Combattant]: number } } = {}
 
 local function maintenant(): number
 	return os.clock()
@@ -99,6 +100,13 @@ function Combat.dernierAttaquant(victime: Combattant, delaiMax: number): (Combat
 	return nil, nil, false
 end
 
+-- Ceux qui ont vraiment abîmé la victime pendant cette vie (puis on oublie : elle va réapparaître).
+function Combat.participants(victime: Combattant): { [Combattant]: number }
+	local liste = contributions[victime] or {}
+	contributions[victime] = nil
+	return liste
+end
+
 function Combat.dernierDegat(joueur: Combattant): number
 	return derniersDegats[joueur] or 0
 end
@@ -118,6 +126,14 @@ function Combat.infliger(victime: Combattant, degats: number, attaquant: Combatt
 	derniersDegats[victime] = maintenant()
 	if attaquant and Combattants.estBot(attaquant) then
 		degats *= if nomArme == "Aiguille" then Config.BOTS.SNIPER_DEGATS else Config.BOTS.DEGATS
+	end
+	if attaquant and attaquant ~= victime then
+		-- pour le tableau des scores : dégâts infligés, et qui a aidé à éliminer qui
+		local reels = math.min(degats, hum.Health)
+		attaquant:SetAttribute("Degats", ((attaquant:GetAttribute("Degats") :: number?) or 0) + reels)
+		local liste = contributions[victime] or {}
+		contributions[victime] = liste
+		liste[attaquant] = (liste[attaquant] or 0) + reels
 	end
 	hum:TakeDamage(degats)
 	if source then
@@ -495,6 +511,7 @@ function Combat.oublier(c: Combattant)
 	etats[c] = nil
 	agressions[c] = nil
 	derniersDegats[c] = nil
+	contributions[c] = nil
 end
 
 -- Est-il en l'air ? (pour les défis)

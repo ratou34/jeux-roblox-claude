@@ -28,6 +28,7 @@ local Remotes = require(ReplicatedStorage.Shared.Reseau)
 local EffetsVisuels = require(script.Parent.EffetsVisuels)
 local Etat = require(script.Parent.Etat)
 local Reglages = require(script.Parent.Reglages)
+local ViseeAir = require(script.Parent.ViseeAir)
 
 local C = Config.MOUVEMENT
 local joueur = Players.LocalPlayer
@@ -75,6 +76,7 @@ local sautUtilise = false
 local doubleSautDispo = true
 local forcerAirJusqua = 0
 local sautDemandeA = -10
+local tempsPlane = 0 -- temps déjà passé à planer en visant, depuis le dernier appui
 local sautAuSolJusqua = 0 -- un saut attend l'atterrissage tout proche
 local sautMaintenu = false
 local sprintTouche = false
@@ -937,6 +939,20 @@ local function majAir(dt: number, souhait: Vector3)
 		vh *= 1 - C.FROTTEMENT_AIR * dt
 	end
 	vh = limiter(vh, C.VITESSE_MAX)
+
+	-- viser en l'air : on plane un court instant, le temps d'ajuster son tir
+	local r = racine
+	if r and Etat.zoomFov and not plongeon and tempsPlane < C.PLANE_DUREE then
+		local v = r.AssemblyLinearVelocity
+		if v.Y < 12 then
+			tempsPlane += dt
+			local vy = v.Y + workspace.Gravity * (1 - C.PLANE_GRAVITE) * dt
+			if vy < -C.PLANE_CHUTE_MAX then
+				vy += (-C.PLANE_CHUTE_MAX - vy) * (1 - math.exp(-7 * dt))
+			end
+			r.AssemblyLinearVelocity = Vector3.new(v.X, vy, v.Z)
+		end
+	end
 end
 
 local function atterrir()
@@ -1225,6 +1241,9 @@ local function etape(dt: number)
 	if mode ~= "Sol" then
 		Etat.enSprint = false
 	end
+	if mode ~= "Air" and mode ~= "Dash" then
+		tempsPlane = 0
+	end
 	Etat.mode = mode
 	vyPrecedent = va.Y
 	Etat.vitesse = horizontal(va).Magnitude
@@ -1239,10 +1258,11 @@ end
 local cameraVraie: CFrame? = nil
 
 -- Juste avant la caméra de Roblox : on lui rend la vraie visée, sans recul ni tremblement.
-local function rendreVisee()
+local function rendreVisee(dt: number)
 	local vraie = cameraVraie
 	if vraie and not Etat.menuOuvert and camera.CameraType ~= Enum.CameraType.Scriptable then
-		camera.CFrame = vraie
+		local r = racine
+		camera.CFrame = if r then ViseeAir.corriger(vraie, r.Position + Vector3.new(0, 1.5, 0), dt) else vraie
 	end
 	cameraVraie = nil
 end
@@ -1271,7 +1291,7 @@ local function majCamera(dt: number)
 	local cibleInclinaison = if mode == "Mur"
 		then Etat.coteMur * C.INCLINAISON_MUR
 		elseif mode == "Glissade" then 4
-		else -lateral * C.INCLINAISON_STRAFE
+		else -lateral * C.INCLINAISON_STRAFE * (if Etat.zoomFov and mode ~= "Sol" then 0 else 1)
 	inclinaison += (cibleInclinaison - inclinaison) * (1 - math.exp(-8 * dt))
 
 	-- La caméra de Roblox repart de l'image précédente : tout ce qu'on lui ajoute s'accumulerait et
@@ -1290,7 +1310,7 @@ local function majCamera(dt: number)
 	end
 	local part = if vise then 0.25 else 1
 	local sx, sy = math.clamp(secousse.X * part, -3, 3), math.clamp(secousse.Y * part, -3, 3)
-	camera.CFrame = regard * CFrame.Angles(math.rad(sx), math.rad(sy), math.rad(inclinaison * (if vise then 0.35 else 1)))
+	camera.CFrame = regard * CFrame.Angles(math.rad(sx), math.rad(sy), math.rad(inclinaison * (if vise then 0.25 else 1)))
 
 	-- hauteur : glissade, accroupi, amorti d'atterrissage, balancement
 	local cibleBaisse = if mode == "Glissade" or (accroupi and mode == "Sol") then C.BAISSE_CAMERA_GLISSADE else 0

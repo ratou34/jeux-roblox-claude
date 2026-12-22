@@ -15,6 +15,7 @@ local UserInputService = game:GetService("UserInputService")
 local Armes = require(ReplicatedStorage.Shared.Armes)
 local Assembleur = require(ReplicatedStorage.Shared.Assembleur)
 local Combattants = require(ReplicatedStorage.Shared.Combattants)
+local Config = require(ReplicatedStorage.Shared.Config)
 local Sons = require(ReplicatedStorage.Shared.Sons)
 local Animations = require(script.Parent.AnimationsArmes)
 local Auras = require(script.Parent.Auras)
@@ -28,7 +29,7 @@ local camera = workspace.CurrentCamera
 
 -- Position de l'arme par rapport à la caméra (réglée avec des rendus Blender de la vue FPS)
 local POSITION_HANCHE = CFrame.new(0.98, -1.12, -1.75) * CFrame.Angles(math.rad(4), math.rad(3), 0)
-local DISTANCE_VISEUR = 0.83 -- en visant, le viseur de l'arme est à cette distance de l'œil
+local DISTANCE_VISEUR = 0.62 -- en visant, le viseur de l'arme est à cette distance de l'œil
 
 -- Un clic fait juste avant la fin de la cadence (ou de la recharge) compte encore pendant ce temps.
 -- Au-delà il est oublié : l'arme ne tire JAMAIS toute seule.
@@ -380,6 +381,10 @@ local function dispersionActuelle(a: Armes.Arme): number
 	return hanche * (1 + (a.dispersionVisee - 1) * math.clamp(progressionVisee * 1.15, 0, 1))
 end
 
+local function enLair(): boolean
+	return Etat.mode ~= "Sol" and Etat.mode ~= "Glissade"
+end
+
 -- La balle passe à côté, mais tout près d'un ennemi visible ? Elle le touche.
 -- (à 100 studs/s, sans ça, un écran en retard d'une image suffit pour rater)
 local function rattraper(a: Armes.Arme, origine: Vector3, direction: Vector3): (BasePart?, Vector3?)
@@ -398,7 +403,7 @@ local function rattraper(a: Armes.Arme, origine: Vector3, direction: Vector3): (
 				local loin = vers:Dot(direction)
 				if loin > 2 and loin < a.portee then
 					local ecart = (vers - direction * loin).Magnitude
-					local permis = 1 + math.min(a.aide + loin * math.tan(math.rad(a.aideAngle)), a.aide * 2.2)
+					local permis = 1 + math.min(a.aide + loin * math.tan(math.rad(a.aideAngle)), a.aide * 2.2) * (if enLair() then Config.MOUVEMENT.VISEE_AIR_BALLES else 1)
 					if ecart / permis < meilleur and not workspace:Raycast(origine, vers, paramsMurs) then
 						meilleur = ecart / permis
 						meilleurePart = (corps:FindFirstChild("UpperTorso") or corps:FindFirstChild("Torso") or r) :: BasePart
@@ -506,7 +511,7 @@ local function tirer()
 	end
 	-- recul : la caméra monte un peu, avec un léger balancement régulier, puis revient d'elle-même
 	tirsDeSuite += 1
-	local force = 1 - 0.35 * progressionVisee
+	local force = (1 - 0.35 * progressionVisee) * (if enLair() then Config.MOUVEMENT.VISEE_AIR_RECUL else 1)
 	reculVoulu = Vector2.new(
 		math.min(a.reculMax, reculVoulu.X + a.recul * force),
 		math.clamp(reculVoulu.Y + math.sin(tirsDeSuite * 0.75) * a.reculCote * force, -a.reculMax * 0.4, a.reculMax * 0.4)
@@ -590,7 +595,7 @@ local function animer(dt: number)
 	Etat.dispersion = dispersionActuelle(a)
 	Etat.zoomFov = if veutViser then a.zoomFov else nil
 	local sensibilite = Reglages.valeurs.sensibilite
-	UserInputService.MouseDeltaSensitivity = sensibilite * (if veutViser then math.tan(math.rad(a.zoomFov / 2)) / math.tan(math.rad(Reglages.valeurs.fov / 2)) * Reglages.valeurs.sensibiliteVisee else 1)
+	UserInputService.MouseDeltaSensitivity = sensibilite * (if veutViser then math.tan(math.rad(a.zoomFov / 2)) / math.tan(math.rad(Reglages.valeurs.fov / 2)) * Reglages.valeurs.sensibiliteVisee else 1) * Etat.freinVisee
 
 	-- en sprint, l'arme se baisse (elle revient instantanément dès qu'on tire ou qu'on vise)
 	local t = os.clock()
@@ -658,17 +663,19 @@ local function animer(dt: number)
 	-- en l'air, l'arme flotte légèrement vers le haut
 	local flottement = if Etat.mode == "Air" or Etat.mode == "Mur" then math.clamp(-Etat.vitesseVerticale / 300, -0.08, 0.12) else 0
 
+	-- en visant, l'arme ne bouge presque plus : son viseur reste exactement là où partent les balles
+	local libre = 1 - 0.95 * progressionVisee
 	local base = POSITION_HANCHE:Lerp(v.visee, progressionVisee)
 	local sprintCf = CFrame.new(0.12 * progressionSprint, -0.22 * progressionSprint, 0.08 * progressionSprint)
 		* CFrame.Angles(-0.3 * progressionSprint, 0.55 * progressionSprint, 0.25 * progressionSprint)
 	local cf = camera.CFrame
 		* base
 		* sprintCf
-		* CFrame.new(bobX, bobY - apparition * 0.6 - chocAtterrissage * 0.18 + flottement, reculRecul)
+		* CFrame.new(bobX, bobY - apparition * 0.6 + (flottement - chocAtterrissage * 0.18) * libre, reculRecul)
 		* CFrame.Angles(
-			balancement.Y + math.rad(reculAngle) - apparition * 0.8 - chocAtterrissage * 0.12,
-			balancement.X,
-			roulis
+			balancement.Y * libre + math.rad(reculAngle) - apparition * 0.8 - chocAtterrissage * 0.12 * libre,
+			balancement.X * libre,
+			roulis * libre
 		)
 		-- le mouvement propre au skin, plus discret en visant
 		* CFrame.identity:Lerp(EffetsSkins.mouvement(v.skin, t - Etat.dernierTir, EffetsSkins.force(a.nom), coteTir), 0.55 - 0.45 * progressionVisee)

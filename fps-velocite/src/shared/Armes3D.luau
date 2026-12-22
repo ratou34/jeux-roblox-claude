@@ -20,7 +20,7 @@ export type Skin = {
 	neon: Color3,
 	verre: Color3,
 	description: string,
-	paquet: number, -- 1 = VelociteArmes.glb, 2 et 3 = VelociteSkins2.glb et VelociteSkins3.glb
+	paquet: number, -- 1 = VelociteArmes.glb, sinon VelociteSkins<n>.glb
 	secours: { { couleur: Color3, materiau: string } },
 }
 
@@ -169,9 +169,6 @@ local skins: { Skin } = {
 	{ id = "Dragon", nom = "Dragon", rarete = "Mythique", couleurRarete = Color3.fromRGB(255, 60, 60), neon = Color3.fromRGB(255, 70, 10), verre = Color3.fromRGB(255, 120, 60),
 		description = "Écailles de dragon rouge sang, acier martelé, cuir noir, liserés d'or gravé.", paquet = 1,
 		secours = { { couleur = Color3.fromRGB(120, 12, 8), materiau = "Metal" }, { couleur = Color3.fromRGB(24, 20, 20), materiau = "Metal" }, { couleur = Color3.fromRGB(30, 22, 18), materiau = "Fabric" }, { couleur = Color3.fromRGB(230, 150, 50), materiau = "Foil" } } },
-	{ id = "Demon", nom = "Démoniaque", rarete = "Ultime", couleurRarete = Color3.fromRGB(255, 20, 60), neon = Color3.fromRGB(255, 25, 0), verre = Color3.fromRGB(255, 50, 30),
-		description = "Acier calciné fendu de lave, crosse en os, et un cercle rituel de runes qui brûle sur les flancs.", paquet = 1,
-		secours = { { couleur = Color3.fromRGB(26, 14, 14), materiau = "CrackedLava" }, { couleur = Color3.fromRGB(60, 10, 8), materiau = "Metal" }, { couleur = Color3.fromRGB(170, 150, 115), materiau = "Slate" }, { couleur = Color3.fromRGB(210, 30, 10), materiau = "Neon" } } },
 	{ id = "Desert", nom = "Tempête de sable", rarete = "Commun", couleurRarete = Color3.fromRGB(170, 176, 190), neon = Color3.fromRGB(255, 190, 90), verre = Color3.fromRGB(255, 220, 160),
 		description = "Peinture sable rongée par le vent, toile de désert autour de la poignée.", paquet = 2,
 		secours = { { couleur = Color3.fromRGB(170, 135, 90), materiau = "Sand" }, { couleur = Color3.fromRGB(66, 56, 46), materiau = "Metal" }, { couleur = Color3.fromRGB(150, 120, 80), materiau = "Fabric" }, { couleur = Color3.fromRGB(140, 95, 45), materiau = "Metal" } } },
@@ -203,8 +200,11 @@ local skins: { Skin } = {
 		description = "Peau de créature des profondeurs, ventouses et points qui brillent dans le noir.", paquet = 3,
 		secours = { { couleur = Color3.fromRGB(8, 62, 78), materiau = "SmoothPlastic" }, { couleur = Color3.fromRGB(60, 58, 50), materiau = "CorrodedMetal" }, { couleur = Color3.fromRGB(12, 26, 32), materiau = "SmoothPlastic" }, { couleur = Color3.fromRGB(40, 240, 205), materiau = "Neon" } } },
 	{ id = "Celeste", nom = "Céleste", rarete = "Ultime", couleurRarete = Color3.fromRGB(255, 20, 60), neon = Color3.fromRGB(255, 235, 170), verre = Color3.fromRGB(255, 245, 210),
-		description = "Marbre, plumes blanches et un soleil d'or qui rayonne : l'opposé du Démoniaque.", paquet = 3,
+		description = "Marbre, plumes blanches et un soleil d'or qui rayonne : l'opposé d'Infernal Wrath.", paquet = 3,
 		secours = { { couleur = Color3.fromRGB(240, 238, 232), materiau = "Marble" }, { couleur = Color3.fromRGB(205, 208, 218), materiau = "Foil" }, { couleur = Color3.fromRGB(225, 220, 208), materiau = "Fabric" }, { couleur = Color3.fromRGB(255, 200, 80), materiau = "Foil" } } },
+	{ id = "Infernal", nom = "Infernal Wrath", rarete = "Ultime", couleurRarete = Color3.fromRGB(255, 20, 60), neon = Color3.fromRGB(255, 34, 4), verre = Color3.fromRGB(255, 50, 30),
+		description = "Obsidienne taillée fendue de lave, crâne de démon cornu et symboles occultes qui brûlent.", paquet = 5,
+		secours = { { couleur = Color3.fromRGB(22, 14, 16), materiau = "CrackedLava" }, { couleur = Color3.fromRGB(40, 34, 38), materiau = "Metal" }, { couleur = Color3.fromRGB(46, 14, 14), materiau = "Fabric" }, { couleur = Color3.fromRGB(210, 30, 10), materiau = "Neon" } } },
 }
 
 return {

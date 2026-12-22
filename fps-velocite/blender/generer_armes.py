@@ -2177,15 +2177,6 @@ SKINS = [
         "secours": [((120, 12, 8), "Metal"), ((24, 20, 20), "Metal"), ((30, 22, 18), "Fabric"), ((230, 150, 50), "Foil")],
         "description": "Écailles de dragon rouge sang, acier martelé, cuir noir, liserés d'or gravé.",
     },
-    {
-        "id": "Demon", "panneaux": 0.5, "marquage": (0.9, 0.08, 0.02), "nom": "Démoniaque", "rarete": "Ultime", "couleur_rarete": (255, 20, 60),
-        "neon": (255, 25, 0), "verre": (255, 50, 30), "usure": 0.25, "salete": 0.5,
-        "zones": lambda g: [acier_calcine(g), martele(g, (0.05, 0.008, 0.006)), os_grave(g),
-                            or_grave(g, (0.55, 0.05, 0.02))],
-        "surcouche": surcouche_demon,
-        "secours": [((26, 14, 14), "CrackedLava"), ((60, 10, 8), "Metal"), ((170, 150, 115), "Slate"), ((210, 30, 10), "Neon")],
-        "description": "Acier calciné fendu de lave, crosse en os, et un cercle rituel de runes qui brûle sur les flancs.",
-    },
 ]
 
 
@@ -2228,6 +2219,8 @@ with open(os.path.join(ICI, "skins_plus.py"), encoding="utf-8") as _f:
     exec(compile(_f.read(), "skins_plus.py", "exec"))
 with open(os.path.join(ICI, "ornements.py"), encoding="utf-8") as _f:
     exec(compile(_f.read(), "ornements.py", "exec"))
+with open(os.path.join(ICI, "infernal.py"), encoding="utf-8") as _f:
+    exec(compile(_f.read(), "infernal.py", "exec"))
 CUIRE_ORNEMENTS = next((a.split("=")[1] for a in ARGS if a.startswith("--cuire-ornements=")), None)
 APERCU_ORNEMENTS = next((a.split("=")[1] for a in ARGS if a.startswith("--ornements=")), None)
 PAQUET = next((int(a.split("=")[1]) for a in ARGS if a.startswith("--paquet=")), 1)
@@ -2624,7 +2617,7 @@ def ecrire_manifeste():
         "\tneon: Color3,",
         "\tverre: Color3,",
         "\tdescription: string,",
-        "\tpaquet: number, -- 1 = VelociteArmes.glb, 2 et 3 = VelociteSkins2.glb et VelociteSkins3.glb",
+        "\tpaquet: number, -- 1 = VelociteArmes.glb, sinon VelociteSkins<n>.glb",
         "\tsecours: { { couleur: Color3, materiau: string } },",
         "}",
         "",
@@ -2715,7 +2708,7 @@ def apercus():
     planche(chemins, len(SKINS), os.path.join(DOSSIER_APERCUS, "Planche_skins.png" if PAQUET == 1 else f"Planche_skins{PAQUET}.png"))
     # gros plans pour voir les détails
     preparer_rendu(64)
-    for nom_arme, skin_id in (("Pulsar", "Demon"), ("Eventail", "Demon"), ("Comete", "Demon"), ("Aiguille", "Demon"),
+    for nom_arme, skin_id in (("Pulsar", "Infernal"), ("Eventail", "Infernal"), ("Comete", "Infernal"), ("Aiguille", "Infernal"),
                               ("Pulsar", "Or"), ("Aiguille", "Dragon"), ("Eventail", "Carbone"), ("Comete", "Neon"),
                               ("Pulsar", "Celeste"), ("Pulsar", "Sakura"), ("Pulsar", "Abysses"), ("Eventail", "Vapeur"), ("Aiguille", "Cosmos"),
                               ("Pulsar", "Toxique"), ("Eventail", "Graffiti"), ("Aiguille", "Givre"), ("Pulsar", "Circuit")):
@@ -2729,7 +2722,7 @@ def apercus():
             arme.objets["Lumieres"].data.materials.clear()
             arme.objets["Lumieres"].data.materials.append(materiau_simple("L", tuple((c / 255) ** 2.2 for c in skin["neon"]), emission=14))
         vue_arme(arme, os.path.join(DOSSIER_APERCUS, f"Detail_{nom_arme}_{skin_id}.png"), 1600, 800, "autre")
-        if skin_id == "Demon":
+        if skin_id == "Infernal":
             vue_arme(arme, os.path.join(DOSSIER_APERCUS, f"Detail_{nom_arme}_{skin_id}_cote.png"), 1600, 700, "cote")
 
 
@@ -2790,7 +2783,7 @@ def apercu_ornements(demandes):
                 o.data.materials.clear()
                 o.data.materials.append(mz)
         obs = fabriquer_ornement(nom, sid)
-        fond, arete, creux, met, rug = ORNEMENTS[sid][1]
+        fond, arete, _creux, _met, _rug = ORNEMENTS[sid][1]
         mo = materiau_simple("Orne", tuple(0.5 * a_ + 0.5 * b_ for a_, b_ in zip(fond, arete)))
         mo.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.45
         ml = materiau_simple("Lum", tuple((c / 255) ** 2.2 for c in skin["neon"]), emission=8)
@@ -2816,6 +2809,8 @@ def paquet_de_skins():
             del ARMES[nom]
     if SKIN_TEST:
         SKINS[:] = [s for s in SKINS if s["id"] in SKIN_TEST.split(",")]
+    for nom in [n for n in ARMES if SEULE_ARME and n != SEULE_ARME]:  # « --arme=Pulsar » : quatre cuissons en même temps
+        del ARMES[nom]
     for arme in ARMES.values():
         print(f"  {arme.nom}", flush=True)
         cuire_skins(arme)
@@ -2865,7 +2860,7 @@ def main():
         print("OK")
         return
     if "--exporter-paquets" in ARGS:
-        exporter_paquets((2, 3, 4))
+        exporter_paquets(tuple(int(n) for n in next((a.split("=")[1] for a in ARGS if a.startswith("--numeros=")), "2,3,4,5").split(",")))
         print("OK")
         return
     if PAQUET != 1:

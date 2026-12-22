@@ -8,7 +8,7 @@
 --   Neon        bug informatique : pixels, rayons décalés cyan / magenta
 --   Or          éclats d'or, étoile à 8 branches, pluie de paillettes
 --   Dragon      souffle de feu, balle entourée de flammes, griffures à l'impact
---   Demon       cercle rituel qui tourne devant le canon, éclair rouge, sceau brûlant à l'impact
+--   Infernal    cercle rituel qui tourne devant le canon, éclair rouge, sceau brûlant à l'impact
 --
 -- Les 11 autres styles (Désert, Forêt, Toxique, Graffiti, Givre, Circuit, Sakura, Vapeur, Cosmos,
 -- Abysses, Céleste) sont dans StylesPlus.luau. Les auras autour des armes sont dans Auras.luau.
@@ -790,7 +790,7 @@ STYLES.Dragon = {
 	trainee = { "feu", "etincelles" },
 }
 
-STYLES.Demon = {
+STYLES.Infernal = {
 	couleurs = { SANG, BRAISE },
 	son = 0.94,
 	tir = function(r: Repere, cf: CFrame, f: number, cle: any)
@@ -903,7 +903,7 @@ local RECHARGES: { [string]: (r: Repere, cf: CFrame, etape: string) -> () } = {
 			emettre("etincelles", cf, 6)
 		end
 	end,
-	Demon = function(r: Repere, cf: CFrame, etape: string)
+	Infernal = function(r: Repere, cf: CFrame, etape: string)
 		if etape == "apparition" then
 			-- la munition sort d'un cercle rituel
 			cercleRituel(r, 0.42, 0.55, SANG, 0.016, 0.3)
@@ -1063,7 +1063,7 @@ function EffetsSkins.mouvement(skin: string?, t: number, f: number, cote: number
 		-- la bête se cabre puis ondule en retombant
 		local x = math.exp(-6 * t)
 		return CFrame.new(0, 0.035 * f * x * math.sin(t * 20), 0.05 * f * x) * CFrame.Angles(0.075 * f * x * math.cos(t * 11), 0.02 * cote * f * x * math.sin(t * 16), 0)
-	elseif skin == "Demon" then
+	elseif skin == "Infernal" then
 		-- l'arme tremble, comme possédée
 		local x = math.exp(-7 * t)
 		return CFrame.new(0.012 * f * x * math.sin(t * 95), 0.03 * f * x, 0.012 * f * x * math.sin(t * 120)) * CFrame.Angles(0, 0.012 * f * x * math.sin(t * 88), 0.075 * f * cote * x)
@@ -1082,7 +1082,7 @@ function EffetsSkins.lumieres(skin: string?, neon: Color3, maintenant: number, d
 	if skin == "Neon" then
 		local onde = math.sin(maintenant * 2.2) * 0.5 + 0.5
 		return neon:Lerp(CYAN, onde * 0.7):Lerp(BLANC, eclat * 0.85)
-	elseif skin == "Demon" then
+	elseif skin == "Infernal" then
 		-- battement de cœur
 		local b = maintenant % 1.3
 		local coup = math.exp(-((b - 0.12) / 0.07) ^ 2) + 0.7 * math.exp(-((b - 0.38) / 0.07) ^ 2)

@@ -1,10 +1,10 @@
 --!strict
 -- 🔥 LES AURAS AUTOUR DES ARMES
--- Chaque skin a la sienne : flammes et cercle rituel (Démoniaque), serpent de feu (Dragon),
+-- Chaque skin a la sienne : braises et lueur rouge (Infernal Wrath), serpent de feu (Dragon),
 -- ailes et halo (Céleste), planètes (Cosmos), tentacules (Abysses)… Plus le skin est rare,
 -- plus l'aura est forte. En visant, elle s'efface pour laisser voir la cible.
 --
---   local aura = Auras.creer("Demon", boite, { vue = true })
+--   local aura = Auras.creer("Infernal", boite, { vue = true })
 --   aura:maj(cadreDeLArme, force)     à chaque image (force : 0 = cachée, 1 = pleine)
 --   aura:tir()                        bouffée au moment du tir
 --   aura:detruire()
@@ -584,44 +584,19 @@ RECETTES.Abysses = {
 	end,
 }
 
-RECETTES.Demon = {
-	lumiere = rgb(255, 40, 20),
-	eclat = 1.8,
-	contour = rgb(255, 20, 10),
+-- Infernal Wrath : quelques braises et une légère lueur rouge, pour laisser voir le crâne et les plaques
+RECETTES.Infernal = {
+	lumiere = rgb(255, 50, 22),
+	eclat = 1.2,
+	contour = rgb(255, 30, 10),
 	creer = function(a: Atelier)
-		local S, B = rgb(255, 20, 10), rgb(255, 130, 50)
-		particules(a, { texture = FEU, couleurs = { rgb(255, 150, 70), rgb(230, 10, 10), rgb(50, 0, 8) }, debit = 95, taille = { 0.14, 0.4, 0.06 }, vie = { 0.35, 0.8 }, vitesse = { 0.5, 1.6 }, montee = 2.8, transparence = { 0.7, 0.3, 0.55, 1 }, emission = 0.8, angle = 16, rotation = 180 })
-		particules(a, { texture = FUMEE, couleurs = { rgb(70, 5, 10), rgb(12, 4, 8) }, debit = 22, taille = { 0.2, 0.5, 0.75 }, vie = { 0.7, 1.4 }, vitesse = { 0.4, 1.1 }, montee = 1.6, transparence = { 1, 0.66, 0.82, 1 }, emission = 0 })
-		particules(a, { texture = ETINCELLE, couleurs = { rgb(255, 210, 140), S }, debit = 34, taille = { 0.04, 0.09, 0 }, vie = { 0.6, 1.3 }, vitesse = { 0.6, 1.8 }, montee = 2, angle = 50 })
-		-- le cercle rituel : deux anneaux et un pentagramme, traversés par le canon
-		local ray = a.r * 1.22
-		local function repere(t: number): CFrame
-			local bat = 1 + 0.02 * math.sin(t * 4.8)
-			return CFrame.new(a.c.X, a.c.Y, a.c.Z - a.l * 0.3 * bat)
-		end
-		cercle(a, repere, ray, 0.022 * a.e, S, 18, 0.7)
-		cercle(a, repere, ray * 0.8, 0.014 * a.e, B, 12, -0.9)
-		for k = 0, 4 do
-			local ang = math.rad(-90 + 72 * k)
-			piece(a, "Bloc", Vector3.new(0.018 * a.e, ray * 0.8 * 1.902, 0.018 * a.e), S, function(t: number): CFrame
-				return repere(t) * CFrame.Angles(0, 0, ang - 0.9 * t) * CFrame.new(ray * 0.8 * 0.309, 0, 0)
-			end)
-		end
-		-- runes qui tournent autour de l'arme
-		for k = 1, nombre(a, 6) do
-			local pose = orbite(a, k, 6, a.r * 1.12, -1.1, 0.45)
-			local haut = 0.15 * a.e
-			for trait = 0, 2 do
-				if trait == 2 and k % 2 == 0 then
-					continue
-				end
-				local incline = if trait == 0 then 0 else (if (k + trait) % 2 == 0 then 0.7 else -0.7)
-				local y = if trait == 0 then 0 elseif trait == 1 then haut * 0.28 else -haut * 0.2
-				piece(a, "Bloc", Vector3.new(0.016 * a.e, if trait == 0 then haut else haut * 0.5, 0.016 * a.e), if k % 3 == 0 then B else S, function(t: number): CFrame
-					return pose(t) * CFrame.Angles(0, t * 0.8 + k, 0) * CFrame.new(if trait == 0 then 0 else haut * 0.18, y, 0) * CFrame.Angles(0, 0, incline)
-				end)
-			end
-		end
+		local S, B = rgb(255, 30, 8), rgb(255, 150, 60)
+		-- les braises montent en tournoyant et s'éteignent
+		particules(a, { texture = ETINCELLE, couleurs = { rgb(255, 215, 140), B, S }, debit = 26, taille = { 0.02, 0.075, 0.05, 0 }, vie = { 0.8, 1.7 }, vitesse = { 0.3, 1.1 }, montee = 1.5, angle = 40, rotation = 120 })
+		-- le voile rouge, très doux
+		particules(a, { texture = HALO, couleurs = { S, rgb(120, 0, 6) }, debit = 7, taille = { 0.25, 0.6, 0.4 }, vie = { 0.7, 1.3 }, vitesse = { 0, 0.15 }, transparence = { 1, 0.86, 1 } })
+		-- un peu de fumée noire
+		particules(a, { texture = FUMEE, couleurs = { rgb(60, 6, 8), rgb(12, 5, 7) }, debit = 6, taille = { 0.12, 0.35, 0.5 }, vie = { 0.7, 1.3 }, vitesse = { 0.2, 0.6 }, montee = 1.1, transparence = { 1, 0.8, 0.9, 1 }, emission = 0 })
 	end,
 }
 

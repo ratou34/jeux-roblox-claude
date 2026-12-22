@@ -22,7 +22,7 @@ export type Options = {
 	collisions: boolean?, -- false pour ne jamais créer de collisions
 	lumieres: boolean?, -- false pour ne pas créer les lumières placées dans Blender
 	ornements: boolean?, -- false pour une arme sans ses sculptures 3D
-	skin: string?, -- pour les armes : l'id du skin (« Standard », « Carbone », « Demon »…)
+	skin: string?, -- pour les armes : l'id du skin (« Standard », « Carbone », « Infernal »…)
 }
 
 local Assembleur = {}
@@ -113,7 +113,7 @@ end
 -- Les armes viennent du fichier VelociteArmes.glb (meshes + textures PBR cuites dans Blender).
 -- Dans Studio, « Importer 3D » crée un modèle « VelociteArmes » avec des MeshParts :
 --   Pulsar_Corps (avec sa SurfaceAppearance = skin Usine), Pulsar_Lumieres, Pulsar_Verre…
---   Skin_Pulsar_Carbone, Skin_Pulsar_Demon… : des petits carrés qui « portent » la texture de
+--   Skin_Pulsar_Carbone, Skin_Pulsar_Or… : des petits carrés qui « portent » la texture de
 --   chaque skin. Pour changer de skin, on recopie leur SurfaceAppearance sur le corps.
 --------------------------------------------------------------------------------
 

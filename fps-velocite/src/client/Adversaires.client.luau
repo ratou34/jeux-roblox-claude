@@ -14,8 +14,17 @@ local joueur: Instance = Players.LocalPlayer
 local camera = workspace.CurrentCamera
 
 local ROUGE = Color3.fromRGB(255, 56, 44)
--- sur la carte de lave tout est déjà rouge et orange : le contour y est bleu clair
-local CONTOURS: { [string]: Color3 } = { Forge = Color3.fromRGB(90, 220, 255) }
+-- Le contour prend une couleur qui n'existe pas dans le décor : jamais rouge sur la lave ou les briques.
+local CONTOURS: { [string]: Color3 } = {
+	Forge = Color3.fromRGB(40, 235, 255), -- lave rouge et orange
+	Toits = Color3.fromRGB(120, 255, 40), -- briques et coucher de soleil
+	Neon = Color3.fromRGB(255, 236, 40), -- violet, rose et bleu
+	Orbite = Color3.fromRGB(255, 48, 60), -- blanc, bleu et noir
+	Temple = Color3.fromRGB(255, 40, 90), -- pierre et feuilles vertes
+}
+local CHOIX: { [string]: Color3 } = {
+	Rouge = Color3.fromRGB(255, 48, 60), Cyan = Color3.fromRGB(40, 235, 255), Vert = Color3.fromRGB(120, 255, 40), Jaune = Color3.fromRGB(255, 236, 40), Rose = Color3.fromRGB(255, 70, 220),
+}
 local PORTEE_BARRE = 260
 local PORTEE_NOM = 110
 
@@ -47,7 +56,7 @@ local function creer(c: Instance, perso: Model, hum: Humanoid, tete: BasePart): 
 
 	local contour = Instance.new("Highlight")
 	contour.Name = "ContourAdversaire"
-	contour.FillTransparency = 0.72
+	contour.FillTransparency = 1 -- le contour seulement : le corps garde ses vraies couleurs
 	contour.OutlineTransparency = 0
 	contour.DepthMode = Enum.HighlightDepthMode.Occluded
 	contour.Adornee = perso
@@ -71,7 +80,7 @@ end
 
 local function recenser()
 	local presents: { [Instance]: boolean } = {}
-	local couleur = CONTOURS[tostring(ReplicatedStorage:GetAttribute("Carte") or "")] or ROUGE
+	local couleur = CHOIX[Reglages.valeurs.couleurContour] or CONTOURS[tostring(ReplicatedStorage:GetAttribute("Carte") or "")] or ROUGE
 	for _, c in Combattants.tous() do
 		local perso = if c ~= joueur then Combattants.personnage(c) else nil
 		local hum = perso and perso:FindFirstChildOfClass("Humanoid")
@@ -85,7 +94,7 @@ local function recenser()
 			local m = marques[c] or creer(c, perso, hum, tete)
 			marques[c] = m
 			m.contour.OutlineColor = couleur
-			m.contour.FillColor = couleur
+			m.pleine.BackgroundColor3 = couleur
 			m.contour.Enabled = Reglages.valeurs.contours
 		end
 	end

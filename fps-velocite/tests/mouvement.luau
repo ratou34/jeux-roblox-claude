@@ -174,6 +174,20 @@ essai("dash", function()
 	return `sortie à {math.floor(j.Etat.vitesse)}`
 end)
 
+essai("viser en l'air fait planer un instant", function()
+	local function chute(vise)
+		local j = neuf(plat + Vector3.new(0, 70, 0)) j.Etat.zoomFov = nil
+		j.R.v = V0
+		if vise then j.Etat.zoomFov = 55 end
+		local y0 = j.R.pos.Y
+		j:avancer(0.8)
+		return y0 - j.R.pos.Y
+	end
+	local sans, avec = chute(false), chute(true)
+	assert(avec < sans * 0.72, `{math.floor(avec)} studs en visant, {math.floor(sans)} sinon`)
+	return `chute en 0,8 s : {math.floor(sans)} studs, {math.floor(avec)} en visant`
+end)
+
 -- Grappin : enchaîner des surfaces sans jamais toucher le sol
 essai("grappins enchaînés en l'air, sans recharge", function()
 	local C = ctx.charger(place:GetService("ReplicatedStorage").Shared.Config).MOUVEMENT

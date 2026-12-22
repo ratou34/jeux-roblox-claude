@@ -38,7 +38,7 @@ function Arene.rangerModelesImportes()
 	warn("[Velocite] Pas de modèle « ModelesBlender » : l'arène utilise les formes simples. Voir le README pour importer le FBX.")
 end
 
--- Toutes les pièces d'armes attendues dans VelociteArmes.glb (Pulsar_Corps, Skin_Pulsar_Demon…)
+-- Toutes les pièces d'armes attendues dans VelociteArmes.glb (Pulsar_Corps, Skin_Pulsar_Or…)
 local function piecesAttendues(ancienne: boolean): { [string]: boolean }
 	local noms: { [string]: boolean } = {}
 	for nom, def in Armes3D.armes do
@@ -57,8 +57,10 @@ end
 
 -- Les pièces des fichiers en plus. Le jeu marche sans elles ; elles ajoutent :
 --   VelociteSkins2.glb et 3 : les nouveaux skins (et leurs sculptures)
---   VelociteSkins4.glb : les sculptures des skins qui étaient déjà là (cornes du Démoniaque…)
+--   VelociteSkins4.glb : les sculptures des skins qui étaient déjà là (tête du Dragon…)
+--   VelociteSkins5.glb : Infernal Wrath
 local PAQUET_RELIEFS = 4
+local DERNIER_PAQUET = 5
 local function piecesDuPaquet(paquet: number): { [string]: boolean }
 	local noms: { [string]: boolean } = {}
 	for nom in Armes3D.armes do
@@ -85,7 +87,7 @@ end
 local rangees: { [string]: MeshPart } = {}
 local function rassembler(lieux: { Instance }): number
 	local attendues = piecesAttendues(false)
-	for paquet = 2, PAQUET_RELIEFS do
+	for paquet = 2, DERNIER_PAQUET do
 		for nom in piecesDuPaquet(paquet) do
 			attendues[nom] = true
 		end
@@ -164,7 +166,7 @@ local function bilan()
 	local ancienne = not rangees["Pulsar_CorpsChargeur"]
 	local nb, total = compter(piecesAttendues(ancienne))
 	local manque: { string } = {}
-	for paquet = 2, PAQUET_RELIEFS do
+	for paquet = 2, DERNIER_PAQUET do
 		local n, t = compter(piecesDuPaquet(paquet))
 		ReplicatedStorage:SetAttribute(`Paquet{paquet}`, t > 0 and n >= t)
 		if n < t then
@@ -209,7 +211,7 @@ function Arene.rangerArmesImportees(fini: () -> ())
 	if not rangees["Pulsar_Corps"] and idArmes and idArmes > 0 then
 		table.insert(ids, { id = idArmes, armes = true })
 	end
-	for paquet = 2, PAQUET_RELIEFS do
+	for paquet = 2, DERNIER_PAQUET do
 		local id = tonumber(ReplicatedStorage:GetAttribute(`IdSkins{paquet}`)) or Config.ARMES_3D.ID_SKINS[paquet]
 		local n, t = compter(piecesDuPaquet(paquet))
 		if id and id > 0 and n < t then

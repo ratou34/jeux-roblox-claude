@@ -52,8 +52,8 @@ verifier(J:GetAttribute("Eclats") == 600, `nouveau joueur : {J:GetAttribute("Ecl
 local rep = nil
 local function demande(F2, ...) local a = { ... } rep = nil F2.requerirClient(F2.client.ProfilLocal) local P = F2.requerirClient(F2.client.ProfilLocal)
 	coroutine.wrap(function() rep = P.demander(table.unpack(a)) end)() F2.avancer(0.4) return rep or {} end
-verifier(demande(F, "acheter", "skin:Pulsar:Demon").ok == false, "trop cher : refusé")
-verifier(demande(F, "equiper", "Pulsar", "Demon").ok == false, "équiper sans posséder : refusé")
+verifier(demande(F, "acheter", "skin:Pulsar:Infernal").ok == false, "trop cher : refusé")
+verifier(demande(F, "equiper", "Pulsar", "Infernal").ok == false, "équiper sans posséder : refusé")
 verifier(demande(F, "acheterCoffre", "Arene", -5).ok ~= nil and J:GetAttribute("Eclats") >= 0, "quantité négative : pas de triche")
 verifier(demande(F, "acheterCoffre", "Arene", 0 / 0) ~= nil and J:GetAttribute("Eclats") >= 0, "quantité NaN : pas de triche")
 verifier(demande(F, "ouvrir", "Rituel").ok == false, "ouvrir un coffre qu'on n'a pas : refusé")
@@ -70,7 +70,7 @@ for _ = 1, 25 do
 	assert(x.ok, x.message)
 end
 verifier(max < E.GARANTIE, `garantie : jamais plus de {max} coffres sans Légendaire`)
-demande(F, "acheter", "skin:Pulsar:Demon") demande(F, "equiper", "Pulsar", "Demon")
+demande(F, "acheter", "skin:Pulsar:Infernal") demande(F, "equiper", "Pulsar", "Infernal")
 demande(F, "reglages", { sensibilite = 1.7, viseur = "Cercle", pirate = {}, fov = 1e9 })
 verifier(d.reglages.pirate == nil and d.reglages.fov ~= 1e9, "réglages : seules les bonnes valeurs passent")
 local eclats, nb = d.eclats, 0 for _ in d.objets do nb += 1 end
@@ -80,9 +80,18 @@ verifier(next(magasin) ~= nil, "profil sauvegardé en partant")
 local F2 = demarrer(false)
 local d2 = F2.requerirServeur(F2.service("ServerScriptService"):FindFirstChild("Profil", true)).donnees(F2.joueur)
 local nb2 = 0 for _ in d2.objets do nb2 += 1 end
-verifier(d2.eclats == eclats and nb2 == nb and F2.joueur:GetAttribute("Skin_Pulsar") == "Demon", `au retour : {d2.eclats} éclats, {nb2} objets, skin équipé`)
+verifier(d2.eclats == eclats and nb2 == nb and F2.joueur:GetAttribute("Skin_Pulsar") == "Infernal", `au retour : {d2.eclats} éclats, {nb2} objets, skin équipé`)
 local R2 = F2.requerirClient(F2.client.Reglages)
 verifier(R2.valeurs.sensibilite == 1.7 and R2.valeurs.viseur == "Cercle", "les réglages reviennent aussi")
-for _, x in { F, F2 } do for i, e in x.erreurs do if type(i) == "number" then print("💥", e) rate += 1 end end end
+-- l'ancien skin Démoniaque devient Infernal Wrath chez ceux qui l'avaient
+F2.joueur.Parent = nil F2.signalDe(F2.service("Players"), "PlayerRemoving"):tirer(F2.joueur) F2.avancer(1)
+for _, brut in magasin do
+	if type(brut) == "table" and brut.objets then
+		brut.objets["skin:Pulsar:Infernal"] = nil brut.objets["skin:Pulsar:Demon"] = true brut.equipe.Pulsar = "Demon"
+	end
+end
+local F3 = demarrer(false)
+verifier(F3.joueur:GetAttribute("Skin_Pulsar") == "Infernal", `ancien Démoniaque échangé : {F3.joueur:GetAttribute("Skin_Pulsar")}`)
+for _, x in { F, F2, F3 } do for i, e in x.erreurs do if type(i) == "number" then print("💥", e) rate += 1 end end end
 print(if rate == 0 then "OK" else `{rate} problèmes`)
 if rate > 0 then process.exit(1) end

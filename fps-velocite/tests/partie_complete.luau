@@ -7,7 +7,7 @@ local Faux = require("./faux_roblox")
 local F = Faux.creer(process.args[1])
 local roblox = require("@lune/roblox")
 local ecrans = {}
-if process.args[3] then F.pieces = serde.decode("json", fs.readFile(process.args[3])) local ids = F.requerirServeur(F.service("ReplicatedStorage").Shared.Config).ARMES_3D.ID_SKINS for k = 2, 4 do F.pieces[tostring(ids[k])] = F.pieces[tostring(k)] end end
+if process.args[3] then F.pieces = serde.decode("json", fs.readFile(process.args[3])) local ids = F.requerirServeur(F.service("ReplicatedStorage").Shared.Config).ARMES_3D.ID_SKINS for k = 2, 5 do if ids[k] then F.pieces[tostring(ids[k])] = F.pieces[tostring(k)] end end end
 local D = F.donnees
 
 -- enregistre l'interface visible, pour la dessiner avec tests/ecrans.js
@@ -98,12 +98,12 @@ verifier(F.joueur:GetAttribute("Eclats") == depart + 150 and contient("REVIENS D
 
 F.cliquer("ARSENAL") F.avancer(2)
 verifier(contient("COLLECTION"), "arsenal ouvert") photo("02_arsenal")
-F.cliquer("Démoniaque") F.avancer(2) photo("03_arsenal_demon")
-verifier(contient("ACHETER"), "le Démoniaque est à vendre")
+F.cliquer("Infernal Wrath") F.avancer(2) photo("03_arsenal_demon")
+verifier(contient("ACHETER"), "Infernal Wrath est à vendre")
 F.cliquer("ACHETER") F.avancer(0.3) verifier(contient("CONFIRMER"), "l'achat demande une confirmation")
 F.cliquer("CONFIRMER") F.avancer(0.6)
 F.cliquer("ÉQUIPER") F.avancer(0.6)
-verifier(F.joueur:GetAttribute("Skin_Pulsar") == "Demon", "skin acheté et équipé")
+verifier(F.joueur:GetAttribute("Skin_Pulsar") == "Infernal", "skin acheté et équipé")
 F.cliquer("ESSAYER") F.avancer(1)
 for _, c in { "ÉVENTAIL", "COMÈTE", "AIGUILLE", "TRAÎNÉE", "GRAPPIN", "ÉLIMINATION" } do F.cliquer(c) F.avancer(0.7) end
 for _, nom in { "Confettis", "Esprit libéré", "Désintégration", "Coup de foudre", "Statue de glace", "Brasier", "Toucher de Midas", "Trou noir", "Sacrifice" } do F.cliquer(nom) F.avancer(4) end
@@ -165,7 +165,7 @@ local bots = Combattants.bots()
 verifier(#bots >= 5, `{#bots} bots`)
 local R = RS.Remotes
 local function elim(tueur, victime, plus)
-	local info = { tueur = tueur, victime = victime, nomTueur = tueur and Combattants.nom(tueur), nomVictime = Combattants.nom(victime), arme = "Pulsar", tete = true, serie = 3, skin = "Demon", position = Combattants.personnage(victime).HumanoidRootPart.Position }
+	local info = { tueur = tueur, victime = victime, nomTueur = tueur and Combattants.nom(tueur), nomVictime = Combattants.nom(victime), arme = "Pulsar", tete = true, serie = 3, skin = "Infernal", position = Combattants.personnage(victime).HumanoidRootPart.Position }
 	for k, v in plus or {} do info[k] = v end
 	R.Elimination:FireAllClients(info)
 end

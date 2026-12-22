@@ -77,6 +77,19 @@ Config.MOUVEMENT = {
 	GRAPPIN_ARRIVEE_HAUT = 30, -- petit élan vers le haut en arrivant au point (on passe par-dessus)
 	GRAPPIN_ANGLE_RELANCE = 9, -- degrés : en visant ailleurs, E relance directement le grappin là-bas
 
+	-- Viser en l'air (clic droit en vol) : on plane un instant et la visée reste posée sur l'adversaire
+	PLANE_DUREE = 1.6, -- secondes par saut (remis à zéro en touchant le sol, un mur ou avec le grappin)
+	PLANE_GRAVITE = 0.35, -- part de la gravité qui reste
+	PLANE_CHUTE_MAX = 34, -- vitesse de chute quand on plane
+	VISEE_AIR_ANGLE = 8, -- degrés autour du viseur
+	VISEE_AIR_PORTEE = 320,
+	VISEE_AIR_SUIVI = 0.75, -- part du glissement de la cible rattrapée en visant…
+	VISEE_AIR_SUIVI_HANCHE = 0.4, -- … et sans viser
+	VISEE_AIR_VITESSE = 110, -- degrés par seconde au maximum
+	VISEE_AIR_FREIN = 0.72, -- la souris est un peu plus douce tout près d'un adversaire
+	VISEE_AIR_RECUL = 0.7, -- le recul est plus léger en l'air
+	VISEE_AIR_BALLES = 1.5, -- les balles qui frôlent un adversaire le touchent plus facilement
+
 	-- Caméra
 	FOV_BASE = 80,
 	FOV_BONUS_MAX = 20,
@@ -99,6 +112,7 @@ Config.PARTIE = {
 	SOIN_RECHARGE = 20,
 	HAUTEUR_VIDE = -60, -- sous cette hauteur on est ramené en jeu, sans mourir (chaque carte a la sienne)
 	COMPTE_A_REBOURS = 4, -- secondes de compte à rebours avant chaque partie
+	DEGATS_ASSIST = 30, -- dégâts à infliger à un adversaire qu'un autre termine, pour compter une assistance
 	DELAI_CREDIT = 8, -- secondes pendant lesquelles le dernier agresseur est crédité
 }
 
@@ -144,7 +158,8 @@ Config.ARMES_3D = {
 	NOM_MODELE = "VelociteArmes",
 	-- Les fichiers en plus, à importer de la même façon (ou mets leur ID ici) :
 	--   2 = VelociteSkins2.glb, 3 = VelociteSkins3.glb (nouveaux skins)
-	--   4 = VelociteSkins4.glb (sculptures des skins Carbone, Néon, Or, Dragon et Démoniaque)
+	--   4 = VelociteSkins4.glb (sculptures des skins Carbone, Néon, Or et Dragon)
+	--   5 = VelociteSkins5.glb (Infernal Wrath)
 	ID_SKINS = { [2] = 76772061929357, [3] = 89293941951365, [4] = 125704890052906 } :: { [number]: number },
 }
 

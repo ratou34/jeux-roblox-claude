@@ -19,6 +19,7 @@ local Sons = require(ReplicatedStorage.Shared.Sons)
 local CartesUI = require(script.Parent.CartesUI)
 local Etat = require(script.Parent.Etat)
 local Reglages = require(script.Parent.Reglages)
+local Scores = require(script.Parent.Scores)
 local UI = require(script.Parent.UI)
 local Viseur = require(script.Parent.Viseur)
 
@@ -144,12 +145,14 @@ local lunetteDistance = UI.ombre(UI.texte({ Size = UDim2.fromOffset(120, 24), Po
 
 local mire = Viseur.creer(racine)
 -- quand on vise, il ne reste qu'un point : rien ne cache la cible
-local pointVisee = UI.cadre({ Size = UDim2.fromOffset(4, 4), Position = CENTRE, AnchorPoint = MILIEU, BackgroundColor3 = UI.BLANC, Visible = false }, racine)
-UI.arrondi(pointVisee, 2)
+local pointVisee = UI.cadre({ Size = UDim2.fromOffset(6, 6), Position = CENTRE, AnchorPoint = MILIEU, BackgroundColor3 = UI.BLANC, Visible = false }, racine)
+UI.arrondi(pointVisee, 20)
 UI.contour(pointVisee, NOIR, 0.4, 1)
 local function majStyleViseur()
 	pointVisee.BackgroundColor3 = Viseur.VALEURS[Reglages.valeurs.couleurViseur] or UI.BLANC
-	mire:style(Reglages.valeurs.viseur, Reglages.valeurs.couleurViseur)
+	local taille = Reglages.valeurs.tailleViseur
+	pointVisee.Size = UDim2.fromOffset(6 * taille, 6 * taille)
+	mire:style(Reglages.valeurs.viseur, Reglages.valeurs.couleurViseur, taille)
 end
 Reglages.surChangement(majStyleViseur)
 majStyleViseur()
@@ -236,17 +239,19 @@ local MODES: { [string]: string } = { Glissade = "Glissade", Mur = "Course mural
 local blocHaut = UI.boite({ Size = UDim2.fromOffset(284, 78), Position = UDim2.new(0.5, 0, 0, 20), AnchorPoint = Vector2.new(0.5, 0) }, racine)
 local fondChrono = UI.cadre({ Size = UDim2.fromOffset(124, 48), Position = UDim2.fromOffset(80, 0), BackgroundColor3 = UI.FOND, BackgroundTransparency = 0.12 }, blocHaut)
 local chrono = UI.texte({ Size = UDim2.fromScale(1, 1), TextSize = 30, TextXAlignment = AUCUN }, fondChrono)
-local objectif = UI.ombre(UI.texte({ Size = UDim2.fromOffset(200, 20), Position = UDim2.fromOffset(42, 54), TextSize = 16, Font = UI.TEXTE, TextXAlignment = AUCUN }, blocHaut))
+local objectif = UI.ombre(UI.texte({ Size = UDim2.fromOffset(124, 20), Position = UDim2.fromOffset(80, 50), TextSize = 16, Font = UI.TEXTE, TextXAlignment = AUCUN }, blocHaut))
 type Camp = { nom: TextLabel, score: TextLabel }
-local function camp(x: number, couleur: Color3, droite: boolean): Camp
+local function camp(x: number, couleur: Color3): Camp
 	local carre = UI.cadre({ Size = UDim2.fromOffset(80, 48), Position = UDim2.fromOffset(x, 0), BackgroundColor3 = couleur }, blocHaut)
 	return {
 		score = UI.texte({ Size = UDim2.fromScale(1, 1), Font = UI.TITRE, TextSize = 38, TextXAlignment = AUCUN }, carre),
-		nom = UI.ombre(UI.texte({ Size = UDim2.fromOffset(180, 48), Position = UDim2.fromOffset(if droite then 296 else -192, 0), TextSize = 21, TextXAlignment = if droite then Enum.TextXAlignment.Left else DROITE, TextTruncate = Enum.TextTruncate.AtEnd }, blocHaut)),
+		nom = UI.ombre(UI.texte({ Size = UDim2.fromOffset(100, 20), Position = UDim2.fromOffset(x - 10, 50), TextSize = 16, TextXAlignment = AUCUN, TextTruncate = Enum.TextTruncate.AtEnd }, blocHaut)),
 	}
 end
-local campMoi = camp(0, UI.ACCENT, false)
-local campAutre = camp(204, Color3.fromRGB(196, 48, 38), true)
+local campMoi = camp(0, UI.ACCENT)
+local campAutre = camp(204, Color3.fromRGB(196, 48, 38))
+-- de chaque côté, les portraits : qui est en vie, qui mène
+local barreScores = Scores.barre(racine)
 
 --------------------------------------------------------------------------------
 -- En haut à gauche : la mini-carte (le nord est en haut ; les adversaires proches sont en rouge)
@@ -319,7 +324,7 @@ end
 -- Fil des éliminations (en haut à droite)
 --------------------------------------------------------------------------------
 
-local fil = UI.boite({ Size = UDim2.fromOffset(460, 220), Position = UDim2.new(1, -40, 0, 28), AnchorPoint = Vector2.new(1, 0) }, racine)
+local fil = UI.boite({ Size = UDim2.fromOffset(460, 220), Position = UDim2.new(1, -40, 0, 104), AnchorPoint = Vector2.new(1, 0) }, racine)
 UI.liste(fil, true, 3, Enum.HorizontalAlignment.Right)
 local ordreFil = 0
 
@@ -443,40 +448,9 @@ local mortA = -100
 -- Tableau des scores (Tab)
 --------------------------------------------------------------------------------
 
-local tableau = UI.panneau({ Size = UDim2.fromOffset(900, 590), Position = UDim2.fromScale(0.5, 0.48), AnchorPoint = MILIEU, Visible = false, ZIndex = 8 }, racine)
-local tableauTitre = UI.texte({ Size = UDim2.new(1, -60, 0, 40), Position = UDim2.fromOffset(30, 20), Font = UI.TITRE, TextSize = 36 }, tableau)
-local tableauBut = UI.texte({ Size = UDim2.new(1, -60, 0, 40), Position = UDim2.fromOffset(30, 20), Font = UI.TEXTE, TextSize = 19, TextColor3 = UI.GRIS, TextXAlignment = DROITE }, tableau)
--- { titre, position, largeur } : les nombres sont alignés à droite
-for _, c in { { "Joueur", 84, 300 }, { "Niveau", 420, 90 }, { "Élims", 540, 90 }, { "Morts", 660, 90 }, { "RATIO", 780, 90 } } :: { { any } } do
-	UI.texte({ Size = UDim2.fromOffset(c[3], 20), Position = UDim2.fromOffset(c[2], 74), Text = c[1], Font = UI.TEXTE, TextSize = 17, TextColor3 = UI.GRIS, TextXAlignment = if c[2] > 100 then DROITE else Enum.TextXAlignment.Left }, tableau)
-end
-local listeScores = UI.boite({ Size = UDim2.new(1, 0, 1, -104), Position = UDim2.fromOffset(0, 102) }, tableau)
-UI.liste(listeScores, true, 2)
-
+local tableau = Scores.tableau(racine)
 local function remplirTableau()
-	UI.vider(listeScores)
-	tableauTitre.Text = UI.majuscules(tostring(ReplicatedStorage:GetAttribute("NomCarte") or "SCORES"))
-	tableauBut.Text = `Premier à {ReplicatedStorage:GetAttribute("ScoreVictoire") or Config.PARTIE.SCORE_VICTOIRE} éliminations`
-	for i, c in Combattants.classement() do
-		if i > 11 then
-			break
-		end
-		local moi = c == joueur
-		local elims, morts = Combattants.score(c, "Élims"), Combattants.score(c, "Morts")
-		local l = UI.cadre({ Size = UDim2.new(1, 0, 0, 40), LayoutOrder = i, BackgroundColor3 = if moi then UI.ACCENT else UI.CLAIR, BackgroundTransparency = if moi then 0 else 0.55 }, listeScores)
-		local function cellule(t: string, x: number, larg: number, couleur: Color3?)
-			UI.texte({ Size = UDim2.new(0, larg, 1, 0), Position = UDim2.fromOffset(x, 0), Text = t, TextSize = 20, TextColor3 = if moi then UI.BLANC else couleur or UI.BLANC, TextTruncate = Enum.TextTruncate.AtEnd, TextXAlignment = if x > 100 then DROITE else Enum.TextXAlignment.Left }, l)
-		end
-		cellule(tostring(i), 30, 40, if i == 1 then UI.JAUNE else UI.GRIS)
-		cellule(Combattants.nom(c), 84, 250)
-		if Combattants.estBot(c) then
-			UI.texte({ Size = UDim2.fromOffset(40, 40), Position = UDim2.fromOffset(340, 0), Text = "Bot", Font = UI.TEXTE, TextSize = 16, TextColor3 = UI.GRIS }, l)
-		end
-		cellule(tostring(c:GetAttribute("Niveau") or 1), 420, 90, UI.GRIS)
-		cellule(tostring(elims), 540, 90)
-		cellule(tostring(morts), 660, 90)
-		cellule((string.gsub(string.format("%.1f", elims / math.max(1, morts)), "%.", ",")), 780, 90)
-	end
+	tableau:maj(Combattants.classement(), chrono.Text)
 end
 
 --------------------------------------------------------------------------------
@@ -497,7 +471,7 @@ do
 		{ `{T(K.C)} / Ctrl`, "glisser, plonger" },
 		{ T(K.Q), "dash" },
 		{ T(K.E), "grappin (illimité en l'air)" },
-		{ "Clic droit", "viser" },
+		{ "Clic droit", "viser (en l'air, on plane)" },
 		{ "1 2 3 4", "changer d'arme" },
 		{ T(K.R), "recharger" },
 		{ "Tab", "scores" },
@@ -525,7 +499,7 @@ end
 
 UserInputService.InputBegan:Connect(function(e: InputObject, pris: boolean)
 	if e.KeyCode == Enum.KeyCode.Tab and gui.Enabled then
-		tableau.Visible = true
+		tableau.cadre.Visible = true
 		remplirTableau()
 	elseif e.KeyCode == Enum.KeyCode.H and not pris and gui.Enabled then
 		if aide.Visible then
@@ -537,7 +511,7 @@ UserInputService.InputBegan:Connect(function(e: InputObject, pris: boolean)
 end)
 UserInputService.InputEnded:Connect(function(e: InputObject)
 	if e.KeyCode == Enum.KeyCode.Tab then
-		tableau.Visible = false
+		tableau.cadre.Visible = false
 	end
 end)
 
@@ -641,6 +615,7 @@ local function majScore()
 	local but = tonumber(ReplicatedStorage:GetAttribute("ScoreVictoire")) or Config.PARTIE.SCORE_VICTOIRE
 	objectif.Text = `Premier à {but}`
 	local classement = Combattants.classement()
+	barreScores:maj(classement)
 	local rang = table.find(classement, joueur :: Instance) or 1
 	local rival = if rang == 1 then classement[2] else classement[1]
 	local moi = Combattants.score(joueur, "Élims")
@@ -753,7 +728,7 @@ RunService.RenderStepped:Connect(function(dt: number)
 	local visible = not Etat.menuPrincipal and not Etat.pageOuverte and not Etat.bilanOuvert
 	if gui.Enabled ~= visible then
 		gui.Enabled = visible
-		tableau.Visible = false
+		tableau.cadre.Visible = false
 		if visible and premiereFois then
 			premiereFois = false
 			montrerAide(14)
@@ -786,7 +761,7 @@ RunService.RenderStepped:Connect(function(dt: number)
 	if t >= prochainLent then
 		prochainLent = t + 0.25
 		majScore()
-		if tableau.Visible then
+		if tableau.cadre.Visible then
 			remplirTableau()
 		end
 	end

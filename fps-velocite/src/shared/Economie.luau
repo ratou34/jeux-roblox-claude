@@ -11,7 +11,7 @@ local Economie = {}
 
 export type Rarete = { ordre: number, couleur: Color3, prix: number, doublon: number }
 export type Objet = {
-	id: string, -- « skin:Pulsar:Demon », « elim:Pixels », « trainee:Flammes », « corde:Laser »
+	id: string, -- « skin:Pulsar:Infernal », « elim:Pixels », « trainee:Flammes », « corde:Laser »
 	type: string, -- skin, elim, trainee, corde
 	nom: string,
 	rarete: string,

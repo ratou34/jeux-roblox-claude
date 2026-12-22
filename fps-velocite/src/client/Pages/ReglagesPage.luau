@@ -93,6 +93,28 @@ function ReglagesPage.creer(parent: Frame)
 		end)
 	end
 
+	-- une ligne avec quelques mots ; celui qui est choisi est en bleu
+	local function choix(nom: string, options: { string }, cle: string)
+		local l = ligne(nom)
+		local mots: { [string]: TextLabel } = {}
+		local function afficher()
+			for o, m in mots do
+				m.BackgroundTransparency = if o == valeurs[cle] then 0 else 1
+				m.TextColor3 = if o == valeurs[cle] then UI.BLANC else UI.GRIS
+			end
+		end
+		for i, o in options do
+			local m = UI.texte({ Size = UDim2.fromOffset(50, 28), Position = UDim2.new(1, (i - 1 - #options) * 53 + 3, 0.5, -14), Text = o, TextSize = 17, TextXAlignment = Enum.TextXAlignment.Center, BackgroundColor3 = UI.ACCENT }, l)
+			UI.arrondi(m)
+			mots[o] = m
+			UI.zone(m, function()
+				Reglages.changer(cle, o)
+				afficher()
+			end)
+		end
+		table.insert(afficheurs, afficher)
+	end
+
 	local function pourcent(v: number): string
 		return `{math.floor(v * 100 + 0.5)} %`
 	end
@@ -103,6 +125,7 @@ function ReglagesPage.creer(parent: Frame)
 	curseur("Sensibilité de la souris", 0.2, 3, 0.05, "sensibilite", decimal)
 	curseur("Sensibilité en visant", 0.3, 1.5, 0.05, "sensibiliteVisee", decimal)
 	interrupteur("Sprint automatique", "Sans ça, il faut tenir Maj pour courir", "sprintAuto")
+	interrupteur("Aide à la visée en l'air", "Garde le viseur posé sur l'adversaire pendant un saut", "aideAir")
 	section("IMAGE")
 	curseur("Champ de vision", 70, 110, 1, "fov", function(v)
 		return `{math.floor(v + 0.5)}°`
@@ -112,6 +135,7 @@ function ReglagesPage.creer(parent: Frame)
 	end)
 	curseur("Halo des lumières", 0, 2, 0.1, "halo", pourcent)
 	interrupteur("Contour des adversaires", nil, "contours")
+	choix("Couleur du contour", { "Auto", "Rouge", "Cyan", "Vert", "Jaune", "Rose" }, "couleurContour")
 	interrupteur("Auras autour des armes", nil, "auras")
 	interrupteur("Effets réduits", "Si le jeu rame : moins de particules, d'ombres et de lumières", "effetsReduits")
 	interrupteur("Balancement de la tête", nil, "balancement")
@@ -120,7 +144,7 @@ function ReglagesPage.creer(parent: Frame)
 	curseur("Volume des effets", 0, 1, 0.05, "volumeEffets", pourcent)
 
 	-- le viseur
-	local droite = UI.boite({ Size = UDim2.new(0.5, -104, 0, 260), Position = UDim2.new(0.5, 40, 0, 100) }, cadre)
+	local droite = UI.boite({ Size = UDim2.new(0.5, -104, 0, 290), Position = UDim2.new(0.5, 40, 0, 100) }, cadre)
 	UI.section("VISEUR", UDim2.fromOffset(0, 0), droite)
 	local apercu = UI.cadre({ Size = UDim2.fromOffset(200, 200), Position = UDim2.fromOffset(0, 40), BackgroundColor3 = Color3.fromRGB(92, 100, 108), ClipsDescendants = true }, droite)
 	UI.arrondi(apercu)
@@ -131,7 +155,7 @@ function ReglagesPage.creer(parent: Frame)
 	local formes = UI.boite({ Size = UDim2.new(1, -224, 0, 140), Position = UDim2.fromOffset(224, 40) }, droite)
 	UI.creer("UIGridLayout", { CellSize = UDim2.new(0.5, -4, 0, 42), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder }, formes)
 	local function afficherViseur()
-		mire:style(valeurs.viseur, valeurs.couleurViseur)
+		mire:style(valeurs.viseur, valeurs.couleurViseur, valeurs.tailleViseur)
 		for forme, b in boutonsForme do
 			b:couleur(if forme == valeurs.viseur then UI.ACCENT else UI.CLAIR)
 		end
@@ -156,8 +180,25 @@ function ReglagesPage.creer(parent: Frame)
 	end
 	table.insert(afficheurs, afficherViseur)
 
+	-- la taille du viseur : cinq boutons sous l'aperçu
+	local tailles: { [number]: UI.Bouton } = {}
+	UI.texte({ Size = UDim2.fromOffset(60, 30), Position = UDim2.fromOffset(0, 250), Text = "Taille", TextSize = 19, Font = UI.TEXTE }, droite)
+	local function afficherTaille()
+		for v, b in tailles do
+			b:couleur(if math.abs(v - valeurs.tailleViseur) < 0.01 then UI.ACCENT else UI.CLAIR)
+		end
+	end
+	for i, v in { 0.6, 0.8, 1, 1.4, 1.8 } do
+		tailles[v] = UI.bouton(({ "Petit", "Moyen", "Normal", "Grand", "Géant" })[i], UDim2.fromOffset(86, 32), UDim2.fromOffset(68 + (i - 1) * 92, 249), droite, { plein = true, taille = 17, clic = function()
+			Reglages.changer("tailleViseur", v)
+			afficherViseur()
+			afficherTaille()
+		end })
+	end
+	table.insert(afficheurs, afficherTaille)
+
 	-- les touches
-	local touches = UI.boite({ Size = UDim2.new(0.5, -104, 1, -430), Position = UDim2.new(0.5, 40, 0, 390) }, cadre)
+	local touches = UI.boite({ Size = UDim2.new(0.5, -104, 1, -450), Position = UDim2.new(0.5, 40, 0, 414) }, cadre)
 	UI.section("TOUCHES", UDim2.fromOffset(0, 0), touches)
 	local K = Enum.KeyCode
 	local T = UI.touche

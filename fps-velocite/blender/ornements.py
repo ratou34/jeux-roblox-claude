@@ -196,17 +196,6 @@ def pentacle(s, r, x, y=0.0, z=0.0, ep=0.03):
         s.l(tube_chemin([som[k], som[(k + 2) % 5]], ep * 0.8, 4))
 
 
-def embleme_demon(s):
-    tete(s, 0.1, 1.16)
-    for c in (1, -1):
-        s.c(corne([(0.12, 0.5, 0.24 * c), (0.18, 0.72, 0.5 * c), (0.2, 1.02, 0.62 * c), (0.16, 1.32, 0.5 * c)], 0.15, 0.006, 11, 0.18))
-        s.c(corne([(0.1, 0.36, 0.36 * c), (0.16, 0.42, 0.62 * c), (0.18, 0.62, 0.78 * c)], 0.06, 0.005, 6, 0.16))
-    criniere(s, 11, 0.36, 0.55, 0.17, 3, (42, 318), 0.8)
-    for i in range(-3, 4):  # barbe de pointes
-        s.c(griffe((0.3 - abs(i) * 0.03, -0.72, i * 0.07), (0.1, -1, i * 0.12), (1, 0, 0), 0.34 - abs(i) * 0.05, 0.09, 0.05, 0.2 * i, 0.05))
-    pentacle(s, 0.13, 0.42, 0.42, 0, 0.014)
-
-
 def embleme_dragon(s):
     tete(s, 0.34, 0.92, tri=3200)
     for c in (1, -1):
@@ -587,19 +576,6 @@ def _epine(courbe, lg, larg, vers_arriere=0.5):
     return f
 
 
-def orne_demon(s, anc):
-    recouvrir(s, anc, lambda p, d, n, t, al: griffe(p, d, n, 0.2 * t, 0.085 * t, 0.026, al.uniform(-0.9, 0.9), 0.035 * t, 5), 150, 1, lueurs=0.9)
-    poser_embleme(s, anc, embleme_demon, 0.55, taille=1.2)
-    cretes(s, anc, _epine(-0.9, 0.15, 0.06, 0.45)(s))
-    couronne_bouche(s, anc, 6, lambda p, d, i: s.c(griffe(p, (d[0] * 0.35, d[1] * 0.35, -1), d, 0.2, 0.09, 0.03, 0.5, 0.05, 5)))
-    couronne_bouche(s, anc, 6, lambda p, d, i: s.c(griffe(p, (d[0] * 0.5, d[1] * 0.5, 1), d, 0.12, 0.07, 0.03, -0.5, 0.04, 5)))
-
-    def med(e):
-        e.c(tour([(0, 1.15), (0.25, 1.15), (0.35, 1.0), (0.25, 0.95)], (0, 0), 20)); e.corps[-1].data.transform(rot_roblox(0, 90, 0).to_4x4())
-        pentacle(e, 0.85, 0.3, 0, 0, 0.08)
-    poser_medaillon(s, anc, med)
-
-
 def orne_dragon(s, anc):
     recouvrir(s, anc, lambda p, d, n, t, al: griffe(p, d, n, 0.12 * t, 0.12 * t, 0.024, 0, 0.022 * t, 4, 1.0), 210, 2, lueurs=0.5)
     poser_embleme(s, anc, embleme_dragon, 0.58, taille=1.12)
@@ -824,7 +800,6 @@ ORNEMENTS = {
     "Dragon": (orne_dragon, ((0.2, 0.008, 0.006), (0.95, 0.42, 0.1), (0.5, 0.04, 0.0), 0.6, 0.3)),
     "Cosmos": (orne_cosmos, ((0.03, 0.015, 0.11), (0.62, 0.45, 1.0), (0.3, 0.02, 0.4), 0.7, 0.16)),
     "Abysses": (orne_abysses, ((0.006, 0.07, 0.09), (0.2, 0.6, 0.55), (0.25, 0.03, 0.1), 0.1, 0.18)),
-    "Demon": (orne_demon, ((0.022, 0.017, 0.018), (0.34, 0.3, 0.3), (0.85, 0.02, 0.0), 0.55, 0.4)),
     "Celeste": (orne_celeste, ((0.84, 0.83, 0.8), (1.0, 0.72, 0.28), (0.6, 0.34, 0.08), 0.3, 0.22)),
 }
 
@@ -918,7 +893,7 @@ def cuire_ornement(objets, arme_nom, skin_id, taille):
     ob = objets["Orne"]
     deplier_uv(ob)
     nom = f"Orne_{arme_nom}_{skin_id}"
-    mat, g, sorties = materiau_ornement(nom + "_proc", ORNEMENTS[skin_id][1], masques_objet(ob, nom, taille))
+    mat, g, sorties = MATERIAUX_ORNEMENTS.get(skin_id, materiau_ornement)(nom + "_proc", ORNEMENTS[skin_id][1], masques_objet(ob, nom, taille))
     global TEX
     avant, TEX = TEX, taille
     images = {}
@@ -1015,11 +990,11 @@ PAQUET_RELIEFS = 4  # les reliefs des skins du premier fichier (VelociteArmes.gl
 
 
 def exporter_paquets(numeros):
-    """Assemble VelociteSkins2/3/4.glb depuis ce qui est déjà cuit, et écrit src/shared/Ornements3D.luau."""
+    """Assemble VelociteSkins2/3/4/5.glb depuis ce qui est déjà cuit, et écrit src/shared/Ornements3D.luau."""
     recharger_cuisson()
     ml = materiau_simple("Lumiere", (1.0, 1.0, 1.0), emission=4)
     boites = {}
-    for paquet in (2, 3, 4):
+    for paquet in (2, 3, 4, 5):
         skins = [s for s in TOUS_LES_SKINS if s["id"] in ORNEMENTS and s.get("paquet", PAQUET_RELIEFS) == paquet]
         objets = []
         for i, arme in enumerate(ARMES.values()):

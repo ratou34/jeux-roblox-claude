@@ -141,6 +141,7 @@ local function surMort(victime: Instance)
 		Profil.compter(victime, "morts")
 	end
 	series[victime] = 0
+	local participants = Combat.participants(victime)
 	local tueur, arme, tete = Combat.dernierAttaquant(victime, P.DELAI_CREDIT)
 	local serie = 0
 	local vol = 0
@@ -162,6 +163,16 @@ local function surMort(victime: Instance)
 			end
 			if tueur:IsA("Player") then
 				crediter(tueur, victime, arme or "Pulsar", tete, serie)
+			end
+		end
+	end
+	if Combat.actif then
+		if tueur and tueur ~= victime and tete then
+			tueur:SetAttribute("Tetes", ((tueur:GetAttribute("Tetes") :: number?) or 0) + 1)
+		end
+		for c, degats in participants do
+			if c ~= tueur and c ~= victime and c.Parent and degats >= P.DEGATS_ASSIST then
+				c:SetAttribute("Assists", ((c:GetAttribute("Assists") :: number?) or 0) + 1)
 			end
 		end
 	end
@@ -263,6 +274,9 @@ local function remettreAZero()
 			if v then
 				v.Value = 0
 			end
+		end
+		for _, nom in { "Assists", "Tetes", "Degats" } do
+			c:SetAttribute(nom, 0)
 		end
 	end
 	victoireAtteinte = false
@@ -489,6 +503,20 @@ function Partie.demarrer()
 		end
 	end)
 	Players.RespawnTime = P.DELAI_REAPPARITION
+	-- le ping de chacun, pour le tableau des scores
+	task.spawn(function()
+		while true do
+			for _, joueur in Players:GetPlayers() do
+				local ok, ping = pcall(function()
+					return joueur:GetNetworkPing()
+				end)
+				if ok then
+					joueur:SetAttribute("Ping", math.floor(ping * 1000 + 0.5))
+				end
+			end
+			task.wait(2)
+		end
+	end)
 	ReplicatedStorage:SetAttribute("ScoreVictoire", P.SCORE_VICTOIRE)
 	ReplicatedStorage:SetAttribute("Meneur", "")
 

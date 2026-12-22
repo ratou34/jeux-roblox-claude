@@ -462,5 +462,5 @@ SKINS_PLUS = [
      "neon": (255, 235, 170), "verre": (255, 245, 210), "usure": 0.0, "salete": 0.25, "surcouche": surcouche_soleil,
      "zones": lambda g: [marbre_plumes(g), uni((0.75, 0.77, 0.82), 1.0, 0.14), tresse(g, (0.95, 0.72, 0.3), (0.85, 0.84, 0.8), 13.0), or_grave(g)],
      "secours": [((240, 238, 232), "Marble"), ((205, 208, 218), "Foil"), ((225, 220, 208), "Fabric"), ((255, 200, 80), "Foil")],
-     "description": "Marbre, plumes blanches et un soleil d'or qui rayonne : l'opposé du Démoniaque."},
+     "description": "Marbre, plumes blanches et un soleil d'or qui rayonne : l'opposé d'Infernal Wrath."},
 ]

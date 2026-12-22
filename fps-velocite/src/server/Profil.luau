@@ -138,6 +138,15 @@ local function completer(brut: any): Donnees
 		end
 		d.bonusStudio = brut.bonusStudio
 	end
+	-- le skin Démoniaque a été refait : ceux qui l'avaient reçoivent Infernal Wrath à la place
+	for _, arme in Armes.ORDRE do
+		if d.objets[`skin:{arme}:Demon`] then
+			d.objets[`skin:{arme}:Infernal`] = true
+		end
+		if d.equipe[arme] == "Demon" then
+			d.equipe[arme] = "Infernal"
+		end
+	end
 	-- on ne garde que ce qui existe encore, et on n'équipe que ce qu'on possède
 	for id in d.objets do
 		if not Economie.objet(id) then
@@ -183,7 +192,7 @@ local function charger(joueur: Player)
 		end)
 		if ok and typeof(anciens) == "table" then
 			for _, nom in Armes.ORDRE do
-				local cle = anciens[nom]
+				local cle = if anciens[nom] == "Demon" then "Infernal" else anciens[nom]
 				if Economie.objet(`skin:{nom}:{cle}`) then
 					d.objets[`skin:{nom}:{cle}`] = true
 					d.equipe[nom] = cle
@@ -413,7 +422,7 @@ function ACTIONS.cadeau(joueur, d)
 	return { ok = true }
 end
 
-local REGLAGES_AUTORISES = { sensibilite = "number", fov = "number", volumeEffets = "number", sprintAuto = "boolean", balancement = "boolean", secousses = "boolean", sensibiliteVisee = "number", viseur = "string", couleurViseur = "string", auras = "boolean", effetsReduits = "boolean", luminosite = "number", halo = "number", contours = "boolean" }
+local REGLAGES_AUTORISES = { sensibilite = "number", fov = "number", volumeEffets = "number", sprintAuto = "boolean", balancement = "boolean", secousses = "boolean", sensibiliteVisee = "number", viseur = "string", couleurViseur = "string", auras = "boolean", effetsReduits = "boolean", luminosite = "number", halo = "number", contours = "boolean", couleurContour = "string", tailleViseur = "number", aideAir = "boolean" }
 
 function ACTIONS.reglages(joueur, d, valeurs)
 	if typeof(valeurs) ~= "table" then

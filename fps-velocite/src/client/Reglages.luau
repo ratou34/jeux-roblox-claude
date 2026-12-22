@@ -24,6 +24,9 @@ export type Valeurs = {
 	luminosite: number, -- de -1 (plus sombre) à 1 (plus clair)
 	halo: number, -- halo autour des lumières (0 = aucun)
 	contours: boolean, -- contour lumineux autour des adversaires
+	couleurContour: string, -- Auto (selon la carte), Rouge, Cyan, Vert, Jaune, Rose
+	tailleViseur: number, -- 1 = taille normale
+	aideAir: boolean, -- aide à la visée en l'air
 	effetsReduits: boolean, -- moins de particules, pour les petits ordinateurs
 }
 
@@ -43,6 +46,9 @@ Reglages.valeurs = {
 	luminosite = 0,
 	halo = 1,
 	contours = true,
+	couleurContour = "Auto",
+	tailleViseur = 1,
+	aideAir = true,
 	effetsReduits = false,
 } :: Valeurs
 
