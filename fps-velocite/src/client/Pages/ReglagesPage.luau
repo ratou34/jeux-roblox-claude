@@ -25,13 +25,13 @@ function ReglagesPage.creer(parent: Frame)
 		y += 36
 	end
 	local function ligne(nom: string, aide: string?): Frame
-		local l = UI.boite({ Size = UDim2.new(1, 0, 0, 52), Position = UDim2.fromOffset(0, y) }, gauche)
+		local l = UI.boite({ Size = UDim2.new(1, 0, 0, 47), Position = UDim2.fromOffset(0, y) }, gauche)
 		UI.filet(UDim2.new(), UDim2.new(1, 0, 0, 1), l)
-		UI.texte({ Size = UDim2.new(0.48, 0, 0, 20), Position = UDim2.fromOffset(0, if aide then 7 else 16), Text = nom, TextSize = 19, Font = UI.TEXTE }, l)
+		UI.texte({ Size = UDim2.new(0.48, 0, 0, 20), Position = UDim2.fromOffset(0, if aide then 4 else 13), Text = nom, TextSize = 19, Font = UI.TEXTE }, l)
 		if aide then
-			UI.texte({ Size = UDim2.new(0.8, 0, 0, 18), Position = UDim2.fromOffset(0, 28), Text = aide, TextSize = 15, Font = UI.TEXTE, TextColor3 = UI.GRIS }, l)
+			UI.texte({ Size = UDim2.new(0.8, 0, 0, 18), Position = UDim2.fromOffset(0, 25), Text = aide, TextSize = 15, Font = UI.TEXTE, TextColor3 = UI.GRIS }, l)
 		end
-		y += 52
+		y += 47
 		return l
 	end
 
@@ -107,6 +107,11 @@ function ReglagesPage.creer(parent: Frame)
 	curseur("Champ de vision", 70, 110, 1, "fov", function(v)
 		return `{math.floor(v + 0.5)}°`
 	end)
+	curseur("Luminosité", -1, 1, 0.05, "luminosite", function(v)
+		return (if v > 0.01 then "+" else "") .. `{math.floor(v * 100 + (if v < 0 then -0.5 else 0.5)) // 1} %`
+	end)
+	curseur("Halo des lumières", 0, 2, 0.1, "halo", pourcent)
+	interrupteur("Contour des adversaires", nil, "contours")
 	interrupteur("Auras autour des armes", nil, "auras")
 	interrupteur("Effets réduits", "Si le jeu rame : moins de particules, d'ombres et de lumières", "effetsReduits")
 	interrupteur("Balancement de la tête", nil, "balancement")

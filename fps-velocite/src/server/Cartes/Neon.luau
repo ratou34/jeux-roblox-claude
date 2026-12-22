@@ -32,13 +32,13 @@ local Neon = {
 	lumiere = {
 		ClockTime = 0,
 		Brightness = 1.6,
-		ExposureCompensation = 0.3,
-		Ambient = Color3.fromRGB(54, 58, 84),
-		OutdoorAmbient = Color3.fromRGB(92, 100, 140),
+		ExposureCompensation = 0,
+		Ambient = Color3.fromRGB(92, 96, 120),
+		OutdoorAmbient = Color3.fromRGB(118, 124, 156),
 		ColorShift_Top = Color3.fromRGB(120, 140, 200),
 		ColorShift_Bottom = Color3.fromRGB(40, 20, 60),
 		etoiles = 4500,
-		brume = { Density = 0.24, Offset = 0.15, Color = Color3.fromRGB(58, 66, 118), Decay = Color3.fromRGB(34, 22, 66), Glare = 0.35, Haze = 1.6 },
+		brume = { Density = 0.17, Offset = 0.1, Color = Color3.fromRGB(58, 66, 118), Decay = Color3.fromRGB(34, 22, 66), Glare = 0, Haze = 0.9 },
 		teinte = Color3.fromRGB(235, 240, 255),
 	},
 }

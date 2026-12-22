@@ -33,6 +33,9 @@ local ASTUCES = {
 function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: () -> (), enPartie: () -> boolean)
 	local cadre = UI.boite({ Size = UDim2.fromScale(1, 1), Visible = false }, parent)
 
+	local voile = UI.cadre({ Size = UDim2.fromScale(0.45, 1), BackgroundColor3 = UI.FOND, ZIndex = 0 }, cadre)
+	UI.fondu(voile, 0.1, 1)
+
 	-- à gauche : le jeu, l'arène en cours, JOUER
 	UI.texte({ Size = UDim2.fromOffset(600, 104), Position = UDim2.fromOffset(60, 92), Text = "VÉLOCITÉ", Font = UI.TITRE, TextSize = 122 }, cadre)
 	local lieu = UI.texte({ Size = UDim2.fromOffset(420, 32), Position = UDim2.fromOffset(64, 214), TextSize = 27 }, cadre)
@@ -42,7 +45,7 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 
 	-- au centre : l'arme en main, dans le studio
 	local armeMontree = ""
-	local nomArme = UI.texte({ Size = UDim2.fromOffset(500, 30), Position = UDim2.fromOffset(500, 606), TextSize = 22, TextXAlignment = Enum.TextXAlignment.Center }, cadre)
+	local nomArme = UI.ombre(UI.texte({ Size = UDim2.fromOffset(500, 30), Position = UDim2.fromOffset(500, 606), TextSize = 22, TextXAlignment = Enum.TextXAlignment.Center }, cadre))
 	local function montrerArme(force: boolean)
 		if not cadre.Visible then
 			return

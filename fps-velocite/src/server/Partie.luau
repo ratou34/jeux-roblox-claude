@@ -143,7 +143,15 @@ local function surMort(victime: Instance)
 	series[victime] = 0
 	local tueur, arme, tete = Combat.dernierAttaquant(victime, P.DELAI_CREDIT)
 	local serie = 0
+	local vol = 0
 	if tueur and tueur ~= victime then
+		-- mode sangsue : le joueur vole de la vie à sa victime
+		local persoTueur = if tueur:IsA("Player") then Combattants.personnage(tueur) else nil
+		local humTueur = persoTueur and persoTueur:FindFirstChildOfClass("Humanoid")
+		if humTueur and humTueur.Health > 0 then
+			vol = math.floor(math.min(P.SANGSUE, humTueur.MaxHealth - humTueur.Health) + 0.5)
+			humTueur.Health = math.min(humTueur.MaxHealth, humTueur.Health + P.SANGSUE)
+		end
 		serie = (series[tueur] or 0) + 1
 		series[tueur] = serie
 		local elims = Combattants.valeur(tueur, "Élims")
@@ -167,6 +175,7 @@ local function surMort(victime: Instance)
 		arme = arme or "Vide",
 		tete = tete,
 		serie = serie,
+		vol = vol,
 		skin = if tueur and arme then Assembleur.skinValide(tueur:GetAttribute("Skin_" .. arme)) else nil,
 		effet = if tueur and tueur ~= victime then tueur:GetAttribute("Cosmetique_elim") else nil,
 		position = if racine then racine.Position else nil,

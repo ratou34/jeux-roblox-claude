@@ -21,6 +21,9 @@ export type Valeurs = {
 	viseur: string, -- forme du viseur : Croix, Point, Cercle, CroixPoint
 	couleurViseur: string, -- Blanc, Cyan, Vert, Jaune, Rouge, Rose
 	auras: boolean, -- auras autour des armes
+	luminosite: number, -- de -1 (plus sombre) à 1 (plus clair)
+	halo: number, -- halo autour des lumières (0 = aucun)
+	contours: boolean, -- contour lumineux autour des adversaires
 	effetsReduits: boolean, -- moins de particules, pour les petits ordinateurs
 }
 
@@ -37,6 +40,9 @@ Reglages.valeurs = {
 	viseur = "CroixPoint",
 	couleurViseur = "Blanc",
 	auras = true,
+	luminosite = 0,
+	halo = 1,
+	contours = true,
 	effetsReduits = false,
 } :: Valeurs
 

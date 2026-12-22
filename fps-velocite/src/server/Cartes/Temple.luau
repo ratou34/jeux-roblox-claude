@@ -293,14 +293,14 @@ local Temple = {
 	gravite = 196.2,
 	lumiere = {
 		ClockTime = 15.2,
-		Brightness = 2.7,
-		ExposureCompensation = 0.05,
+		Brightness = 2.1,
+		ExposureCompensation = -0.1,
 		Ambient = Color3.fromRGB(86, 96, 88),
 		OutdoorAmbient = Color3.fromRGB(118, 128, 118),
 		ColorShift_Top = Color3.fromRGB(255, 226, 170),
 		ColorShift_Bottom = Color3.fromRGB(60, 110, 70),
 		etoiles = 0,
-		brume = { Density = 0.24, Offset = 0.2, Color = Color3.fromRGB(200, 220, 200), Decay = Color3.fromRGB(120, 150, 120), Glare = 0.4, Haze = 1.6 },
+		brume = { Density = 0.17, Offset = 0.1, Color = Color3.fromRGB(200, 220, 200), Decay = Color3.fromRGB(120, 150, 120), Glare = 0, Haze = 0.9 },
 		teinte = Color3.fromRGB(255, 250, 238),
 	},
 }

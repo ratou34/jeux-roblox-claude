@@ -95,6 +95,7 @@ Config.PARTIE = {
 	REGEN_DELAI = 5,
 	REGEN_PAR_SECONDE = 12,
 	SOIN_MONTANT = 50,
+	SANGSUE = 40, -- mode sangsue : vie volée à chaque adversaire éliminé (0 = désactivé)
 	SOIN_RECHARGE = 20,
 	HAUTEUR_VIDE = -60, -- sous cette hauteur on est ramené en jeu, sans mourir (chaque carte a la sienne)
 	COMPTE_A_REBOURS = 4, -- secondes de compte à rebours avant chaque partie
@@ -110,6 +111,13 @@ Config.BOTS = {
 	PRECISION = { 2.0, 5.2 }, -- degrés d'erreur (le meilleur bot, le moins bon)
 	VITESSE = 27,
 	PORTEE_VUE = 220,
+	-- Au sniper, ils sont volontairement mauvais : se faire tuer de loin par un bot n'est pas drôle
+	SNIPER_CHANCE = 0.2, -- chance d'en prendre un quand la cible est loin
+	SNIPER_MAX = 1, -- combien de bots peuvent en avoir un en même temps
+	SNIPER_DEGATS = 0.22, -- à la place de DEGATS
+	SNIPER_ERREUR = 1.8, -- multiplie l'erreur de visée
+	SNIPER_REACTION = 1, -- secondes de plus avant le premier tir
+	SNIPER_PAUSE = { 1.8, 3 }, -- secondes entre deux tirs
 }
 
 Config.ECONOMIE = {

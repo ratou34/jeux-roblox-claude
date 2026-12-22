@@ -241,7 +241,14 @@ local campAutre = camp(204, Color3.fromRGB(196, 48, 38), true)
 
 local COTE = 208
 local PORTEE_RADAR = 150
-local blocPlan = UI.cadre({ Size = UDim2.fromOffset(COTE, COTE), Position = UDim2.fromOffset(40, 28), BackgroundColor3 = UI.FOND, BackgroundTransparency = 0.25, ClipsDescendants = true }, racine)
+local blocPlan = UI.cadre({ Size = UDim2.fromOffset(COTE, COTE), BackgroundColor3 = UI.FOND, BackgroundTransparency = 0.25, ClipsDescendants = true }, racine)
+-- sous les boutons de Roblox
+local function placerPlan()
+	local _, bas = UI.boutonsRoblox()
+	blocPlan.Position = UDim2.fromOffset(40, math.max(28, bas + 12))
+end
+placerPlan()
+camera:GetPropertyChangedSignal("ViewportSize"):Connect(placerPlan)
 local fondPlan = UI.boite({ Size = UDim2.fromScale(1, 1) }, blocPlan)
 local reperes = UI.boite({ Size = UDim2.fromScale(1, 1), ZIndex = 3 }, blocPlan)
 local function majPlan()
@@ -359,11 +366,11 @@ end
 -- « ÉLIMINÉ Nova » sous le viseur
 local confirmation = UI.texte({ Size = UDim2.fromOffset(700, 30), Position = UDim2.new(0.5, 0, 0.5, 128), AnchorPoint = MILIEU, TextSize = 27, TextXAlignment = AUCUN, TextTransparency = 1, RichText = true }, racine)
 local jetonConfirmation = 0
-local function confirmer(nom: string, tete: boolean)
+local function confirmer(nom: string, tete: boolean, vol: number)
 	jetonConfirmation += 1
 	local jeton = jetonConfirmation
 	nom = string.gsub(string.gsub(string.gsub(nom, "&", "&amp;"), "<", "&lt;"), ">", "&gt;")
-	confirmation.Text = `<font color="#EE483C">{if tete then "TIR EN TÊTE" else "ÉLIMINÉ"}</font>  {nom}`
+	confirmation.Text = `<font color="#EE483C">{if tete then "TIR EN TÊTE" else "ÉLIMINÉ"}</font>  {nom}` .. (if vol > 0 then `  <font color="#5CC484">+{vol} vie</font>` else "")
 	confirmation.TextTransparency, confirmation.TextSize = 0, 33
 	UI.anim(confirmation, 0.15, { TextSize = 27 })
 	task.delay(1.8, function()
@@ -492,6 +499,7 @@ local jetonAide = 0
 local function montrerAide(duree: number?)
 	jetonAide += 1
 	local jeton = jetonAide
+	aide.Position = blocPlan.Position + UDim2.fromOffset(0, COTE + 12)
 	aide.Visible = true
 	if duree then
 		task.delay(duree, function()
@@ -579,7 +587,7 @@ Remotes.Elimination.OnClientEvent:Connect(function(info: any)
 		local t = os.clock()
 		rapprochees = if t - derniereElim < 4 then rapprochees + 1 else 1
 		derniereElim = t
-		confirmer(tostring(info.nomVictime), info.tete == true)
+		confirmer(tostring(info.nomVictime), info.tete == true, tonumber(info.vol) or 0)
 		local multiple = MULTIPLES[math.min(rapprochees, 4)]
 		if multiple or SERIES[serie] then
 			annoncer(multiple or SERIES[serie], if multiple then SERIES[serie] else "sans mourir", UI.JAUNE, 1.8)

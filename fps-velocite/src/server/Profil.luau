@@ -413,7 +413,7 @@ function ACTIONS.cadeau(joueur, d)
 	return { ok = true }
 end
 
-local REGLAGES_AUTORISES = { sensibilite = "number", fov = "number", volumeEffets = "number", sprintAuto = "boolean", balancement = "boolean", secousses = "boolean", sensibiliteVisee = "number", viseur = "string", couleurViseur = "string", auras = "boolean", effetsReduits = "boolean" }
+local REGLAGES_AUTORISES = { sensibilite = "number", fov = "number", volumeEffets = "number", sprintAuto = "boolean", balancement = "boolean", secousses = "boolean", sensibiliteVisee = "number", viseur = "string", couleurViseur = "string", auras = "boolean", effetsReduits = "boolean", luminosite = "number", halo = "number", contours = "boolean" }
 
 function ACTIONS.reglages(joueur, d, valeurs)
 	if typeof(valeurs) ~= "table" then

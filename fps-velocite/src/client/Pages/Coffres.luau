@@ -54,6 +54,7 @@ function Coffres.creer(parent: Frame, message: (string, Color3?) -> (), aller: (
 	-- en bas au centre : nom et boutons
 	local bas = UI.boite({ Size = UDim2.new(1, -410 - 412, 0, 190), Position = UDim2.new(0, 410, 1, -40), AnchorPoint = Vector2.new(0, 1) }, panneaux)
 	local milieu = Vector2.new(0.5, 0)
+	UI.panneau({ Size = UDim2.new(1, -20, 1, 28), Position = UDim2.fromOffset(10, -8), BackgroundTransparency = 0.12, ZIndex = 0 }, bas)
 	local nom = UI.texte({ Size = UDim2.new(1, 0, 0, 50), Font = UI.TITRE, TextSize = 46, TextXAlignment = Enum.TextXAlignment.Center }, bas)
 	local description = UI.texte({ Size = UDim2.new(1, 0, 0, 24), Position = UDim2.fromOffset(0, 58), Font = UI.TEXTE, TextSize = 18, TextColor3 = UI.GRIS, TextXAlignment = Enum.TextXAlignment.Center }, bas)
 	local boutons = UI.boite({ Size = UDim2.fromOffset(700, 64), Position = UDim2.new(0.5, 0, 0, 112), AnchorPoint = milieu }, bas)

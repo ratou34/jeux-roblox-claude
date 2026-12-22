@@ -9,13 +9,13 @@ local M = Enum.Material
 local S = Kit.style
 local V = Vector3.new
 
-local BASALTE = S(46, 40, 42, M.Basalt)
-local BASALTE_2 = S(34, 30, 33, M.Basalt)
-local ROCHE = S(58, 44, 42, M.Rock)
-local OBSIDIENNE = S(20, 16, 24, M.Glass, 0, 0.18)
-local PIERRE = S(78, 66, 62, M.Slate)
-local FER = S(52, 48, 50, M.CorrodedMetal)
-local FER_SOMBRE = S(32, 30, 34, M.Metal)
+local BASALTE = S(84, 74, 74, M.Basalt)
+local BASALTE_2 = S(66, 58, 60, M.Basalt)
+local ROCHE = S(98, 78, 72, M.Rock)
+local OBSIDIENNE = S(40, 34, 46, M.Glass, 0, 0.18)
+local PIERRE = S(116, 100, 94, M.Slate)
+local FER = S(88, 82, 84, M.CorrodedMetal)
+local FER_SOMBRE = S(58, 56, 62, M.Metal)
 local BRONZE = S(136, 88, 48, M.Metal)
 local LAVE = S(255, 92, 10, M.Neon)
 local LAVE_CLAIRE = S(255, 176, 50, M.Neon)
@@ -247,21 +247,21 @@ local Forge = {
 	gravite = 196.2,
 	lumiere = {
 		ClockTime = 0,
-		Brightness = 1.2,
-		ExposureCompensation = 0.4,
-		Ambient = Color3.fromRGB(112, 62, 46),
-		OutdoorAmbient = Color3.fromRGB(132, 76, 56),
-		ColorShift_Top = Color3.fromRGB(255, 120, 60),
+		Brightness = 2,
+		ExposureCompensation = 0.25,
+		Ambient = Color3.fromRGB(156, 132, 122),
+		OutdoorAmbient = Color3.fromRGB(172, 146, 134),
+		ColorShift_Top = Color3.fromRGB(255, 176, 130),
 		ColorShift_Bottom = Color3.fromRGB(255, 80, 20),
 		etoiles = 0,
-		brume = { Density = 0.27, Offset = 0, Color = Color3.fromRGB(120, 48, 24), Decay = Color3.fromRGB(80, 18, 8), Glare = 0.3, Haze = 2.4 },
-		teinte = Color3.fromRGB(255, 238, 226),
+		brume = { Density = 0.14, Offset = 0, Color = Color3.fromRGB(150, 84, 58), Decay = Color3.fromRGB(80, 18, 8), Glare = 0, Haze = 0.8 },
+		teinte = Color3.fromRGB(255, 246, 240),
 	},
 }
 
 function Forge.construire(k: K)
 	-- Le lac de lave durcie : un sol solide, avec des fissures encore rouges
-	k:bloc(V(540, 6, 540), CFrame.new(0, SOL - 3, 0), S(38, 31, 32, M.Basalt))
+	k:bloc(V(540, 6, 540), CFrame.new(0, SOL - 3, 0), S(74, 62, 60, M.Basalt))
 	k:decor(function()
 		local alea = Random.new(12)
 		for i = 1, 150 do
@@ -279,6 +279,12 @@ function Forge.construire(k: K)
 		end
 	end)
 	mines(k)
+	-- de grandes lumières claires, réparties partout : la lave seule n'éclaire pas assez pour se battre
+	for i = 0, 7 do
+		local a = (i + 0.5) * math.pi / 4
+		k:lumiere(V(math.cos(a) * 118, 26, math.sin(a) * 118), Color3.fromRGB(255, 220, 190), 60, 1.5)
+		k:lumiere(V(math.cos(a + 0.4) * 196, 20, math.sin(a + 0.4) * 196), Color3.fromRGB(255, 214, 180), 60, 1.5)
+	end
 
 	-- Autel central : trois marches, le cercle rituel, l'enclume
 	k:cylindre(30, 9, CFrame.new(0, -4.5, 0), BASALTE)

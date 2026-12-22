@@ -3,6 +3,7 @@
 -- Couleurs, polices, boutons, cartes, jauges et animations : tous les écrans du jeu se servent ici,
 -- pour garder le même style partout. L'écran est dessiné pour 1600 × 900 puis mis à l'échelle.
 
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -302,6 +303,19 @@ local camera = workspace.CurrentCamera
 function UI.facteur(): number
 	local v = camera.ViewportSize
 	return math.clamp(math.min(v.X / LARGEUR, v.Y / HAUTEUR), 0.42, 2.2)
+end
+
+-- La place prise en haut à gauche par les boutons de Roblox (menu, discussion), dans nos unités
+function UI.boutonsRoblox(): (number, number)
+	local x, y = 170, 58
+	pcall(function()
+		local r = (GuiService :: any).TopbarInset :: Rect
+		if r.Min.X > 0 and r.Max.Y > 0 then
+			x, y = r.Min.X, r.Max.Y
+		end
+	end)
+	local s = UI.facteur()
+	return x / s, y / s
 end
 
 local function majEchelles()

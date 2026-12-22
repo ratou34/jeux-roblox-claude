@@ -77,9 +77,20 @@ type Onglet = { texte: TextLabel, fond: Frame, badge: TextLabel }
 local onglets: { [string]: Onglet } = {}
 local aller: (string, any?) -> ()
 
-local x = 64
+-- les onglets commencent après les boutons de Roblox
+local zoneOnglets = UI.boite({ Size = UDim2.fromOffset(740, 64), ZIndex = 6 }, barre)
+local function placerOnglets()
+	zoneOnglets.Position = UDim2.fromOffset(math.max(64, (UI.boutonsRoblox()) + 14), 0)
+end
+placerOnglets()
+camera:GetPropertyChangedSignal("ViewportSize"):Connect(placerOnglets)
+pcall(function()
+	(GuiService :: any):GetPropertyChangedSignal("TopbarInset"):Connect(placerOnglets)
+end)
+
+local x = 0
 for _, d in ONGLETS do
-	local b = UI.cadre({ Size = UDim2.fromOffset(d.largeur, 64), Position = UDim2.fromOffset(x, 0), BackgroundColor3 = UI.ACCENT, BackgroundTransparency = 1, ZIndex = 6 }, barre)
+	local b = UI.cadre({ Size = UDim2.fromOffset(d.largeur, 64), Position = UDim2.fromOffset(x, 0), BackgroundColor3 = UI.ACCENT, BackgroundTransparency = 1, ZIndex = 6 }, zoneOnglets)
 	x += d.largeur
 	local t = UI.texte({ Size = UDim2.fromScale(1, 1), Text = d.nom, TextSize = 21, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 6 }, b)
 	local badge = UI.texte({ Size = UDim2.fromOffset(24, 20), Position = UDim2.new(1, -20, 0, 8), TextSize = 15, BackgroundColor3 = UI.ROUGE, TextXAlignment = Enum.TextXAlignment.Center, Visible = false, ZIndex = 7 }, b)

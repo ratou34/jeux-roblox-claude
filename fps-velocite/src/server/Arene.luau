@@ -293,47 +293,44 @@ local function effet(classe: string, nom: string): Instance
 	return e
 end
 
+-- Règle un objet et note chaque valeur en attribut : l'écran des joueurs s'en sert pour y ajouter
+-- leur réglage de luminosité et pour quitter l'éclairage du studio (client/Eclairage.luau).
+local function regler(objet: Instance, valeurs: { [string]: any })
+	for nom, v in valeurs do
+		(objet :: any)[nom] = v
+		objet:SetAttribute("Carte_" .. nom, v)
+	end
+end
+
 function Arene.eclairage(l: Lumiere)
 	Lighting.ClockTime = l.ClockTime
 	Lighting.GeographicLatitude = 30
-	Lighting.Brightness = l.Brightness
-	Lighting.ExposureCompensation = l.ExposureCompensation
-	Lighting.Ambient = l.Ambient
-	Lighting.OutdoorAmbient = l.OutdoorAmbient
-	Lighting.ColorShift_Top = l.ColorShift_Top
-	Lighting.ColorShift_Bottom = l.ColorShift_Bottom
-	Lighting.EnvironmentDiffuseScale = 0.55
-	Lighting.EnvironmentSpecularScale = 0.85
 	Lighting.GlobalShadows = true
 	Lighting.ShadowSoftness = 0.25
+	regler(Lighting, {
+		Brightness = l.Brightness,
+		ExposureCompensation = l.ExposureCompensation,
+		Ambient = l.Ambient,
+		OutdoorAmbient = l.OutdoorAmbient,
+		ColorShift_Top = l.ColorShift_Top,
+		ColorShift_Bottom = l.ColorShift_Bottom,
+		EnvironmentDiffuseScale = 0.45,
+		EnvironmentSpecularScale = 0.5,
+	})
 
 	local ciel = effet("Sky", "Ciel") :: Sky
 	ciel.StarCount = l.etoiles
 	ciel.CelestialBodiesShown = true
 	ciel.MoonAngularSize = 14
 
-	local halo = effet("BloomEffect", "Halo") :: BloomEffect
-	halo.Intensity = 0.9
-	halo.Size = 26
-	halo.Threshold = 1.15
-
-	local couleur = effet("ColorCorrectionEffect", "Couleurs") :: ColorCorrectionEffect
-	couleur.Brightness = 0.02
-	couleur.Contrast = 0.16
-	couleur.Saturation = 0.18
-	couleur.TintColor = l.teinte
-
-	local atmosphere = effet("Atmosphere", "Brume") :: Atmosphere
-	atmosphere.Density = l.brume.Density
-	atmosphere.Offset = l.brume.Offset
-	atmosphere.Color = l.brume.Color
-	atmosphere.Decay = l.brume.Decay
-	atmosphere.Glare = l.brume.Glare
-	atmosphere.Haze = l.brume.Haze
-
-	local rayons = effet("SunRaysEffect", "Rayons") :: SunRaysEffect
-	rayons.Intensity = 0.05
-	rayons.Spread = 0.6
+	-- Un halo discret : seuls les néons très vifs brillent un peu, l'image reste nette
+	regler(effet("BloomEffect", "Halo"), { Intensity = 0.3, Size = 14, Threshold = 1.8 })
+	regler(effet("ColorCorrectionEffect", "Couleurs"), { Brightness = 0, Contrast = 0.1, Saturation = 0.1, TintColor = l.teinte })
+	regler(effet("Atmosphere", "Brume"), {
+		Density = l.brume.Density, Offset = l.brume.Offset, Color = l.brume.Color,
+		Decay = l.brume.Decay, Glare = l.brume.Glare, Haze = l.brume.Haze,
+	})
+	regler(effet("SunRaysEffect", "Rayons"), { Intensity = 0.03, Spread = 0.6 })
 end
 
 -- Démonte la carte actuelle et construit celle demandée (murs, lumière, gravité).

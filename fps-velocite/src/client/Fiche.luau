@@ -27,9 +27,9 @@ function Fiche.creer(parent: Instance, position: UDim2, taille: UDim2, message: 
 	local confirmer = 0
 	local enCours = false
 
-	-- pas de cadre : le nom en grand, posé directement sur la scène
 	local cadre = UI.boite({ Size = taille, Position = position, AnchorPoint = Vector2.new(0, 1) }, parent)
-	UI.filet(UDim2.new(), UDim2.new(1, 0, 0, 1), cadre)
+	-- un fond sombre : le texte reste lisible quelle que soit la couleur derrière
+	UI.panneau({ Size = UDim2.new(1, 40, 1, 28), Position = UDim2.fromOffset(-20, -4), BackgroundTransparency = 0.12, ZIndex = 0 }, cadre)
 	local genre = UI.texte({ Size = UDim2.new(1, -300, 0, 22), Position = UDim2.fromOffset(0, 16), TextSize = 18 }, cadre)
 	local nom = UI.texte({ Size = UDim2.new(1, -290, 0, 50), Position = UDim2.fromOffset(0, 38), Font = UI.TITRE, TextSize = 46, TextTruncate = Enum.TextTruncate.AtEnd }, cadre)
 	local description = UI.texte({ Size = UDim2.new(1, -300, 0, 44), Position = UDim2.fromOffset(0, 94), Font = UI.TEXTE, TextSize = 18, TextColor3 = UI.GRIS, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top }, cadre)

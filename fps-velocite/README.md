@@ -91,6 +91,10 @@ grappin, escalade) : tu ne perds jamais ton élan en changeant de technique, tou
 - **Séries** : double / triple élimination, « inarrêtable » à 5 éliminations sans mourir…
 - Résultats et classement à la fin, puis **vote** entre 3 cartes. Seul sur le serveur, tu changes de carte depuis le menu.
 - **Bots** : ils complètent la partie jusqu'à 10 combattants (`Config.BOTS`) et rapportent moitié moins.
+  Au sniper ils sont faibles exprès : un seul à la fois, lents, peu précis (`SNIPER_…`).
+- **Mode sangsue** : éliminer quelqu'un te rend 40 points de vie (`Config.PARTIE.SANGSUE`, 0 pour le couper).
+- **Adversaires** : contour lumineux et barre de vie maison (`src/client/Adversaires.client.luau`), jamais à travers les murs.
+- **Image** : luminosité, halo et contours se règlent dans RÉGLAGES (`src/client/Eclairage.luau`).
 - Réapparition en 3 s, loin des autres joueurs, avec 2 s de protection.
 - La vie remonte toute seule après 5 s sans dégâts ; les **croix vertes** soignent de 50.
 - **On ne meurt jamais d'une chute** : il y a un sol partout et des murs invisibles au bord des cartes.
@@ -434,6 +438,8 @@ fps-velocite/
     │   ├── Eliminations.luau        les effets d'élimination
     │   ├── Decor.client.luau        le décor animé des cartes, les soins
     │   ├── Reglages.luau            réglages du joueur
+    │   ├── Eclairage.luau           luminosité, halo, lumière du studio
+    │   ├── Adversaires.client.luau  contour et barre de vie des adversaires
     │   ├── Effets.client.luau       effets et sons 3D des autres joueurs, soins animés
     │   ├── AnimationsArmes.luau     recharges, pompe, verrou et culasse
     │   ├── EffetsSkins.luau         effets de tir de chaque skin (éclair, balle, impact, explosion, lumières)

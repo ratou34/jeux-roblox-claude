@@ -327,13 +327,13 @@ local Toits = {
 	lumiere = {
 		ClockTime = 0,
 		Brightness = 1.5,
-		ExposureCompensation = 0.35,
-		Ambient = Color3.fromRGB(66, 56, 94),
-		OutdoorAmbient = Color3.fromRGB(100, 86, 142),
+		ExposureCompensation = 0.05,
+		Ambient = Color3.fromRGB(100, 94, 122),
+		OutdoorAmbient = Color3.fromRGB(124, 114, 156),
 		ColorShift_Top = Color3.fromRGB(150, 90, 200),
 		ColorShift_Bottom = Color3.fromRGB(20, 60, 90),
 		etoiles = 1800,
-		brume = { Density = 0.26, Offset = 0.1, Color = Color3.fromRGB(84, 52, 124), Decay = Color3.fromRGB(26, 20, 70), Glare = 0.2, Haze = 2.2 },
+		brume = { Density = 0.18, Offset = 0.05, Color = Color3.fromRGB(84, 52, 124), Decay = Color3.fromRGB(26, 20, 70), Glare = 0, Haze = 1.1 },
 		teinte = Color3.fromRGB(245, 235, 255),
 	},
 }

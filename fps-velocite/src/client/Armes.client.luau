@@ -555,6 +555,18 @@ local function animer(dt: number)
 	if not v then
 		return
 	end
+	-- dans les menus, l'arme en main n'a rien à faire à l'écran
+	if Etat.pageOuverte or Etat.bilanOuvert then
+		if v.modele.Parent then
+			v.modele.Parent = nil
+			if v.aura then
+				v.aura:maj(CFrame.new(0, 9000, 0), 0)
+			end
+		end
+		return
+	elseif not v.modele.Parent then
+		v.modele.Parent = camera
+	end
 	local a = arme()
 	local lissage = 1 - math.exp(-12 * dt)
 

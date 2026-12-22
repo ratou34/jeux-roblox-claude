@@ -13,6 +13,7 @@ local Economie = require(ReplicatedStorage.Shared.Economie)
 local Sons = require(ReplicatedStorage.Shared.Sons)
 local Auras = require(script.Parent.Auras)
 local Coffres3D = require(script.Parent.Coffres3D)
+local Eclairage = require(script.Parent.Eclairage)
 local EffetsSkins = require(script.Parent.EffetsSkins)
 local EffetsVisuels = require(script.Parent.EffetsVisuels)
 local Eliminations = require(script.Parent.Eliminations)
@@ -87,7 +88,7 @@ local function construire()
 	table.insert(neons, part(m, Cy, Vector3.new(0.06, 12.1, 12.1), (C + Vector3.new(0, 0.24, 0)) * COUCHE, couleurActuelle, M.Neon))
 	-- le fond de studio : un grand mur courbe et mat, éclairé par derrière l'objet
 	for k = -8, 8 do
-		part(m, B, Vector3.new(6.2, 40, 0.8), C * CFrame.Angles(0, math.rad(k * 12.5), 0) * CFrame.new(0, 16, -27), rgb(104, 108, 116), M.SmoothPlastic)
+		part(m, B, Vector3.new(6.2, 40, 0.8), C * CFrame.Angles(0, math.rad(k * 12.5), 0) * CFrame.new(0, 16, -27), rgb(62, 65, 72), M.SmoothPlastic)
 	end
 	-- lumières : une principale, deux de contour et un projecteur au-dessus
 	local function lampe(position: Vector3, couleur: Color3, force: number, portee: number, teintee: boolean)
@@ -103,20 +104,20 @@ local function construire()
 		end
 	end
 	-- devant : du blanc, pour qu'on voie les vraies couleurs de l'arme ; derrière : la couleur de la rareté
-	lampe(Vector3.new(4, 9, 9), rgb(255, 246, 234), 5, 30, false)
-	lampe(Vector3.new(-6, 6, 8), rgb(214, 224, 255), 3.4, 28, false)
-	lampe(Vector3.new(1, 1.5, 9), rgb(255, 255, 255), 1.8, 22, false)
-	lampe(Vector3.new(-6, 6, -5), couleurActuelle, 1.6, 15, true)
-	lampe(Vector3.new(6, 5, -5), couleurActuelle, 1.6, 15, true)
+	lampe(Vector3.new(4, 9, 9), rgb(255, 246, 234), 2.1, 26, false)
+	lampe(Vector3.new(-6, 6, 8), rgb(214, 224, 255), 1.3, 24, false)
+	lampe(Vector3.new(1, 1.5, 9), rgb(255, 255, 255), 0.5, 18, false)
+	lampe(Vector3.new(-6, 6, -5), couleurActuelle, 1, 14, true)
+	lampe(Vector3.new(6, 5, -5), couleurActuelle, 1, 14, true)
 	for _, x in { -13, 0, 13 } do -- le fond : clair au milieu, plus sombre vers les bords
-		lampe(Vector3.new(x, 7, -17), rgb(226, 232, 244), if x == 0 then 2.4 else 1.4, 30, false)
+		lampe(Vector3.new(x, 7, -17), rgb(226, 232, 244), if x == 0 then 0.8 else 0.4, 26, false)
 	end
 	local plafond = part(m, B, Vector3.new(3, 0.4, 3), C + Vector3.new(0, 18, 1), noir, M.Metal)
 	local spot = Instance.new("SpotLight")
 	spot.Face = Enum.NormalId.Bottom
 	spot.Angle = 46
 	spot.Range = 30
-	spot.Brightness = 5
+	spot.Brightness = 1.8
 	spot.Color = rgb(255, 250, 240)
 	spot.Shadows = true
 	spot.Parent = plafond
@@ -507,7 +508,7 @@ function Vitrine.ouvrirCoffre(id: string, objet: Economie.Objet, fin: () -> ())
 						Vitrine.couleur(couleur)
 					end
 					coffre:allumer(couleur, 0.4 + 0.6 * math.abs(math.sin(s * (6 + 14 * p))))
-					lampe.Color, lampe.Brightness = couleur, p * 6
+					lampe.Color, lampe.Brightness = couleur, p * 3
 				else
 					local q = math.clamp((s - OUVRE) / 0.4, 0, 1)
 					ouvert = 1 + 2.2 * (q - 1) ^ 3 + 1.2 * (q - 1) ^ 2 -- dépasse un peu puis revient
@@ -535,7 +536,7 @@ function Vitrine.ouvrirCoffre(id: string, objet: Economie.Objet, fin: () -> ())
 					lueur.Color = rarete.couleur
 					lueur.Transparency = 0.45 + 0.5 * r
 					lueur.Size = Vector3.new(16, 2.6 * (1 - 0.6 * r), 2.6 * (1 - 0.6 * r))
-					lampe.Color, lampe.Brightness = rarete.couleur, 8 * (1 - r * 0.6)
+					lampe.Color, lampe.Brightness = rarete.couleur, 3.5 * (1 - r * 0.6)
 					enfonce = -4.2 * math.clamp((s - OUVRE - 0.55) / 0.6, 0, 1) ^ 2
 					for i, c in capsule do
 						c.CFrame = CFrame.new(SOL_COFFRE + Vector3.new(0, 1.2, 0)):Lerp(CFrame.new(HAUT_ARME), o.sortie(r))
@@ -580,6 +581,7 @@ function Vitrine.ouvrir()
 	end
 	construire()
 	Vitrine.active = true
+	Eclairage.studio(true)
 	if scene then
 		scene.Parent = workspace
 	end
@@ -592,6 +594,7 @@ function Vitrine.fermer()
 		return
 	end
 	Vitrine.active = false
+	Eclairage.studio(false)
 	ouverture += 1
 	remplacer(nil, 9, HAUT_ARME)
 	if scene then

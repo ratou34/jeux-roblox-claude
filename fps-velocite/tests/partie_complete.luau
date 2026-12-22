@@ -148,7 +148,11 @@ end
 for _, a in { "VelociteSaut", "VelociteDash", "VelociteGlisser", "VelociteGrappin" } do F.action(a, true) F.avancer(0.5) F.action(a, false) F.avancer(0.5) end
 F.touche("Tab") F.avancer(0.4) photo("16_scores") verifier(contient("RATIO"), "tableau des scores") F.touche("Tab", true)
 F.touche("K") F.avancer(1) verifier(contient("COLLECTION"), "arsenal en jeu (K)")
+verifier(F.service("Workspace").CurrentCamera:FindFirstChild("VueArme") == nil, "l'arme en main est cachée dans le menu")
+verifier(F.service("Lighting").Brightness == 0, "le studio a sa propre lumière")
 F.touche("K") F.avancer(0.5) verifier(not contient("COLLECTION"), "refermé")
+verifier(F.service("Workspace").CurrentCamera:FindFirstChild("VueArme") ~= nil, "l'arme revient")
+verifier(F.service("Lighting").Brightness > 0, "la lumière de la carte revient")
 
 -- une élimination, puis notre mort
 local Combattants = F.requerirServeur(RS.Shared.Combattants)
@@ -169,6 +173,24 @@ F.joueur.Character.Humanoid.Health = 25 F.avancer(0.3) photo("18_blesse")
 F.joueur.Character.Humanoid.Health = 0 F.avancer(0.8) photo("19_mort")
 verifier(contient("Retour dans l'arène"), "écran de mort")
 F.avancer(5) verifier(F.joueur.Character.Humanoid.Health > 0, "retour dans l'arène")
+
+-- contour, barre de vie maison, mode sangsue
+do
+	local cible = bots[6]
+	local perso = Combattants.personnage(cible)
+	local hum = perso.Humanoid
+	verifier(perso:FindFirstChild("ContourAdversaire") ~= nil and perso:FindFirstChild("BarreAdversaire") ~= nil, "contour et barre de vie sur les adversaires")
+	verifier(hum.HealthDisplayType.Name == "AlwaysOff", "la barre de Roblox est cachée")
+	local Combat = F.requerirServeur(F.service("ServerScriptService").Serveur.Combat)
+	local bouclier = perso:FindFirstChildOfClass("ForceField") if bouclier then bouclier:Destroy() end
+	local moi = F.joueur.Character.Humanoid
+	moi.Health = 30
+	Combat.infliger(cible, 500, F.joueur, "Pulsar", nil, false)
+	verifier(moi.Health >= 70, `mode sangsue : 30 -> {math.floor(moi.Health)} points de vie`)
+	F.avancer(0.3)
+	verifier(contient("+40 vie"), "le gain de vie est affiché")
+	photo("17b_sangsue")
+end
 
 -- on laisse les bots se battre, puis on atteint le score
 F.avancer(30)

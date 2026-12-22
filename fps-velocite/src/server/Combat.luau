@@ -117,7 +117,7 @@ function Combat.infliger(victime: Combattant, degats: number, attaquant: Combatt
 	end
 	derniersDegats[victime] = maintenant()
 	if attaquant and Combattants.estBot(attaquant) then
-		degats *= Config.BOTS.DEGATS
+		degats *= if nomArme == "Aiguille" then Config.BOTS.SNIPER_DEGATS else Config.BOTS.DEGATS
 	end
 	hum:TakeDamage(degats)
 	if source then

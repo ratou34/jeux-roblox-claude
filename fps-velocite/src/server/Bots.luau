@@ -584,7 +584,14 @@ local function choisirArme(c: Cerveau, distance: number)
 		return
 	end
 	c.changementArme = t + alea:NextNumber(4, 8)
-	local voulue = if distance < 20 then "Eventail" elseif distance > 85 then "Aiguille" elseif alea:NextNumber() < 0.16 then "Comete" else "Pulsar"
+	local snipers = 0
+	for _, bot in Combattants.bots() do
+		if bot ~= c.bot and Combat.arme(bot) == "Aiguille" then
+			snipers += 1
+		end
+	end
+	local sniper = distance > 95 and snipers < B.SNIPER_MAX and alea:NextNumber() < B.SNIPER_CHANCE
+	local voulue = if distance < 20 then "Eventail" elseif sniper then "Aiguille" elseif distance < 85 and alea:NextNumber() < 0.16 then "Comete" else "Pulsar"
 	if voulue ~= Combat.arme(c.bot) then
 		Combat.changerArme(c.bot, voulue)
 	end
@@ -677,17 +684,20 @@ local function agir(c: Cerveau)
 		end
 		local vers = vise - tete.Position
 		regard = Vector3.new(vers.X, 0, vers.Z)
-		if t - c.vueDepuis > c.reaction and t > c.pauseJusqua then
+		local auSniper = arme.nom == "Aiguille"
+		if t - c.vueDepuis > c.reaction + (if auSniper then B.SNIPER_REACTION else 0) and t > c.pauseJusqua then
 			if t > c.rafaleJusqua then
 				c.rafaleJusqua = t + alea:NextNumber(0.35, 0.9)
 			end
 			local rapidite = racineCible.AssemblyLinearVelocity.Magnitude
-			local erreur = math.rad((B.PRECISION[2] + (B.PRECISION[1] - B.PRECISION[2]) * c.niveau) * (1 + rapidite / 55))
+			local erreur = math.rad((B.PRECISION[2] + (B.PRECISION[1] - B.PRECISION[2]) * c.niveau) * (1 + rapidite / 55) * (if auSniper then B.SNIPER_ERREUR else 1))
 			local a = alea:NextNumber(0, 2 * math.pi)
 			local r = erreur * math.sqrt(alea:NextNumber())
 			local dir = (CFrame.lookAt(Vector3.zero, vers) * CFrame.Angles(math.sin(a) * r, math.cos(a) * r, 0)).LookVector
-			Combat.tirBot(c.bot, tete.Position, dir, alea)
-			if t + 0.03 > c.rafaleJusqua then
+			local parti = Combat.tirBot(c.bot, tete.Position, dir, alea)
+			if auSniper and parti then
+				c.pauseJusqua = t + alea:NextNumber(B.SNIPER_PAUSE[1], B.SNIPER_PAUSE[2])
+			elseif t + 0.03 > c.rafaleJusqua then
 				c.pauseJusqua = t + alea:NextNumber(0.3, 0.9) * (1.4 - c.niveau * 0.7)
 				c.rafaleJusqua = 0
 			end

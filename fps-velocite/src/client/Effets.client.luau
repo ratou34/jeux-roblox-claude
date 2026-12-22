@@ -191,6 +191,26 @@ Remotes.GrappinAutre.OnClientEvent:Connect(function(autre: Instance?, point: Vec
 	end
 end)
 
+-- Mode sangsue : des gouttes rouges sortent de la victime et viennent jusqu'à toi
+local function volerVie(depart: Vector3)
+	local o = EffetsSkins.outils
+	for i = 1, 16 do
+		local cote = Vector3.new(o.hasard(-1, 1), o.hasard(-0.2, 1), o.hasard(-1, 1)).Unit * o.hasard(4, 9)
+		local retard = i * 0.018
+		local taille = o.hasard(0.22, 0.5)
+		o.ajouter("Boule", Color3.fromRGB(214, 22, 34), 0.62 + retard, function(): CFrame?
+			return CFrame.new(depart)
+		end, function(t: number, _: number): (CFrame, Vector3, number)
+			local q = math.clamp((t - retard) / 0.6, 0, 1)
+			-- elles s'écartent, puis foncent vers le bas de l'écran du joueur
+			local arrivee = (camera.CFrame * CFrame.new(0, -1.4, -1)).Position
+			local p = depart:Lerp(arrivee, q * q) + cote * math.sin(q * math.pi)
+			return CFrame.new(p - depart), Vector3.one * taille * (1 - q * 0.6), if q <= 0 or q >= 1 then 1 else 0.05
+		end)
+	end
+	Sons.jouer("soin", { groupe = "Interface", volume = 0.55, vitesse = 0.8 })
+end
+
 -- Éliminations : l'effet choisi par le tueur, sinon celui du skin de son arme
 Remotes.Elimination.OnClientEvent:Connect(function(info: any)
 	if typeof(info) ~= "table" or typeof(info.position) ~= "Vector3" then
@@ -198,6 +218,9 @@ Remotes.Elimination.OnClientEvent:Connect(function(info: any)
 	end
 	if info.victime then
 		couperCorde(info.victime)
+	end
+	if info.tueur == joueur and (tonumber(info.vol) or 0) > 0 then
+		volerVie(info.position)
 	end
 	if info.victime == joueur or not info.tueur or (camera.CFrame.Position - info.position).Magnitude > 260 then
 		return

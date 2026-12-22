@@ -45,7 +45,7 @@ function Arsenal.creer(parent: Frame, message: (string, Color3?) -> ())
 	UI.marge(grille, 3, 0, 3, 3)
 
 	local fiche = Fiche.creer(cadre, UDim2.new(0, 330, 1, -44), UDim2.new(1, -330 - 520, 0, 164), message)
-	UI.texte({ Size = UDim2.new(1, -850, 0, 20), Position = UDim2.new(0, 330, 1, -238), Text = "Fais glisser la souris pour tourner · molette pour zoomer", Font = UI.TEXTE, TextSize = 16, TextColor3 = UI.GRIS, TextXAlignment = Enum.TextXAlignment.Center }, cadre)
+	UI.ombre(UI.texte({ Size = UDim2.new(1, -850, 0, 20), Position = UDim2.new(0, 330, 1, -238), Text = "Fais glisser la souris pour tourner · molette pour zoomer", Font = UI.TEXTE, TextSize = 16, TextXAlignment = Enum.TextXAlignment.Center }, cadre))
 
 	type Entree = { objet: Economie.Objet?, carte: Vignettes.Carte? }
 	local entrees: { Entree } = {}
