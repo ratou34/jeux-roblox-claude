@@ -132,9 +132,13 @@ local prochainesLampes = 0
 local eteintes: { [Light]: boolean } = {}
 local prochainTri = 0
 local reduit = false
+-- toutes les lumières de la carte, relevées une fois de temps en temps (parcourir la carte est long)
+local lumieresCarte: { Light } = {}
+local carteRelevee: any = nil
+local releverA = 0
 local function trierLumieres(oeil: Vector3)
-	if Reglages.valeurs.effetsReduits ~= reduit then
-		reduit = Reglages.valeurs.effetsReduits
+	if Reglages.reduits() ~= reduit then
+		reduit = Reglages.reduits()
 		Lighting.GlobalShadows = not reduit
 		if not reduit then
 			for l in eteintes do
@@ -143,7 +147,7 @@ local function trierLumieres(oeil: Vector3)
 			table.clear(eteintes)
 		end
 	end
-	local arene = workspace:FindFirstChild("Arene")
+	local arene: Instance? = workspace:FindFirstChild("Arene")
 	if not reduit or not arene then
 		return
 	end
@@ -152,10 +156,20 @@ local function trierLumieres(oeil: Vector3)
 			eteintes[l] = nil
 		end
 	end
-	for _, l in arene:GetDescendants() do
-		if l:IsA("Light") then
+	local t = os.clock()
+	if arene ~= carteRelevee or t >= releverA then
+		carteRelevee, releverA = arene, t + 12
+		table.clear(lumieresCarte)
+		for _, d in arene:GetDescendants() do
+			if d:IsA("Light") then
+				table.insert(lumieresCarte, d)
+			end
+		end
+	end
+	for _, l in lumieresCarte do
+		if l.Parent then
 			local porteur = l.Parent
-			local loin = porteur ~= nil and porteur:IsA("BasePart") and (porteur.Position - oeil).Magnitude > 65
+			local loin = porteur:IsA("BasePart") and (porteur.Position - oeil).Magnitude > 65
 			if loin and l.Enabled then
 				eteintes[l] = true
 				l.Enabled = false

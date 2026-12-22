@@ -29,6 +29,7 @@
         "Gain": { "$className": "RemoteEvent" },
         "Vote": { "$className": "RemoteEvent" },
         "Bilan": { "$className": "RemoteEvent" },
+        "Entrainement": { "$className": "RemoteEvent" },
         "Boutique": { "$className": "RemoteFunction" }
       }
     },

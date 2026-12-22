@@ -332,12 +332,23 @@ local DEFIS: { Defi } = {
 	{ id = "aiguille", texte = "6 éliminations à l'Aiguille", mesure = "elims_Aiguille", but = 6, gain = 250 },
 	{ id = "air", texte = "8 éliminations sans toucher le sol", mesure = "elims_air", but = 8, gain = 300 },
 }
+-- les défis de mouvement : il y en a toujours un par jour
+local DEFIS_MOUVEMENT: { Defi } = {
+	{ id = "style", texte = "6 éliminations en plein enchaînement", mesure = "elims_style", but = 6, gain = 300 },
+	{ id = "murs", texte = "Réussis 25 sauts muraux", mesure = "saut_mural", but = 25, gain = 220 },
+	{ id = "grappin", texte = "Accroche ton grappin 40 fois", mesure = "grappin", but = 40, gain = 200 },
+	{ id = "glisse", texte = "Fais 30 glissades", mesure = "glisse", but = 30, gain = 200 },
+	{ id = "trampolines", texte = "Rebondis 12 fois sur un trampoline", mesure = "trampoline", but = 12, gain = 200 },
+	{ id = "parcours", texte = "Termine 3 parcours d'entraînement", mesure = "parcours", but = 3, gain = 220 },
+	{ id = "enchainements", texte = "Réussis 5 enchaînements de 6 mouvements", mesure = "enchainements", but = 5, gain = 280 },
+}
 
 function Economie.defis(jour: number): { Defi }
 	local alea = Random.new(jour * 104729 + 5)
 	local restants = table.clone(DEFIS)
 	local liste: { Defi } = {}
-	for _ = 1, 3 do
+	table.insert(liste, DEFIS_MOUVEMENT[alea:NextInteger(1, #DEFIS_MOUVEMENT)])
+	for _ = 1, 2 do
 		table.insert(liste, table.remove(restants, alea:NextInteger(1, #restants)) :: Defi)
 	end
 	return liste

@@ -80,15 +80,16 @@ end
 -- La barre du haut : cinq portraits de chaque côté du chrono, du premier au dixième
 --------------------------------------------------------------------------------
 
-export type Barre = { maj: (self: Barre, classement: { Instance }) -> () }
+export type Barre = { maj: (self: Barre, classement: { Instance }) -> (), montrer: (self: Barre, oui: boolean) -> () }
 
 function Scores.barre(parent: Instance): Barre
 	local TAILLE, PAS, ECART = 46, 51, 150 -- ECART : place laissée au chrono et aux deux scores
 	type Case = { boite: Frame, portrait: Portrait, score: TextLabel, trait: Frame }
 	local cases: { Case } = {}
+	local zone = UI.boite({ Name = "Barre", Size = UDim2.fromScale(1, 1) }, parent)
 	for i = 1, 10 do
 		local x = if i <= 5 then -ECART - (6 - i) * PAS + (PAS - TAILLE) else ECART + (i - 6) * PAS
-		local boite = UI.boite({ Name = "Portrait", Size = UDim2.fromOffset(TAILLE, 74), Position = UDim2.new(0.5, x, 0, 20), Visible = false }, parent)
+		local boite = UI.boite({ Name = "Portrait", Size = UDim2.fromOffset(TAILLE, 74), Position = UDim2.new(0.5, x, 0, 20), Visible = false }, zone)
 		cases[i] = {
 			boite = boite,
 			portrait = portrait(TAILLE, UDim2.new(), boite),
@@ -109,6 +110,9 @@ function Scores.barre(parent: Instance): Barre
 					case.trait.BackgroundColor3 = if c == joueur then UI.BLEU elseif i == 1 then UI.JAUNE else UI.LIGNE
 				end
 			end
+		end,
+		montrer = function(_: Barre, oui: boolean)
+			zone.Visible = oui
 		end,
 	}
 end

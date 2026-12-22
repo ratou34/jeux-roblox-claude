@@ -12,6 +12,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
+local Lieux = require(ReplicatedStorage.Shared.Lieux)
 local Armes = require(ReplicatedStorage.Shared.Armes)
 local Assembleur = require(ReplicatedStorage.Shared.Assembleur)
 local Combattants = require(ReplicatedStorage.Shared.Combattants)
@@ -174,7 +175,7 @@ local function construireVue(nom: string)
 				table.insert(meshes, part)
 			end
 		end
-		aura = Auras.creer(skin, Auras.mesurer(a, a:GetPivot()), { vue = true, reduit = Reglages.valeurs.effetsReduits, pieces = meshes, racine = a:GetPivot() })
+		aura = Auras.creer(skin, Auras.mesurer(a, a:GetPivot()), { vue = true, reduit = Reglages.reduits(), pieces = meshes, racine = a:GetPivot() })
 	end
 	local objet = construireMunition(nom, neon, mobiles.Chargeur ~= nil)
 	local bd = Assembleur.construire("BrasDroit", { ancre = true, collisions = false })
@@ -339,11 +340,11 @@ ReplicatedStorage:GetAttributeChangedSignal("PiecesArmes"):Connect(function()
 end)
 
 -- Réglage des auras changé : pareil
-local auraAvant = { Reglages.valeurs.auras, Reglages.valeurs.effetsReduits }
+local auraAvant = { Reglages.valeurs.auras, Reglages.reduits() }
 Reglages.surChangement(function()
 	local v = Reglages.valeurs
-	if auraAvant[1] ~= v.auras or auraAvant[2] ~= v.effetsReduits then
-		auraAvant = { v.auras, v.effetsReduits }
+	if auraAvant[1] ~= v.auras or auraAvant[2] ~= Reglages.reduits() then
+		auraAvant = { v.auras, Reglages.reduits() }
 		if vue then
 			construireVue(armeActuelle)
 		end
@@ -441,7 +442,7 @@ local function tirer()
 		end
 	end
 	paramsTir.FilterDescendantsInstances = exclus
-	paramsMurs.FilterDescendantsInstances = { workspace:FindFirstChild("Arene") or workspace.Terrain }
+	paramsMurs.FilterDescendantsInstances = Lieux.solides()
 
 	if a.type == "Roquette" then
 		Remotes.Tirer:FireServer(a.nom, origine, regard)
@@ -480,6 +481,9 @@ local function tirer()
 			elseif resultat then
 				impact.p = resultat.Instance
 				impact.x = resultat.Position
+				if Etat.surImpact then
+					Etat.surImpact(resultat.Instance) -- les cibles de l'entraînement
+				end
 				fin = resultat.Position
 				EffetsSkins.impact(skin, a.nom, resultat.Position, resultat.Normal, direct or a.plombs > 1 and i > 3)
 			end

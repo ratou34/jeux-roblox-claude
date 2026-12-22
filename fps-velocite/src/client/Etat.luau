@@ -2,6 +2,8 @@
 -- 📡 ÉTAT PARTAGÉ ENTRE LES SCRIPTS DU JOUEUR
 -- Le script de mouvement, celui des armes et l'interface lisent et écrivent ici.
 
+local Style = require(game:GetService("ReplicatedStorage").Shared.Style)
+
 local Etat = {
 	-- Menu
 	menuOuvert = true, -- tant que le menu principal est affiché, on ne joue pas
@@ -19,6 +21,7 @@ local Etat = {
 	chargesDash = 2,
 	chargesDashMax = 2,
 	prochaineChargeDash = 0,
+	dashOffert = -10, -- une élimination stylée vient de rendre une charge
 	grappinPretA = 0,
 	cibleGrappin = nil :: Vector3?, -- point que le grappin accrocherait maintenant
 	cibleGrappinAssistee = false, -- true si c'est un point jaune (assistance)
@@ -27,6 +30,7 @@ local Etat = {
 	dernierAtterrissage = -10,
 	forceAtterrissage = 0, -- 0 à 1
 	dernierSautMural = -10,
+	enchainement = Style.nouvelle(), -- mouvements variés sans s'arrêter
 
 	-- Armes
 	arme = "Pulsar",
@@ -41,6 +45,10 @@ local Etat = {
 	dispersion = 0, -- précision actuelle (degrés) : le viseur s'ouvre d'autant
 	freinVisee = 1, -- multiplie la sensibilité (plus doux près d'un adversaire, en l'air)
 	tourner = Vector2.zero, -- commandes tactiles : de combien tourner la vue (radians), en tirant du même doigt
+	annoncer = nil :: ((string, string?, Color3?, number?) -> ())?, -- un message au centre de l'écran (HUD)
+	entrainement = nil :: string?, -- le parcours en cours (centre d'entraînement)
+	replacer = nil :: ((CFrame) -> ())?, -- pose le joueur quelque part, arrêté net (Mouvement)
+	surImpact = nil :: ((Instance) -> ())?, -- appelé quand une de nos balles touche un objet
 	commandes = {} :: { [string]: (boolean) -> () }, -- les actions du jeu, pour les boutons tactiles
 	secousse = Vector2.zero, -- tremblement de l'image (explosions, dégâts) : ne change JAMAIS où on vise
 	regard = nil :: CFrame?, -- là où on vise vraiment, sans les tremblements

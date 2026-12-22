@@ -15,9 +15,11 @@ local Economie = require(ReplicatedStorage.Shared.Economie)
 local Combat = require(script.Parent.Combat)
 local Arene = require(script.Parent.Arene)
 local Bots = require(script.Parent.Bots)
+local Entrainement = require(script.Parent.Entrainement)
 local Profil = require(script.Parent.Profil)
 
 local Remotes = require(ReplicatedStorage.Shared.Reseau)
+local Style = require(ReplicatedStorage.Shared.Style)
 local P = Config.PARTIE
 
 local Partie = {}
@@ -119,6 +121,12 @@ local function crediter(tueur: Player, victime: Instance, arme: string, tete: bo
 		total += G.SERIE
 		texte = `Série de {serie}`
 	end
+	local style = Combat.enchainement(tueur)
+	if style >= Style.MINIMUM then
+		total += Style.bonus(style)
+		texte ..= `, enchaînement ×{style}`
+		Profil.compter(tueur, "elims_style")
+	end
 	recompenser(tueur, total * part, texte)
 	bilanDe(tueur).serie = math.max(bilanDe(tueur).serie, serie)
 	Profil.compter(tueur, "elims")
@@ -210,7 +218,7 @@ local function surPersonnage(joueur: Player, perso: Model)
 	end)
 	task.defer(function()
 		if racine.Parent then
-			perso:PivotTo(choisirApparition(joueur))
+			perso:PivotTo(Entrainement.depart(joueur) or choisirApparition(joueur))
 		end
 	end)
 	local bouclier = Instance.new("ForceField")
@@ -343,7 +351,7 @@ end
 local function humainsEnJeu(): number
 	local n = 0
 	for joueur in enJeu do
-		if joueur.Parent then
+		if joueur.Parent and not Entrainement.actif(joueur) then
 			n += 1
 		end
 	end
@@ -394,7 +402,7 @@ local function finDePartie()
 	end
 	ReplicatedStorage:SetAttribute("Podium", table.concat(podium, "|"))
 	for i, c in classement do
-		if c:IsA("Player") and enJeu[c] then
+		if c:IsA("Player") and enJeu[c] and not Entrainement.actif(c) then
 			local elims = Combattants.score(c, "Élims")
 			Profil.compter(c, "parties")
 			if i <= 3 and elims > 0 then
@@ -429,7 +437,9 @@ local function boucleParties()
 		remettreAZero()
 		Combat.actif = false
 		for _, joueur in Players:GetPlayers() do
-			task.spawn(chargerPersonnage, joueur)
+			if not Entrainement.actif(joueur) then
+				task.spawn(chargerPersonnage, joueur)
+			end
 		end
 		ajusterBots()
 		for _, bot in Combattants.bots() do
@@ -487,6 +497,16 @@ function Partie.demarrer()
 	end
 	ReplicatedStorage:SetAttribute("Cartes", table.concat(cartes, ","))
 	Bots.demarrer(surMortBot)
+	-- chaque mouvement compte pour les statistiques et les défis de mouvement
+	Combat.surMouvement = function(joueur: Player, nom: string, enchainement: number)
+		Profil.compter(joueur, nom)
+		if enchainement == 6 then
+			Profil.compter(joueur, "enchainements")
+		end
+		if enchainement >= Style.MINIMUM then
+			Profil.record(joueur, "meilleur_enchainement", enchainement)
+		end
+	end
 
 	-- Vote de fin de partie ; ou, quand on est seul, changement de carte immédiat depuis le menu
 	Remotes.Vote.OnServerEvent:Connect(function(joueur: Player, id: any, toutDeSuite: any)
@@ -519,6 +539,13 @@ function Partie.demarrer()
 	end)
 	ReplicatedStorage:SetAttribute("ScoreVictoire", P.SCORE_VICTOIRE)
 	ReplicatedStorage:SetAttribute("Meneur", "")
+
+	-- L'entraînement : le joueur va et vient, la partie continue
+	Entrainement.demarrer(function(joueur: Player)
+		enJeu[joueur] = true
+		chargerPersonnage(joueur)
+		ajusterBots()
+	end)
 
 	-- « JOUER » dans le menu : le joueur entre dans l'arène
 	Remotes.Rejoindre.OnServerEvent:Connect(function(joueur: Player)

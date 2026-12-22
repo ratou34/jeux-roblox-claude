@@ -6,6 +6,7 @@
 
 local RunService = game:GetService("RunService")
 
+local Lieux = require(game:GetService("ReplicatedStorage").Shared.Lieux)
 local EffetsSkins = require(script.Parent.EffetsSkins)
 local o = EffetsSkins.outils
 
@@ -346,8 +347,7 @@ function Eliminations.jouer(effet: any, skin: string?, perso: Model?, position: 
 	local centre = if racine then racine.Position else position
 	local parametres = RaycastParams.new()
 	parametres.FilterType = Enum.RaycastFilterType.Include
-	local arene = workspace:FindFirstChild("Arene")
-	parametres.FilterDescendantsInstances = if arene then { arene } else {}
+	parametres.FilterDescendantsInstances = Lieux.solides()
 	local sol = workspace:Raycast(centre, Vector3.new(0, -6, 0), parametres)
 	local pieds = if sol then sol.Position else centre - Vector3.new(0, 3, 0)
 	local f = if typeof(effet) == "string" then EFFETS[effet] else nil

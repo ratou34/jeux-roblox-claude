@@ -302,7 +302,7 @@ local function actualiser()
 			local skin = tostring(outil:GetAttribute("Skin") or x.c:GetAttribute("Skin_" .. nomArme) or "")
 			s.outil, s.poignee, s.skin = outil, poignee, skin
 			if Auras.existe(skin) then
-				s.aura = Auras.creer(skin, Auras.mesurer(outil, poignee.CFrame), { reduit = Reglages.valeurs.effetsReduits or x.d > 60 }, outil)
+				s.aura = Auras.creer(skin, Auras.mesurer(outil, poignee.CFrame), { reduit = Reglages.reduits() or x.d > 60 }, outil)
 			end
 		end
 	end

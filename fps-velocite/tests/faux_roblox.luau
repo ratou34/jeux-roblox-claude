@@ -106,7 +106,7 @@ function Faux.creer(chemin)
 		if essais[classe] == nil and modele(classe) then essais[classe] = modele(classe):Clone() end
 		return essais[classe]
 	end
-	local REFERENCES = { Parent = true, PrimaryPart = true, CurrentCamera = true, Part0 = true, Part1 = true, Attachment0 = true, Attachment1 = true, Adornee = true, Value = true, Character = true, CameraSubject = true, SoundGroup = true, SelectedObject = true, WorldRoot = true, Root = true }
+	local REFERENCES = { Parent = true, PrimaryPart = true, CurrentCamera = true, Part0 = true, Part1 = true, Attachment0 = true, Attachment1 = true, Adornee = true, Value = true, Character = true, CameraSubject = true, SoundGroup = true, SelectedObject = true, NextSelectionLeft = true, NextSelectionRight = true, WorldRoot = true, Root = true }
 	local EVENEMENTS = {}
 	for _, n in { "ChildAdded", "ChildRemoved", "DescendantAdded", "DescendantRemoving", "AncestryChanged", "Changed", "AttributeChanged", "Destroying", "MouseEnter", "MouseLeave", "MouseButton1Click", "MouseButton1Down", "MouseButton1Up", "Activated", "InputBegan", "InputChanged", "InputEnded", "Died", "StateChanged", "Touched", "Ended", "Loaded", "OnClientEvent", "OnServerEvent", "PlayerAdded", "PlayerRemoving", "CharacterAdded", "CharacterRemoving", "Heartbeat", "RenderStepped", "Stepped", "PreSimulation", "PostSimulation", "PreRender", "JumpRequest", "WindowFocusReleased", "WindowFocused", "LastInputTypeChanged", "FocusLost", "HealthChanged", "Running" } do EVENEMENTS[n] = true end
 	local M = {} -- méthodes

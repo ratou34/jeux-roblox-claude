@@ -355,6 +355,15 @@ function Profil.record(joueur: Player, mesure: string, valeur: number)
 	end
 end
 
+-- Écrit une statistique telle quelle (les temps des parcours : le plus petit est le meilleur)
+function Profil.fixer(joueur: Player, mesure: string, valeur: number)
+	local d = profils[joueur]
+	if d then
+		d.stats[mesure] = valeur
+		modifies[joueur] = true
+	end
+end
+
 function Profil.envoyer(joueur: Player)
 	envoyer(joueur)
 end
@@ -476,7 +485,7 @@ function ACTIONS.cadeau(joueur, d)
 	return { ok = true }
 end
 
-local REGLAGES_AUTORISES = { sensibilite = "number", fov = "number", volumeEffets = "number", sprintAuto = "boolean", balancement = "boolean", secousses = "boolean", sensibiliteVisee = "number", viseur = "string", couleurViseur = "string", auras = "boolean", effetsReduits = "boolean", luminosite = "number", halo = "number", contours = "boolean", couleurContour = "string", tailleViseur = "number", aideAir = "boolean" }
+local REGLAGES_AUTORISES = { sensibilite = "number", fov = "number", volumeEffets = "number", sprintAuto = "boolean", balancement = "boolean", secousses = "boolean", sensibiliteVisee = "number", viseur = "string", couleurViseur = "string", auras = "boolean", effetsReduits = "boolean", qualiteAuto = "boolean", inclinaison = "boolean", fovVitesse = "boolean", lignesVitesse = "boolean", luminosite = "number", halo = "number", contours = "boolean", couleurContour = "string", tailleViseur = "number", aideAir = "boolean" }
 
 function ACTIONS.reglages(joueur, d, valeurs)
 	if typeof(valeurs) ~= "table" then

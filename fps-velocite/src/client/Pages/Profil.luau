@@ -49,6 +49,9 @@ function Profil.creer(parent: Frame, aller: (string, any?) -> ())
 		{ nom = "Minutes de jeu", lire = brut("minutes") },
 		{ nom = "Meilleure série", lire = brut("meilleure_serie") },
 		{ nom = "Record sur une partie", lire = brut("record_elims") },
+		{ nom = "Élim. en enchaînement", lire = brut("elims_style") },
+		{ nom = "Plus long enchaînement", lire = brut("meilleur_enchainement") },
+		{ nom = "Sauts muraux", lire = brut("saut_mural") },
 		{ nom = "Coffres ouverts", lire = brut("coffres") },
 		{ nom = "Arme préférée", lire = function()
 			local meilleure, combien = "—", 0
@@ -62,13 +65,13 @@ function Profil.creer(parent: Frame, aller: (string, any?) -> ())
 		end },
 	}
 	local grille = UI.boite({ Size = UDim2.new(1, 0, 1, -42), Position = UDim2.fromOffset(0, 42) }, stats)
-	UI.creer("UIGridLayout", { CellSize = UDim2.new(1 / 3, -14, 0.25, 0), CellPadding = UDim2.fromOffset(20, 0), SortOrder = Enum.SortOrder.LayoutOrder }, grille)
+	UI.creer("UIGridLayout", { CellSize = UDim2.new(1 / 3, -14, 0.2, 0), CellPadding = UDim2.fromOffset(20, 0), SortOrder = Enum.SortOrder.LayoutOrder }, grille)
 	local valeurs: { TextLabel } = {}
 	for i, s in STATS do
 		local c = UI.boite({ LayoutOrder = i }, grille)
 		UI.filet(UDim2.new(), UDim2.new(1, 0, 0, 1), c)
-		valeurs[i] = UI.texte({ Size = UDim2.new(1, 0, 0, 44), Position = UDim2.fromOffset(0, 18), TextSize = 38 }, c)
-		UI.texte({ Size = UDim2.new(1, 0, 0, 22), Position = UDim2.fromOffset(0, 64), Text = s.nom, Font = UI.TEXTE, TextSize = 18, TextColor3 = UI.GRIS }, c)
+		valeurs[i] = UI.texte({ Size = UDim2.new(1, 0, 0, 44), Position = UDim2.fromOffset(0, 8), TextSize = 34 }, c)
+		UI.texte({ Size = UDim2.new(1, 0, 0, 22), Position = UDim2.fromOffset(0, 50), Text = s.nom, Font = UI.TEXTE, TextSize = 18, TextColor3 = UI.GRIS }, c)
 	end
 
 	-- équipement et collection

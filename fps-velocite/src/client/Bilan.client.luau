@@ -129,7 +129,7 @@ local function fermer()
 end
 
 Remotes.Bilan.OnClientEvent:Connect(function(b: any)
-	if typeof(b) ~= "table" or Etat.menuPrincipal then
+	if typeof(b) ~= "table" or Etat.menuPrincipal or Etat.entrainement then
 		return
 	end
 	local p = tonumber(b.place) or 1

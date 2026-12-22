@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Armes = require(ReplicatedStorage.Shared.Armes)
 local Assembleur = require(ReplicatedStorage.Shared.Assembleur)
 local Economie = require(ReplicatedStorage.Shared.Economie)
+local Parcours = require(ReplicatedStorage.Shared.Parcours)
 local Remotes = require(ReplicatedStorage.Shared.Reseau)
 local Sons = require(ReplicatedStorage.Shared.Sons)
 local Cartes = require(script.Parent.Parent.CartesUI)
@@ -31,7 +32,7 @@ local ASTUCES = {
 	"Les auras s'effacent quand tu vises, pour ne jamais te gêner.",
 }
 
-function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: () -> (), enPartie: () -> boolean)
+function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: () -> (), enPartie: () -> boolean, aller: (string) -> ())
 	local cadre = UI.boite({ Size = UDim2.fromScale(1, 1), Visible = false }, parent)
 
 	local voile = UI.cadre({ Size = UDim2.fromScale(0.45, 1), BackgroundColor3 = UI.FOND, ZIndex = 0 }, cadre)
@@ -42,7 +43,15 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 	local lieu = UI.texte({ Size = UDim2.fromOffset(420, 32), Position = UDim2.fromOffset(64, 214), TextSize = 27 }, cadre)
 	local lieuDesc = UI.texte({ Size = UDim2.fromOffset(340, 48), Position = UDim2.fromOffset(64, 248), Font = UI.TEXTE, TextSize = 18, TextColor3 = UI.GRIS, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top }, cadre)
 	local boutonJouer = UI.bouton("JOUER", UDim2.fromOffset(340, 84), UDim2.fromOffset(64, 316), cadre, { plein = true, taille = 40, clic = jouer })
-	local astuce = UI.texte({ Size = UDim2.fromOffset(340, 66), Position = UDim2.fromOffset(64, 418), Font = UI.TEXTE, TextSize = 17, TextColor3 = UI.GRIS, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top }, cadre)
+	local boutonEntrainement = UI.bouton("ENTRAÎNEMENT", UDim2.fromOffset(340, 54), UDim2.fromOffset(64, 410), cadre, { taille = 21, clic = function()
+		if Etat.entrainement then
+			Remotes.Entrainement:FireServer("quitter")
+			aller("")
+		else
+			aller("Entrainement")
+		end
+	end })
+	local astuce = UI.texte({ Size = UDim2.fromOffset(340, 66), Position = UDim2.fromOffset(64, 482), Font = UI.TEXTE, TextSize = 17, TextColor3 = UI.GRIS, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top }, cadre)
 
 	-- au centre : l'arme en main, dans le studio
 	local armeMontree = ""
@@ -62,9 +71,9 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 	end
 
 	-- on ne parle des fichiers importés que s'il y a un problème
-	local etatSons = UI.texte({ Size = UDim2.fromOffset(340, 40), Position = UDim2.fromOffset(64, 490), Font = UI.TEXTE, TextSize = 15, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top }, cadre)
-	local etatArmes = UI.texte({ Size = UDim2.fromOffset(340, 40), Position = UDim2.fromOffset(64, 534), Font = UI.TEXTE, TextSize = 15, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top }, cadre)
-	local etatDecors = UI.texte({ Size = UDim2.fromOffset(340, 40), Position = UDim2.fromOffset(64, 578), Font = UI.TEXTE, TextSize = 15, TextColor3 = UI.JAUNE, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top }, cadre)
+	local etatSons = UI.texte({ Size = UDim2.fromOffset(340, 40), Position = UDim2.fromOffset(64, 478), Font = UI.TEXTE, TextSize = 15, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top }, cadre)
+	local etatArmes = UI.texte({ Size = UDim2.fromOffset(340, 40), Position = UDim2.fromOffset(64, 520), Font = UI.TEXTE, TextSize = 15, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top }, cadre)
+	local etatDecors = UI.texte({ Size = UDim2.fromOffset(340, 40), Position = UDim2.fromOffset(64, 562), Font = UI.TEXTE, TextSize = 15, TextColor3 = UI.JAUNE, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top }, cadre)
 	local function majEtats()
 		local texteDecors = ReplicatedStorage:GetAttribute("MessageDecors")
 		etatDecors.Text = if typeof(texteDecors) == "string" then texteDecors else ""
@@ -80,6 +89,7 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 		etatArmes.Visible = etat ~= "ok" and etat ~= "chargement" and etat ~= nil
 		etatArmes.Text = if typeof(texteArmes) == "string" then texteArmes else ""
 		etatArmes.TextColor3 = UI.JAUNE
+		astuce.Visible = not (etatDecors.Visible or etatSons.Visible or etatArmes.Visible)
 		montrerArme(etat == "ok")
 	end
 	Sons.surEtat(majEtats)
@@ -190,6 +200,9 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 	local function maj()
 		boutonJouer:texte(if enPartie() then "REPRENDRE" else "JOUER")
 		local d = ProfilLocal.donnees
+		-- un nouveau joueur : on lui propose le tutoriel, et ce qu'il rapporte
+		local nouveau = (d.stats.medaille_Decouverte or 0) == 0
+		boutonEntrainement:texte(if Etat.entrainement then "QUITTER L'ENTRAÎNEMENT" elseif nouveau then `APPRENDRE À JOUER   +{Parcours.liste[1].gains[3]} {Economie.SYMBOLE}` else "ENTRAÎNEMENT")
 		local prochain = if d.cadeauDispo then d.cadeauSerie % #Economie.CADEAUX + 1 else d.cadeauSerie
 		for i, c in cases do
 			local pris = if d.cadeauDispo then i < prochain else i <= prochain

@@ -23,8 +23,10 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Lieux = require(ReplicatedStorage.Shared.Lieux)
 local Sons = require(ReplicatedStorage.Shared.Sons)
 local Remotes = require(ReplicatedStorage.Shared.Reseau)
+local Style = require(ReplicatedStorage.Shared.Style)
 local EffetsVisuels = require(script.Parent.EffetsVisuels)
 local Etat = require(script.Parent.Etat)
 local Reglages = require(script.Parent.Reglages)
@@ -186,15 +188,21 @@ local paramsDecor = RaycastParams.new()
 paramsDecor.FilterType = Enum.RaycastFilterType.Include
 
 local function majFiltre()
-	local arene = workspace:FindFirstChild("Arene")
-	paramsDecor.FilterDescendantsInstances = if arene then { arene } else {}
+	paramsDecor.FilterDescendantsInstances = Lieux.solides()
 end
+-- une carte (ou le centre d'entraînement) vient d'arriver : on court sur ses murs, pas sur les anciens
+workspace.ChildAdded:Connect(function(enfant: Instance)
+	if enfant.Name == "Arene" or enfant.Name == "Entrainement" then
+		majFiltre()
+	end
+end)
 
 local function rayon(origine: Vector3, direction: Vector3): RaycastResult?
 	return workspace:Raycast(origine, direction, paramsDecor)
 end
 
 local function signaler(nom: string)
+	Style.noter(Etat.enchainement, nom, os.clock())
 	Remotes.Mouvement:FireServer(nom)
 end
 
@@ -377,6 +385,7 @@ local function lancerGrappin()
 	if a0 then
 		corde = EffetsVisuels.corde(joueur:GetAttribute("Cosmetique_corde"), a0, a1)
 	end
+	Style.noter(Etat.enchainement, "grappin", os.clock())
 	Remotes.Grappin:FireServer(point)
 end
 
@@ -863,6 +872,14 @@ local function verifierTrampoline()
 	pulserLumieres(modele)
 end
 
+-- Éliminer quelqu'un en plein enchaînement rend une charge de dash : on repart aussitôt
+Remotes.Elimination.OnClientEvent:Connect(function(info: any)
+	if typeof(info) == "table" and info.tueur == joueur and info.victime ~= joueur and Style.nombre(Etat.enchainement, os.clock()) >= Style.MINIMUM and Etat.chargesDash < Etat.chargesDashMax then
+		Etat.chargesDash += 1
+		Etat.dashOffert = os.clock()
+	end
+end)
+
 Remotes.Souffle.OnClientEvent:Connect(function(impulsion: Vector3)
 	local r = racine
 	if not r or typeof(impulsion) ~= "Vector3" then
@@ -1289,6 +1306,9 @@ local function majCamera(dt: number)
 	if t - Etat.dernierDash < 0.2 then
 		bonus += 7
 	end
+	if not reglages.fovVitesse then
+		bonus = 0
+	end
 	local cibleFov = Etat.zoomFov or (reglages.fov + bonus)
 	fovActuel += (cibleFov - fovActuel) * (if Etat.zoomFov then 1 - math.exp(-18 * dt) else lissage)
 	camera.FieldOfView = fovActuel
@@ -1300,6 +1320,9 @@ local function majCamera(dt: number)
 		then Etat.coteMur * C.INCLINAISON_MUR
 		elseif mode == "Glissade" then 4
 		else -lateral * C.INCLINAISON_STRAFE * (if Etat.zoomFov and mode ~= "Sol" then 0 else 1)
+	if not reglages.inclinaison then
+		cibleInclinaison = 0
+	end
 	inclinaison += (cibleInclinaison - inclinaison) * (1 - math.exp(-8 * dt))
 
 	-- La caméra de Roblox repart de l'image précédente : tout ce qu'on lui ajoute s'accumulerait et
@@ -1401,6 +1424,27 @@ local function agir(nom: string, debut: boolean, fin: boolean): Enum.ContextActi
 end
 local function action(nom: string, etatEntree: Enum.UserInputState, _entree: InputObject): Enum.ContextActionResult
 	return agir(nom, etatEntree == Enum.UserInputState.Begin, etatEntree == Enum.UserInputState.End or etatEntree == Enum.UserInputState.Cancel)
+end
+Etat.replacer = function(cf: CFrame)
+	local r = racine
+	local perso = joueur.Character
+	if not r or not perso then
+		return
+	end
+	if pointGrappin then
+		lacherGrappin(false)
+	end
+	vh = Vector3.zero
+	plongeon = false
+	mode = "Air"
+	Etat.mode, Etat.coteMur, Etat.grappinPretA = "Air", 0, 0
+	Etat.chargesDash = Etat.chargesDashMax
+	doubleSautDispo = true
+	perso:PivotTo(cf)
+	r.AssemblyLinearVelocity = Vector3.zero
+	-- on regarde vers la suite
+	camera.CFrame = CFrame.lookAt(camera.CFrame.Position, camera.CFrame.Position + cf.LookVector)
+	cameraVraie = nil
 end
 for _, nom in { "VelociteGlisser", "VelociteDash", "VelociteGrappin" } do
 	Etat.commandes[nom] = function(debut: boolean)

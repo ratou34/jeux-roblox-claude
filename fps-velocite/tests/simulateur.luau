@@ -171,7 +171,7 @@ end
 
 -- L'environnement d'un script du serveur : faux services, étiquettes, et les types que Lune n'a pas.
 function Sim.serveur(place)
-	local ctx = { horloge = 1000 }
+	local ctx = { horloge = 1000, services = {} } -- services : faux services en plus (par nom)
 	local ws = place:GetService("Workspace")
 	local tags = {}
 	ctx.collection = {
@@ -214,7 +214,7 @@ function Sim.serveur(place)
 		for _, d in m:GetDescendants() do if d:IsA("BasePart") then d.CFrame = delta * d.CFrame end end
 	end)
 	local env = table.clone(ctx.commun)
-	env.game = { GetService = function(_, n) return if n == "CollectionService" then ctx.collection else place:GetService(n) end }
+	env.game = { GetService = function(_, n) return if n == "CollectionService" then ctx.collection else ctx.services[n] or place:GetService(n) end }
 	env.workspace = ws
 	ctx.charger, ctx.cache = Sim.chargeur(place, env)
 	return ctx

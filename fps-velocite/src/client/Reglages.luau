@@ -1,6 +1,6 @@
 --!strict
 -- ⚙️ RÉGLAGES DU JOUEUR (menu RÉGLAGES)
--- Gardés pendant la session (attributs du joueur), appliqués par chaque script qui les lit.
+-- Appliqués par chaque script qui les lit ; gardés dans le profil du joueur (ProfilLocal.luau).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -28,6 +28,10 @@ export type Valeurs = {
 	tailleViseur: number, -- 1 = taille normale
 	aideAir: boolean, -- aide à la visée en l'air
 	effetsReduits: boolean, -- moins de particules, pour les petits ordinateurs
+	qualiteAuto: boolean, -- réduit les effets tout seul si le jeu rame
+	inclinaison: boolean, -- la caméra penche (course murale, virages)
+	fovVitesse: boolean, -- le champ de vision s'élargit avec la vitesse
+	lignesVitesse: boolean, -- traits blancs au bord de l'écran
 }
 
 local Reglages = {}
@@ -50,6 +54,10 @@ Reglages.valeurs = {
 	tailleViseur = 1,
 	aideAir = true,
 	effetsReduits = false,
+	qualiteAuto = true,
+	inclinaison = true,
+	fovVitesse = true,
+	lignesVitesse = true,
 } :: Valeurs
 
 local ecouteurs: { () -> () } = {}
@@ -70,6 +78,30 @@ for cle, defaut in Reglages.valeurs :: any do
 	if garde ~= nil and typeof(garde) == typeof(defaut) then
 		(Reglages.valeurs :: any)[cle] = garde
 	end
+end
+
+-- Réduits par le joueur, ou par la qualité automatique (qui ne touche pas au réglage gardé :
+-- le téléphone d'un joueur ne doit pas changer l'image de son ordinateur)
+Reglages.reduitsAuto = false
+function Reglages.reduits(): boolean
+	return Reglages.valeurs.effetsReduits or (Reglages.reduitsAuto and Reglages.valeurs.qualiteAuto)
+end
+function Reglages.reduireAuto()
+	if not Reglages.reduitsAuto then
+		Reglages.reduitsAuto = true
+		appliquer()
+	end
+end
+
+-- Ce qui bouge l'image sans être utile pour viser : coupé d'un coup pour ceux que ça rend malades
+Reglages.CONFORT = { "balancement", "secousses", "inclinaison", "fovVitesse", "lignesVitesse" }
+function Reglages.confort(): boolean
+	for _, cle in Reglages.CONFORT do
+		if (Reglages.valeurs :: any)[cle] then
+			return false
+		end
+	end
+	return true
 end
 
 function Reglages.changer(cle: string, valeur: any)

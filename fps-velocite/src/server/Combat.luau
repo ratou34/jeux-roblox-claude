@@ -12,7 +12,9 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Assembleur = require(ReplicatedStorage.Shared.Assembleur)
 local Combattants = require(ReplicatedStorage.Shared.Combattants)
 
+local Lieux = require(ReplicatedStorage.Shared.Lieux)
 local Remotes = require(ReplicatedStorage.Shared.Reseau)
+local Style = require(ReplicatedStorage.Shared.Style)
 
 -- Un combattant est un joueur ou un bot (voir shared/Combattants).
 type Combattant = Combattants.Combattant
@@ -70,8 +72,7 @@ local paramsDecor = RaycastParams.new()
 paramsDecor.FilterType = Enum.RaycastFilterType.Include
 
 local function majFiltreDecor()
-	local arene = workspace:FindFirstChild("Arene")
-	paramsDecor.FilterDescendantsInstances = if arene then { arene } else {}
+	paramsDecor.FilterDescendantsInstances = Lieux.solides()
 end
 
 -- Retrouve le personnage (et son humanoïde) auquel appartient une pièce touchée.
@@ -113,6 +114,10 @@ end
 
 function Combat.infliger(victime: Combattant, degats: number, attaquant: Combattant?, nomArme: string, source: Vector3?, tete: boolean?)
 	if not Combat.actif then
+		return
+	end
+	-- au centre d'entraînement, personne ne peut se blesser
+	if victime:GetAttribute("Entrainement") or (attaquant and attaquant:GetAttribute("Entrainement")) then
 		return
 	end
 	local perso = Combattants.personnage(victime)
@@ -520,6 +525,9 @@ function Combat.enLAir(c: Combattant): boolean
 	return racine ~= nil and workspace:Raycast(racine.Position, Vector3.new(0, -5, 0), paramsDecor) == nil
 end
 
+local enchainements: { [Combattant]: Style.Chaine } = {}
+local dernierMouvement: { [Combattant]: { [string]: number } } = {}
+
 function Combat.preparerPersonnage(joueur: Combattant)
 	local ancien = etats[joueur]
 	local etat = nouvelEtat()
@@ -527,6 +535,7 @@ function Combat.preparerPersonnage(joueur: Combattant)
 		etat.arme = ancien.arme
 	end
 	etats[joueur] = etat
+	enchainements[joueur] = nil
 	agressions[joueur] = nil
 	equiperVisuel(joueur, etat.arme)
 end
@@ -546,6 +555,41 @@ function Combat.rafraichirTout()
 	end
 end
 
+-- L'enchaînement de chaque joueur (voir shared/Style.luau), et ce qu'on fait de chaque mouvement
+-- (statistiques et défis : branché par Partie.luau)
+Combat.surMouvement = nil :: ((Player, string, number) -> ())?
+
+-- Aucun mouvement ne peut se refaire plus vite que ça : un message répété ne rapporte rien
+local MOUVEMENT_DELAI: { [string]: number } = { dash = 0.13, grappin = 0.4, trampoline = 0.3, escalade = 0.28, glisse = 0.5 }
+
+local function noterMouvement(joueur: Player, nom: string)
+	local t = maintenant()
+	local derniers = dernierMouvement[joueur]
+	if not derniers then
+		derniers = {}
+		dernierMouvement[joueur] = derniers
+	end
+	if t - (derniers[nom] or -10) < (MOUVEMENT_DELAI[nom] or 0.25) then
+		return
+	end
+	derniers[nom] = t
+	local c = enchainements[joueur]
+	if not c then
+		c = Style.nouvelle()
+		enchainements[joueur] = c
+	end
+	local avant = Style.nombre(c, t)
+	local apres = Style.noter(c, nom, t)
+	if Combat.surMouvement then
+		Combat.surMouvement(joueur, nom, if apres > avant then apres else 0)
+	end
+end
+
+function Combat.enchainement(joueur: Combattant): number
+	local c = enchainements[joueur]
+	return if c then Style.nombre(c, maintenant()) else 0
+end
+
 function Combat.demarrer()
 	majFiltreDecor()
 	Remotes.Tirer.OnServerEvent:Connect(surTir)
@@ -556,6 +600,9 @@ function Combat.demarrer()
 	Remotes.Grappin.OnServerEvent:Connect(function(joueur: Player, point: any)
 		if point ~= nil and typeof(point) ~= "Vector3" then
 			return
+		end
+		if point ~= nil and vivant(Combattants.personnage(joueur)) then
+			noterMouvement(joueur, "grappin")
 		end
 		for _, autre in Players:GetPlayers() do
 			if autre ~= joueur then
@@ -593,6 +640,7 @@ function Combat.demarrer()
 		if not vivant(Combattants.personnage(joueur)) then
 			return
 		end
+		noterMouvement(joueur, nom)
 		for _, autre in Players:GetPlayers() do
 			if autre ~= joueur then
 				Remotes.MouvementAutre:FireClient(autre, joueur, nom)
@@ -603,6 +651,8 @@ function Combat.demarrer()
 	Players.PlayerRemoving:Connect(function(joueur)
 		jetons[joueur] = nil
 		derniereMaj[joueur] = nil
+		enchainements[joueur] = nil
+		dernierMouvement[joueur] = nil
 		Combat.oublier(joueur)
 	end)
 end

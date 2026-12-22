@@ -16,6 +16,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Economie = require(ReplicatedStorage.Shared.Economie)
 local Remotes = require(ReplicatedStorage.Shared.Reseau)
 local Sons = require(ReplicatedStorage.Shared.Sons)
+local Style = require(ReplicatedStorage.Shared.Style)
 local CartesUI = require(script.Parent.CartesUI)
 local Entrees = require(script.Parent.Entrees)
 local Etat = require(script.Parent.Etat)
@@ -233,6 +234,31 @@ local dashTexte = UI.ombre(UI.texte({ Size = UDim2.fromOffset(132, 22), Position
 local grappinTexte = UI.ombre(UI.texte({ Size = UDim2.fromOffset(132, 22), Position = UDim2.fromOffset(288, 33), TextSize = 19, TextXAlignment = DROITE }, blocVitesse))
 local MODES: { [string]: string } = { Glissade = "Glissade", Mur = "Course murale", Dash = "Dash", Grappin = "Grappin", Escalade = "Escalade" }
 
+-- L'enchaînement : le nombre, son palier, et la barre qui se vide avant qu'il se perde
+local blocStyle = UI.boite({ Size = UDim2.fromOffset(420, 40), Position = UDim2.new(0.5, 0, 1, -118), AnchorPoint = Vector2.new(0.5, 1), Visible = false }, racine)
+local styleTexte = UI.ombre(UI.texte({ Size = UDim2.new(1, 0, 0, 30), Font = UI.TITRE, TextSize = 28, TextXAlignment = AUCUN }, blocStyle))
+local styleJauge = UI.jauge(UDim2.fromOffset(180, 4), UDim2.new(0.5, -90, 0, 34), blocStyle, UI.JAUNE)
+local styleAvant, styleA = 0, -10
+local function majStyle(t: number)
+	local n = Style.nombre(Etat.enchainement, t)
+	blocStyle.Visible = n >= Style.MINIMUM and blocVitesse.Visible
+	if n >= Style.MINIMUM then
+		if n > styleAvant then
+			local palier = Style.palier(n)
+			styleTexte.Text = `×{n}  {palier or ""}`
+			if palier ~= Style.palier(styleAvant) then
+				Sons.jouer("serie", { groupe = "Interface", volume = 0.35, vitesse = 1 + n * 0.03 })
+			end
+			styleA = t
+		end
+		-- le texte bat à chaque mouvement ajouté ; la couleur chauffe avec les paliers
+		styleTexte.TextSize = 28 + 9 * math.clamp(1 - (t - styleA) / 0.16, 0, 1)
+		styleTexte.TextColor3 = UI.BLANC:Lerp(UI.JAUNE, math.clamp((n - 3) / 6, 0, 1)):Lerp(UI.ROUGE, math.clamp((n - 9) / 6, 0, 0.6))
+		styleJauge:regler(1 - (t - Etat.enchainement.quand) / Style.FENETRE)
+	end
+	styleAvant = n
+end
+
 --------------------------------------------------------------------------------
 -- En haut au centre : mon score, le chrono, le score du premier (ou du second)
 --------------------------------------------------------------------------------
@@ -381,6 +407,8 @@ local function annoncer(titre: string, sous: string?, couleur: Color3?, duree: n
 		end
 	end)
 end
+
+Etat.annoncer = annoncer
 
 -- « ÉLIMINÉ Nova » sous le viseur
 local confirmation = UI.texte({ Size = UDim2.fromOffset(700, 30), Position = UDim2.new(0.5, 0, 0.5, 128), AnchorPoint = MILIEU, TextSize = 27, TextXAlignment = AUCUN, TextTransparency = 1, RichText = true }, racine)
@@ -690,6 +718,8 @@ local function majMouvement(t: number)
 		if i <= Etat.chargesDash then
 			d:regler(1)
 			d.barre.BackgroundTransparency = 0
+			-- charge rendue par une élimination stylée : elle brille un instant
+			d.barre.BackgroundColor3 = UI.JAUNE:Lerp(UI.BLANC, if i == Etat.chargesDash then math.clamp((t - Etat.dashOffert) / 0.8, 0, 1) else 1)
 		elseif i == Etat.chargesDash + 1 then
 			d:regler(1 - (Etat.prochaineChargeDash - t) / Config.MOUVEMENT.DASH_RECHARGE)
 			d.barre.BackgroundTransparency = 0.5
@@ -731,7 +761,7 @@ local function majPartie()
 	local reste = (tonumber(ReplicatedStorage:GetAttribute("FinPhase")) or 0) - workspace:GetServerTimeNow()
 	chrono.Text = UI.duree(reste)
 	chrono.TextColor3 = if etat == "EnCours" and reste < 30 then UI.ROUGE else UI.BLANC
-	local visible = gui.Enabled
+	local visible = gui.Enabled and Etat.entrainement == nil
 	if etat == "Depart" then
 		local n = math.ceil(reste)
 		if n ~= dernierCompte and n >= 1 and n <= 3 and visible then
@@ -768,6 +798,10 @@ RunService.RenderStepped:Connect(function(dt: number)
 		end
 	end
 	majPartie()
+	-- à l'entraînement, le score et la carte de la partie ne servent à rien
+	local arene = Etat.entrainement == nil
+	blocHaut.Visible, blocPlan.Visible, fil.Visible = arene, arene, arene
+	barreScores:montrer(arene)
 
 	local perso = joueur.Character
 	local hum = perso and perso:FindFirstChildOfClass("Humanoid")
@@ -776,7 +810,7 @@ RunService.RenderStepped:Connect(function(dt: number)
 	local vivant = vie > 0
 	local ratioVie = if vivant then vie / max else 1
 	local faible = if ratioVie < 0.35 then 1 - ratioVie / 0.35 else 0
-	local forceVitesse = math.clamp((Etat.vitesse - 55) / 55, 0, 1)
+	local forceVitesse = if Reglages.valeurs.lignesVitesse then math.clamp((Etat.vitesse - 55) / 55, 0, 1) else 0
 	couleursEcran.Saturation = if visible then -0.55 * faible + forceVitesse * 0.12 - (if vivant then 0 else 0.7) else 0
 	couleursEcran.TintColor = Color3.new(1, 1 - faible * 0.15, 1 - faible * 0.15)
 	if not visible then
@@ -786,6 +820,7 @@ RunService.RenderStepped:Connect(function(dt: number)
 	majVie(dt, vie, max)
 	majArme(t)
 	majMouvement(t)
+	majStyle(t)
 	if t >= prochainLent then
 		prochainLent = t + 0.25
 		majScore()

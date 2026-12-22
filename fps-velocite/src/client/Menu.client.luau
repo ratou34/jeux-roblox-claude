@@ -20,6 +20,7 @@ local Accueil = require(Client.Pages.Accueil)
 local Arsenal = require(Client.Pages.Arsenal)
 local Boutique = require(Client.Pages.Boutique)
 local Coffres = require(Client.Pages.Coffres)
+local EntrainementPage = require(Client.Pages.EntrainementPage)
 local PageProfil = require(Client.Pages.Profil)
 local ReglagesPage = require(Client.Pages.ReglagesPage)
 
@@ -136,6 +137,12 @@ end
 
 pages.Accueil = Accueil.creer(contenu, message, jouer, function()
 	return enPartie
+end, function(p: string)
+	aller(p)
+end)
+pages.Entrainement = EntrainementPage.creer(contenu, function()
+	enPartie = true -- le serveur le fait entrer directement au centre d'entraînement
+	aller("")
 end)
 pages.Arsenal = Arsenal.creer(contenu, message)
 pages.Boutique = Boutique.creer(contenu, message, function(p: string, arg: any?)

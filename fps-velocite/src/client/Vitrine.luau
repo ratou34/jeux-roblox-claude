@@ -181,7 +181,7 @@ function Vitrine.arme(nomArme: string, skin: string, arrivee: number?)
 	end
 	local aura: Auras.Aura? = nil
 	if Reglages.valeurs.auras and Auras.existe(skin) then
-		aura = Auras.creer(skin, boite, { reduit = Reglages.valeurs.effetsReduits, pieces = pieces, racine = modele:GetPivot() })
+		aura = Auras.creer(skin, boite, { reduit = Reglages.reduits(), pieces = pieces, racine = modele:GetPivot() })
 	end
 	local bouche = Assembleur.point(nomArme, "Bouche") or Vector3.new(0, 0.3, -2.4)
 	local debut = os.clock() - (if arrivee then 0 else 10)

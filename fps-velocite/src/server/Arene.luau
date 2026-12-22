@@ -374,6 +374,7 @@ function Arene.charger(id: string): Infos
 	dossier.Name = "Arene"
 	dossier:SetAttribute("Carte", carte.id)
 	workspace.Gravity = carte.gravite
+	ReplicatedStorage:SetAttribute("Gravite", carte.gravite)
 	local kit = Kit.nouveau(dossier, carte.accent)
 	carte.construire(kit)
 	dossier.Parent = workspace

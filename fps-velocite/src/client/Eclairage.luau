@@ -24,16 +24,28 @@ local STUDIO: { [string]: { [string]: any } } = {
 	Rayons = { Intensity = 0 },
 }
 
+-- le centre d'entraînement : clair et neutre, quelle que soit la carte de la partie
+local ENTRAINEMENT: { [string]: { [string]: any } } = {
+	Lighting = {
+		Brightness = 2.2, ExposureCompensation = 0.1, Ambient = Color3.fromRGB(112, 120, 138), OutdoorAmbient = Color3.fromRGB(128, 138, 158),
+		ColorShift_Top = Color3.new(0, 0, 0), ColorShift_Bottom = Color3.new(0, 0, 0),
+	},
+	Halo = { Intensity = 0.3, Size = 14, Threshold = 1.8 },
+	Couleurs = { Brightness = 0, Contrast = 0.08, Saturation = 0.05, TintColor = Color3.new(1, 1, 1) },
+	Brume = { Density = 0.22, Offset = 0.1, Color = Color3.fromRGB(150, 175, 215), Decay = Color3.fromRGB(70, 90, 130), Glare = 0, Haze = 1 },
+}
+
 local dansStudio = false
+local entrainement = false
 
 local function regler(objet: Instance, nom: string)
-	local studio = STUDIO[nom]
+	local force = if dansStudio then STUDIO[nom] elseif entrainement then ENTRAINEMENT[nom] else nil
 	for attribut, valeur in objet:GetAttributes() do
 		local propriete = string.match(attribut, "^Carte_(.+)$")
 		if propriete then
 			local v: any = valeur
-			if dansStudio and studio and studio[propriete] ~= nil then
-				v = studio[propriete]
+			if force and force[propriete] ~= nil then
+				v = force[propriete]
 			end
 			if propriete == "ExposureCompensation" then
 				v += Reglages.valeurs.luminosite
@@ -58,6 +70,13 @@ end
 function Eclairage.studio(oui: boolean)
 	if dansStudio ~= oui then
 		dansStudio = oui
+		appliquer()
+	end
+end
+
+function Eclairage.entrainement(oui: boolean)
+	if entrainement ~= oui then
+		entrainement = oui
 		appliquer()
 	end
 end

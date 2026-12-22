@@ -1,6 +1,7 @@
 --!strict
 -- ⚙️ RÉGLAGES : commandes, image, son, viseur ; et la liste des touches
 
+local GuiService = game:GetService("GuiService")
 local UserInputService = game:GetService("UserInputService")
 
 local Reglages = require(script.Parent.Parent.Reglages)
@@ -16,7 +17,10 @@ function ReglagesPage.creer(parent: Frame)
 	local valeurs = Reglages.valeurs :: any
 	local afficheurs: { () -> () } = {}
 
-	local gauche = UI.boite({ Size = UDim2.new(0.5, -104, 1, -140), Position = UDim2.fromOffset(64, 100) }, cadre)
+	local gauche = UI.creer("ScrollingFrame", {
+		Size = UDim2.new(0.5, -84, 1, -120), Position = UDim2.fromOffset(64, 100), BackgroundTransparency = 1, BorderSizePixel = 0,
+		ScrollBarThickness = 5, ScrollBarImageColor3 = UI.GRIS, CanvasSize = UDim2.new(),
+	}, cadre) :: ScrollingFrame
 	local y = 0
 
 	local function section(nom: string)
@@ -25,7 +29,7 @@ function ReglagesPage.creer(parent: Frame)
 		y += 36
 	end
 	local function ligne(nom: string, aide: string?): Frame
-		local l = UI.boite({ Size = UDim2.new(1, 0, 0, 47), Position = UDim2.fromOffset(0, y) }, gauche)
+		local l = UI.boite({ Size = UDim2.new(1, -22, 0, 47), Position = UDim2.fromOffset(0, y) }, gauche)
 		UI.filet(UDim2.new(), UDim2.new(1, 0, 0, 1), l)
 		UI.texte({ Size = UDim2.new(0.48, 0, 0, 20), Position = UDim2.fromOffset(0, if aide then 4 else 13), Text = nom, TextSize = 19, Font = UI.TEXTE }, l)
 		if aide then
@@ -61,6 +65,16 @@ function ReglagesPage.creer(parent: Frame)
 			if e.UserInputType == Enum.UserInputType.MouseButton1 or e.UserInputType == Enum.UserInputType.Touch then
 				glisse = true
 				regler(e.Position.X)
+			end
+		end)
+		-- à la manette : le curseur choisi se règle avec la croix, à gauche et à droite
+		zone.NextSelectionLeft, zone.NextSelectionRight = zone, zone
+		UserInputService.InputBegan:Connect(function(e: InputObject)
+			local sens = if e.KeyCode == Enum.KeyCode.DPadLeft then -1 elseif e.KeyCode == Enum.KeyCode.DPadRight then 1 else 0
+			if sens ~= 0 and cadre.Visible and GuiService.SelectedObject == zone then
+				local saut = math.max(pas, (max - min) / 20)
+				Reglages.changer(cle, math.clamp(math.floor((valeurs[cle] + sens * saut) / pas + 0.5) * pas, min, max))
+				afficher()
 			end
 		end)
 		UserInputService.InputChanged:Connect(function(e: InputObject)
@@ -138,10 +152,33 @@ function ReglagesPage.creer(parent: Frame)
 	choix("Couleur du contour", { "Auto", "Rouge", "Cyan", "Vert", "Jaune", "Rose" }, "couleurContour")
 	interrupteur("Auras autour des armes", nil, "auras")
 	interrupteur("Effets réduits", "Si le jeu rame : moins de particules, d'ombres et de lumières", "effetsReduits")
+	interrupteur("Qualité automatique", "Réduit les effets tout seul si le jeu devient lent", "qualiteAuto")
+	section("CONFORT")
+	do
+		local l = ligne("Mode confort", "Si le mouvement te donne mal à la tête : coupe tout d'un coup")
+		local b = UI.bouton("", UDim2.fromOffset(120, 32), UDim2.new(1, 0, 0.5, -16), l, { plein = true, taille = 17, clic = function()
+			local activer = not Reglages.confort()
+			for _, cle in Reglages.CONFORT do
+				Reglages.changer(cle, not activer)
+			end
+			for _, f in afficheurs do
+				f()
+			end
+		end })
+		b.objet.AnchorPoint = Vector2.new(1, 0)
+		table.insert(afficheurs, function()
+			b:texte(if Reglages.confort() then "ACTIVÉ" else "ACTIVER")
+			b:couleur(if Reglages.confort() then UI.ACCENT else UI.CLAIR)
+		end)
+	end
+	interrupteur("La caméra penche", "Course murale, virages, glissade", "inclinaison")
+	interrupteur("L'image s'élargit avec la vitesse", nil, "fovVitesse")
+	interrupteur("Traits de vitesse", nil, "lignesVitesse")
 	interrupteur("Balancement de la tête", nil, "balancement")
 	interrupteur("Secousses de caméra", nil, "secousses")
 	section("SON")
 	curseur("Volume des effets", 0, 1, 0.05, "volumeEffets", pourcent)
+	gauche.CanvasSize = UDim2.fromOffset(0, y + 20)
 
 	-- le viseur
 	local droite = UI.boite({ Size = UDim2.new(0.5, -104, 0, 290), Position = UDim2.new(0.5, 40, 0, 100) }, cadre)

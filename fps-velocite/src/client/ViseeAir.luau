@@ -7,6 +7,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Lieux = require(ReplicatedStorage.Shared.Lieux)
 local Combattants = require(ReplicatedStorage.Shared.Combattants)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Etat = require(script.Parent.Etat)
@@ -62,7 +63,7 @@ function ViseeAir.corriger(visee: CFrame, oeil: Vector3, dt: number): CFrame
 	local t = os.clock()
 	if t >= prochaineRecherche then
 		prochaineRecherche = t + 0.08
-		params.FilterDescendantsInstances = { workspace:FindFirstChild("Arene") or workspace.Terrain }
+		params.FilterDescendantsInstances = Lieux.solides()
 		local nouvelle = chercher(oeil, regard)
 		if nouvelle ~= cible then
 			cible, directionAvant = nouvelle, nil
