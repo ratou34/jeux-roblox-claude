@@ -151,7 +151,7 @@ Config.ARMES_3D = {
 Config.DECORS_3D = {
 	-- Les décors 3D des cartes (fichier blender/export/VelociteDecors.glb).
 	-- Même méthode que les armes : Importer 3D, puis clic droit > Enregistrer sur Roblox, et l'ID ici.
-	ID_MODELE = 0,
+	ID_MODELE = 101567248128422,
 	ATTENTE = 15, -- secondes d'attente au maximum avant de construire la première carte sans eux
 }
 

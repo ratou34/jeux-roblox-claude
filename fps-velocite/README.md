@@ -124,6 +124,8 @@ Ils sont tous dans un seul fichier : `blender/export/VelociteDecors.glb`.
 2. Clic droit sur le modèle `VelociteDecors` → **Enregistrer sur Roblox** → copie l'ID dans
    `Config.DECORS_3D.ID_MODELE`. Le jeu le téléchargera tout seul, et tu peux effacer le modèle.
 
+> ✅ **Déjà fait** : `101567248128422` est dans `Config.luau`.
+
 Sans ce fichier, le jeu marche quand même : les cartes sont construites avec des formes simples, et le menu le signale.
 
 Pour changer un modèle : modifie `blender/decors_<carte>.py`, puis

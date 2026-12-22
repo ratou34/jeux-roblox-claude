@@ -83,6 +83,11 @@ F.connecter()
 F.avancer(3)
 for _, x in F.fils do if coroutine.status(x.fil) ~= "dead" then print("  ⏳ script encore en attente : " .. x.nom .. "\n" .. debug.traceback(x.fil)) F.rate = (F.rate or 0) + 1 end end
 verifier(contient("VÉLOCITÉ") and contient("JOUER"), "le menu principal s'affiche")
+if F.pieces then
+	local nb = 0
+	for _, d in F.service("Workspace"):GetDescendants() do if d:IsA("MeshPart") and string.sub(d.Name, 1, 2) == "D_" then nb += 1 end end
+	verifier(nb > 500 and F.service("ReplicatedStorage"):GetAttribute("MessageDecors") == "", `décors 3D téléchargés avec leur ID : {nb} pièces posées sur la première carte`)
+end
 photo("01_accueil")
 local RS = F.service("ReplicatedStorage")
 local depart = F.joueur:GetAttribute("Eclats")
