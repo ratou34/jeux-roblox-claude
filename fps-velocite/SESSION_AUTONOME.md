@@ -169,6 +169,10 @@
   on compte les objets, les écouteurs et les tâches pour repérer les fuites (stable de 3 à 33 duels).
   Test des enchaînements rendu fiable (le joueur pouvait être éliminé par un bot : 1 raté sur 8, puis 16/16).
   Suite complète sur la version de 8 h 05 : 56/56.
+- **8 h 58** : relecture du code des duels. Faille corrigée : fermer le jeu en plein duel évitait la défaite ; maintenant ça compte
+  comme « quitter », juste avant la sauvegarde (rien si c'est le serveur qui s'arrête). Nouveau test `depart` : échoue sur l'ancienne version,
+  passe sur la nouvelle. À la fin du compte à rebours, le serveur rend tout de suite le contrôle du personnage au joueur (à sentir dans Studio).
+  9 tests liés : OK.
 - **Poids des cartes** : compté sur les vrais modèles (Temple 1,55 million de triangles, Toits 1,5). Presque tout vient
   des façades répétées. Pas touché : il faudrait réimporter des modèles, et le gain ne se mesure que dans Studio.
 

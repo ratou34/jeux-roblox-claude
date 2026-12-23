@@ -165,9 +165,10 @@ local function ancrer(d: Duel, oui: boolean)
 		local racine = perso and perso:FindFirstChild("HumanoidRootPart") :: BasePart?
 		if racine then
 			racine.Anchored = oui
-			if not oui and not m.humain then
+			if not oui then
+				-- tout de suite le bon propriétaire : sinon Roblox peut mettre un instant à rendre le personnage au joueur
 				pcall(function()
-					(racine :: any):SetNetworkOwner(nil)
+					(racine :: any):SetNetworkOwner(if m.humain then m.c else nil)
 				end)
 			end
 		end
@@ -969,6 +970,21 @@ local function repondre(joueur: Player, qui: any, oui: any)
 	end
 end
 
+-- Partir en plein duel (bouton « quitter » ou jeu fermé) : ça compte comme une défaite
+local function abandonner(joueur: Player)
+	local d = Duels.de(joueur)
+	local m = d and membre(d, joueur)
+	if not d or not m or d.config:GetAttribute("Etat") == "Fin" then
+		return
+	end
+	local avant = trophees(joueur)
+	local variation = Rangs.variation(avant, false, 0, d.contreBots[m.equipe])
+	Profil.fixer(joueur, "trophees", avant + variation)
+	noterDuel(d, m, false, variation)
+	Profil.fixer(joueur, "serie_duels", 0)
+	Profil.compter(joueur, "duels")
+end
+
 local function partir(joueur: Player)
 	annuler(joueur)
 	annulerRevanche(joueur, `{joueur.DisplayName} est parti.`)
@@ -1022,16 +1038,7 @@ function Duels.demarrer(p: Partie)
 			dire(joueur, a)
 		elseif quoi == "quitter" and Duels.actif(joueur) then
 			-- abandonner : retour au menu tout de suite, ça compte comme une défaite
-			local avant = trophees(joueur)
-			local d = Duels.de(joueur) :: Duel
-			if d.config:GetAttribute("Etat") ~= "Fin" then
-				local m = membre(d, joueur) :: Membre
-				local variation = Rangs.variation(avant, false, 0, d.contreBots[m.equipe])
-				Profil.fixer(joueur, "trophees", avant + variation)
-				noterDuel(d, m, false, variation)
-				Profil.fixer(joueur, "serie_duels", 0)
-				Profil.compter(joueur, "duels")
-			end
+			abandonner(joueur)
 			partir(joueur)
 			joueur:SetAttribute("Duel", nil)
 			joueur:SetAttribute("ArmeImposee", nil)
@@ -1040,7 +1047,11 @@ function Duels.demarrer(p: Partie)
 			Profil.envoyer(joueur)
 		end
 	end)
-	Players.PlayerRemoving:Connect(function(joueur: Player)
+	-- (Profil nous appelle juste avant de sauvegarder : l'ordre des écouteurs de PlayerRemoving n'est pas garanti)
+	Profil.avantDepart(function(joueur: Player, fermeture: boolean)
+		if not fermeture then -- le serveur s'arrête : le joueur n'y est pour rien
+			abandonner(joueur)
+		end
 		partir(joueur)
 		dernierePhrase[joueur] = nil
 		coupes[joueur] = nil

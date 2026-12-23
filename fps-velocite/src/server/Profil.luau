@@ -644,6 +644,15 @@ end
 -- Démarrage
 --------------------------------------------------------------------------------
 
+-- Ce qu'il faut faire quand un joueur part, avant que son profil soit sauvegardé
+-- (`fermeture` : c'est le serveur qui s'arrête)
+local departs: { (Player, boolean) -> () } = {}
+local fermeture = false
+
+function Profil.avantDepart(f: (Player, boolean) -> ())
+	table.insert(departs, f)
+end
+
 function Profil.demarrer(rafraichir: (Player, string) -> ())
 	rafraichirArme = rafraichir
 
@@ -681,6 +690,12 @@ function Profil.demarrer(rafraichir: (Player, string) -> ())
 		task.spawn(surJoueur, j)
 	end
 	Players.PlayerRemoving:Connect(function(joueur)
+		for _, f in departs do
+			local ok, err = pcall(f :: any, joueur, fermeture)
+			if not ok then
+				warn(`[Velocite] Départ de {joueur.Name} : {err}`)
+			end
+		end
 		sauver(joueur, true)
 		profils[joueur] = nil
 		modifies[joueur] = nil
@@ -703,6 +718,7 @@ function Profil.demarrer(rafraichir: (Player, string) -> ())
 		end
 	end)
 	game:BindToClose(function()
+		fermeture = true
 		-- Roblox laisse 30 secondes : on attend que tous les profils soient vraiment écrits
 		for _, j in Players:GetPlayers() do
 			task.spawn(sauver, j, true)

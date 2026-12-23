@@ -19,6 +19,7 @@ date du 23 décembre, 8 h 40 (UTC), environ 10 h 20 après le début.
 - **Les bots de duel ont un style** : Fonceur, Acrobate, Tireur ou Malin, annoncé avant le combat avec un conseil pour le battre.
 - L'écran « VS » montre **ton plus beau skin en 3D**, et celui de l'adversaire.
 - **Manche parfaite** : gagne sans être touché, tu as une annonce dorée et un bonus. Les défis du jour peuvent tous se faire en duel.
+- **Triche corrigée** : fermer le jeu en plein duel pour ne pas perdre ses trophées ne marche plus.
 - **Monter de rang** est fêté à la fin du duel : le blason éclate en lumière.
 - **23 titres à gagner** (« Faucon », « Intouchable »…), affichés sous ton nom avant le duel. Ils se choisissent dans PROFIL, onglet TITRES.
 - À la fin, on revoit **l'action finale au ralenti**.

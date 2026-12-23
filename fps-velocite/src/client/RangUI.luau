@@ -49,6 +49,11 @@ end
 function RangUI.feter(blason: Blason, couleur: Color3)
 	local cadre = blason.cadre
 	local taille = cadre.Size.X.Offset
+	if cadre.AnchorPoint ~= MILIEU then -- grossir depuis son centre, pas depuis son coin
+		local a = cadre.AnchorPoint
+		cadre.Position += UDim2.fromOffset((0.5 - a.X) * taille, (0.5 - a.Y) * taille)
+		cadre.AnchorPoint = MILIEU
+	end
 	local z = cadre.ZIndex + 2
 	local clair = couleur:Lerp(UI.BLANC, 0.35)
 	local fete = UI.boite({ Size = UDim2.fromScale(1, 1), ZIndex = z }, cadre)
