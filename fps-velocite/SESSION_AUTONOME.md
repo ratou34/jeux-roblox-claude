@@ -177,6 +177,12 @@
   qui ferme le jeu. Suite complète sur la version envoyée à 8 h 40 : 56/56.
 - **9 h 41** : nouveau test `singe` : un faux joueur clique partout, appuie sur tout et envoie n'importe quoi au serveur, puis on vérifie
   qu'un duel normal marche encore. 7 essais (4 PC, 3 téléphone), 3 150 actions : aucune erreur. Suite complète avec les dernières corrections : 57/57.
+- **9 h 47** : deux arènes de duel de plus : **Rebond** (huit trampolines réglés pour atterrir pile sur les plateformes) et **Dédale**
+  (labyrinthe). Vérifiées : symétrie, départs cachés, soins, trampolines, bots (12 manches, aucun blocage, aucune chute). Le menu montre
+  les dix arènes sur deux rangées. Suite complète : 62/62.
+- **10 h 24** : boîtes invisibles des arènes de duel corrigées : 13 modèles (colonnes, stèles, ruines, citernes, lames de glace…) étaient
+  bien plus fins que leur collision, les tirs pouvaient s'arrêter dans le vide à côté. Mesuré sur les modèles 3D, corrigé dans
+  `ChantierDuel.boite`. Suite complète : 62/62.
 - **Poids des cartes** : compté sur les vrais modèles (Temple 1,55 million de triangles, Toits 1,5). Presque tout vient
   des façades répétées. Pas touché : il faudrait réimporter des modèles, et le gain ne se mesure que dans Studio.
 

@@ -136,6 +136,8 @@ qui rapportent des Éclats la première fois). Les temps sont dans `src/shared/P
 | Crevasse      | Base boréale      | un couloir de glace étroit, un pont suspendu                          |
 | L'Anneau      | Station orbitale  | une centrifugeuse à douze côtés : un mur sans fin, le soin au centre  |
 | Atrium        | Arène Néon        | trois étages de balcons : petit au sol, immense en hauteur            |
+| Rebond        | Toits de Néo-Cité | huit trampolines, une piste ronde sur un pilier : on se bat en l'air  |
+| Dédale        | Temple perdu      | un labyrinthe de murs bas : à l'affût en bas, ou en courant dessus    |
 
 Chaque arène est un fichier de `src/server/CartesDuel/`. On ne dessine qu'**une moitié** : l'autre est la même, tournée d'un
 demi-tour, donc c'est toujours équitable. Le déroulement est dans `src/server/Duels.luau`, les réglages dans `Config.DUEL`.
@@ -616,7 +618,7 @@ fps-velocite/
     │   ├── Signaux.luau         montrer un ennemi à son équipe
     │   ├── Classement.luau      le classement mondial des trophées
     │   ├── ChantierDuel.luau    les outils pour construire une arène de duel
-    │   ├── CartesDuel/          les 8 arènes de duel
+    │   ├── CartesDuel/          les 10 arènes de duel
     │   ├── Surtension.luau      le noyau : qui le porte, les points
     │   ├── Entrainement.luau    construit les parcours et vérifie les temps
     │   ├── Combat.luau          tirs vérifiés (anti-triche), roquettes, dégâts, sons des mouvements

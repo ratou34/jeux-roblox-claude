@@ -83,4 +83,29 @@ function CartesUI.tuile(parent: Instance, id: string, taille: UDim2, ordre: numb
 	}
 end
 
+-- Une tuile couchée : le nom à gauche, le plan à droite (pour les listes sur deux rangées)
+function CartesUI.tuileCouchee(parent: Instance, id: string, taille: Vector2, position: UDim2, clic: () -> ()): Tuile
+	local accent = CartesUI.couleur(id)
+	local c = UI.cadre({ Size = UDim2.fromOffset(taille.X, taille.Y), Position = position, ClipsDescendants = true }, parent)
+	UI.arrondi(c)
+	local cote = taille.Y - 6
+	local plan = CartesUI.plan(c, id, cote, UI.CLAIR, accent:Lerp(UI.BLANC, 0.35))
+	plan.Position = UDim2.fromOffset(taille.X - cote + 6, 3)
+	local nom = UI.texte({ Size = UDim2.new(1, -20, 0, 24), Position = UDim2.new(0, 12, 1, -32), Text = CartesUI.nom(id), TextSize = 18, ZIndex = 3 }, c)
+	UI.ombre(nom)
+	local active = false
+	local function peindre(survol: boolean)
+		c.BackgroundColor3 = if active then UI.ACCENT elseif survol then UI.CLAIR else UI.PANNEAU
+	end
+	UI.zone(c, clic, peindre)
+	peindre(false)
+	return {
+		cadre = c,
+		marquer = function(_: Tuile, oui: boolean, _texte: string)
+			active = oui
+			peindre(false)
+		end,
+	}
+end
+
 return CartesUI

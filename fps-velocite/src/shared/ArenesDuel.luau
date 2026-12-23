@@ -10,7 +10,7 @@ export type Arene = { id: string, nom: string, description: string, theme: strin
 
 local rgb = Color3.fromRGB
 
-ArenesDuel.ORDRE = { "Ruelle", "Terrasse", "Fournaise", "Sas", "Sanctuaire", "Crevasse", "Anneau", "Atrium" }
+ArenesDuel.ORDRE = { "Ruelle", "Terrasse", "Fournaise", "Sas", "Sanctuaire", "Crevasse", "Anneau", "Atrium", "Rebond", "Dedale" }
 
 ArenesDuel.liste = {
 	Ruelle = { id = "Ruelle", nom = "Ruelle néon", theme = "Neon", accent = rgb(0, 225, 255), contour = rgb(255, 236, 40), description = "Deux immeubles, une passerelle, des murs partout. Celui qui court le plus haut gagne." },
@@ -21,6 +21,8 @@ ArenesDuel.liste = {
 	Crevasse = { id = "Crevasse", nom = "Crevasse", theme = "Glacier", accent = rgb(150, 215, 255), contour = rgb(255, 34, 60), description = "Un couloir de glace étroit et profond. Tout se joue sur les parois." },
 	Anneau = { id = "Anneau", nom = "L'Anneau", theme = "Orbite", accent = rgb(176, 96, 255), contour = rgb(255, 214, 40), description = "Une centrifugeuse. Cours sur le mur sans jamais t'arrêter : il n'a pas de fin." },
 	Atrium = { id = "Atrium", nom = "Atrium", theme = "Neon", accent = rgb(255, 176, 70), contour = rgb(70, 255, 225), description = "Trois étages de balcons. Petit au sol, immense en hauteur : regarde en l'air." },
+	Rebond = { id = "Rebond", nom = "Rebond", theme = "Toits", accent = rgb(255, 80, 170), contour = rgb(120, 255, 40), description = "Des trampolines partout, une piste ronde au milieu. Ici, on se bat en l'air." },
+	Dedale = { id = "Dedale", nom = "Dédale", theme = "Temple", accent = rgb(255, 196, 70), contour = rgb(255, 40, 90), description = "Un labyrinthe. Surprends-le au coin d'un mur, ou cours dessus pour le trouver." },
 } :: { [string]: Arene }
 
 return ArenesDuel

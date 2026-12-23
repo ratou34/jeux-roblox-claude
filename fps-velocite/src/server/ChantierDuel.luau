@@ -48,15 +48,38 @@ function Chantier.symetrique(k: Kit.Kit, f: (cote: number) -> ())
 	end)
 end
 
--- Une boîte solide habillée d'un modèle 3D, étiré pour la remplir exactement.
+-- Certains modèles sont creusés : leur corps est bien plus fin que ce qui dépasse (socle, gravures, chapiteau).
+-- Ici, la part que ce corps occupe vraiment, en largeur et en épaisseur (mesurée sur les modèles). Sans ça, les
+-- balles s'arrêteraient dans le vide à côté d'une colonne.
+local PLEIN: { [string]: { number } } = {
+	ForgeStele = { 1, 0.55 },
+	ForgeOrgue = { 0.8, 0.8 },
+	GlacierBlocA = { 0.67, 0.67 },
+	GlacierLame = { 1, 0.55 },
+	GlacierSeracA = { 0.62, 0.62 },
+	NeonPilier = { 0.84, 0.84 },
+	OrbiteColonne = { 0.74, 0.74 },
+	TempleBloc = { 0.8, 0.8 },
+	TempleColonne = { 0.61, 0.61 },
+	TempleMur = { 1, 0.58 },
+	TempleObelisque = { 0.78, 0.78 },
+	TempleRuine = { 0.6, 0.6 },
+	ToitsCiterne = { 0.75, 0.75 },
+}
+
+-- Une boîte solide habillée d'un modèle 3D, étiré pour la remplir.
 -- `cf` : le centre du dessous.
 function Chantier.boite(k: Kit.Kit, modele: string, cf: CFrame, taille: Vector3, style: Kit.Style, options: Kit.Options?)
 	local m = Decors3D[modele]
-	local ech = V(taille.X / m.taille.X, taille.Y / m.taille.Y, taille.Z / m.taille.Z)
+	-- modèle creusé : on coupe la poire en deux, la boîte un peu plus fine et le modèle un peu plus gros
+	local plein = PLEIN[modele]
+	local px, pz = if plein then math.sqrt(plein[1]) else 1, if plein then math.sqrt(plein[2]) else 1
+	local ech = V(taille.X / px / m.taille.X, taille.Y / m.taille.Y, taille.Z / pz / m.taille.Z)
+	local solide = V(taille.X * px, taille.Y, taille.Z * pz)
 	local o: Kit.Options = copier(options)
 	o.ech = ech
 	k:habiller(modele, cf * CFrame.new(-m.centre.X * ech.X, taille.Y / 2 - m.centre.Y * ech.Y, -m.centre.Z * ech.Z), o, function()
-		k:bloc(taille, cf * CFrame.new(0, taille.Y / 2, 0), style)
+		k:bloc(solide, cf * CFrame.new(0, taille.Y / 2, 0), style)
 	end)
 end
 
@@ -75,6 +98,16 @@ function Chantier.rampe(k: Kit.Kit, modele: string, cf: CFrame, taille: Vector3,
 	k:habiller(modele, centre, o, function()
 		k:coin(taille, centre, style)
 	end)
+end
+
+-- Un trampoline qui fait atterrir pile sur `cible`, en passant bien au-dessus (`marge`, en studs)
+function Chantier.rebond(k: Kit.Kit, depart: Vector3, cible: Vector3, marge: number?)
+	local m = marge or 11
+	local plat = V(cible.X - depart.X, 0, cible.Z - depart.Z)
+	local g = k.gravite
+	local saut = math.sqrt(2 * g * (math.max(0, cible.Y - depart.Y) + m))
+	local vol = (saut + math.sqrt(2 * g * m)) / g
+	k:trampoline(depart, saut, plat.Unit, plat.Magnitude / vol)
 end
 
 export type Mur = { modeles: { string }, cote: Vector2, style: Kit.Style, options: Kit.Options?, neon: Kit.Style?, recul: number? }

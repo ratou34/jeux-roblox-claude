@@ -219,11 +219,12 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 
 	-- 1. les arènes de duel : au hasard, ou celle qu'on préfère
 	local listeDuels = UI.boite({ Size = UDim2.fromScale(1, 1) }, vues.Duels)
-	-- (toutes les tuiles tiennent sur une ligne : leur largeur dépend du nombre d'arènes)
-	local LARGE = math.min(144, (1070 - 8 * #ArenesDuel.ORDRE) // (#ArenesDuel.ORDRE + 1))
-	UI.liste(listeDuels, false, 8)
+	-- « au hasard » à gauche, puis les arènes sur deux rangées (leur largeur dépend de leur nombre)
+	local HASARD, ECART = 150, 8
+	local COLONNES = math.ceil(#ArenesDuel.ORDRE / 2)
+	local LARGE = (1070 - HASARD - ECART * COLONNES) // COLONNES
 	local tuilesDuel: { [string]: Cartes.Tuile } = {}
-	local hasard = UI.cadre({ Size = UDim2.fromOffset(LARGE, 204), LayoutOrder = 0, BackgroundColor3 = UI.PANNEAU, ClipsDescendants = true }, listeDuels)
+	local hasard = UI.cadre({ Size = UDim2.fromOffset(HASARD, 204), BackgroundColor3 = UI.PANNEAU, ClipsDescendants = true }, listeDuels)
 	UI.arrondi(hasard)
 	UI.texte({ Size = UDim2.new(1, 0, 1, -40), Text = "?", Font = UI.TITRE, TextSize = 110, TextColor3 = UI.BLEU, TextXAlignment = Enum.TextXAlignment.Center }, hasard)
 	local hasardBas = UI.cadre({ Size = UDim2.new(1, 0, 0, 40), Position = UDim2.fromScale(0, 1), AnchorPoint = Vector2.new(0, 1) }, hasard)
@@ -232,7 +233,8 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 		DuelLocal.choisirArene(nil)
 	end)
 	for i, id in ArenesDuel.ORDRE do
-		tuilesDuel[id] = Cartes.tuile(listeDuels, id, UDim2.fromOffset(LARGE, 204), i, function()
+		local colonne, ligne = (i - 1) % COLONNES, (i - 1) // COLONNES
+		tuilesDuel[id] = Cartes.tuileCouchee(listeDuels, id, Vector2.new(LARGE, 98), UDim2.fromOffset(HASARD + ECART + colonne * (LARGE + ECART), ligne * 106), function()
 			DuelLocal.choisirArene(id)
 			message(`{ArenesDuel.liste[id].nom} : {ArenesDuel.liste[id].description}`)
 		end)

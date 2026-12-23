@@ -3,7 +3,7 @@
 #   puis   python3 tests/plans_cartes.py dossier
 import json, math, sys
 MAX, DEMI = 120, 262
-DUELS = ('Ruelle', 'Terrasse', 'Fournaise', 'Sas', 'Sanctuaire', 'Crevasse', 'Anneau', 'Atrium')
+DUELS = ('Ruelle', 'Terrasse', 'Fournaise', 'Sas', 'Sanctuaire', 'Crevasse', 'Anneau', 'Atrium', 'Rebond', 'Dedale')
 sortie = ['--!strict', '-- 🗺️ LES PLANS DES CARTES, vus du dessus. Fichier généré par tests/plans_cartes.py : ne pas modifier à la main.',
           '-- Chaque forme : { x, z, largeur, longueur, rotation, ombre (0 = sol, 1 = le plus haut), rond }', '',
           'local Plans: { [string]: { { number } } } = {}', '']

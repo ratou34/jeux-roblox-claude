@@ -1,12 +1,12 @@
 # Bilan de la session — VÉLOCITÉ
 
 Travail commencé le 22 décembre à 22 h 16 (UTC). Ce bilan est mis à jour au fur et à mesure ; la dernière mise à jour
-date du 23 décembre, 9 h 42 (UTC), environ 11 h 25 après le début.
+date du 23 décembre, 10 h 25 (UTC), environ 12 h 10 après le début.
 
 ## Ce qui est nouveau dans le jeu
 
 **Les duels (le cœur du jeu)**
-- Modes **1V1** et **2V2**, en 5 manches gagnantes, avec **8 petites arènes** faites exprès.
+- Modes **1V1** et **2V2**, en 5 manches gagnantes, avec **10 petites arènes** faites exprès.
 - Des **rangs** et des trophées, des cadeaux quand on monte de rang, et un **classement mondial**.
 - Des **saisons** d'un mois : à la fin, un cadeau selon ton meilleur rang, puis tu repars avec la moitié de tes trophées.
 - **6 objets de saison** qui ne s'achètent pas, 3 par saison, à gagner aux rangs Or, Platine et Diamant. Une saison c'est
@@ -20,6 +20,8 @@ date du 23 décembre, 9 h 42 (UTC), environ 11 h 25 après le début.
 - L'écran « VS » montre **ton plus beau skin en 3D**, et celui de l'adversaire.
 - **Manche parfaite** : gagne sans être touché, tu as une annonce dorée et un bonus. Les défis du jour peuvent tous se faire en duel.
 - **Triche corrigée** : fermer le jeu en plein duel pour ne pas perdre ses trophées ne marche plus.
+- **Deux arènes de plus** : Rebond (plein de trampolines) et Dédale (un labyrinthe). Le menu les montre sur deux rangées.
+- **Tirs près des colonnes** : dans les arènes de duel, les balles ne s'arrêtent plus dans le vide à côté du décor.
 - **Monter de rang** est fêté à la fin du duel : le blason éclate en lumière.
 - **23 titres à gagner** (« Faucon », « Intouchable »…), affichés sous ton nom avant le duel. Ils se choisissent dans PROFIL, onglet TITRES.
 - À la fin, on revoit **l'action finale au ralenti**.
