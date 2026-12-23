@@ -58,7 +58,7 @@ function pieces(racine, garder)
 end
 function vueDe(cam) return { cf = { cam.CFrame:GetComponents() }, fov = cam.FieldOfView } end
 local function photo(nom)
-	if fichier then
+	if fichier and fichier ~= "-" then
 		local ws = F.service("Workspace")
 		local cam = ws.CurrentCamera
 		local oeil = cam.CFrame.Position
@@ -71,7 +71,7 @@ local function photo(nom)
 end
 
 local function ecrire()
-	if fichier then fs.writeFile(fichier, serde.encode("json", { ecrans = ecrans, scenes = scenes, vignettes = vignettes })) end
+	if fichier and fichier ~= "-" then fs.writeFile(fichier, serde.encode("json", { ecrans = ecrans, scenes = scenes, vignettes = vignettes })) end
 end
 return photo, ecrire
 end

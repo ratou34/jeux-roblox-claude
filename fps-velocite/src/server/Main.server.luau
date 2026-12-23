@@ -2,6 +2,8 @@
 -- 🚀 SCRIPT PRINCIPAL DU SERVEUR
 -- Construit l'arène dessinée dans Blender, puis lance le combat et les parties.
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
 local Arene = require(script.Parent.Arene)
 local Classement = require(script.Parent.Classement)
 local Combat = require(script.Parent.Combat)
@@ -20,3 +22,4 @@ Ventes.demarrer()
 Partie.demarrer()
 Classement.demarrer()
 Signaux.demarrer()
+ReplicatedStorage:SetAttribute("ServeurPret", true) -- attendu par l'écran de chargement

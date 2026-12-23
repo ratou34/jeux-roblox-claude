@@ -114,6 +114,19 @@ qui rapportent des Éclats la première fois). Les temps sont dans `src/shared/P
 | 3. **Comète**   | lance-roquettes              | explosion, souffle qui projette (rocket jump !)    |
 | 4. **Aiguille** | fusil de précision (railgun) | 80 dégâts, tir dans la tête = élimination          |
 
+## L'écran de chargement
+
+Avant le menu, le jeu prépare **tout** : la carte, les armes, les skins, les décors et les sons. Rien n'apparaît
+en retard pendant un duel. Une barre montre le vrai avancement, et les skins déjà prêts défilent en 3D.
+
+- **Ordinateur et console** : tout est préparé (les 128 skins et tous les décors).
+- **Téléphone et tablette** : la carte en cours, les armes et les skins équipés, pour ne pas remplir la mémoire. Les autres
+  skins se chargent quand on les regarde.
+- **On n'est jamais bloqué** : le bouton **PASSER** arrive au bout de 10 secondes, et le jeu s'ouvre au bout de 90 secondes
+  même si un fichier manque. Si un duel commence, l'écran s'en va tout de suite.
+
+Les durées et les astuces sont en haut de `src/premier/Chargement.client.luau`.
+
 ## Les duels
 
 - Dans le menu, **1V1** ou **2V2** lance la recherche. S'il n'y a personne après quelques secondes, des bots
@@ -631,6 +644,8 @@ fps-velocite/
 │   ├── VelociteAudio.ogg       le fichier unique à importer dans Roblox
 │   └── separes/                chaque son à part
 └── src/
+    ├── premier/  (ReplicatedFirst > Premier)
+    │   └── Chargement.client.luau  l'écran de chargement : prépare tout avant le menu
     ├── shared/   (ReplicatedStorage > Shared)
     │   ├── Config.luau          réglages
     │   ├── Armes.luau           les 4 armes
@@ -729,6 +744,7 @@ lune run tests/effets_skins.luau build/Velocite.rbxlx     # tous les effets de t
 | `visee_air.luau`          | la visée tient en l'air, assistances et dégâts comptés                            |
 | `rendu_skin.py`           | dessine un skin à partir des fichiers `.glb` exportés                             |
 | `economie.luau`           | chances des coffres, garantie, triche, sauvegarde                                 |
+| `chargement.luau`         | écran de chargement : tout est préparé, connexion lente, téléphone, duel qui commence |
 | `achats.luau`             | ventes en Robux : reçus en double, pannes, bons, joueurs protégés                  |
 | `rencontres.luau`         | deux serveurs à la fois : leurs joueurs se trouvent et jouent ensemble            |
 | `mouvement.luau`          | course, sauts, glissade, dash, grappins enchaînés, murs, jeu au hasard             |

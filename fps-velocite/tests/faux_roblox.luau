@@ -407,7 +407,7 @@ function Faux.creer(chemin)
 		return s
 	end
 	F.service = service
-	for _, nom in { "Workspace", "ReplicatedStorage", "ServerScriptService", "StarterPlayer", "SoundService", "Lighting", "Players", "StarterGui" } do
+	for _, nom in { "Workspace", "ReplicatedStorage", "ServerScriptService", "StarterPlayer", "SoundService", "Lighting", "Players", "StarterGui", "ReplicatedFirst" } do
 		local s = service(nom)
 		for _, e in place:GetService(nom):GetChildren() do convertir(e, s) end
 	end
@@ -590,7 +590,11 @@ function Faux.creer(chemin)
 	}
 	donnees[service("GuiService")].extra = { SelectedObject = false, GetGuiInset = function() return roblox.Vector2.new(0, 36), roblox.Vector2.new(0, 0) end }
 	donnees[service("Debris")].extra = { AddItem = function(_, o, d) task.delay(d or 10, function() o:Destroy() end) end }
-	donnees[service("ContentProvider")].extra = { PreloadAsync = function(_, l, f) for _, x in l do if f then local id = if type(x) == "string" then x else x.SoundId f(id, if F.refuserAudio and F.refuserAudio(id) then roblox.Enum.AssetFetchStatus.Failure else roblox.Enum.AssetFetchStatus.Success) end end end, GetAssetFetchStatus = function() return roblox.Enum.AssetFetchStatus.Success end }
+	donnees[service("ContentProvider")].extra = { PreloadAsync = function(_, l, f)
+		F.precharges = F.precharges or {} -- ce qui a été préparé à l'avance ; F.delaiChargement : secondes par demande
+		if F.delaiChargement and l[1] and donnees[l[1]].classe ~= "Sound" then task.wait(F.delaiChargement) end
+		for _, x in l do F.precharges[x] = true end
+		for _, x in l do if f then local id = if type(x) == "string" then x else x.SoundId f(id, if F.refuserAudio and F.refuserAudio(id) then roblox.Enum.AssetFetchStatus.Failure else roblox.Enum.AssetFetchStatus.Success) end end end, GetAssetFetchStatus = function() return roblox.Enum.AssetFetchStatus.Success end }
 	donnees[service("DataStoreService")].extra = { GetOrderedDataStore = function(_, nom) if F.magasin == nil then error("jeu pas publié") end F.trophees = F.trophees or {} if F.classementOuvert ~= nil and F.classementOuvert ~= nom then table.clear(F.trophees) end F.classementOuvert = nom return {
 		SetAsync = function(_, k, v) assert(type(k) == "string" and v == math.floor(v)) F.trophees[k] = v end,
 		GetSortedAsync = function(_, montant, n) local l = {} for k, v in F.trophees do table.insert(l, { key = k, value = v }) end table.sort(l, function(a, b) return if montant then a.value < b.value else a.value > b.value end) return { GetCurrentPage = function() return table.move(l, 1, math.min(n, #l), 1, {}) end } end,
@@ -615,6 +619,7 @@ function Faux.creer(chemin)
 	donnees[service("AssetService")].extra = {}
 	donnees[service("HttpService")].extra = { GenerateGUID = function() return tostring(math.random(1, 2 ^ 30)) end, JSONEncode = function(_, t) return require("@lune/serde").encode("json", t) end, JSONDecode = function(_, t) return require("@lune/serde").decode("json", t) end }
 	donnees[service("StarterGui")].extra = {}
+	donnees[services.ReplicatedFirst].extra = { RemoveDefaultLoadingScreen = vide }
 	-- les listes partagées entre serveurs : F.memoire (la même table pour deux simulateurs), F.memoirePanne
 	donnees[service("MemoryStoreService")].extra = { GetSortedMap = function(_, nom)
 		local function liste()
@@ -646,7 +651,7 @@ function Faux.creer(chemin)
 		}
 	end }
 	-- F.voyages : les téléportations demandées. F.voyagePanne : elles échouent tout de suite
-	donnees[service("TeleportService")].extra = { TeleportAsync = function(_, lieu, liste, options)
+	donnees[service("TeleportService")].extra = { GetLocalPlayerTeleportData = function() return F.arrivee end, TeleportAsync = function(_, lieu, liste, options)
 		if F.voyagePanne then error("téléportation refusée") end
 		F.voyages = F.voyages or {}
 		table.insert(F.voyages, { lieu = lieu, joueurs = table.clone(liste), serveur = options.ServerInstanceId, donnees = donnees[options].donnees })
@@ -665,7 +670,7 @@ function Faux.creer(chemin)
 	donnees[jeu].extra = { GetService = function(_, n) return service(n) end, BindToClose = function(_, f)
 		local avant = F.fermeture
 		F.fermeture = if avant then function() task.spawn(avant) f() end else f
-	end, PlaceId = 0, JobId = F.serveurId or "", PrivateServerId = "", Workspace = ws, workspace = ws }
+	end, IsLoaded = function() return F.jeuCharge ~= false end, PlaceId = 0, JobId = F.serveurId or "", PrivateServerId = "", Workspace = ws, workspace = ws }
 
 	----------------------------------------------------------------------------
 	-- Exécuter les scripts
@@ -736,6 +741,9 @@ function Faux.creer(chemin)
 		J.Parent = joueurs
 		sig(joueurs, "PlayerAdded"):tirer(J)
 		F.client = ps:FindFirstChild("Client")
+		if F.chargement then -- (facultatif : l'écran de chargement, pour tests/chargement.luau)
+			table.insert(F.fils, { nom = "Chargement", fil = lancer(function() F.executerClient(services.ReplicatedFirst.Premier.Chargement) end) })
+		end
 		for _, s in ps:GetDescendants() do
 			if donnees[s].classe == "LocalScript" and not (F.ignorer and F.ignorer[donnees[s].nom]) then table.insert(F.fils, { nom = donnees[s].nom, fil = lancer(function() F.executerClient(s) end) }) end
 		end

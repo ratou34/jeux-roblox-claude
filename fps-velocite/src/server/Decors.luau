@@ -96,11 +96,12 @@ local function rassembler(lieux: { Instance }): number
 	if #trouves == 0 then
 		return 0
 	end
-	local reserve = ServerStorage:FindFirstChild("DecorsRanges")
+	-- (dans ReplicatedStorage : l'écran de chargement des joueurs peut les préparer à l'avance)
+	local reserve = ReplicatedStorage:FindFirstChild("DecorsRanges")
 	if not reserve then
 		local r = Instance.new("Folder")
 		r.Name = "DecorsRanges"
-		r.Parent = ServerStorage
+		r.Parent = ReplicatedStorage
 		reserve = r
 	end
 	local nb = 0

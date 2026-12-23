@@ -35,6 +35,11 @@
         "Boutique": { "$className": "RemoteFunction" }
       }
     },
+    "ReplicatedFirst": {
+      "Premier": {
+        "$path": "src/premier"
+      }
+    },
     "ServerScriptService": {
       "Serveur": {
         "$path": "src/server"

@@ -332,3 +332,4 @@ end)
 
 Sons.precharger()
 aller("Accueil")
+joueur:SetAttribute("InterfacePrete", true) -- (l'écran de chargement peut s'effacer : premier/Chargement.client.luau)
