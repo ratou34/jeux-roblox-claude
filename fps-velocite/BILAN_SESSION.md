@@ -6,7 +6,7 @@ date du 23 décembre, 2 h 15 (UTC), soit environ 4 heures de travail.
 ## Ce qui est nouveau dans le jeu
 
 **Les duels (le cœur du jeu)**
-- Modes **1V1** et **2V2**, en 5 manches gagnantes, avec 6 petites arènes faites exprès.
+- Modes **1V1** et **2V2**, en 5 manches gagnantes, avec **8 petites arènes** faites exprès.
 - Des **rangs** et des trophées, des cadeaux quand on monte de rang, et un **classement mondial**.
 - Des **saisons** d'un mois : à la fin, un cadeau selon ton meilleur rang, puis tu repars avec la moitié de tes trophées.
 - On peut défier un ami, demander une **revanche**, et montrer un ennemi à son coéquipier (touche F).

@@ -10,7 +10,7 @@ export type Arene = { id: string, nom: string, description: string, theme: strin
 
 local rgb = Color3.fromRGB
 
-ArenesDuel.ORDRE = { "Ruelle", "Terrasse", "Fournaise", "Sas", "Sanctuaire", "Crevasse" }
+ArenesDuel.ORDRE = { "Ruelle", "Terrasse", "Fournaise", "Sas", "Sanctuaire", "Crevasse", "Anneau", "Atrium" }
 
 ArenesDuel.liste = {
 	Ruelle = { id = "Ruelle", nom = "Ruelle néon", theme = "Neon", accent = rgb(0, 225, 255), contour = rgb(255, 236, 40), description = "Deux immeubles, une passerelle, des murs partout. Celui qui court le plus haut gagne." },
@@ -19,6 +19,8 @@ ArenesDuel.liste = {
 	Sas = { id = "Sas", nom = "Sas 7", theme = "Orbite", accent = rgb(90, 190, 255), contour = rgb(255, 48, 60), description = "Un quai de chargement dans l'espace. Des conteneurs à escalader, deux coursives." },
 	Sanctuaire = { id = "Sanctuaire", nom = "Sanctuaire", theme = "Temple", accent = rgb(60, 230, 160), contour = rgb(255, 40, 90), description = "Une pyramide, le soin au sommet. Qui osera monter le chercher ?" },
 	Crevasse = { id = "Crevasse", nom = "Crevasse", theme = "Glacier", accent = rgb(150, 215, 255), contour = rgb(255, 34, 60), description = "Un couloir de glace étroit et profond. Tout se joue sur les parois." },
+	Anneau = { id = "Anneau", nom = "L'Anneau", theme = "Orbite", accent = rgb(176, 96, 255), contour = rgb(255, 214, 40), description = "Une centrifugeuse. Cours sur le mur sans jamais t'arrêter : il n'a pas de fin." },
+	Atrium = { id = "Atrium", nom = "Atrium", theme = "Neon", accent = rgb(255, 176, 70), contour = rgb(70, 255, 225), description = "Trois étages de balcons. Petit au sol, immense en hauteur : regarde en l'air." },
 } :: { [string]: Arene }
 
 return ArenesDuel

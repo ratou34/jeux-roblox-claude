@@ -61,9 +61,9 @@ function CartesUI.tuile(parent: Instance, id: string, taille: UDim2, ordre: numb
 	UI.arrondi(c)
 	local cote = taille.X.Offset - 16
 	local plan = CartesUI.plan(c, id, cote, UI.CLAIR, accent:Lerp(UI.BLANC, 0.35))
-	plan.Position = UDim2.fromOffset(8, 8)
+	plan.Position = UDim2.fromOffset(8, math.max(8, (taille.Y.Offset - 40 - cote) // 2))
 	local bas = UI.cadre({ Size = UDim2.new(1, 0, 0, 40), Position = UDim2.fromScale(0, 1), AnchorPoint = Vector2.new(0, 1), BackgroundColor3 = UI.PANNEAU, ZIndex = 2 }, c)
-	local nom = UI.texte({ Size = UDim2.new(1, -24, 1, 0), Position = UDim2.fromOffset(12, 0), Text = CartesUI.nom(id), TextSize = if taille.X.Offset < 160 then 17 else 19, ZIndex = 3 }, bas)
+	local nom = UI.texte({ Size = UDim2.new(1, -16, 1, 0), Position = UDim2.fromOffset(10, 0), Text = CartesUI.nom(id), TextSize = if taille.X.Offset < 160 then 17 else 19, ZIndex = 3 }, bas)
 	local etiquette = UI.texte({ Size = UDim2.fromOffset(104, 28), TextSize = 17, TextColor3 = UI.BLANC, BackgroundColor3 = UI.ACCENT, TextXAlignment = Enum.TextXAlignment.Center, Visible = false, ZIndex = 4 }, c)
 	local active = false
 	local function peindre(survol: boolean)

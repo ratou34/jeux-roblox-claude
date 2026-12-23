@@ -109,6 +109,9 @@
 - **2 h 58** : saisons d'un mois (décembre 2026 = saison 1). Cadeau selon le meilleur rang, moitié des trophées, classement
   neuf. Une vieille sauvegarde ne perd rien en arrivant. Test `tests/saisons.luau` : réussi. Suite complète d'avant : 43 bons,
   1 raté (2V2, corrigé depuis et repassé 12 fois).
+- **3 h 11** : deux arènes de duel de plus. **L'Anneau** (mur à douze côtés, sans fin) et **Atrium** (trois étages de balcons).
+  Mon vérificateur a trouvé quatre trampolines mal placés, corrigés. Six matchs de bots : manches de 5 à 23 s, aucun blocage.
+  Vues en 3D dans Blender. À vérifier dans Studio : la lumière de l'Atrium et les anneaux qui tournent.
 - **Poids des cartes** : compté sur les vrais modèles (Temple 1,55 million de triangles, Toits 1,5). Presque tout vient
   des façades répétées. Pas touché : il faudrait réimporter des modèles, et le gain ne se mesure que dans Studio.
 

@@ -3,7 +3,7 @@
 Un **FPS Roblox basé sur le mouvement** : glissades, courses sur les murs, double saut, dash,
 grappin, escalade, frappe au sol, bunny hop et rocket jump. Celui qui bouge le mieux gagne.
 
-- **Le cœur du jeu : les duels 1V1 et 2V2**, en 5 manches gagnantes, sur **6 petites arènes** faites pour ça, avec un
+- **Le cœur du jeu : les duels 1V1 et 2V2**, en 5 manches gagnantes, sur **8 petites arènes** faites pour ça, avec un
   **rang** (de Bronze à Vélocité) et des trophées. On défie ses amis, ou on tombe sur un bot de son niveau.
   On peut aussi imposer **une seule arme** à tout le monde (duel au sniper, au fusil à pompe…).
 - **La grande arène** : 6 grandes cartes et 2 modes, Mêlée et Surtension (porte le noyau : plus tu vas vite, plus tu marques).
@@ -128,6 +128,8 @@ qui rapportent des Éclats la première fois). Les temps sont dans `src/shared/P
 | Sas 7         | Station orbitale  | un quai de chargement dans l'espace, deux coursives                   |
 | Sanctuaire    | Temple perdu      | une pyramide, le soin au sommet                                       |
 | Crevasse      | Base boréale      | un couloir de glace étroit, un pont suspendu                          |
+| L'Anneau      | Station orbitale  | une centrifugeuse à douze côtés : un mur sans fin, le soin au centre  |
+| Atrium        | Arène Néon        | trois étages de balcons : petit au sol, immense en hauteur            |
 
 Chaque arène est un fichier de `src/server/CartesDuel/`. On ne dessine qu'**une moitié** : l'autre est la même, tournée d'un
 demi-tour, donc c'est toujours équitable. Le déroulement est dans `src/server/Duels.luau`, les réglages dans `Config.DUEL`.
@@ -607,7 +609,7 @@ fps-velocite/
     │   ├── Signaux.luau         montrer un ennemi à son équipe
     │   ├── Classement.luau      le classement mondial des trophées
     │   ├── ChantierDuel.luau    les outils pour construire une arène de duel
-    │   ├── CartesDuel/          les 6 arènes de duel
+    │   ├── CartesDuel/          les 8 arènes de duel
     │   ├── Surtension.luau      le noyau : qui le porte, les points
     │   ├── Entrainement.luau    construit les parcours et vérifie les temps
     │   ├── Combat.luau          tirs vérifiés (anti-triche), roquettes, dégâts, sons des mouvements
