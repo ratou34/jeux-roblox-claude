@@ -25,6 +25,7 @@ local Entrees = require(Client.Entrees)
 local Etat = require(Client.Etat)
 local RangUI = require(Client.RangUI)
 local Scores = require(Client.Scores)
+local Survol = require(Client.Survol)
 local UI = require(Client.UI)
 
 local joueur = Players.LocalPlayer
@@ -130,9 +131,9 @@ end
 --------------------------------------------------------------------------------
 
 local presentation = UI.boite({ Size = UDim2.fromScale(1, 1), Visible = false, ZIndex = 20 }, racine)
-UI.cadre({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = UI.FOND, BackgroundTransparency = 0.35, ZIndex = 20 }, presentation)
-local titreCarte = UI.texte({ Size = UDim2.new(1, 0, 0, 70), Position = UDim2.fromScale(0, 0.14), Font = UI.TITRE, TextSize = 72, TextXAlignment = CENTRE, ZIndex = 22 }, presentation)
-local titreMode = UI.texte({ Size = UDim2.new(1, 0, 0, 28), Position = UDim2.new(0, 0, 0.14, 76), Font = UI.TEXTE, TextSize = 24, TextXAlignment = CENTRE, ZIndex = 22 }, presentation)
+UI.cadre({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = UI.FOND, BackgroundTransparency = 0.6, ZIndex = 20 }, presentation)
+local titreCarte = UI.ombre(UI.texte({ Size = UDim2.new(1, 0, 0, 70), Position = UDim2.fromScale(0, 0.14), Font = UI.TITRE, TextSize = 72, TextXAlignment = CENTRE, ZIndex = 22 }, presentation))
+local titreMode = UI.ombre(UI.texte({ Size = UDim2.new(1, 0, 0, 28), Position = UDim2.new(0, 0, 0.14, 76), Font = UI.TEXTE, TextSize = 24, TextXAlignment = CENTRE, ZIndex = 22 }, presentation))
 local bandes: { Frame } = {}
 for i, couleur in { BLEU, ROUGE } do
 	bandes[i] = UI.cadre({ Size = UDim2.new(0.5, 0, 0, 300), Position = UDim2.fromScale(if i == 1 then 0 else 0.5, 0.36), BackgroundColor3 = couleur, BackgroundTransparency = 0.12, ZIndex = 21 }, presentation)
@@ -193,7 +194,14 @@ local function presenter()
 			carteJoueur(bandes[i], c, i == 1, k, #liste)
 		end
 	end
+	if duel ~= d or lire("Etat") ~= "Depart" then
+		return
+	end
 	presentation.Visible = true
+	local centre = lire("Centre")
+	if typeof(centre) == "Vector3" then
+		Survol.commencer(centre)
+	end
 	bandes[1].Position, bandes[2].Position = UDim2.fromScale(-0.5, 0.36), UDim2.fromScale(1, 0.36)
 	versus.Size = UDim2.fromOffset(10, 10)
 	UI.anim(bandes[1], 0.4, { Position = UDim2.fromScale(0, 0.36) }, Enum.EasingStyle.Quint)
@@ -598,6 +606,7 @@ local function surEtat()
 			local reste = (tonumber(lire("FinPhase")) or 0) - workspace:GetServerTimeNow()
 			if premiere and reste < 3.3 then
 				premiere = false
+				Survol.plonger()
 				finirPresentation()
 			end
 			local n = math.ceil(reste)
@@ -618,6 +627,7 @@ local function surEtat()
 			task.wait(0.05)
 		end
 	elseif etat == "EnCours" then
+		Survol.arreter()
 		presentation.Visible = false
 		if Etat.compter then
 			Etat.compter("GO !", UI.BLANC)
@@ -672,6 +682,7 @@ local function sortir()
 	Etat.duel = nil
 	Etat.fige = false
 	presentation.Visible = false
+	Survol.arreter()
 	suivre(nil)
 	Eclairage.duel(nil)
 	local g = ReplicatedStorage:GetAttribute("Gravite")

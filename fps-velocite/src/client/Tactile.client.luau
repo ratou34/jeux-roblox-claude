@@ -162,7 +162,7 @@ camera:GetPropertyChangedSignal("ViewportSize"):Connect(placer)
 local prochain = 0
 local grappinPret = true
 RunService.RenderStepped:Connect(function()
-	local visible = Entrees.genre() == "Tactile" and not Etat.menuOuvert
+	local visible = Entrees.genre() == "Tactile" and not Etat.menuOuvert and not Etat.hudCache
 	if gui.Enabled ~= visible then
 		gui.Enabled = visible
 	end

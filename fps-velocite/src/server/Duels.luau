@@ -649,6 +649,7 @@ function Duels.lancer(modeId: string, equipes: { { Player } }, voeux: { string }
 	config.Parent = dossierEtats
 
 	local arene = Chantier.construire(carte, place, dossierArenes, id)
+	config:SetAttribute("Centre", arene.centre)
 	local niveau, nb = 0, 0
 	for _, equipe in equipes do
 		for _, j in equipe do

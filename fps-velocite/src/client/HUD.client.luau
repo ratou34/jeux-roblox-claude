@@ -831,13 +831,13 @@ end
 
 RunService.RenderStepped:Connect(function(dt: number)
 	local t = os.clock()
-	local visible = not Etat.menuPrincipal and not Etat.pageOuverte and not Etat.bilanOuvert and not Etat.resultatOuvert
+	local visible = not Etat.menuPrincipal and not Etat.pageOuverte and not Etat.bilanOuvert and not Etat.resultatOuvert and not Etat.hudCache
 	if gui.Enabled ~= visible then
 		gui.Enabled = visible
 		tableau.cadre.Visible = false
 		if visible and premiereFois and Etat.entrainement == nil then
 			premiereFois = false
-			montrerAide(14)
+			montrerAide(if Etat.duel then 9 else 14)
 			if Etat.duel then
 				modeAnnonce = "" -- la présentation du duel est dans Duel.client.luau
 			elseif Sons.etat() == "ok" or Sons.etat() == "chargement" then

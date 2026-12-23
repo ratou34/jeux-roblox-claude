@@ -142,6 +142,10 @@
 - **5 h 21** : deuxième collection d'objets de saison : élimination **Éclipse** (Or), corde **Constellation** (Platine), traînée **Couronne
   solaire** (Diamant). Les collections alternent d'une saison à l'autre (`Saisons.collection`) ; l'arsenal et la fiche disent à quelle
   saison chaque objet se gagne. Scènes et vignettes regardées en 3D, deux vignettes corrigées. Saisons, cosmétiques, économie : OK.
+- **5 h 55** : suite complète avec les nouveaux objets de saison : 52/52. Nouveau : le **survol**. Pendant la présentation d'un duel, la caméra
+  montre l'arène de haut (34 studs, moins sous un plafond), puis plonge dans les yeux du joueur au compte à rebours. La vraie visée n'est
+  jamais touchée, et le reste de l'affichage attend. Coupé par le mode confort. Nouveau test `tests/survol.luau` (8 arènes). Test
+  Surtension capricieux (1 fois sur 9 : le joueur venait d'être éliminé par un bot) rendu fiable : 12 sur 12.
 - **Poids des cartes** : compté sur les vrais modèles (Temple 1,55 million de triangles, Toits 1,5). Presque tout vient
   des façades répétées. Pas touché : il faudrait réimporter des modèles, et le gain ne se mesure que dans Studio.
 

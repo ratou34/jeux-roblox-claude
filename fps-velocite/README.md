@@ -627,6 +627,7 @@ fps-velocite/
     │   ├── Entrainement.client.luau le tutoriel et le chronomètre
     │   ├── Stand.client.luau    le stand de tir : cibles, score, précision
     │   ├── Signaux.client.luau  2V2 : montrer un ennemi à son coéquipier
+    │   ├── Survol.luau             la caméra au-dessus de l'arène, avant un duel
     │   ├── Duel.client.luau        le duel à l'écran : présentation, score, résultat, invitations
     │   ├── Saison.client.luau      l'écran de fin de saison
     │   ├── ActionFinale.luau       fin de duel : la dernière élimination revue au ralenti
@@ -689,6 +690,7 @@ lune run tests/effets_skins.luau build/Velocite.rbxlx     # tous les effets de t
 | `cosmetiques.luau`        | joue chaque élimination, traînée et corde                                         |
 | `performances.luau`       | nombre d'objets par carte et travail à chaque image                               |
 | `manette.luau`                 | la manette : stick, aide à la visée au sol, vibrations                        |
+| `survol.luau`            | la caméra au-dessus de l'arène pendant la présentation, puis le retour sans toucher à la visée |
 | `ecrans.js`, `rendu_scene.py` | dessinent les écrans et les scènes 3D de la partie simulée                    |
 
 Ils ne remplacent pas un essai dans Roblox : la physique, les lumières et le réseau y sont imités.

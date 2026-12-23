@@ -34,6 +34,10 @@ photo("bots")
 local p = RS.NoyauPorteur.Value
 if p then Surtension.lacher(p) F.avancer(0.2) end
 F.avancer(1.5)
+-- (les bots se sont battus : si le joueur vient d'être éliminé, on attend qu'il revienne)
+local t0 = F.horloge
+while not (J.Character and J.Character:FindFirstChild("Humanoid") and J.Character.Humanoid.Health > 0) and F.horloge - t0 < 10 do F.avancer(0.25) end
+J.Character.Humanoid.Health = 100
 for _, b in Combattants.bots() do local q = Combattants.personnage(b) if q then q:PivotTo(CF.new(200, 60, 200)) end end
 if RS.NoyauPorteur.Value then Surtension.lacher(RS.NoyauPorteur.Value) end
 local pos = RS:GetAttribute("NoyauPosition")
