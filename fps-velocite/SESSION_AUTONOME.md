@@ -117,6 +117,9 @@
 - **3 h 33** : suite complète avec les deux nouvelles arènes : 51 sur 52. Le raté était un vrai trou : en annonçant une vitesse
   énorme, un tricheur pouvait tirer de n'importe où. L'écart accepté a maintenant un plafond. Triche 4 fois sur 4 réussie,
   tir et duels 1V1 et 2V2 réussis. **À vérifier en ligne, à deux** : que les tirs touchent bien avec du vrai délai internet.
+- **3 h 41** : le faux Roblox signale maintenant ce que le vrai ne saurait ni envoyer ni sauvegarder (tables mélangées, objets
+  dans une sauvegarde…) : rien de tel trouvé dans les 9 tests relancés. Le test 2V2 ratait parfois, car le bot coéquipier se faisait
+  éliminer pendant l'attente : test corrigé et rendu plus strict, 12 fois sur 12.
 - **Poids des cartes** : compté sur les vrais modèles (Temple 1,55 million de triangles, Toits 1,5). Presque tout vient
   des façades répétées. Pas touché : il faudrait réimporter des modèles, et le gain ne se mesure que dans Studio.
 

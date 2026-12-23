@@ -132,13 +132,17 @@ end photo("signal")
 verifier(repere() ~= nil and vu(" m"), "la distance est écrite")
 local premier = repere() F.touche("F") F.avancer(0.1) verifier(repere() == premier, "pas deux signaux coup sur coup")
 F.avancer(4.5) verifier(repere() == nil, "le repère s'efface")
-if J.Character.Humanoid.Health <= 0 or etat() ~= "EnCours" then attendre("FinManche", 60) attendre("EnCours", 10) F.avancer(0.2) end
+local function tousVivants() for _, c in { J, ami, table.unpack(ennemis(J)) } do local p = Combattants.personnage(c) if not p or p.Humanoid.Health <= 0 then return false end end return etat() == "EnCours" end
+if not tousVivants() then attendre("FinManche", 90) attendre("EnCours", 10) F.avancer(0.2) end
 F.dire(J, RS.Remotes.Signal, J.Character.HumanoidRootPart.Position * (0 / 0)) F.dire(J, RS.Remotes.Signal, ami) F.dire(J, RS.Remotes.Signal, "x") F.avancer(0.1)
 verifier(repere() == nil, "un signal invalide est ignoré")
 m = ennemis(J)
-tuer(J, m[1]) F.avancer(0.5) verifier(etat() == "EnCours", "un coéquipier vivant : la manche continue") photo("mort_2v2")
-F.avancer(2.6) photo("spectateur")
-if etat() == "EnCours" and Combattants.personnage(ami).Humanoid.Health > 0 then verifier(vu("Tu regardes"), "éliminé, on regarde son coéquipier") end
+-- (les bots continuent de se battre : on les soigne, sinon la manche peut finir toute seule pendant qu'on regarde)
+local function regarder(duree) for _ = 1, math.round(duree / 0.1) do for _, c in { ami, m[1], m[2] } do Combattants.personnage(c).Humanoid.Health = 100 end F.avancer(0.1) end end
+for _, c in { ami, m[1], m[2] } do assert(Combattants.personnage(c).Humanoid.Health > 0, "un bot est déjà éliminé") end
+tuer(J, m[1]) regarder(0.5) verifier(etat() == "EnCours", "un coéquipier vivant : la manche continue") photo("mort_2v2")
+regarder(2.6) photo("spectateur")
+verifier(vu("Tu regardes"), "éliminé, on regarde son coéquipier")
 for _, e in m do tuer(e, ami) end F.avancer(0.4)
 verifier(etat() == "FinManche", "la manche se termine") attendre("EnCours", 10) verifier(repere() == nil, "plus de repère")
 verifier(J.Character and J.Character.Humanoid.Health == 100, "tout le monde revient")

@@ -327,11 +327,47 @@ function Faux.creer(chemin)
 	function M.GetMass() return 12 end
 
 	-- RemoteEvent / RemoteFunction (un seul joueur)
-	local function copie(...) return ... end
-	function M.FireServer(r, ...) local a = table.pack(...) task.defer(function() F.messages = (F.messages or 0) + 1 sig(r, "OnServerEvent"):tirer(F.joueur, table.unpack(a, 1, a.n)) end) end
-	function M.FireClient(r, j, ...) assert(donnees[j].classe == "Player") if j ~= F.joueur then local l = F.recus or {} F.recus = l table.insert(l, { j, r.Name, ... }) return end local a = table.pack(copie(...)) task.defer(function() sig(r, "OnClientEvent"):tirer(table.unpack(a, 1, a.n)) end) end
-	function M.FireAllClients(r, ...) local a = table.pack(...) task.defer(function() sig(r, "OnClientEvent"):tirer(table.unpack(a, 1, a.n)) end) end
-	function M.InvokeServer(r, ...) task.wait(0.05) return donnees[r].props.OnServerInvoke(F.joueur, ...) end
+	-- Roblox copie ce qu'on envoie, et perd sans rien dire ce qu'il ne sait pas copier : ici, on le signale.
+	-- `sauvegarde` : pour un DataStore, qui ne garde que du texte, des nombres et des oui/non.
+	local function copier(v, ou, sauvegarde, vus)
+		local t = if v ~= nil and donnees[v] then "Instance" else typeof(v)
+		if t == "table" then
+			vus = vus or {}
+			if vus[v] then error(`{ou} : une table qui se contient elle-même`, 0) end
+			vus[v] = true
+			if getmetatable(v) then error(`{ou} : une table avec une métatable`, 0) end
+			local r, textes, nombres = {}, 0, 0
+			for cle, x in v do
+				if type(cle) == "string" then textes += 1
+				elseif type(cle) == "number" then nombres += 1
+				else error(`{ou} : clé de type {typeof(cle)}`, 0) end
+				r[cle] = copier(x, `{ou}.{tostring(cle)}`, sauvegarde, vus)
+			end
+			if textes > 0 and nombres > 0 then error(`{ou} : clés en texte et en nombres mélangées`, 0) end
+			if nombres > 0 and nombres ~= #v then error(`{ou} : liste à trous`, 0) end
+			vus[v] = nil
+			return r
+		elseif t == "function" or t == "thread" then error(`{ou} : {t}`, 0)
+		elseif sauvegarde then
+			if t ~= "string" and t ~= "number" and t ~= "boolean" and t ~= "nil" then error(`{ou} : {t} ne se sauvegarde pas`, 0) end
+			if t == "number" and (v ~= v or math.abs(v) == math.huge) then error(`{ou} : {v} ne se sauvegarde pas`, 0) end
+			if t == "string" and not utf8.len(v) then error(`{ou} : texte illisible`, 0) end
+		end
+		return v
+	end
+	F.copier = copier
+	local function envoi(nom, ...)
+		local a = table.pack(...)
+		for i = 1, a.n do
+			local ok, x = pcall(copier, a[i], `{nom}[{i}]`)
+			if ok then a[i] = x else table.insert(F.erreurs, "envoi impossible : " .. x) end
+		end
+		return a
+	end
+	function M.FireServer(r, ...) local a = envoi(r.Name, ...) task.defer(function() F.messages = (F.messages or 0) + 1 sig(r, "OnServerEvent"):tirer(F.joueur, table.unpack(a, 1, a.n)) end) end
+	function M.FireClient(r, j, ...) assert(donnees[j].classe == "Player") if j ~= F.joueur then local l = F.recus or {} F.recus = l table.insert(l, { j, r.Name, table.unpack(envoi(r.Name, ...)) }) return end local a = envoi(r.Name, ...) task.defer(function() sig(r, "OnClientEvent"):tirer(table.unpack(a, 1, a.n)) end) end
+	function M.FireAllClients(r, ...) local a = envoi(r.Name, ...) task.defer(function() sig(r, "OnClientEvent"):tirer(table.unpack(a, 1, a.n)) end) end
+	function M.InvokeServer(r, ...) local a = envoi(r.Name, ...) task.wait(0.05) return table.unpack(envoi(r.Name .. " (réponse)", donnees[r].props.OnServerInvoke(F.joueur, table.unpack(a, 1, a.n)))) end
 
 	----------------------------------------------------------------------------
 	-- Le jeu, chargé depuis le vrai fichier
@@ -539,7 +575,7 @@ function Faux.creer(chemin)
 	donnees[service("DataStoreService")].extra = { GetOrderedDataStore = function(_, nom) if F.magasin == nil then error("jeu pas publié") end F.trophees = F.trophees or {} if F.classementOuvert ~= nil and F.classementOuvert ~= nom then table.clear(F.trophees) end F.classementOuvert = nom return {
 		SetAsync = function(_, k, v) assert(type(k) == "string" and v == math.floor(v)) F.trophees[k] = v end,
 		GetSortedAsync = function(_, montant, n) local l = {} for k, v in F.trophees do table.insert(l, { key = k, value = v }) end table.sort(l, function(a, b) return if montant then a.value < b.value else a.value > b.value end) return { GetCurrentPage = function() return table.move(l, 1, math.min(n, #l), 1, {}) end } end,
-	} end, GetDataStore = function() if F.magasin == nil then error("jeu pas publié") end return { GetAsync = function(_, k) return F.magasin[k] end, UpdateAsync = function(_, k, f) if (F.pannes or 0) > 0 then F.pannes -= 1 error("DataStore saturé") end local v = F.magasin[k] local r = f(if type(v) == "table" then table.clone(v) else v) if r ~= nil then F.magasin[k] = r return r end return v end, SetAsync = function(_, k, v) F.magasin[k] = v end } end }
+	} end, GetDataStore = function() if F.magasin == nil then error("jeu pas publié") end return { GetAsync = function(_, k) return copier(F.magasin[k], k, true) end, UpdateAsync = function(_, k, f) if (F.pannes or 0) > 0 then F.pannes -= 1 error("DataStore saturé") end local v = F.magasin[k] local r = f(copier(v, k, true)) if r ~= nil then local bon, x = pcall(copier, r, k, true) if not bon then table.insert(F.erreurs, "sauvegarde impossible : " .. x) error(x) end F.magasin[k] = x return copier(x, k, true) end return v end, SetAsync = function(_, k, v) F.magasin[k] = v end } end }
 	-- F.pieces (facultatif) : { ["73733176316301"] = { { nom, taille, centre } … } }, les vraies pièces des .glb
 	donnees[service("InsertService")].extra = { LoadAsset = function(_, id)
 		local liste = F.pieces and F.pieces[tostring(id)]
