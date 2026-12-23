@@ -1,10 +1,10 @@
 """🏗️ LES DÉCORS 3D DES CARTES
 Modélise les décors de chaque carte, cuit leurs textures (couleur, métal, rugosité, relief) et exporte :
-  blender/export/VelociteDecors.glb     le fichier à importer dans Roblox Studio
+  blender/export/VelociteDecors.glb     le fichier à importer dans Roblox Studio (VelociteDecors2.glb : la Base boréale)
   src/shared/Decors3D.luau              la liste des modèles, lue par le jeu
 
-  python blender/generer_decors.py -- Neon            modélise et cuit une carte (Commun, Neon, Toits, Forge, Orbite, Temple)
-  python blender/generer_decors.py -- assembler       réunit toutes les cartes dans un seul fichier
+  python blender/generer_decors.py -- Neon            modélise et cuit une carte (Commun, Neon, Toits, Forge, Orbite, Temple, Navire, Glacier)
+  python blender/generer_decors.py -- assembler       réunit les cartes, paquet par paquet (ajouter VelociteDecors2 : ce paquet seulement)
   options : --brouillon (petites textures, rapide)    --sans-cuire (formes seulement)
 """
 import bpy, bmesh, importlib, json, math, os, sys
@@ -17,7 +17,8 @@ sys.path.insert(0, ICI)
 ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 EXPORT = os.path.join(ICI, "export")
 DOSSIER = os.path.join(EXPORT, "decors")
-CARTES = ("Commun", "Neon", "Toits", "Forge", "Orbite", "Temple")
+CARTES = ("Commun", "Neon", "Toits", "Forge", "Orbite", "Temple", "Navire", "Glacier")
+PAQUETS = {"VelociteDecors": CARTES[:6], "VelociteDecors2": CARTES[6:]}  # un fichier à importer par paquet
 BROUILLON = "--brouillon" in ARGS
 MAX_TRI = 9500
 
@@ -410,43 +411,50 @@ def exporter(chemin):
                               export_materials="EXPORT", export_attributes=False)
 
 
-def assembler():
-    bpy.ops.wm.read_factory_settings(use_empty=True)
+def assembler(seulement=None):
+    """Réunit les cartes, paquet par paquet. seulement : ne réexporte que ce paquet (la liste, elle, est toujours complète)."""
     tout = {}
-    for nom in CARTES:
-        chemin = os.path.join(DOSSIER, f"{nom}.glb")
-        if not os.path.exists(chemin):
-            print("  manque", nom)
+    for rang, (paquet, cartes) in enumerate(PAQUETS.items(), 1):
+        for nom in cartes:
+            chemin = os.path.join(DOSSIER, f"{nom}.json")
+            if not os.path.exists(chemin):
+                print("  manque", nom)
+                continue
+            for modele, d in json.load(open(chemin)).items():
+                tout[modele] = {"carte": nom, "paquet": rang, **d}
+        if seulement and paquet != seulement:
             continue
-        avant = set(bpy.data.objects)
-        bpy.ops.import_scene.gltf(filepath=chemin)
-        nouveaux = {o.name: o for o in set(bpy.data.objects) - avant}
-        for modele, d in json.load(open(os.path.join(DOSSIER, f"{nom}.json"))).items():
-            tout[modele] = {"carte": nom, **d}
-            for zone in d["pieces"]:  # une rangée par carte
-                nouveaux[f"D_{modele}_{zone}"].location.y += 260 * CARTES.index(nom)
-    bpy.ops.object.select_all(action="SELECT")
-    exporter(os.path.join(EXPORT, "VelociteDecors.glb"))
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        for nom in cartes:
+            avant = set(bpy.data.objects)
+            bpy.ops.import_scene.gltf(filepath=os.path.join(DOSSIER, f"{nom}.glb"))
+            nouveaux = {o.name: o for o in set(bpy.data.objects) - avant}
+            for modele, d in tout.items():
+                if d["carte"] == nom:
+                    for zone in d["pieces"]:  # une rangée par carte
+                        nouveaux[f"D_{modele}_{zone}"].location.y += 260 * cartes.index(nom)
+        bpy.ops.object.select_all(action="SELECT")
+        exporter(os.path.join(EXPORT, f"{paquet}.glb"))
+        print(f"{paquet} : {os.path.getsize(os.path.join(EXPORT, paquet + '.glb')) / 1e6:.1f} Mo")
     v = lambda t: "V(" + ", ".join(f"{a:g}" for a in t) + ")"
-    L = ["--!strict", "-- 🏗️ LES DÉCORS 3D DES CARTES : la liste des modèles de blender/export/VelociteDecors.glb.",
+    L = ["--!strict", "-- 🏗️ LES DÉCORS 3D DES CARTES : la liste des modèles de blender/export/VelociteDecors.glb et VelociteDecors2.glb.",
          "-- Fichier généré par blender/generer_decors.py : ne pas modifier à la main.", "",
          "local V = Vector3.new", "",
          "export type Piece = { centre: Vector3, taille: Vector3 }",
-         "export type Modele = { carte: string, x: number, centre: Vector3, taille: Vector3, pieces: { [string]: Piece } }", "",
+         "export type Modele = { carte: string, paquet: number, x: number, centre: Vector3, taille: Vector3, pieces: { [string]: Piece } }", "",
          "return {"]
     for m, d in tout.items():
-        L.append(f'\t{m} = {{ carte = "{d["carte"]}", x = {d["x"]:g}, centre = {v(d["centre"])}, taille = {v(d["taille"])}, pieces = {{')
+        L.append(f'\t{m} = {{ carte = "{d["carte"]}", paquet = {d["paquet"]}, x = {d["x"]:g}, centre = {v(d["centre"])}, taille = {v(d["taille"])}, pieces = {{')
         for z, p in d["pieces"].items():
             L.append(f'\t\t{z} = {{ centre = {v(p["centre"])}, taille = {v(p["taille"])} }},')
         L.append("\t} },")
     L.append("} :: { [string]: Modele }")
     open(os.path.join(ICI, "..", "src", "shared", "Decors3D.luau"), "w").write("\n".join(L) + "\n")
-    print(f"{len(tout)} modèles, {sum(len(d['pieces']) for d in tout.values())} meshes, "
-          f"{os.path.getsize(os.path.join(EXPORT, 'VelociteDecors.glb')) / 1e6:.1f} Mo")
+    print(f"{len(tout)} modèles, {sum(len(d['pieces']) for d in tout.values())} meshes")
 
 
 if "assembler" in ARGS:
-    assembler()
+    assembler(next((a for a in ARGS if a in PAQUETS), None))
 for c in CARTES:
     if c in ARGS:
         carte(c)

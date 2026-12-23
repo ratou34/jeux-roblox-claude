@@ -1,6 +1,6 @@
 --!strict
 -- 🏗️ LES DÉCORS 3D
--- Range les modèles de blender/export/VelociteDecors.glb (importés dans Studio, ou chargés avec leur ID),
+-- Range les modèles de blender/export/VelociteDecors.glb et VelociteDecors2.glb (importés dans Studio, ou chargés avec leur ID),
 -- puis les pose sur les cartes. Tant qu'ils ne sont pas là, les cartes gardent leurs formes simples :
 -- le jeu marche pareil, car les collisions viennent toujours des formes simples.
 
@@ -39,12 +39,19 @@ local function nomPropre(nom: string): string
 	return n
 end
 
-local function compter(): (number, number)
+-- Les fichiers à importer, dans l'ordre de leur numéro de paquet
+local FICHIERS = { "VelociteDecors.glb", "VelociteDecors2.glb" }
+
+local function compter(paquet: number): (number, number)
 	local nb, total = 0, 0
-	for nom in attendus do
-		total += 1
-		if meshes[nom] then
-			nb += 1
+	for nom, modele in Decors3D do
+		if modele.paquet == paquet then
+			for zone in modele.pieces do
+				total += 1
+				if meshes[`D_{nom}_{zone}`] then
+					nb += 1
+				end
+			end
 		end
 	end
 	return nb, total
@@ -129,45 +136,56 @@ local function rassembler(lieux: { Instance }): number
 end
 
 local function bilan()
-	local nb, total = compter()
-	ReplicatedStorage:SetAttribute(
-		"MessageDecors",
-		if nb == 0
-			then "Décors 3D pas encore importés : Importer 3D > VelociteDecors.glb."
-			elseif nb < total then `Décors 3D : {nb} pièces sur {total}. Réimporte VelociteDecors.glb.`
-			else ""
-	)
+	local messages: { string } = {}
+	for paquet, fichier in FICHIERS do
+		local nb, total = compter(paquet)
+		if nb == 0 then
+			table.insert(messages, if paquet == 1 then `Décors 3D pas encore importés : Importer 3D > {fichier}.` else `Décors de la Base boréale : Importer 3D > {fichier}.`)
+		elseif nb < total then
+			table.insert(messages, `Décors 3D : {nb} pièces sur {total}. Réimporte {fichier}.`)
+		end
+	end
+	ReplicatedStorage:SetAttribute("MessageDecors", table.concat(messages, "\n"))
+end
+
+local function telecharger(id: number)
+	local ok, contenu: any = pcall(function(): any
+		return InsertService:LoadAsset(id)
+	end)
+	if not ok then
+		ok, contenu = pcall(function(): any
+			return AssetService:LoadAssetAsync(id)
+		end)
+	end
+	if ok then
+		rassembler({ contenu })
+	else
+		warn(`[Velocite] Roblox refuse l'ID des décors ({id}) : {contenu}`)
+	end
 end
 
 -- Cherche les décors. S'il faut les télécharger (ID dans Config), on patiente un peu pour que la
 -- première carte soit déjà habillée ; au-delà, ils apparaîtront à la carte suivante.
 function Decors.charger()
 	rassembler({ workspace, ServerStorage, ReplicatedStorage })
-	local id = tonumber(ReplicatedStorage:GetAttribute("IdDecors")) or Config.DECORS_3D.ID_MODELE
-	local nb, total = compter()
-	if nb < total and id and id > 0 then
-		local fini = false
-		task.spawn(function()
-			local ok, contenu: any = pcall(function(): any
-				return InsertService:LoadAsset(id)
+	local enCours = 0
+	for paquet in FICHIERS do
+		local id: number? = if paquet == 1
+			then tonumber(ReplicatedStorage:GetAttribute("IdDecors")) or Config.DECORS_3D.ID_MODELE
+			else Config.DECORS_3D.ID_PLUS[paquet]
+		local nb, total = compter(paquet)
+		if nb < total and id and id > 0 then
+			enCours += 1
+			task.spawn(function()
+				telecharger(id)
+				enCours -= 1
+				bilan()
 			end)
-			if not ok then
-				ok, contenu = pcall(function(): any
-					return AssetService:LoadAssetAsync(id)
-				end)
-			end
-			if ok then
-				rassembler({ contenu })
-			else
-				warn(`[Velocite] Roblox refuse l'ID des décors ({id}) : {contenu}`)
-			end
-			fini = true
-			bilan()
-		end)
-		local debut = os.clock()
-		while not fini and os.clock() - debut < Config.DECORS_3D.ATTENTE do
-			task.wait(0.1)
 		end
+	end
+	local debut = os.clock()
+	while enCours > 0 and os.clock() - debut < Config.DECORS_3D.ATTENTE do
+		task.wait(0.1)
 	end
 	bilan()
 end

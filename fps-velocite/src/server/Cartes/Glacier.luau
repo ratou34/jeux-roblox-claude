@@ -5,6 +5,7 @@
 -- on dévale les pistes de luge et on saute par-dessus le canyon.
 -- La carte est symétrique par demi-tour ; seul le navire, au milieu, a un avant et un arrière.
 
+local Decors = require(script.Parent.Parent.Decors)
 local Kit = require(script.Parent.Kit)
 local M = Enum.Material
 local S = Kit.style
@@ -59,7 +60,10 @@ end
 
 -- Bloc de glace dressé : un mur pour courir, au sommet cassé en biais
 local function serac(k: K, x: number, z: number, y: number, large: number, haut: number, tour: number)
-	k:dans(CFrame.new(x, y, z) * CFrame.Angles(0, tour, 0), function()
+	local cf = CFrame.new(x, y, z) * CFrame.Angles(0, tour, 0)
+	local nom = if haut % 2 < 1 then "GlacierSeracA" else "GlacierSeracB"
+	k:habiller(nom, cf, { ech = V(large / 10.6, haut / 19.2, large / 10.6) }, function()
+	k:dans(cf, function()
 		local p = large * 0.75
 		k:bloc(V(large, haut - 2, p), CFrame.new(0, haut / 2 - 2, 0), GLACE)
 		k:coin(V(large, 4, p), CFrame.new(0, haut - 1, 0), GLACE)
@@ -79,10 +83,14 @@ local function serac(k: K, x: number, z: number, y: number, large: number, haut:
 			end
 		end)
 	end)
+	end)
 end
 
 -- Bouquet de cristaux de glace (décor lumineux)
 local function cristaux(k: K, cf: CFrame, taille: number)
+	if k:modele("GlacierCristaux", cf, { ech = Vector3.one * taille * 0.24 }) then
+		return
+	end
 	k:decor(function()
 		k:dans(cf, function()
 			for i = 1, 6 do
@@ -127,6 +135,9 @@ end
 
 -- Balise : un poteau rayé avec un feu qui clignote
 local function balise(k: K, p: Vector3)
+	if k:modele("GlacierBalise", CFrame.new(p)) then
+		return
+	end
 	k:decor(function()
 		for i = 0, 3 do
 			k:cylindre(0.3, 1.6, CFrame.new(p + V(0, 0.8 + i * 1.6, 0)), if i % 2 == 0 then ORANGE else BLANC)
@@ -137,6 +148,9 @@ local function balise(k: K, p: Vector3)
 end
 
 local function lampadaire(k: K, p: Vector3, tour: number)
+	if k:modele("GlacierLampe", CFrame.new(p) * CFrame.Angles(0, tour, 0)) then
+		return
+	end
 	k:decor(function()
 		k:dans(CFrame.new(p) * CFrame.Angles(0, tour, 0), function()
 			k:bloc(V(1.6, 0.8, 1.6), CFrame.new(0, 0.4, 0), SOMBRE)
@@ -159,6 +173,9 @@ end
 
 -- Un manchot curieux
 local function manchot(k: K, p: Vector3, tour: number)
+	if k:modele("GlacierManchot", CFrame.new(p) * CFrame.Angles(0, tour, 0), { ombre = false }) then
+		return
+	end
 	local noir = S(36, 40, 52, M.SmoothPlastic)
 	k:decor(function()
 		k:dans(CFrame.new(p) * CFrame.Angles(0, tour, 0), function()
@@ -176,6 +193,7 @@ local function manchot(k: K, p: Vector3, tour: number)
 end
 
 local function motoneige(k: K, cf: CFrame)
+	k:habiller("GlacierMotoneige", cf, nil, function()
 	k:dans(cf, function()
 		k:bloc(V(2.4, 1.7, 7), CFrame.new(0, 1.5, 0), ORANGE)
 		k:decor(function()
@@ -189,6 +207,7 @@ local function motoneige(k: K, cf: CFrame)
 			k:bloc(V(2.2, 0.2, 0.2), CFrame.new(0, 3.6, -0.6), SOMBRE)
 		end)
 	end)
+	end)
 end
 
 --------------------------------------------------------------------------------
@@ -197,6 +216,7 @@ end
 
 local function navire(k: K)
 	local P = 16
+	k:habiller("NavireCoque", CFrame.identity, nil, function()
 	-- la coque : deux moitiés, avec un tunnel percé au milieu par la glace
 	k:bloc(V(26, 18, 32), CFrame.new(0, 7, -23), COQUE)
 	k:bloc(V(26, 18, 38), CFrame.new(0, 7, 28), COQUE)
@@ -205,8 +225,8 @@ local function navire(k: K)
 	k:coin(V(18, 13, 22), CFrame.new(6.5, 7, -50) * CFrame.Angles(0, 0, -math.pi / 2), COQUE)
 	-- le pont
 	k:bloc(V(26, 0.6, 86), CFrame.new(0, P + 0.3, 4), PONT)
-	P += 0.6
 	k:decor(function()
+		P += 0.6
 		for _, c in { -1, 1 } do
 			-- ligne de flottaison, bande blanche, hublots
 			for _, seg in { { -23, 32 }, { 28, 38 } } do
@@ -238,6 +258,8 @@ local function navire(k: K)
 		k:bloc(V(20, 0.3, 0.6), CFrame.new(0, 10.8, 1), N_CYAN)
 		k:bloc(V(24, 0.3, 14), CFrame.new(0, 11, 1), SOMBRE)
 	end)
+	end)
+	P = 16.6
 	k:lumiere(V(0, 7, 1), Color3.fromRGB(110, 220, 255), 26, 2)
 
 	-- la glace qui serre la coque
@@ -246,15 +268,22 @@ local function navire(k: K)
 			local c = if i % 2 == 0 then 1 else -1
 			local z = -40 + i * 5.6
 			if math.abs(z - 1) > 10 and math.abs(z + 20) > 7 then
+				if k:modele(if i % 4 < 2 then "GlacierBlocA" else "GlacierBlocB", CFrame.new(c * (15 + i % 3), 0.3, z) * CFrame.Angles(0, i * 1.3, 0), { ech = Vector3.one * (0.9 + i % 3 * 0.2) }) then
+					continue
+				end
 				k:bloc(V(7, 1.6 + i % 3, 6), CFrame.new(c * (15 + i % 3), 0.2, z) * CFrame.Angles(0.16 * (i % 3 - 1), i, c * 0.3), if i % 3 == 0 then GLACE else BANQUISE)
 			end
 		end
 		for i = 0, 5 do
+			if k:modele(if i % 2 == 0 then "GlacierBlocB" else "GlacierBlocA", CFrame.new((i - 2.5) * 4.6, 0.6, -57 + math.abs(i - 2.5) * 5) * CFrame.Angles(0, i, 0), { ech = V(1.1, 1.5, 1.1) }) then
+				continue
+			end
 			k:bloc(V(6, 2.4, 7), CFrame.new((i - 2.5) * 4.6, 0.4, -56 + math.abs(i - 2.5) * 5) * CFrame.Angles(0.4, i, 0.2), if i % 2 == 0 then GLACE else BANQUISE)
 		end
 	end)
 
-	-- le château : deux étages, la passerelle et son toit
+	-- le château : deux étages, la passerelle, son toit et la cheminée
+	k:habiller("NavireChateau", CFrame.new(0, P, 28), { A = N_ORANGE.couleur, B = N_BLANC.couleur, C = Color3.fromRGB(255, 220, 160) }, function()
 	k:bloc(V(18, 11, 24), CFrame.new(0, P + 5.5, 28), BLANC)
 	k:bloc(V(24, 1, 26), CFrame.new(0, P + 11.5, 28), PONT)
 	k:bloc(V(14, 8, 14), CFrame.new(0, P + 16, 28), BLANC)
@@ -281,23 +310,28 @@ local function navire(k: K)
 		k:bloc(V(18, 0.35, 0.5), CFrame.new(0, P + 20.4, 19.4), N_ORANGE)
 		k:bloc(V(12, 0.35, 0.5), CFrame.new(0, P + 10.6, 15.7), N_BLANC)
 	end)
-	k:lumiere(V(0, P + 9, 12), Color3.fromRGB(255, 226, 180), 24, 1.4)
 	-- la cheminée
 	k:cylindre(3.4, 14, CFrame.new(0, P + 7, 44), ORANGE)
 	k:decor(function()
 		k:cylindre(3.5, 2, CFrame.new(0, P + 11, 44), BLANC)
 		k:cylindre(3.6, 1.2, CFrame.new(0, P + 14, 44), SOMBRE)
 	end)
+	end)
+	k:lumiere(V(0, P + 9, 12), Color3.fromRGB(255, 226, 180), 24, 1.4)
 	k:particules(V(3, 1, 3), CFrame.new(0, P + 15, 44), {
 		Texture = "rbxasset://textures/particles/smoke_main.dds", Rate = 5, Lifetime = NumberRange.new(4, 6), Speed = NumberRange.new(4, 6),
 		Size = NumberSequence.new(3, 9), Transparency = NumberSequence.new(0.6, 1), Color = ColorSequence.new(Color3.fromRGB(226, 232, 240)),
 		Acceleration = V(1.5, 0, 0), RotSpeed = NumberRange.new(-20, 20),
 	})
 	-- le mât et ses antennes
-	k:bloc(V(1.6, 20, 1.6), CFrame.new(0, P + 31, 28), ACIER)
+	k:habiller("NavireMat", CFrame.new(0, P + 21, 28), { A = N_ROUGE.couleur }, function()
+		k:bloc(V(1.6, 20, 1.6), CFrame.new(0, P + 31, 28), ACIER)
+		k:decor(function()
+			k:bloc(V(12, 0.6, 0.6), CFrame.new(0, P + 34, 28), ACIER)
+			k:bloc(V(7, 0.5, 0.5), CFrame.new(0, P + 38, 28), ACIER)
+		end)
+	end)
 	k:decor(function()
-		k:bloc(V(12, 0.6, 0.6), CFrame.new(0, P + 34, 28), ACIER)
-		k:bloc(V(7, 0.5, 0.5), CFrame.new(0, P + 38, 28), ACIER)
 		local radar = k:groupe("Radar", CFrame.new(0, P + 30, 28), function()
 			k:bloc(V(8, 1.4, 1.2), CFrame.new(0, P + 28, 28), BLANC)
 			k:bloc(V(8.2, 0.3, 1.3), CFrame.new(0, P + 28, 28), ORANGE)
@@ -310,6 +344,7 @@ local function navire(k: K)
 	k:cable(V(0, P + 40, 28), V(0, P + 14, 44), 1, 0.2, SOMBRE)
 	k:grappin(V(0, P + 46, 28))
 	-- la grue du pont avant
+	k:habiller("NavireGrue", CFrame.new(0, P, -20), nil, function()
 	k:cylindre(1.6, 24, CFrame.new(0, P + 12, -20), ORANGE)
 	k:barre(V(0, P + 23, -20), V(-17, P + 27, -34), 1.6, ORANGE)
 	k:decor(function()
@@ -318,17 +353,20 @@ local function navire(k: K)
 		k:bloc(V(2.8, 1.6, 0.4), CFrame.new(0, P + 21.2, -19.8), VITRE)
 		k:barre(V(-17, P + 27, -34), V(-17, P + 14, -34), 0.25, SOMBRE)
 	end)
+	end)
 	k:grappin(V(-17, P + 30, -34))
 
 	-- passerelles d'embarquement : des rampes de chaque bord, à l'avant et à l'arrière
 	for _, r in { { 1, -20 }, { -1, 30 } } do
 		local c, z = r[1], r[2]
 		k:dans(CFrame.new(c * 28.5, P / 2, z) * CFrame.Angles(0, -c * math.pi / 2, 0), function()
-			k:coin(V(11, P, 31), CFrame.new(), PONT)
-			k:decor(function()
-				for _, b in { -1, 1 } do
-					k:barre(V(b * 5.6, -P / 2 + 1, -15.5), V(b * 5.6, P / 2 + 1, 15.5), 0.5, N_ORANGE)
-				end
+			k:habiller("NavirePasserelle", CFrame.identity, { ech = V(1, P / 16, 1) }, function()
+				k:coin(V(11, P, 31), CFrame.new(), PONT)
+				k:decor(function()
+					for _, b in { -1, 1 } do
+						k:barre(V(b * 5.6, -P / 2 + 1, -15.5), V(b * 5.6, P / 2 + 1, 15.5), 0.5, N_ORANGE)
+					end
+				end)
 			end)
 		end)
 		-- de l'autre bord, un tremplin pour monter
@@ -371,6 +409,7 @@ end
 
 -- Bâtiment sur pilotis de la base : on entre, on monte sur le toit
 local function labo(k: K, cf: CFrame, long: number, couleur: Kit.Style)
+	k:habiller(if couleur == ORANGE then "GlacierLaboB" else "GlacierLaboA", cf, { ech = V(long / 46, 1, 1), C = Color3.fromRGB(255, 224, 170) }, function()
 	k:dans(cf, function()
 		local l, h, p = long, 11, 22
 		k:bloc(V(l, 1.4, p), CFrame.new(0, 0.7, 0), SOMBRE)
@@ -412,6 +451,7 @@ local function labo(k: K, cf: CFrame, long: number, couleur: Kit.Style)
 		k:bloc(V(5, 3.4, 4), CFrame.new(l * 0.3, h + 4.3, -4), ACIER)
 		k:lumiere(V(0, 10, 0), Color3.fromRGB(220, 240, 255), 34, 1.6)
 	end)
+	end)
 end
 
 -- Piste de luge : une longue descente en virage entre deux talus, qui finit en saut au-dessus du canyon
@@ -435,15 +475,18 @@ local function luge(k: K)
 		local a, b = points[i], points[i + 1]
 		local cf = CFrame.lookAt((a + b) / 2, b)
 		local l = (b - a).Magnitude + 1.2
-		k:bloc(V(18, 2, l), cf * CFrame.new(0, -1, 0), NEIGE)
-		for _, c in { -1, 1 } do
-			k:bloc(V(2.4, 4.4, l), cf * CFrame.new(c * 9.6, 0.4, 0), GLACE)
-		end
-		k:decor(function()
-			k:bloc(V(3, 0.12, l * 0.7), cf * CFrame.new(0, 0.05, 0), N_ORANGE)
+		k:cacher(k:repeter("GlacierLuge", cf, l, 10, 10), function()
+			k:bloc(V(18, 2, l), cf * CFrame.new(0, -1, 0), NEIGE)
+			for _, c in { -1, 1 } do
+				k:bloc(V(2.4, 4.4, l), cf * CFrame.new(c * 9.6, 0.4, 0), GLACE)
+			end
+			k:decor(function()
+				k:bloc(V(3, 0.12, l * 0.7), cf * CFrame.new(0, 0.05, 0), N_ORANGE)
+			end)
 		end)
 	end
 	-- la cabane du départ, en haut
+	k:habiller("GlacierDepart", CFrame.new(x - 7, 60, 224), nil, function()
 	k:bloc(V(26, 2, 20), CFrame.new(x - 7, 59, 224), BOIS)
 	k:decor(function()
 		for _, c in { -1, 1 } do
@@ -454,6 +497,7 @@ local function luge(k: K)
 		end
 		k:bloc(V(24, 1.6, 1), CFrame.new(x - 7, 69, 217), ORANGE)
 		k:bloc(V(18, 0.3, 1.2), CFrame.new(x - 7, 67.9, 217), N_ORANGE)
+	end)
 	end)
 	k:remonter(V(x - 30, HAUT, 224), V(1, 0, 0), 60 - HAUT, 11)
 	k:soin(V(x - 14, 60, 228))
@@ -473,6 +517,11 @@ local function moitie(k: K, i: number)
 		-- l'entrée de la grotte est plus étroite que la salle
 		k:bloc(V(18, HAUT - 4, 8), CFrame.new(c * 25, (HAUT - 4) / 2, 64), FALAISE)
 	end
+	-- les falaises du canyon (là où aucune descente ne les cache)
+	local falaises = false
+	for _, x in { { 34, 47 }, { 85, 134 }, { 186, 235 }, { -235, -151 }, { -113, -34 }, { 16, 34 }, { -34, -16 } } do
+		falaises = k:tapisser({ "GlacierFalaiseA", "GlacierFalaiseB" }, CFrame.new((x[1] + x[2]) / 2, 0, BORD) * CFrame.Angles(0, math.pi, 0), x[2] - x[1], HAUT, Vector2.new(30, HAUT))
+	end
 	-- la neige du dessus (une fine couche : c'est elle qu'on voit de loin)
 	k:decor(function()
 		for _, c in { -1, 1 } do
@@ -481,6 +530,10 @@ local function moitie(k: K, i: number)
 		end
 		k:bloc(V(68, 0.5, DEMI - 122), CFrame.new(0, HAUT, (DEMI + 122) / 2), NEIGE)
 		k:bloc(V(68, 0.5, 38), CFrame.new(0, HAUT, 79), NEIGE)
+		if falaises then
+			k:bloc(V(32, 1.8, 3.4), CFrame.new(0, HAUT - 0.4, BORD + 0.4) * CFrame.Angles(0.12, 0, 0), NEIGE)
+			return
+		end
 		-- corniche de neige et stalactites au bord du canyon
 		local alea = Random.new(40 + i)
 		for q = 0, 45 do
@@ -507,15 +560,23 @@ local function moitie(k: K, i: number)
 
 	-- la grotte de cristal
 	k:dans(CFrame.new(0, 0, 95), function()
+		-- parois de glace, au fond et sur les côtés
+		local h = HAUT - 4
+		k:tapisser({ "GlacierFalaiseA", "GlacierFalaiseB" }, CFrame.new(0, 0, 35) * CFrame.Angles(0, math.pi, 0), 68, h, Vector2.new(34, h), { ombre = false })
+		for _, c in { -1, 1 } do
+			k:tapisser({ "GlacierFalaiseB", "GlacierFalaiseA" }, CFrame.new(c * 34, 0, 4) * CFrame.Angles(0, -c * math.pi / 2, 0), 62, h, Vector2.new(31, h), { ombre = false })
+		end
 		for q = 0, 6 do
 			local ang = q / 7 * 2 * math.pi + 0.4
-			local x, z = math.cos(ang) * 28, math.sin(ang) * 27
+			local x, z = math.cos(ang) * 27, math.sin(ang) * 26
 			if z > -22 then
-				cristaux(k, CFrame.new(x, 0, z) * CFrame.Angles(0, -ang, 0), 3.4 + q % 3)
+				cristaux(k, CFrame.new(x, 0, z) * CFrame.Angles(0, -ang, 0), 4.2 + q % 3 * 1.4)
 			end
 		end
 		for _, c in { -1, 1 } do
-			k:cylindre(3, HAUT - 4, CFrame.new(c * 15, (HAUT - 4) / 2, -4), GLACE)
+			k:habiller("GlacierSeracB", CFrame.new(c * 15, 0, -4) * CFrame.Angles(0, c, 0), { ech = V(0.6, 1, 0.6) }, function()
+				k:cylindre(3, HAUT - 4, CFrame.new(c * 15, (HAUT - 4) / 2, -4), GLACE)
+			end)
 			k:lumiere(V(c * 22, 7, 8), Color3.fromRGB(90, 210, 255), 34, 2.4)
 		end
 		k:decor(function()
@@ -536,6 +597,9 @@ local function moitie(k: K, i: number)
 		k:bloc(V(52 - q * 6, h, 11), CFrame.new(160, h / 2, BORD - 27.5 + q * 11), GLACE)
 		k:decor(function()
 			k:bloc(V(52 - q * 6, 0.5, 11), CFrame.new(160, h, BORD - 27.5 + q * 11), NEIGE)
+			if k:modele("GlacierCascade", CFrame.new(160, h - 5.5, BORD - 33 + q * 11), { ech = V((52 - q * 6) / 40, 1, 1) }) then
+				return
+			end
 			for j = -3, 3 do
 				k:bloc(V(3.4, h * 0.9, 0.8), CFrame.new(160 + j * 6.4, h * 0.46, BORD - 33.2 + q * 11), GLACE_VERRE)
 			end
@@ -545,6 +609,7 @@ local function moitie(k: K, i: number)
 	-- lames de glace en quinconce dans le canyon : des murs pour courir d'un bout à l'autre
 	for q, d in { { -78, 34, 0.06, 40 }, { 118, 26, -0.1, 34 }, { -196, 28, 0.12, 36 } } do
 		local cf = CFrame.new(d[1], 0, d[2]) * CFrame.Angles(0, d[3], 0)
+		k:habiller("GlacierLame", cf, { ech = V(d[4] / 38, 1, 1) }, function()
 		k:dans(cf, function()
 			k:bloc(V(d[4], 21, 3.4), CFrame.new(0, 9.5, 0), GLACE)
 			k:decor(function()
@@ -554,6 +619,7 @@ local function moitie(k: K, i: number)
 					k:coin(V(d[4] + 2, 2, 3), CFrame.new(0, 1, c * 3) * CFrame.Angles(0, if c > 0 then math.pi else 0, 0), NEIGE_2)
 				end
 			end)
+		end)
 		end)
 		if q ~= 3 then
 			k:grappin(V(d[1], 40, d[2] - 12))
@@ -572,8 +638,12 @@ local function moitie(k: K, i: number)
 	k:remonter(V(-40, HAUT, 148), V(-1, 0, 0), 13)
 	k:grappin(V(-74, HAUT + 40, 130))
 	k:dans(CFrame.new(98, HAUT, 152), function()
+		k:habiller("GlacierDome", CFrame.identity, nil, function()
 		k:cylindre(25, 3, CFrame.new(0, 1, 0), SOMBRE)
 		k:boule(22, CFrame.new(0, 0, 0), S(210, 222, 236, M.SmoothPlastic, 0, 0.08))
+		for q = 0, 3 do -- les quatre sas
+			k:bloc(V(7, 6.4, 6), CFrame.Angles(0, (q + 0.5) * math.pi / 2, 0) * CFrame.new(0, 3.6, 22), if q % 2 == 0 then MARINE else ORANGE)
+		end
 		k:decor(function()
 			k:anneau(22.6, 1, 1.4, CFrame.new(0, 2.6, 0), ORANGE, 30)
 			for q = 0, 5 do -- les arceaux du dôme
@@ -585,7 +655,10 @@ local function moitie(k: K, i: number)
 				end)
 			end
 			k:cylindre(3, 1.2, CFrame.new(0, 22.2, 0), SOMBRE)
-			local feu = k:boule(0.8, CFrame.new(0, 24, 0), N_ROUGE)
+		end)
+		end)
+		k:decor(function()
+			local feu = k:boule(0.8, CFrame.new(0, 25.6, 0), N_ROUGE)
 			k:animer(feu, "Clignote", { Periode = 2.4 })
 		end)
 		k:remonter(V(-30, 0, 0), V(1, 0, 0), 24, 18)
@@ -593,6 +666,7 @@ local function moitie(k: K, i: number)
 	end)
 	k:dans(CFrame.new(20, HAUT, 192), function()
 		-- la tour radar : un pylône et trois paliers
+		k:habiller("GlacierTour", CFrame.identity, nil, function()
 		k:bloc(V(12, 40, 12), CFrame.new(0, 20, 0), MARINE)
 		k:decor(function()
 			for _, y in { 6, 14, 22, 30 } do
@@ -615,8 +689,14 @@ local function moitie(k: K, i: number)
 					end
 				end)
 			end
-			k:bloc(V(2, 7, 2), CFrame.new(0, 44, 0), ACIER)
+		end)
+		end)
+		k:bloc(V(2, 7, 2), CFrame.new(0, 44, 0), ACIER)
+		k:decor(function()
 			local parabole = k:groupe("Parabole", CFrame.new(0, 50, 0), function()
+				if k:modele("GlacierParabole", CFrame.new(0, 50, 0)) then
+					return
+				end
 				k:dans(CFrame.new(0, 50, 0) * CFrame.Angles(0.6, 0, 0), function()
 					for r = 1, 4 do
 						k:anneau(r * 2.2, 2.4, 0.5, CFrame.new(0, r * r * 0.28, 0), if r == 4 then ORANGE else BLANC, 18)
@@ -649,11 +729,13 @@ local function moitie(k: K, i: number)
 
 	-- cuves, conteneurs, véhicules
 	for q, c in { { 140, 104 }, { 153, 116 } } do
+		k:habiller("GlacierCuve", CFrame.new(c[1], HAUT, c[2]) * CFrame.Angles(0, q * 2, 0), nil, function()
 		k:cylindre(6, 13, CFrame.new(c[1], HAUT + 6.5, c[2]), if q == 1 then BLANC else ORANGE)
 		k:decor(function()
 			k:cylindre(6.2, 0.8, CFrame.new(c[1], HAUT + 12.6, c[2]), SOMBRE)
 			k:cylindre(6.15, 1.6, CFrame.new(c[1], HAUT + 7, c[2]), MARINE)
 			k:cylindre(5.6, 0.6, CFrame.new(c[1], HAUT + 13.2, c[2]), NEIGE)
+		end)
 		end)
 	end
 	conteneur(k, CFrame.new(-20, HAUT, 146) * CFrame.Angles(0, 0.3, 0), MARINE_2)
@@ -705,13 +787,19 @@ local function pont(k: K, x: number)
 			local t = (q + 0.5) / n
 			local y = -2.4 * 4 * t * (1 - t)
 			local pente = -2.4 * 4 * (1 - 2 * t) / (2 * BORD)
-			k:bloc(V(11, 0.9, 2 * BORD / n + 0.4), CFrame.new(0, y - 0.35, -BORD + 2 * BORD * t) * CFrame.Angles(-math.atan(pente), 0, 0), BOIS)
+			local cf = CFrame.new(0, y - 0.35, -BORD + 2 * BORD * t) * CFrame.Angles(-math.atan(pente), 0, 0)
+			k:habiller("GlacierPont", cf * CFrame.new(0, 0.45, 0), nil, function()
+				k:bloc(V(11, 0.9, 2 * BORD / n + 0.4), cf, BOIS)
+			end)
 		end
 		for _, c in { -1, 1 } do
 			for _, z in { -1, 1 } do
-				k:bloc(V(1.6, 15, 1.6), CFrame.new(c * 6.4, 6, z * (BORD + 1)), MARINE)
-				k:decor(function()
-					k:bloc(V(2, 0.5, 2), CFrame.new(c * 6.4, 12, z * (BORD + 1)), N_ORANGE)
+				local pylone = if c < 0 then k:modele("GlacierPylone", CFrame.new(0, 0, z * (BORD + 1))) else Decors.disponible("GlacierPylone")
+				k:cacher(pylone, function()
+					k:bloc(V(1.6, 15, 1.6), CFrame.new(c * 6.4, 6, z * (BORD + 1)), MARINE)
+					k:decor(function()
+						k:bloc(V(2, 0.5, 2), CFrame.new(c * 6.4, 12, z * (BORD + 1)), N_ORANGE)
+					end)
 				end)
 			end
 			k:cable(V(c * 6.4, 13, -BORD - 1), V(c * 6.4, 13, BORD + 1), 11, 0.45, SOMBRE)
@@ -773,18 +861,25 @@ function Glacier.construire(k: K)
 		moitie(k, i)
 		pont(k, 101)
 		-- arche de glace au bout du canyon
+		k:habiller("GlacierArche", CFrame.new(DEMI - 22, 0, 0), nil, function()
 		k:dans(CFrame.new(DEMI - 22, 0, 0), function()
-			for _, c in { -1, 1 } do
-				k:bloc(V(12, 30, 9), CFrame.new(0, 13, c * 24) * CFrame.Angles(-c * 0.14, 0, 0), GLACE)
-				k:bloc(V(12, 8, 26), CFrame.new(0, 31, c * 11) * CFrame.Angles(c * 0.26, 0, 0), GLACE)
+			local avant: Vector3? = nil
+			for q = 0, 8 do -- une voûte en huit blocs
+				local a = math.pi * (0.02 + 0.96 * q / 8)
+				local p = V(0, 31 * math.sin(a) ^ 0.62 - 1, -26.5 * math.cos(a))
+				if avant then
+					k:bloc(V(11, 8.5, (p - avant).Magnitude + 1.5), CFrame.lookAt((p + avant) / 2, p), GLACE)
+				end
+				avant = p
 			end
 			k:decor(function()
-				k:bloc(V(12.6, 1.4, 22), CFrame.new(0, 36.4, 0), NEIGE)
+				k:bloc(V(11.6, 1.4, 20), CFrame.new(0, 34.4, 0), NEIGE)
 				for q = -3, 3 do
 					local h = 3 + (q * 5 % 4) * 1.4
-					k:bloc(V(1, h, 1), CFrame.new(q % 2 * 2, 28 - h / 2, q * 4) * CFrame.Angles(0, 0.7, 0), GLACE_VERRE)
+					k:bloc(V(1, h, 1), CFrame.new(q % 2 * 2, 26 - h / 2, q * 2.6) * CFrame.Angles(0, 0.7, 0), GLACE_VERRE)
 				end
 			end)
+		end)
 		end)
 	end)
 	k:limites(DEMI, -20, 320)
@@ -797,6 +892,12 @@ function Glacier.construire(k: K)
 			local a = q / 26 * 2 * math.pi
 			local r, h = 660 + alea:NextNumber(0, 200), alea:NextNumber(150, 300)
 			local centre = V(math.sin(a) * r, h, math.cos(a) * r)
+			local nom = ({ "GlacierMontagneA", "GlacierMontagneB", "GlacierMontagneC" })[(q - q // 3) % 3 + 1]
+			if q % 3 ~= 1 and k:modele(nom, CFrame.new(centre.X, -9, centre.Z) * CFrame.Angles(0, a + q * 2.4, 0), { ech = V(11, h / 20, 11) * 1.15, ombre = false }) then
+				continue
+			elseif Decors.disponible(nom) then
+				continue -- deux tiers des montagnes suffisent : elles sont plus larges
+			end
 			pic(k, centre, h, alea:NextNumber(0, 6), alea:NextNumber(-0.16, 0.16), ROCHE, NEIGE)
 			for w = 1, 2 do -- les épaules de la montagne
 				local d = V(alea:NextNumber(-130, 130), -h * alea:NextNumber(0.3, 0.55), alea:NextNumber(-70, 70))
@@ -806,7 +907,14 @@ function Glacier.construire(k: K)
 		-- le bord de la carte : une crête de glace et de neige
 		for i = 0, 3 do
 			k:dans(CFrame.Angles(0, i * math.pi / 2, 0), function()
-				for q = 0, 21 do
+				local cretes = Decors.disponible("GlacierCreteA")
+				for q = 0, if cretes then 15 else -1 do
+					local z = -DEMI + 15 + q * 29.4
+					local canyon = i % 2 == 0 and math.abs(z) < BORD
+					local e = V(1.35, if canyon then 1.9 else 0.8 + q % 3 * 0.16, 1.5)
+					k:modele(if q % 2 == 0 then "GlacierCreteA" else "GlacierCreteB", CFrame.new(DEMI + 10, if canyon then -1 else HAUT - 1, z) * CFrame.Angles(0, math.pi / 2, 0), { ech = e, ombre = false })
+				end
+				for q = 0, if cretes then -1 else 21 do
 					local z = -DEMI + 6 + q * 21.8
 					local canyon = i % 2 == 0 and math.abs(z) < BORD + 6
 					local sol = if canyon then 0 else HAUT
@@ -815,6 +923,7 @@ function Glacier.construire(k: K)
 				end
 				if i % 2 == 0 then
 					k:bloc(V(16, 26, BORD * 2 + 10), CFrame.new(DEMI + 12, 12, 0), GLACE_2)
+					k:tapisser({ "GlacierFalaiseB", "GlacierFalaiseA" }, CFrame.new(DEMI + 4, 0, 0) * CFrame.Angles(0, -math.pi / 2, 0), BORD * 2, 27, Vector2.new(30, 27), { ombre = false })
 				end
 			end)
 		end

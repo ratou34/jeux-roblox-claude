@@ -8,6 +8,7 @@ COUL = {'NeonA': (1, .1, .55), 'NeonB': (.02, .75, 1), 'NeonC': (.42, .34, .55),
 if A[0] == 'Forge': COUL.update(NeonA=(1, .22, .02), NeonB=(1, .06, .02), NeonC=(1, .55, .12))
 if A[0] == 'Temple': COUL.update(NeonA=(.05, .9, .5), NeonB=(1, .6, .15), NeonC=(.9, .3, .5))
 if A[0] == 'Orbite': COUL.update(NeonA=(.08, .5, 1), NeonB=(1, .35, .05), NeonC=(.8, .9, 1))
+if A[0] in ('Navire', 'Glacier'): COUL.update(NeonA=(1, .3, .04), NeonB=(.1, .7, 1), NeonC=(1, .8, .5))
 if A[0] == 'Toits': COUL.update(NeonA=(1, .3, .08), NeonB=(.05, .8, .75), NeonC=(1, .72, .4))
 sc = bpy.context.scene; objs = {o.name: o for o in sc.objects}; C = 10.0
 for o in list(sc.objects): o.hide_render = True

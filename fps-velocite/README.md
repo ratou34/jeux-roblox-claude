@@ -1,10 +1,12 @@
 # ⚡ VÉLOCITÉ (nom provisoire)
 
 Un **FPS Roblox basé sur le mouvement** : glissades, courses sur les murs, double saut, dash,
-grappin, escalade, frappe au sol, bunny hop et rocket jump, sur **5 cartes** où celui qui
+grappin, escalade, frappe au sol, bunny hop et rocket jump, sur **6 cartes** où celui qui
 bouge le mieux gagne.
 
-- **17 skins par arme**, avec leurs sculptures 3D, leurs effets de tir et leur **aura** animée.
+- **2 modes de jeu** : Mêlée, et Surtension (porte le noyau : plus tu vas vite, plus tu marques).
+- **Un centre d'entraînement** : un tutoriel et des parcours chronométrés avec médailles.
+- **27 skins par arme**, avec leurs sculptures 3D, leurs effets de tir et leur **aura** animée.
 - **Boutique, coffres, niveaux, défis du jour** : tout se gagne **en jouant** (pas d'argent réel).
 - **Des bots** complètent la partie quand il n'y a pas assez de joueurs.
 
@@ -37,12 +39,14 @@ L'aide à l'écran (touche H) affiche toujours les bonnes lettres pour ton clavi
 | H                      | afficher / cacher l'aide                                                |
 | Tab                    | tableau des scores                                                      |
 | M                      | menu (et retour au jeu)                                                 |
+| T                      | à l'entraînement : recommencer le parcours                              |
 | K / B / P              | arsenal / boutique / réglages                                           |
 | 1 2 3 à la fin         | voter pour la carte suivante                                            |
 
 Manette : A saut, B glissade, X dash, Y grappin, L3 sprint, gâchettes tir / visée, R1/L1 armes,
-croix gauche recharge, Start menu. Sur mobile, tous les boutons sont à l'écran autour du saut ;
-le doigt posé sur TIR, VISER ou GRAPPIN tourne aussi la vue.
+croix gauche recharge, Select scores, Start menu (L1 et R1 changent d'onglet, B referme). Sur mobile, tous
+les boutons sont à l'écran autour du saut : tir, visée, dash, grappin, glissade, recharge, armes, menu et
+scores ; le doigt posé sur le tir, la visée ou le grappin tourne aussi la vue.
 
 ## Les techniques de mouvement
 
@@ -72,7 +76,19 @@ grappin, escalade) : tu ne perds jamais ton élan en changeant de technique, tou
   Sinon il s'accroche à la surface visée (un petit trait jaune sous le viseur = à portée).
   **Tant que tu ne touches pas le sol, il n'a aucune recharge** : enchaîne-les ! Après le sol, 1,5 s.
 - **Rocket jump** : tire une roquette de la Comète à tes pieds en sautant (ça ne coûte qu'un peu de vie).
-- **Trampolines** (ronds verts) : ils t'envoient vers la tour centrale, les plateformes hautes ou le centre.
+- **Trampolines** (ronds lumineux) : ils t'envoient vers le centre, les plateformes hautes ou en haut des murs.
+
+### Les enchaînements
+
+Varie les mouvements sans t'arrêter (moins de 3 s entre deux) : un compteur monte, de **FLUIDE** (3) à
+**RAPIDE** (6), **INSAISISSABLE** (9) puis **VÉLOCITÉ** (14). Répéter le même mouvement ne le fait pas monter.
+Une élimination en plein enchaînement rapporte jusqu'à 30 Éclats de plus. Tout est dans `src/shared/Style.luau`.
+
+### S'entraîner
+
+Dans le menu, **APPRENDRE À JOUER** ouvre le centre d'entraînement : « Premiers pas » apprend chaque mouvement
+avec les bonnes touches, puis les parcours se courent contre la montre (médailles d'or, d'argent et de bronze,
+qui rapportent des Éclats la première fois). Les temps sont dans `src/shared/Parcours.luau`.
 
 ## Les armes
 
@@ -87,7 +103,10 @@ grappin, escalade) : tu ne perds jamais ton élan en changeant de technique, tou
 
 - Le jeu commence sur le **menu principal** (jouer, arsenal, boutique, coffres, profil, réglages),
   avec l'arme équipée au centre et le choix de l'arène en bas.
-- **Chacun pour soi** : le premier à **25 éliminations** gagne (ou le meilleur au bout de 8 minutes).
+- **Mêlée** : chacun pour soi, le premier à **25 éliminations** gagne (ou le meilleur au bout de 8 minutes).
+- **Surtension** : un noyau d'énergie apparaît sur la carte. Celui qui le porte marque 1, 2 ou 3 points par
+  seconde **selon sa vitesse** ; éliminer le porteur en rapporte 5. Le premier à **100 points** gagne (7 minutes).
+  Le mode se choisit dans le menu, au-dessus des arènes (`src/shared/Modes.luau`).
 - Chaque partie commence par un **compte à rebours** (3, 2, 1, GO !) : on peut déjà bouger.
 - **Séries** : double / triple élimination, « inarrêtable » à 5 éliminations sans mourir…
 - Résultats et classement à la fin, puis **vote** entre 3 cartes. Seul sur le serveur, tu changes de carte depuis le menu.
@@ -101,6 +120,8 @@ grappin, escalade) : tu ne perds jamais ton élan en changeant de technique, tou
 - **Viser en l'air** : le clic droit fait planer un instant, et la visée reste posée sur l'adversaire visé sans jamais être
   attirée vers lui (`src/client/ViseeAir.luau`, constantes `PLANE_…` et `VISEE_AIR_…` de `Config.luau`).
 - **Image** : luminosité, halo et contours se règlent dans RÉGLAGES (`src/client/Eclairage.luau`).
+- **Confort** : « Mode confort » coupe d'un coup ce qui peut donner mal à la tête (caméra penchée, champ de vision
+  qui s'élargit, traits de vitesse). Si le jeu rame, la qualité baisse toute seule (`src/client/Qualite.client.luau`).
 - Réapparition en 3 s, loin des autres joueurs, avec 2 s de protection.
 - La vie remonte toute seule après 5 s sans dégâts ; les **croix vertes** soignent de 50.
 - **On ne meurt jamais d'une chute** : il y a un sol partout et des murs invisibles au bord des cartes.
@@ -118,21 +139,25 @@ vraies cartes : après avoir modifié une carte, relance `tests/cartes.luau` pui
 | Forge infernale   | un volcan, des chaînes, une enclume géante, des mines et des fourneaux   |
 | Station orbitale  | gravité faible : on vole de module en module au-dessus d'une planète     |
 | Temple perdu      | une pyramide dans la jungle, des cascades et un passage secret           |
+| Base boréale      | un brise-glace dans un canyon de glace, une grotte et des pistes de luge |
 
 Chaque carte est un fichier de `src/server/Cartes/`. La carte de départ se choisit dans `Config.CARTE_DEPART`.
 
 ### Importer les décors 3D des cartes (une seule fois)
 
-Chaque carte a ses propres modèles Blender (121 en tout), avec des textures peintes par `blender/generer_decors.py`.
-Ils sont tous dans un seul fichier : `blender/export/VelociteDecors.glb`.
+Chaque carte a ses propres modèles Blender (155 en tout), avec des textures peintes par `blender/generer_decors.py`.
+Ils sont dans deux fichiers de `blender/export/` :
 
-1. **Importer 3D** → `VelociteDecors.glb` → **Importer**. Clique sur **Play** : les cartes sont habillées.
-2. Clic droit sur le modèle `VelociteDecors` → **Enregistrer sur Roblox** → copie l'ID dans
-   `Config.DECORS_3D.ID_MODELE`. Le jeu le téléchargera tout seul, et tu peux effacer le modèle.
+| Fichier               | Cartes                                  | Où mettre l'ID dans `Config.DECORS_3D` |
+| --------------------- | --------------------------------------- | -------------------------------------- |
+| `VelociteDecors.glb`  | Néon, Toits, Forge, Station et Temple   | `ID_MODELE` (✅ déjà fait)              |
+| `VelociteDecors2.glb` | Base boréale                            | `ID_PLUS`, à la ligne `[2]`            |
 
-> ✅ **Déjà fait** : `101567248128422` est dans `Config.luau`.
+1. **Importer 3D** → choisis le fichier → **Importer**. Clique sur **Play** : la carte est habillée.
+2. Clic droit sur le modèle importé → **Enregistrer sur Roblox** → copie l'ID dans `Config.luau`.
+   Le jeu le téléchargera tout seul, et tu peux effacer le modèle.
 
-Sans ce fichier, le jeu marche quand même : les cartes sont construites avec des formes simples, et le menu le signale.
+Sans ces fichiers, le jeu marche quand même : les cartes sont construites avec des formes simples, et le menu le signale.
 
 Pour changer un modèle : modifie `blender/decors_<carte>.py`, puis
 
@@ -492,10 +517,10 @@ fps-velocite/
 │   ├── ornements.py            les sculptures 3D de chaque skin
 │   ├── infernal.py             le skin Infernal Wrath
 │   ├── collection.py           les dix skins de la collection (Frostbite… Phantom Reaper)
-│   ├── generer_decors.py       les décors 3D des cartes (textures cuites) → VelociteDecors.glb
+│   ├── generer_decors.py       les décors 3D des cartes (textures cuites) → VelociteDecors.glb et VelociteDecors2.glb
 │   ├── decors_*.py             les modèles de chaque carte, et decors_outils.py (les formes de base)
 │   ├── generer_modeles.py      roquette, bras, arène et objets → FBX
-│   ├── export/                 VelociteArmes.glb, VelociteSkins2 à 7.glb, VelociteDecors.glb, FBX, OBJ, .blend, textures des skins
+│   ├── export/                 VelociteArmes.glb, VelociteSkins2 à 7.glb, VelociteDecors.glb et 2, FBX, OBJ, .blend, textures des skins
 │   └── apercus/                rendus des modèles (armes/ : chaque arme dans chaque skin)
 ├── sons/
 │   ├── sources/                vrais enregistrements CC0 (voir SOURCES.md)
@@ -509,6 +534,9 @@ fps-velocite/
     │   ├── Modeles3D.luau       manifeste généré par Blender (ne pas modifier à la main)
     │   ├── Armes3D.luau         manifeste des armes détaillées et des skins (généré)
     │   ├── Ornements3D.luau     manifeste des sculptures (généré)
+    │   ├── Modes.luau           les modes de jeu et leurs règles
+    │   ├── Style.luau           les enchaînements de mouvements
+    │   ├── Parcours.luau        les parcours d'entraînement : temps et médailles
     │   ├── Economie.luau        prix, raretés, coffres, offres et défis du jour, niveaux
     │   ├── Combattants.luau     joueurs et bots vus de la même façon
     │   ├── Assembleur.luau      construit un modèle (meshes Blender ou formes simples) + ses lumières
@@ -518,9 +546,11 @@ fps-velocite/
     ├── server/   (ServerScriptService > Serveur)
     │   ├── Main.server.luau     démarre tout
     │   ├── Arene.luau           charge une carte et son éclairage
-    │   ├── Cartes/              les 5 cartes, et Kit.luau (les briques communes)
+    │   ├── Cartes/              les 6 cartes, et Kit.luau (les briques communes)
     │   ├── Decors.luau          range les décors 3D importés et les pose sur les cartes
     │   ├── Bots.luau            les bots : chemins, combat
+    │   ├── Surtension.luau      le noyau : qui le porte, les points
+    │   ├── Entrainement.luau    construit les parcours et vérifie les temps
     │   ├── Combat.luau          tirs vérifiés (anti-triche), roquettes, dégâts, sons des mouvements
     │   ├── Profil.luau          Éclats, objets, coffres, défis, statistiques (vérifiés, sauvegardés)
     │   └── Partie.luau          menu → arène, compte à rebours, score, séries, vie, soins, vote
@@ -530,6 +560,13 @@ fps-velocite/
     │   ├── Menu.client.luau         le menu, avec ses pages dans Pages/
     │   ├── HUD.client.luau          l'affichage pendant la partie
     │   ├── Bilan.client.luau        résultats, classement et vote
+    │   ├── Entrainement.client.luau le tutoriel et le chronomètre
+    │   ├── Surtension.client.luau   le noyau à l'écran
+    │   ├── Tactile.client.luau      les boutons du téléphone
+    │   ├── Entrees.luau             le nom des touches (clavier, manette ou tactile)
+    │   ├── Qualite.client.luau      baisse les effets si le jeu rame
+    │   ├── Icones.luau              toutes les icônes, dessinées par le code
+    │   ├── ScenesObjets.luau        les vignettes 3D des effets, traînées et cordes
     │   ├── UI.luau                  boutons, panneaux et couleurs communs
     │   ├── Vitrine.luau             la scène 3D de l'arsenal et des coffres
     │   ├── Auras.luau               l'aura de chaque skin
@@ -566,6 +603,10 @@ lune run tests/effets_skins.luau build/Velocite.rbxlx     # tous les effets de t
 | `economie.luau`           | chances des coffres, garantie, triche, sauvegarde                                 |
 | `mouvement.luau`          | course, sauts, glissade, dash, grappins enchaînés, murs, jeu au hasard             |
 | `cartes.luau`, `bots.luau` | apparitions, soins, blocs qui flottent ; bots qui se déplacent partout             |
+| `surtension.luau`         | le mode Surtension : prise, points selon la vitesse, victoire                     |
+| `entrainement.luau`, `parcours.luau` | le tutoriel, le chronomètre et un parcours couru en entier             |
+| `tactile.luau`            | tous les boutons du téléphone                                                     |
+| `cosmetiques.luau`        | joue chaque élimination, traînée et corde                                         |
 | `performances.luau`       | nombre d'objets par carte et travail à chaque image                               |
 | `ecrans.js`, `rendu_scene.py` | dessinent les écrans et les scènes 3D de la partie simulée                    |
 
@@ -574,4 +615,4 @@ Ils ne remplacent pas un essai dans Roblox : la physique, les lumières et le r�
 ## Idées pour la suite
 
 - Mode **par équipes** et mode **capture de drapeau** (parfait pour le mouvement).
-- **Classement des vitesses** et contre-la-montre sur un parcours.
+- **Classement mondial** des temps sur les parcours.

@@ -50,7 +50,7 @@
 | 5 | Centre d'entraînement : tutoriel et 2 parcours chronométrés | ✅ |
 | 6 | Bots : cible partagée, fuite, soins, dash, glissade, niveau qui s'adapte | ✅ |
 | 7 | Mode **Surtension** (le noyau : plus on va vite, plus on marque) | ✅ |
-| 8 | Nouvelle carte **Base boréale** (canyon de glace, brise-glace, luge) | ✅ jouable ; décors Blender en cours |
+| 8 | Nouvelle carte **Base boréale** (canyon de glace, brise-glace, luge) | ✅ avec 34 modèles Blender (`VelociteDecors2.glb`, à importer) |
 | 9 | 15 nouveaux cosmétiques : 6 éliminations, 5 traînées, 4 cordes | ✅ |
 | 10 | README, bilan, tests complets | à faire |
 | 11 | Toutes les icônes refaites (45 dessins, scènes 3D, pièce d'or) | ✅ |
@@ -67,6 +67,8 @@
 - **23 h 24** : 15 cosmétiques ajoutés (`tests/cosmetiques.luau` les joue tous). Suite complète réussie avant cet ajout.
 - **23 h 43** : icônes refaites partout (demande du propriétaire).
 - **23 h 55** : 6e carte construite avec des formes simples. Bots, apparitions, mouvement : OK dans le simulateur.
+- **0 h 10** : décors Blender de la Base boréale (navire, glace, labos, dôme, montagnes) cuits et posés. C'est la carte
+  la plus légère des six (592 000 triangles ; Temple : 1,67 million). README mis à jour. Suite complète relancée.
 
 ## Problèmes connus
 
@@ -74,6 +76,6 @@
 
 ## Prochaine action
 
-1. Décors Blender de la Base boréale dans un nouveau fichier `VelociteDecors2.glb` (à importer par le propriétaire ;
-   sans lui, la carte garde ses formes simples).
-2. README (27 skins, Surtension, entraînement, tactile, 6 cartes), puis `BILAN_SESSION.md`.
+1. Vérifier la suite complète, envoyer le jeu et `VelociteDecors2.glb` au propriétaire.
+2. Alléger les cartes les plus lourdes (Temple, Toits), puis nouveaux skins ou autres idées.
+3. `BILAN_SESSION.md`.
