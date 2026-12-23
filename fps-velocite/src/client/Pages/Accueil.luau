@@ -3,6 +3,7 @@
 -- en bas le choix de l'arène et les joueurs à défier, à droite les défis et le cadeau du jour
 
 local Players = game:GetService("Players")
+local HttpService = game:GetService("HttpService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ArenesDuel = require(ReplicatedStorage.Shared.ArenesDuel)
@@ -179,7 +180,7 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 			ongletsBas[nom]:couleur(if nom == id then UI.ACCENT else UI.CLAIR)
 		end
 	end
-	for i, v in { { "Duels", "ARÈNES DE DUEL", 178 }, { "Grandes", "GRANDES ARÈNES", 178 }, { "Joueurs", "JOUEURS", 150 } } :: { { any } } do
+	for i, v in { { "Duels", "ARÈNES DE DUEL", 178 }, { "Grandes", "GRANDES ARÈNES", 178 }, { "Joueurs", "JOUEURS", 178 }, { "Classement", "CLASSEMENT", 178 } } :: { { any } } do
 		local id: string = v[1]
 		ongletsBas[id] = UI.bouton(v[2], UDim2.fromOffset(v[3], 34), UDim2.new(0, 64 + (i - 1) * 186, 1, -284), cadre, { taille = 17, plein = true, couleur = UI.CLAIR, clic = function()
 			montrerVue(id)
@@ -307,6 +308,36 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 		task.defer(majJoueurs)
 		task.defer(majCartes)
 	end)
+
+	-- 4. les meilleurs joueurs en duel : trois colonnes de cinq
+	local listeRangs = UI.boite({ Size = UDim2.fromScale(1, 1) }, vues.Classement)
+	local vide = UI.texte({ Size = UDim2.fromScale(1, 1), Text = "Personne n'a encore de trophées. Gagne un duel pour ouvrir le classement !", Font = UI.TEXTE, TextSize = 20, TextColor3 = UI.GRIS, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top }, vues.Classement)
+	local PODIUM = { Color3.fromRGB(255, 200, 70), Color3.fromRGB(205, 212, 222), Color3.fromRGB(215, 145, 90) }
+	local function majClassement()
+		local ok, lignes: any = pcall(function(): any
+			return HttpService:JSONDecode((ReplicatedStorage:GetAttribute("Classement") :: string?) or "[]")
+		end)
+		if not ok or typeof(lignes) ~= "table" then
+			return
+		end
+		UI.vider(listeRangs)
+		for i, l in lignes do
+			if i > 15 then
+				break
+			end
+			local moi = l.id == Players.LocalPlayer.UserId
+			local rang = Rangs.de(l.trophees)
+			local c = UI.cadre({ Size = UDim2.fromOffset(350, 37), Position = UDim2.fromOffset((i - 1) // 5 * 360, (i - 1) % 5 * 41.75), BackgroundColor3 = if moi then UI.ACCENT else UI.PANNEAU, BackgroundTransparency = if moi then 0 else 0.15 }, listeRangs)
+			UI.arrondi(c)
+			UI.texte({ Size = UDim2.new(0, 40, 1, 0), Text = tostring(i), Font = UI.TITRE, TextSize = 24, TextColor3 = if moi then UI.BLANC else PODIUM[i] or UI.GRIS, TextXAlignment = Enum.TextXAlignment.Center }, c)
+			RangUI.blason(c, 32, { Position = UDim2.fromOffset(42, 3) }):montrer(l.trophees)
+			UI.texte({ Size = UDim2.new(1, -170, 1, 0), Position = UDim2.fromOffset(84, 0), Text = tostring(l.nom), TextSize = 19, TextTruncate = Enum.TextTruncate.AtEnd }, c)
+			UI.texte({ Size = UDim2.new(0, 80, 1, 0), Position = UDim2.new(1, -12, 0, 0), AnchorPoint = Vector2.new(1, 0), Text = tostring(l.trophees), TextSize = 19, TextColor3 = if moi then UI.BLANC else rang.couleur, TextXAlignment = Enum.TextXAlignment.Right }, c)
+		end
+		vide.Visible = #lignes == 0
+	end
+	ReplicatedStorage:GetAttributeChangedSignal("Classement"):Connect(majClassement)
+	majClassement()
 	creerCartes()
 	majArenesDuel()
 	majJoueurs()

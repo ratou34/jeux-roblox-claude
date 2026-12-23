@@ -130,7 +130,10 @@ end
 
 local prochainesLampes = 0
 
--- Réglage « effets réduits » (petits ordinateurs) : on éteint les lumières lointaines et les ombres
+-- On éteint les lumières lointaines : une carte en a jusqu'à 280, et de loin on ne voit que les néons, pas leur lueur.
+-- Réglage « effets réduits » (petits ordinateurs) : on les éteint bien plus près, et on enlève les ombres.
+local LUMIERES_LOIN = 260
+local LUMIERES_LOIN_REDUIT = 65
 local eteintes: { [Light]: boolean } = {}
 local prochainTri = 0
 local reduit = false
@@ -142,17 +145,11 @@ local function trierLumieres(oeil: Vector3)
 	if Reglages.reduits() ~= reduit then
 		reduit = Reglages.reduits()
 		Lighting.GlobalShadows = not reduit
-		if not reduit then
-			for l in eteintes do
-				l.Enabled = true
-			end
-			table.clear(eteintes)
-		end
 	end
 	-- (en duel, les autres arènes sont rangées par Mondes.client.luau : il n'y a que la nôtre)
 	local duels = if joueur:GetAttribute("Duel") then workspace:FindFirstChild("Duels") else nil
 	local arene: Instance? = if duels then duels else workspace:FindFirstChild("Arene")
-	if not reduit or not arene then
+	if not arene then
 		return
 	end
 	for l in eteintes do
@@ -164,8 +161,14 @@ local function trierLumieres(oeil: Vector3)
 	if arene ~= carteRelevee or t >= releverA then
 		carteRelevee, releverA = arene, t + 12
 		table.clear(lumieresCarte)
+		local desSoins: { [Instance]: boolean } = {} -- celles-là s'allument quand le soin est prêt
+		for _, s in soins do
+			for _, l in s.lumieres do
+				desSoins[l] = true
+			end
+		end
 		for _, d in arene:GetDescendants() do
-			if d:IsA("Light") then
+			if d:IsA("Light") and not desSoins[d] then
 				table.insert(lumieresCarte, d)
 			end
 		end
@@ -173,7 +176,11 @@ local function trierLumieres(oeil: Vector3)
 	for _, l in lumieresCarte do
 		if l.Parent then
 			local porteur = l.Parent
-			local loin = porteur:IsA("BasePart") and (porteur.Position - oeil).Magnitude > 65
+			local limite = if reduit then LUMIERES_LOIN_REDUIT else LUMIERES_LOIN
+			if eteintes[l] then
+				limite -= limite * 0.08 -- (sinon une lampe juste à la limite clignoterait)
+			end
+			local loin = porteur:IsA("BasePart") and (porteur.Position - oeil).Magnitude > limite
 			if loin and l.Enabled then
 				eteintes[l] = true
 				l.Enabled = false

@@ -3,6 +3,7 @@
 -- Construit l'arène dessinée dans Blender, puis lance le combat et les parties.
 
 local Arene = require(script.Parent.Arene)
+local Classement = require(script.Parent.Classement)
 local Combat = require(script.Parent.Combat)
 local Decors = require(script.Parent.Decors)
 local Partie = require(script.Parent.Partie)
@@ -14,3 +15,4 @@ Decors.charger()
 Combat.demarrer()
 Profil.demarrer(Combat.rafraichirVisuel)
 Partie.demarrer()
+Classement.demarrer()

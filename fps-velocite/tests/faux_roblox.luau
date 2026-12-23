@@ -494,6 +494,8 @@ function Faux.creer(chemin)
 	donnees[joueurs].extra = {
 		LocalPlayer = J,
 		GetPlayers = function() local r = {} for _, e in donnees[joueurs].enfants do if donnees[e].classe == "Player" then table.insert(r, e) end end return r end,
+		GetPlayerByUserId = function(_, id) for _, e in joueurs:GetPlayers() do if e.UserId == id then return e end end return nil end,
+		GetNameFromUserIdAsync = function(_, id) return "Joueur" .. id end,
 		GetPlayerFromCharacter = function(_, m) if m ~= nil then for _, e in donnees[joueurs].enfants do if donnees[e].classe == "Player" and donnees[e].props.Character == m then return e end end end return nil end,
 		CreateHumanoidModelFromDescription = function() error("hors ligne") end,
 		RespawnTime = 5,
@@ -524,14 +526,20 @@ function Faux.creer(chemin)
 		Create = function(_, o, info, but)
 			assert(donnees[o], "Tween : ce n'est pas une instance")
 			for k in but do local _ = o[k] end
-			return { Play = function() table.insert(F.tweens, { o = o, but = but, fin = F.horloge + info.duree }) end, Cancel = vide, Completed = signal() }
+			return { Play = function()
+				-- comme dans Roblox : une nouvelle animation remplace l'ancienne sur les mêmes propriétés
+				for _, t in F.tweens do if t.o == o then for k in but do t.but[k] = nil end end end
+				table.insert(F.tweens, { o = o, but = table.clone(but), fin = F.horloge + info.duree }) end, Cancel = vide, Completed = signal() }
 		end,
 		GetValue = function(_, a) return a end,
 	}
 	donnees[service("GuiService")].extra = { SelectedObject = false, GetGuiInset = function() return roblox.Vector2.new(0, 36), roblox.Vector2.new(0, 0) end }
 	donnees[service("Debris")].extra = { AddItem = function(_, o, d) task.delay(d or 10, function() o:Destroy() end) end }
 	donnees[service("ContentProvider")].extra = { PreloadAsync = function(_, l, f) for _, x in l do if f then f(if type(x) == "string" then x else x.SoundId, roblox.Enum.AssetFetchStatus.Success) end end end, GetAssetFetchStatus = function() return roblox.Enum.AssetFetchStatus.Success end }
-	donnees[service("DataStoreService")].extra = { GetDataStore = function() if F.magasin == nil then error("jeu pas publié") end return { GetAsync = function(_, k) return F.magasin[k] end, UpdateAsync = function(_, k, f) if (F.pannes or 0) > 0 then F.pannes -= 1 error("DataStore saturé") end local v = F.magasin[k] local r = f(if type(v) == "table" then table.clone(v) else v) if r ~= nil then F.magasin[k] = r return r end return v end, SetAsync = function(_, k, v) F.magasin[k] = v end } end }
+	donnees[service("DataStoreService")].extra = { GetOrderedDataStore = function() if F.magasin == nil then error("jeu pas publié") end F.trophees = F.trophees or {} return {
+		SetAsync = function(_, k, v) assert(type(k) == "string" and v == math.floor(v)) F.trophees[k] = v end,
+		GetSortedAsync = function(_, montant, n) local l = {} for k, v in F.trophees do table.insert(l, { key = k, value = v }) end table.sort(l, function(a, b) return if montant then a.value < b.value else a.value > b.value end) return { GetCurrentPage = function() return table.move(l, 1, math.min(n, #l), 1, {}) end } end,
+	} end, GetDataStore = function() if F.magasin == nil then error("jeu pas publié") end return { GetAsync = function(_, k) return F.magasin[k] end, UpdateAsync = function(_, k, f) if (F.pannes or 0) > 0 then F.pannes -= 1 error("DataStore saturé") end local v = F.magasin[k] local r = f(if type(v) == "table" then table.clone(v) else v) if r ~= nil then F.magasin[k] = r return r end return v end, SetAsync = function(_, k, v) F.magasin[k] = v end } end }
 	-- F.pieces (facultatif) : { ["73733176316301"] = { { nom, taille, centre } … } }, les vraies pièces des .glb
 	donnees[service("InsertService")].extra = { LoadAsset = function(_, id)
 		local liste = F.pieces and F.pieces[tostring(id)]
@@ -550,7 +558,7 @@ function Faux.creer(chemin)
 		return m
 	end }
 	donnees[service("AssetService")].extra = {}
-	donnees[service("HttpService")].extra = { GenerateGUID = function() return tostring(math.random(1, 2 ^ 30)) end }
+	donnees[service("HttpService")].extra = { GenerateGUID = function() return tostring(math.random(1, 2 ^ 30)) end, JSONEncode = function(_, t) return require("@lune/serde").encode("json", t) end, JSONDecode = function(_, t) return require("@lune/serde").decode("json", t) end }
 	donnees[service("StarterGui")].extra = {}
 	donnees[jeu].extra = { GetService = function(_, n) return service(n) end, BindToClose = function(_, f) F.fermeture = f end, PlaceId = 0, Workspace = ws, workspace = ws }
 

@@ -107,6 +107,8 @@ qui rapportent des Éclats la première fois). Les temps sont dans `src/shared/P
 - Une **manche** se gagne en éliminant l'équipe d'en face : pas de réapparition, pas de protection. On change de côté à
   chaque manche. Au bout d'une minute (1 min 15 en 2V2), c'est la **mort subite** : la vie de tout le monde descend.
 - **Premier à 5 manches** : la victoire donne des **trophées**, la défaite en retire. Les rangs sont dans `src/shared/Rangs.luau`.
+- **Classement mondial** : menu, onglet CLASSEMENT, les 15 meilleurs joueurs (`src/server/Classement.luau`). Il se remplit
+  quand le jeu est publié ; dans Studio, il montre seulement les joueurs présents.
 - **Défier un ami** : menu, onglet JOUEURS, « DÉFIER EN 1V1 » ou « ÉQUIPE 2V2 ». Il accepte avec Y, refuse avec N.
 - En 2V2, pas de tir ami : le coéquipier a un contour bleu qu'on voit à travers les murs. Éliminé, on regarde jouer son coéquipier.
 - Abandonner compte comme une défaite.
@@ -594,6 +596,7 @@ fps-velocite/
     │   ├── Decors.luau          range les décors 3D importés et les pose sur les cartes
     │   ├── Bots.luau            les bots : chemins, combat
     │   ├── Duels.luau           les duels : recherche, invitations, manches, trophées
+    │   ├── Classement.luau      le classement mondial des trophées
     │   ├── ChantierDuel.luau    les outils pour construire une arène de duel
     │   ├── CartesDuel/          les 6 arènes de duel
     │   ├── Surtension.luau      le noyau : qui le porte, les points
@@ -655,6 +658,7 @@ lune run tests/effets_skins.luau build/Velocite.rbxlx     # tous les effets de t
 | `mouvement.luau`          | course, sauts, glissade, dash, grappins enchaînés, murs, jeu au hasard             |
 | `cartes.luau`, `bots.luau` | apparitions, soins, blocs qui flottent ; bots qui se déplacent partout             |
 | `duels.luau`              | un duel entier : manches, mort subite, trophées, abandon, défi entre amis, 2V2    |
+| `classement.luau`         | le classement mondial : lecture, tri, envoi des trophées                          |
 | `arenes_duel.luau`        | arènes équitables, départs cachés, trampolines dégagés                            |
 | `bots_duel.luau`          | des bots se battent dans une arène : ils se trouvent et finissent les manches     |
 | `surtension.luau`         | le mode Surtension : prise, points selon la vitesse, victoire                     |
