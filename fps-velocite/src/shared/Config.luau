@@ -133,6 +133,7 @@ Config.DUEL = {
 	REVANCHE = 30, -- secondes pour dire oui à une revanche
 	ATTENTE_BOTS = 9, -- secondes à chercher de vrais joueurs avant de prendre des bots
 	ATTENTE_SEUL = 2.5, -- la même chose quand il n'y a personne d'autre sur le serveur
+	ATTENTE_MONDE = 10, -- la même chose quand le jeu cherche sur tous les serveurs (voir server/Rencontres.luau)
 	MORT_SUBITE = { 3, 9 }, -- vie perdue par seconde quand la manche dure trop : au début, puis 10 s après
 	FORCE_BOTS = { 0.5, 0.85 }, -- dégâts des bots par rapport à un joueur (débutant, expert)
 	MAX = 12, -- duels en même temps sur un serveur
@@ -166,6 +167,25 @@ Config.BOTS = {
 Config.ECONOMIE = {
 	DEPART = 600, -- Éclats offerts à un nouveau joueur (avec un coffre d'arène)
 	BONUS_STUDIO = 60000, -- Éclats offerts une fois quand on teste dans Studio
+}
+
+-- LES VENTES EN ROBUX (facultatif). Rien n'est en vente tant que les numéros sont à 0.
+-- Les numéros se créent sur create.roblox.com > ton jeu > Monétisation. Mode d'emploi dans le README, « Vendre en Robux ».
+Config.ROBUX = {
+	-- un skin à l'unité : un « produit développeur » par rareté, il sert pour tous les objets de cette rareté
+	OBJETS = {
+		Commun = 0,
+		Rare = 0,
+		["Épique"] = 0,
+		["Légendaire"] = 0,
+		Mythique = 0,
+		Ultime = 0,
+	} :: { [string]: number },
+	-- un « produit développeur » par coffre (leurs chances : Economie.luau)
+	COFFRES = {
+		Prisme = 0,
+		Astral = 0,
+	} :: { [string]: number },
 }
 
 Config.SONS = {

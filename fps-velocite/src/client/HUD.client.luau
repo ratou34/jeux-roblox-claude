@@ -453,6 +453,7 @@ local NOUVELLES: { [string]: { icone: string, titre: string, couleur: Color3 } }
 	niveau = { icone = "record", titre = "", couleur = UI.JAUNE },
 	defi = { icone = "coche", titre = "DÉFI RÉUSSI", couleur = UI.VERT },
 	titre = { icone = "medaille", titre = "NOUVEAU TITRE", couleur = UI.JAUNE },
+	achat = { icone = "boutique", titre = "MERCI !", couleur = UI.VERT },
 }
 Remotes.Gain.OnClientEvent:Connect(function(genre: any, t: any, valeur: any)
 	local n = NOUVELLES[genre]

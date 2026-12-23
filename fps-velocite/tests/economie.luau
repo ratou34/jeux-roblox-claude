@@ -69,7 +69,12 @@ for _ = 1, 25 do
 	max = math.max(max, d.garantie.Arene or 0)
 	assert(x.ok, x.message)
 end
-verifier(max < E.GARANTIE, `garantie : jamais plus de {max} coffres sans Légendaire`)
+local G = E.coffre("Arene").garantie
+verifier(max < G, `garantie : jamais plus de {max} coffres sans Légendaire`)
+d.garantie.Arene = G - 1
+demande(F, "acheterCoffre", "Arene", 1)
+local x = demande(F, "ouvrir", "Arene")
+verifier(x.garanti and E.rarete(E.objet(x.objet).rarete).ordre >= 4 and d.garantie.Arene == 0, `le {G}e coffre donne {x.objet}`)
 demande(F, "acheter", "skin:Pulsar:Infernal") demande(F, "equiper", "Pulsar", "Infernal")
 demande(F, "reglages", { sensibilite = 1.7, viseur = "Cercle", pirate = {}, fov = 1e9 })
 verifier(d.reglages.pirate == nil and d.reglages.fov ~= 1e9, "réglages : seules les bonnes valeurs passent")

@@ -9,7 +9,8 @@ grappin, escalade, frappe au sol, bunny hop et rocket jump. Celui qui bouge le m
 - **La grande arène** : 6 grandes cartes et 2 modes, Mêlée et Surtension (porte le noyau : plus tu vas vite, plus tu marques).
 - **Un centre d'entraînement** : un tutoriel, des parcours chronométrés et un stand de tir, avec médailles.
 - **32 skins par arme**, avec leurs sculptures 3D, leurs effets de tir et leur **aura** animée.
-- **Boutique, coffres, niveaux, défis du jour** : tout se gagne **en jouant** (pas d'argent réel).
+- **Boutique, coffres, niveaux, défis du jour** : tout se gagne **en jouant**. On peut aussi vendre des coffres et des
+  skins **en Robux**, sans jamais donner d'avantage en combat (voir « Vendre en Robux »).
 - **Des bots** complètent la partie quand il n'y a pas assez de joueurs.
 
 - **Tous les modèles 3D et toutes les lumières de l'arène sont faits dans Blender**, par un script
@@ -154,6 +155,11 @@ qui rapportent des Éclats la première fois). Les temps sont dans `src/shared/P
 
 Chaque arène est un fichier de `src/server/CartesDuel/`. On ne dessine qu'**une moitié** : l'autre est la même, tournée d'un
 demi-tour, donc c'est toujours équitable. Le déroulement est dans `src/server/Duels.luau`, les réglages dans `Config.DUEL`.
+
+**Des adversaires sur tous les serveurs** (`src/server/Rencontres.luau`) : si personne ne cherche sur le même serveur, le jeu
+regarde les autres serveurs et **téléporte** le joueur chez celui qui attend depuis le plus longtemps, au niveau le plus proche.
+Sans personne après 10 s (`ATTENTE_MONDE`), des bots prennent la place. Ça ne marche que sur le **jeu publié** : ni dans Studio, ni
+sur un serveur privé.
 Plusieurs duels peuvent se jouer en même temps ; chaque écran n'affiche que le sien (`src/client/Mondes.client.luau`).
 
 ## La grande arène
@@ -234,18 +240,52 @@ blender --background --python blender/generer_decors.py -- assembler
   tête, séries, victoire (180), podium, temps de jeu, niveaux, 3 défis par jour et le cadeau du jour.
 - **Boutique** : 6 offres en promotion chaque jour ; tout le reste s'achète dans l'arsenal.
 - **Arsenal** : skins, effets d'élimination, traînées et cordes de grappin, avec un essai avant d'acheter.
-- **Coffres** : les chances affichées sont exactement celles du tirage. Au bout de 10 coffres du même type
-  sans Légendaire (ou mieux), le suivant en donne un. Un doublon rend des Éclats.
+- **Coffres** : les plus beaux skins y sont **très rares**. Les chances affichées sont exactement celles du tirage, et le
+  bouton DÉTAILS donne celle de chaque objet. Garantie : au bout d'un certain nombre de coffres du même type sans
+  Légendaire (ou mieux), le suivant en donne un. Un doublon rend des Éclats (les coffres en Robux n'en donnent jamais).
 
-| Coffre      | Prix  | Commun | Rare | Épique | Légendaire | Mythique | Ultime |
-| ----------- | ----- | ------ | ---- | ------ | ---------- | -------- | ------ |
-| d'arène     | 600   | 45 %   | 33 % | 15 %   | 5,5 %      | 1,2 %    | 0,3 %  |
-| de la forge | 1 600 | –      | 52 % | 32 %   | 12 %       | 3,2 %    | 0,8 %  |
-| du rituel   | 4 000 | –      | –    | 56 %   | 31 %       | 10 %     | 3 %    |
+| Coffre      | Prix  | Commun | Rare | Épique | Légendaire | Mythique | Ultime | Garantie |
+| ----------- | ----- | ------ | ---- | ------ | ---------- | -------- | ------ | -------- |
+| d'arène     | 600   | 72 %   | 24 % | 3,5 %  | 0,45 %     | 0,04 %   | 0,01 % | 50       |
+| de la forge | 1 600 | –      | 90 % | 9 %    | 0,85 %     | 0,12 %   | 0,03 % | 40       |
+| du rituel   | 4 000 | –      | –    | 96 %   | 3,5 %      | 0,4 %    | 0,1 %  | 25       |
+| **prisme**  | Robux | –      | 60 % | 30 %   | 8 %        | 1,6 %    | 0,4 %  | 15       |
+| **astral**  | Robux | –      | –    | 62 %   | 28 %       | 7,5 %    | 2,5 %  | 8        |
 
 Dans Studio, tu reçois une fois 60 000 Éclats et 3 coffres de chaque pour tout essayer
 (`Config.ECONOMIE.BONUS_STUDIO`). La progression n'est **sauvegardée** que si le jeu est **publié**
 (pour la tester dans Studio : Game Settings > Security > *Enable Studio Access to API Services*).
+
+## Vendre en Robux
+
+Rien n'est en vente tant que les numéros de `Config.ROBUX` (`src/shared/Config.luau`) sont à 0. Dans Studio, tout s'affiche
+quand même (« À CRÉER ») pour voir le résultat. Pour ouvrir les ventes, une fois le jeu publié :
+
+1. [create.roblox.com](https://create.roblox.com) > ton jeu > **Monétisation** > **Produits développeur** > créer ces 8 produits :
+
+| Produit          | Prix conseillé | Ligne dans `Config.ROBUX` |
+| ---------------- | -------------- | ------------------------- |
+| Coffre prisme    | 39             | `COFFRES.Prisme`          |
+| Coffre astral    | 99             | `COFFRES.Astral`          |
+| Objet Commun     | 119            | `OBJETS.Commun`           |
+| Objet Rare       | 149            | `OBJETS.Rare`             |
+| Objet Épique     | 249            | `OBJETS["Épique"]`        |
+| Objet Légendaire | 499            | `OBJETS["Légendaire"]`    |
+| Objet Mythique   | 899            | `OBJETS.Mythique`         |
+| Objet Ultime     | 1 499          | `OBJETS.Ultime`           |
+
+2. Copier le numéro de chaque produit dans `Config.ROBUX`. Le prix, lui, se change sur le site : le jeu affiche toujours le vrai.
+3. Dans le **questionnaire** du jeu, répondre **oui** à la question sur les objets aléatoires payants.
+
+Un produit « Objet » sert pour **tous** les skins et effets de sa rareté : le jeu retient celui que le joueur a choisi.
+
+Les coffres en Robux suivent les [règles de Roblox](https://create.roblox.com/docs/production/monetization/randomized-virtual-items-policy) :
+la chance de chaque objet est affichée avant l'achat, un objet déjà possédé n'y est plus, et les joueurs qui n'y ont pas droit
+(pays, âge) ne les voient pas. Les Éclats ne se vendent pas : tous les coffres deviendraient alors des coffres payants.
+
+Chaque achat est livré, sauvegardé, **puis** confirmé à Roblox (`src/server/Ventes.luau`). Si la sauvegarde est en panne, Roblox
+représente le reçu plus tard : rien n'est perdu, rien n'est donné deux fois. Si l'objet choisi n'est plus à donner, le joueur
+reçoit un bon pour un autre objet de la même rareté.
 
 ## Jouer à 240 images par seconde
 
@@ -565,6 +605,7 @@ Bon à savoir :
 | Les menus                                              | `src/client/Menu.client.luau` et `src/client/Pages/` |
 | L'affichage en jeu (vie, viseur, scores…) / la fin     | `src/client/HUD.client.luau` / `Bilan.client.luau` |
 | Prix, gains, chances des coffres, défis                | `src/shared/Economie.luau`            |
+| Les ventes en Robux                                    | `src/shared/Config.luau` (ROBUX)      |
 | Les bots (nombre, précision, dégâts)                   | `src/shared/Config.luau` (BOTS)       |
 | Une carte                                              | `src/server/Cartes/`                  |
 
@@ -605,6 +646,7 @@ fps-velocite/
     │   ├── Saisons.luau         les saisons : dates, cadeaux, ce qu'on garde
     │   ├── Parcours.luau        les parcours d'entraînement : temps et médailles
     │   ├── Economie.luau        prix, raretés, coffres, offres et défis du jour, niveaux
+    │   ├── VentesRobux.luau     ce qui se vend en Robux, et à qui
     │   ├── Combattants.luau     joueurs et bots vus de la même façon
     │   ├── Assembleur.luau      construit un modèle (meshes Blender ou formes simples) + ses lumières
     │   ├── Sons.luau            joue les sons (variantes du fichier unique), boucles
@@ -618,6 +660,7 @@ fps-velocite/
     │   ├── Bots.luau            les bots : mouvement, combat
     │   ├── NavBots.luau         les chemins des bots (courir, sauter, longer un mur, grappin)
     │   ├── Duels.luau           les duels : recherche, invitations, manches, trophées
+    │   ├── Rencontres.luau      cherche des adversaires sur tous les serveurs du jeu
     │   ├── Signaux.luau         montrer un ennemi à son équipe
     │   ├── Classement.luau      le classement mondial des trophées
     │   ├── ChantierDuel.luau    les outils pour construire une arène de duel
@@ -626,6 +669,7 @@ fps-velocite/
     │   ├── Entrainement.luau    construit les parcours et vérifie les temps
     │   ├── Combat.luau          tirs vérifiés (anti-triche), roquettes, dégâts, sons des mouvements
     │   ├── Profil.luau          Éclats, objets, coffres, défis, statistiques (vérifiés, sauvegardés)
+    │   ├── Ventes.luau          les achats en Robux : reçus, livraison, joueurs qui y ont droit
     │   └── Partie.luau          menu → arène, compte à rebours, score, séries, vie, soins, vote
     ├── client/   (StarterPlayerScripts > Client)
     │   ├── Mouvement.client.luau    tout le mouvement, la caméra et ses sons
@@ -685,6 +729,8 @@ lune run tests/effets_skins.luau build/Velocite.rbxlx     # tous les effets de t
 | `visee_air.luau`          | la visée tient en l'air, assistances et dégâts comptés                            |
 | `rendu_skin.py`           | dessine un skin à partir des fichiers `.glb` exportés                             |
 | `economie.luau`           | chances des coffres, garantie, triche, sauvegarde                                 |
+| `achats.luau`             | ventes en Robux : reçus en double, pannes, bons, joueurs protégés                  |
+| `rencontres.luau`         | deux serveurs à la fois : leurs joueurs se trouvent et jouent ensemble            |
 | `mouvement.luau`          | course, sauts, glissade, dash, grappins enchaînés, murs, jeu au hasard             |
 | `cartes.luau`, `bots.luau` | apparitions, soins, blocs qui flottent ; bots qui se déplacent partout             |
 | `duels.luau`              | un duel entier : manches, mort subite, trophées, abandon, défi entre amis, 2V2    |

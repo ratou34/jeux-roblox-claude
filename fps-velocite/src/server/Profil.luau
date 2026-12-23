@@ -15,6 +15,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Economie = require(ReplicatedStorage.Shared.Economie)
 local Rangs = require(ReplicatedStorage.Shared.Rangs)
 local Titres = require(ReplicatedStorage.Shared.Titres)
+local VentesRobux = require(ReplicatedStorage.Shared.VentesRobux)
 local Remotes = require(ReplicatedStorage.Shared.Reseau)
 local Saisons = require(ReplicatedStorage.Shared.Saisons)
 
@@ -37,6 +38,10 @@ export type Donnees = {
 	reglages: { [string]: any },
 	historique: { Economie.DuelJoue }, -- les derniers duels, le plus récent en premier
 	bonusStudio: boolean?,
+	-- achats en Robux (server/Ventes.luau)
+	recus: { string }, -- les derniers reçus livrés : jamais deux fois le même
+	voulus: { [string]: string }, -- rareté → l'objet choisi, en attendant le reçu
+	bons: { [string]: number }, -- rareté → objets payés qui restent à choisir
 }
 
 local NOM_MAGASIN = "VelociteProfils1"
@@ -79,6 +84,9 @@ local function neuf(): Donnees
 		defisPris = {},
 		reglages = {},
 		historique = {},
+		recus = {},
+		voulus = {},
+		bons = {},
 	}
 end
 
@@ -130,6 +138,7 @@ local function envoyer(joueur: Player)
 			defisPris = if d.defisJour == jour() then d.defisPris else {},
 			reglages = d.reglages,
 			historique = d.historique,
+			bons = d.bons,
 			sauvegarde = sauvegardable[joueur] == true,
 			finSaison = finsSaison[joueur],
 		})
@@ -293,21 +302,22 @@ local function charger(joueur: Player)
 end
 
 -- Sauve le profil. `rendre` : le joueur s'en va, un autre serveur pourra l'ouvrir ; on insiste plus.
-local function sauver(joueur: Player, rendre: boolean?)
+-- Renvoie vrai si le profil est bien écrit.
+local function sauver(joueur: Player, rendre: boolean?): boolean
 	local d, m = profils[joueur], magasin
 	if not d or not m or not sauvegardable[joueur] then
-		return
+		return false
 	end
 	-- une sauvegarde est déjà en route : on attend qu'elle finisse pour ne rien croiser
 	while enSauvegarde[joueur] do
 		task.wait(0.1)
 	end
 	if not modifies[joueur] and not rendre then
-		return
+		return sauvegardable[joueur] == true
 	end
 	enSauvegarde[joueur] = true
 	modifies[joueur] = false
-	local perdu = false
+	local perdu, ecrit = false, false
 	for essai = 1, if rendre then 5 else 1 do
 		local ok, err = pcall(function()
 			m:UpdateAsync("j" .. joueur.UserId, function(garde: any)
@@ -323,6 +333,7 @@ local function sauver(joueur: Player, rendre: boolean?)
 			end)
 		end)
 		if ok then
+			ecrit = not perdu
 			break
 		end
 		modifies[joueur] = true
@@ -336,6 +347,7 @@ local function sauver(joueur: Player, rendre: boolean?)
 		warn(`[Velocite] Profil de {joueur.Name} ouvert sur un autre serveur : celui-ci ne l'écrit plus.`)
 	end
 	enSauvegarde[joueur] = nil
+	return ecrit
 end
 
 --------------------------------------------------------------------------------
@@ -505,7 +517,7 @@ end
 -- Demandes du joueur
 --------------------------------------------------------------------------------
 
-type Reponse = { ok: boolean, message: string?, objet: string?, doublon: number?, garanti: boolean? }
+export type Reponse = { ok: boolean, message: string?, objet: string?, doublon: number?, garanti: boolean? }
 
 local function refus(message: string): Reponse
 	return { ok = false, message = message }
@@ -542,6 +554,8 @@ function ACTIONS.acheterCoffre(joueur, d, id, quantite)
 	local n = if typeof(quantite) == "number" and quantite == quantite then math.clamp(math.floor(quantite), 1, 10) else 1
 	if not c then
 		return refus("Coffre inconnu.")
+	elseif c.robux then
+		return refus("Ce coffre s'achète en Robux.")
 	elseif d.eclats < c.prix * n then
 		return refus(`Il te manque {c.prix * n - d.eclats} {Economie.SYMBOLE}.`)
 	end
@@ -557,13 +571,18 @@ function ACTIONS.ouvrir(joueur, d, id)
 	local c = Economie.coffre(id)
 	if not c or (d.coffres[c.id] or 0) < 1 then
 		return refus("Tu n'as pas ce coffre.")
+	elseif c.robux and not VentesRobux.hasard(joueur) then
+		return refus("Ce coffre n'est pas disponible dans ton pays ou à ton âge.")
 	end
-	d.coffres[c.id] -= 1
 	local compte = (d.garantie[c.id] or 0) + 1
-	local garanti = compte >= Economie.GARANTIE
+	local garanti = Economie.garanti(c, compte - 1)
 	local o = Economie.tirer(c, garanti, function()
 		return alea:NextNumber()
-	end)
+	end, d.objets)
+	if not o then
+		return refus("Tu as déjà tout ce qu'il contient : garde-le pour les prochains objets.")
+	end
+	d.coffres[c.id] -= 1
 	d.garantie[c.id] = if Economie.rarete(o.rarete).ordre >= 4 then 0 else compte
 	d.stats.coffres = (d.stats.coffres or 0) + 1
 	local doublon: number? = nil
@@ -652,6 +671,36 @@ function ACTIONS.reglages(joueur, d, valeurs)
 	return { ok = true }
 end
 
+-- D'autres fichiers ajoutent leurs demandes (server/Ventes.luau)
+function Profil.ajouterAction(nom: string, f: (Player, Donnees, any, any) -> Reponse)
+	ACTIONS[nom] = f
+end
+
+-- Un achat payé doit pouvoir être gardé : sinon on n'ouvre même pas la fenêtre d'achat
+function Profil.sauvable(joueur: Player): boolean
+	return sauvegardable[joueur] == true or RunService:IsStudio()
+end
+
+-- Livre un achat payé, une seule fois, et le sauvegarde tout de suite. Vrai : c'est écrit, Roblox peut l'oublier.
+function Profil.livrer(joueur: Player, recu: string, donner: (Donnees) -> ()): boolean
+	local d = profils[joueur]
+	if not d or not Profil.sauvable(joueur) then
+		return false
+	end
+	if not table.find(d.recus, recu) then
+		donner(d)
+		table.insert(d.recus, recu)
+		while #d.recus > 60 do
+			table.remove(d.recus, 1)
+		end
+		envoyer(joueur)
+	end
+	if not sauvegardable[joueur] then
+		return true -- Studio, jeu pas publié : juste pour essayer
+	end
+	return sauver(joueur)
+end
+
 --------------------------------------------------------------------------------
 -- Démarrage
 --------------------------------------------------------------------------------
@@ -733,7 +782,7 @@ function Profil.demarrer(rafraichir: (Player, string) -> ())
 		fermeture = true
 		-- Roblox laisse 30 secondes : on attend que tous les profils soient vraiment écrits
 		for _, j in Players:GetPlayers() do
-			task.spawn(sauver, j, true)
+			task.spawn(sauver :: any, j, true)
 		end
 		local fin = os.clock() + 25
 		repeat

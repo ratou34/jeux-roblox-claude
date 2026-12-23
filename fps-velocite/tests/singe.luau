@@ -61,7 +61,7 @@ for _ = 1, actions do
 	elseif x < 0.93 then
 		local r = un(remotes) noter("message " .. r.Name) F.dire(J, r, argument(), argument(), argument(), argument())
 	elseif x < 0.96 and #demandes > 0 then
-		noter("demande") F.demander(un(demandes), un({ "acheter", "acheterCoffre", "ouvrir", "equiper", "titre", "cadeau", "reglages", "inconnue" }), argument(), argument())
+		noter("demande") F.demander(un(demandes), un({ "acheter", "acheterCoffre", "ouvrir", "equiper", "titre", "cadeau", "reglages", "robux", "bon", "coffreRobux", "inconnue" }), argument(), argument())
 	elseif x < 0.97 then
 		noter("mort") local h = J.Character and J.Character:FindFirstChildOfClass("Humanoid") if h then h.Health = 0 end
 	elseif x < 0.98 then

@@ -2,6 +2,7 @@
 -- 👤 LE PROFIL, CÔTÉ JOUEUR : une copie de ce que le serveur sait (objets, coffres, stats…)
 -- et les demandes à la boutique. Le serveur vérifie et décide toujours.
 
+local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -9,6 +10,7 @@ local Armes = require(ReplicatedStorage.Shared.Armes)
 local Economie = require(ReplicatedStorage.Shared.Economie)
 local Remotes = require(ReplicatedStorage.Shared.Reseau)
 local Saisons = require(ReplicatedStorage.Shared.Saisons)
+local VentesRobux = require(ReplicatedStorage.Shared.VentesRobux)
 local Reglages = require(script.Parent.Reglages)
 
 local joueur = Players.LocalPlayer
@@ -25,6 +27,7 @@ export type Donnees = {
 	defisPris: { [string]: boolean },
 	reglages: { [string]: any },
 	historique: { Economie.DuelJoue },
+	bons: { [string]: number }, -- objets déjà payés qui restent à choisir, par rareté
 	sauvegarde: boolean,
 	finSaison: Saisons.Fin?, -- la saison précédente vient de se terminer (voir Saison.client.luau)
 }
@@ -34,7 +37,7 @@ local ProfilLocal = {}
 
 ProfilLocal.donnees = {
 	objets = {}, coffres = {}, equipe = {}, stats = {}, garantie = {},
-	cadeauDispo = false, cadeauSerie = 0, defis = {}, defisPris = {}, reglages = {}, historique = {}, sauvegarde = false,
+	cadeauDispo = false, cadeauSerie = 0, defis = {}, defisPris = {}, reglages = {}, historique = {}, bons = {}, sauvegarde = false,
 } :: Donnees
 ProfilLocal.recu = false
 
@@ -157,6 +160,41 @@ function ProfilLocal.prix(o: Economie.Objet): (number, number)
 		end
 	end
 	return prix, 0
+end
+
+-- Le vrai prix en Robux (Roblox peut l'adapter au pays du joueur). Attend la réponse la première fois.
+local prixRobux: { [number]: number } = {}
+function ProfilLocal.prixRobux(produit: number): number?
+	if not prixRobux[produit] then
+		local ok, info = pcall(function(): any
+			return MarketplaceService:GetProductInfoAsync(produit, Enum.InfoType.Product)
+		end)
+		if ok and typeof(info) == "table" and typeof(info.PriceInRobux) == "number" then
+			prixRobux[produit] = info.PriceInRobux
+		end
+	end
+	return prixRobux[produit]
+end
+
+-- Écrit un prix en Robux sur un bouton, dès qu'il est connu
+function ProfilLocal.ecrirePrix(cle: string, ecrire: (string) -> ())
+	local produit = VentesRobux.produit(cle)
+	if not produit then
+		ecrire("À CRÉER") -- (seulement dans Studio : le produit n'existe pas encore)
+		return
+	end
+	local connu = prixRobux[produit]
+	if connu then
+		ecrire(`{VentesRobux.SIGNE} {connu}`)
+		return
+	end
+	ecrire(VentesRobux.SIGNE)
+	task.spawn(function()
+		local prix = ProfilLocal.prixRobux(produit)
+		if prix then
+			ecrire(`{VentesRobux.SIGNE} {prix}`)
+		end
+	end)
 end
 
 -- L'interface est prête : on demande le profil

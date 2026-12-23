@@ -111,7 +111,7 @@ function Faux.creer(chemin)
 		return essais[classe]
 	end
 	local REFERENCES = { Parent = true, PrimaryPart = true, CurrentCamera = true, Part0 = true, Part1 = true, Attachment0 = true, Attachment1 = true, Adornee = true, Value = true, Character = true, CameraSubject = true, SoundGroup = true, SelectedObject = true, NextSelectionLeft = true, NextSelectionRight = true, WorldRoot = true, Root = true }
-	local EVENEMENTS = {}
+	local EVENEMENTS = { PromptProductPurchaseFinished = true, TeleportInitFailed = true }
 	for _, n in { "ChildAdded", "ChildRemoved", "DescendantAdded", "DescendantRemoving", "AncestryChanged", "Changed", "AttributeChanged", "Destroying", "MouseEnter", "MouseLeave", "MouseButton1Click", "MouseButton1Down", "MouseButton1Up", "Activated", "InputBegan", "InputChanged", "InputEnded", "Died", "StateChanged", "Touched", "Ended", "Loaded", "OnClientEvent", "OnServerEvent", "PlayerAdded", "PlayerRemoving", "CharacterAdded", "CharacterRemoving", "Heartbeat", "RenderStepped", "Stepped", "PreSimulation", "PostSimulation", "PreRender", "JumpRequest", "WindowFocusReleased", "WindowFocused", "LastInputTypeChanged", "FocusLost", "HealthChanged", "Running" } do EVENEMENTS[n] = true end
 	local M = {} -- méthodes
 	local nouveau
@@ -178,7 +178,7 @@ function Faux.creer(chemin)
 		error(`« {k} » n'existe pas dans {d.classe} ({o:GetFullName()})`, 2)
 	end
 	local verifies = {}
-	local LIBRES = { AssemblyLinearVelocity = true, AssemblyAngularVelocity = true, LocalTransparencyModifier = true, Character = true, WorldPosition = true, WorldCFrame = true, OnServerInvoke = true, OnClientInvoke = true, RespawnTime = true, SelectedObject = true, UserId = true, DisplayName = true, Shape = true, TimePosition = true, SourceAssetId = true, MouseIconEnabled = true, MouseDeltaSensitivity = true, MouseBehavior = true, TextureID = true, FocusBehavior = true, WalkSpeed = true }
+	local LIBRES = { ProcessReceipt = true, AssemblyLinearVelocity = true, AssemblyAngularVelocity = true, LocalTransparencyModifier = true, Character = true, WorldPosition = true, WorldCFrame = true, OnServerInvoke = true, OnClientInvoke = true, RespawnTime = true, SelectedObject = true, UserId = true, DisplayName = true, Shape = true, TimePosition = true, SourceAssetId = true, MouseIconEnabled = true, MouseDeltaSensitivity = true, MouseBehavior = true, TextureID = true, FocusBehavior = true, WalkSpeed = true }
 	meta.__newindex = function(o, k, v)
 		local d = donnees[o]
 		if F.compteurs and k ~= "Parent" then F.compteurs.ecrits += 1 local c = d.classe .. "." .. k F.compteurs[c] = (F.compteurs[c] or 0) + 1 end
@@ -241,6 +241,7 @@ function Faux.creer(chemin)
 	F.nouveau, F.donnees = nouveau, donnees
 
 	function M.GetFullName(o) local d = donnees[o] return (if d.parent then d.parent:GetFullName() .. "." else "") .. d.nom end
+	function M.SetTeleportData(o, v) donnees[o].donnees = v end
 	function M.IsA(o, c) return estUn(o, c) end
 	function M.GetChildren(o) return table.clone(donnees[o].enfants) end
 	function M.GetDescendants(o)
@@ -506,6 +507,7 @@ function Faux.creer(chemin)
 	local J = nouveau("Player", nil, nom)
 	donnees[J].extra = {
 		UserId = numero, DisplayName = nom,
+		GetJoinData = function() return (F.entrees or {})[nom] or {} end, -- F.entrees[nom] : ce que la téléportation a transmis
 		LoadCharacterAsync = function(j)
 			local vieux = donnees[j].props.Character
 			if vieux then vieux:Destroy() end
@@ -551,7 +553,7 @@ function Faux.creer(chemin)
 		GetNameFromUserIdAsync = function(_, id) return "Joueur" .. id end,
 		GetPlayerFromCharacter = function(_, m) if m ~= nil then for _, e in donnees[joueurs].enfants do if donnees[e].classe == "Player" and donnees[e].props.Character == m then return e end end end return nil end,
 		CreateHumanoidModelFromDescription = function() error("hors ligne") end,
-		RespawnTime = 5,
+		RespawnTime = 5, MaxPlayers = 12,
 	}
 
 	-- souris, clavier, images par seconde
@@ -613,7 +615,57 @@ function Faux.creer(chemin)
 	donnees[service("AssetService")].extra = {}
 	donnees[service("HttpService")].extra = { GenerateGUID = function() return tostring(math.random(1, 2 ^ 30)) end, JSONEncode = function(_, t) return require("@lune/serde").encode("json", t) end, JSONDecode = function(_, t) return require("@lune/serde").decode("json", t) end }
 	donnees[service("StarterGui")].extra = {}
-	donnees[jeu].extra = { GetService = function(_, n) return service(n) end, BindToClose = function(_, f) F.fermeture = f end, PlaceId = 0, Workspace = ws, workspace = ws }
+	-- les listes partagées entre serveurs : F.memoire (la même table pour deux simulateurs), F.memoirePanne
+	donnees[service("MemoryStoreService")].extra = { GetSortedMap = function(_, nom)
+		local function liste()
+			if F.memoirePanne then error("MemoryStore en panne") end
+			F.memoire = F.memoire or {}
+			F.memoire[nom] = F.memoire[nom] or {}
+			F.requetes = (F.requetes or 0) + 1
+			for k, e in F.memoire[nom] do if e.fin <= F.horloge then F.memoire[nom][k] = nil end end
+			return F.memoire[nom]
+		end
+		return {
+			UpdateAsync = function(_, k, f, duree)
+				task.wait(0.03)
+				local l = liste()
+				local e = l[k]
+				local v, tri = f(if e then copier(e.value, k, true) else nil, if e then e.sortKey else nil)
+				if v == nil then return nil end
+				l[k] = { value = copier(v, k, true), sortKey = tri, fin = F.horloge + duree }
+				return v, tri
+			end,
+			RemoveAsync = function(_, k) task.wait(0.03) liste()[k] = nil end,
+			GetRangeAsync = function(_, _sens, n)
+				task.wait(0.03)
+				local r = {}
+				for k, e in liste() do table.insert(r, { key = k, value = copier(e.value, k, true), sortKey = e.sortKey }) end
+				table.sort(r, function(a, b) return if a.sortKey ~= b.sortKey then a.sortKey < b.sortKey else a.key < b.key end)
+				return table.move(r, 1, math.min(n, #r), 1, {})
+			end,
+		}
+	end }
+	-- F.voyages : les téléportations demandées. F.voyagePanne : elles échouent tout de suite
+	donnees[service("TeleportService")].extra = { TeleportAsync = function(_, lieu, liste, options)
+		if F.voyagePanne then error("téléportation refusée") end
+		F.voyages = F.voyages or {}
+		table.insert(F.voyages, { lieu = lieu, joueurs = table.clone(liste), serveur = options.ServerInstanceId, donnees = donnees[options].donnees })
+	end }
+	-- F.fenetres : les achats proposés. F.payer(produit, numéro) : Roblox présente le reçu et renvoie notre réponse
+	donnees[service("MarketplaceService")].extra = {
+		PromptProductPurchase = function(_, j, produit) F.fenetres = F.fenetres or {} table.insert(F.fenetres, { j, produit }) end,
+		GetProductInfoAsync = function(_, produit) task.wait(0.1) return { PriceInRobux = (F.prixRobux or {})[produit] } end,
+	}
+	function F.payer(j, produit, numero)
+		local rep = "attend"
+		task.spawn(function() rep = donnees[services.MarketplaceService].props.ProcessReceipt({ PlayerId = j.UserId, ProductId = produit, PurchaseId = numero }).Name end)
+		return function() return rep end
+	end
+	donnees[service("PolicyService")].extra = { GetPolicyInfoForPlayerAsync = function() task.wait(0.1) if F.politiquePanne then error("indisponible") end return { ArePaidRandomItemsRestricted = F.hasardInterdit == true } end }
+	donnees[jeu].extra = { GetService = function(_, n) return service(n) end, BindToClose = function(_, f)
+		local avant = F.fermeture
+		F.fermeture = if avant then function() task.spawn(avant) f() end else f
+	end, PlaceId = 0, JobId = F.serveurId or "", PrivateServerId = "", Workspace = ws, workspace = ws }
 
 	----------------------------------------------------------------------------
 	-- Exécuter les scripts

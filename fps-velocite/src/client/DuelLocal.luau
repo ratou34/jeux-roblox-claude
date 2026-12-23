@@ -14,6 +14,7 @@ local DuelLocal = {
 	depuis = 0, -- depuis quand (os.clock)
 	arene = nil :: string?, -- l'arène voulue (nil : au hasard)
 	arme = nil :: string?, -- l'arme imposée voulue (nil : toutes les armes)
+	voyage = "", -- adversaire trouvé sur un autre serveur : "arrivee" (il vient) ou "depart" (on y va)
 	dernier = "1V1", -- le dernier mode joué, pour REJOUER
 }
 
@@ -32,7 +33,7 @@ function DuelLocal.enDuel(): boolean
 end
 
 function DuelLocal.chercher(mode: string)
-	DuelLocal.recherche, DuelLocal.dernier, DuelLocal.depuis = mode, mode, os.clock()
+	DuelLocal.recherche, DuelLocal.dernier, DuelLocal.depuis, DuelLocal.voyage = mode, mode, os.clock(), ""
 	prevenir()
 	-- on sort à peine d'un duel : le serveur range encore l'arène
 	local fin = os.clock() + 8
@@ -94,7 +95,14 @@ end
 
 Remotes.Duel.OnClientEvent:Connect(function(quoi: any, mode: any)
 	if quoi == "file" and mode ~= DuelLocal.recherche then
+		if DuelLocal.recherche == nil then
+			DuelLocal.depuis = os.clock() -- (on vient d'arriver d'un autre serveur : la recherche continue)
+		end
 		DuelLocal.recherche = if typeof(mode) == "string" then mode else nil
+		DuelLocal.voyage = ""
+		prevenir()
+	elseif quoi == "voyage" then
+		DuelLocal.voyage = tostring(mode)
 		prevenir()
 	end
 end)

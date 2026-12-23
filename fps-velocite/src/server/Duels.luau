@@ -23,6 +23,7 @@ local NavBots = require(script.Parent.NavBots)
 local Chantier = require(script.Parent.ChantierDuel)
 local Combat = require(script.Parent.Combat)
 local Profil = require(script.Parent.Profil)
+local Rencontres = require(script.Parent.Rencontres)
 
 local D = Config.DUEL
 local P = Config.PARTIE
@@ -799,7 +800,7 @@ end
 -- La file d'attente et les défis entre amis
 --------------------------------------------------------------------------------
 
-type Demande = { mode: string, depuis: number, carte: string?, arme: string? }
+type Demande = Rencontres.Demande
 local file: { [Player]: Demande } = {}
 type Invitation = { mode: string, date: number, carte: string?, arme: string? }
 local invitations: { [Player]: { [Player]: Invitation } } = {} -- invité → qui l'invite
@@ -813,7 +814,7 @@ local function annuler(joueur: Player)
 end
 
 local function libre(joueur: Player): boolean
-	return joueur.Parent ~= nil and not Duels.actif(joueur)
+	return joueur.Parent ~= nil and not Duels.actif(joueur) and not Rencontres.enRoute(joueur)
 end
 
 local function former(modeId: string, joueurs: { Player }, adversaires: boolean)
@@ -880,8 +881,8 @@ local function apparier()
 		end
 		local premier = attente[1]
 		if premier then
-			local patience = if #Players:GetPlayers() == 1 then D.ATTENTE_SEUL else D.ATTENTE_BOTS
-			if t - file[premier].depuis > patience then
+			local patience = if Rencontres.actif() then D.ATTENTE_MONDE elseif #Players:GetPlayers() == 1 then D.ATTENTE_SEUL else D.ATTENTE_BOTS
+			if t - file[premier].depuis > patience and Rencontres.pretPourBots(modeId) then
 				-- 2V2 : deux joueurs font équipe contre des bots ; à trois, un bot complète
 				former(modeId, attente, #attente > 2)
 			end
@@ -1097,6 +1098,33 @@ function Duels.demarrer(p: Partie)
 		dernierePhrase[joueur] = nil
 		coupes[joueur] = nil
 	end)
+
+	Rencontres.demarrer({
+		attente = function(modeId: string): { Player }
+			local liste: { Player } = {}
+			for joueur, demande in file do
+				if demande.mode == modeId and libre(joueur) then
+					table.insert(liste, joueur)
+				end
+			end
+			table.sort(liste, function(a, b)
+				return file[a].depuis < file[b].depuis
+			end)
+			return liste
+		end,
+		demande = function(joueur: Player): Demande?
+			return file[joueur]
+		end,
+		partir = function(joueur: Player)
+			file[joueur] = nil -- (son écran affiche toujours la recherche)
+		end,
+		revenir = function(joueur: Player, demande: Demande)
+			if libre(joueur) and not file[joueur] then
+				file[joueur] = demande
+			end
+		end,
+		arriver = chercher,
+	})
 
 	local prochainTri = 0
 	RunService.Heartbeat:Connect(function()

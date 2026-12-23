@@ -10,6 +10,7 @@ local Economie = require(ReplicatedStorage.Shared.Economie)
 local Rangs = require(ReplicatedStorage.Shared.Rangs)
 local Saisons = require(ReplicatedStorage.Shared.Saisons)
 local Sons = require(ReplicatedStorage.Shared.Sons)
+local VentesRobux = require(ReplicatedStorage.Shared.VentesRobux)
 local ProfilLocal = require(script.Parent.ProfilLocal)
 local UI = require(script.Parent.UI)
 local Vignettes = require(script.Parent.Vignettes)
@@ -105,9 +106,34 @@ function Fiche.creer(parent: Instance, position: UDim2, taille: UDim2, message: 
 		end,
 	})
 	local essai = UI.bouton("ESSAYER L'EFFET", UDim2.fromOffset(264, 44), UDim2.new(1, -264, 0, 88), cadre, { taille = 18, clic = Vitrine.essayer })
+	-- le même objet, tout de suite, en Robux (ou avec un bon : déjà payé)
+	local function aBon(ob: Economie.Objet): boolean
+		return (ProfilLocal.donnees.bons[ob.rarete] or 0) > 0 and not ob.saison
+	end
+	local robux = UI.bouton("", UDim2.fromOffset(128, 44), UDim2.new(1, -264, 0, 88), cadre, { taille = 20, clic = function()
+		local ob = objet
+		if not ob or enCours or ProfilLocal.possede(ob.id) then
+			return
+		end
+		enCours = true
+		local bon = aBon(ob)
+		local r = ProfilLocal.demander(if bon then "bon" else "robux", ob.id)
+		enCours = false
+		if not r.ok then
+			message(r.message or "Achat impossible.", UI.ROUGE)
+		elseif bon then
+			Sons.jouer("serie", { groupe = "Interface" })
+			message(`{ob.nom} est à toi !`, UI.VERT)
+			Vitrine.essayer()
+		end
+		fiche:maj()
+	end })
 
 	-- pas assez large (petit téléphone) : les boutons passent sous le texte
+	local avecRobux = false
 	local function disposer()
+		robux.objet.Visible = avecRobux
+		essai:texte(if avecRobux then "ESSAYER" else "ESSAYER L'EFFET")
 		local etroite = workspace.CurrentCamera.ViewportSize.X / UI.facteur() * taille.X.Scale + taille.X.Offset < 560
 		local marge = if etroite then 0 else 300
 		cadre.Size = if etroite then taille + UDim2.fromOffset(0, 40) else taille
@@ -116,8 +142,16 @@ function Fiche.creer(parent: Instance, position: UDim2, taille: UDim2, message: 
 		description.Position, description.Size = UDim2.fromOffset(0, if etroite then 80 else 94), UDim2.new(1, -marge, 0, 44)
 		avis.Visible = not etroite
 		principal.objet.Position = if etroite then UDim2.fromOffset(0, 138) else UDim2.new(1, -264, 0, 20)
-		essai.objet.Position = if etroite then UDim2.new(1, -200, 0, 138) else UDim2.new(1, -264, 0, 88)
-		essai.objet.Size = if etroite then UDim2.fromOffset(200, 60) else UDim2.fromOffset(264, 44)
+		principal.objet.Size = if etroite and avecRobux then UDim2.new(1, -268, 0, 60) elseif etroite then UDim2.new(1, -210, 0, 60) else UDim2.fromOffset(264, 60)
+		if avecRobux then
+			robux.objet.Position = if etroite then UDim2.new(1, -258, 0, 138) else UDim2.new(1, -264, 0, 88)
+			robux.objet.Size = UDim2.fromOffset(if etroite then 130 else 128, if etroite then 60 else 44)
+			essai.objet.Position = if etroite then UDim2.new(1, -118, 0, 138) else UDim2.new(1, -128, 0, 88)
+			essai.objet.Size = UDim2.fromOffset(if etroite then 118 else 128, if etroite then 60 else 44)
+		else
+			essai.objet.Position = if etroite then UDim2.new(1, -200, 0, 138) else UDim2.new(1, -264, 0, 88)
+			essai.objet.Size = if etroite then UDim2.fromOffset(200, 60) else UDim2.fromOffset(264, 44)
+		end
 	end
 	disposer()
 	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(disposer)
@@ -130,6 +164,22 @@ function Fiche.creer(parent: Instance, position: UDim2, taille: UDim2, message: 
 		end,
 		maj = function(_: Fiche)
 			local ob = objet
+			local vente = ob ~= nil and not ProfilLocal.possede(ob.id) and (aBon(ob) or VentesRobux.vendable(ob))
+			if vente ~= avecRobux then
+				avecRobux = vente
+				disposer()
+			end
+			if ob and vente then
+				if aBon(ob) then
+					robux:texte("MON BON")
+				else
+					ProfilLocal.ecrirePrix(ob.rarete, function(t)
+						if objet == ob then
+							robux:texte(t)
+						end
+					end)
+				end
+			end
 			local couleur = if ob then Economie.rarete(ob.rarete).couleur else UI.GRIS
 			genre.TextColor3 = couleur:Lerp(UI.BLANC, 0.2)
 			if ob then

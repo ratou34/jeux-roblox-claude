@@ -1,6 +1,7 @@
 --!strict
 -- 💠 L'ÉCONOMIE : monnaie, raretés, objets, coffres, offres du jour, défis et niveaux.
--- La monnaie (les Éclats) se gagne UNIQUEMENT en jouant : rien ne s'achète avec de l'argent réel.
+-- La monnaie (les Éclats) se gagne UNIQUEMENT en jouant. En Robux, on peut acheter des skins et deux coffres :
+-- ce qui se vend et les règles à suivre sont dans VentesRobux.luau.
 -- Ce fichier est lu par le serveur (qui décide) et par le joueur (qui affiche) : les prix et les
 -- chances montrés dans la boutique sont donc toujours les vrais.
 
@@ -26,7 +27,7 @@ export type Objet = {
 	collection: number?, -- objets de saison : quelle collection (les saisons en changent à tour de rôle, voir Saisons.luau)
 	saison: number?, -- ne s'achète pas : se gagne en finissant une saison à ce rang (numéro dans Rangs.liste) ou mieux
 }
-export type Coffre = { id: string, nom: string, prix: number, description: string, couleur: Color3, couleur2: Color3, chances: { [string]: number } }
+export type Coffre = { id: string, nom: string, prix: number, description: string, couleur: Color3, couleur2: Color3, chances: { [string]: number }, garantie: number, robux: boolean? }
 export type Defi = { id: string, texte: string, mesure: string, but: number, gain: number }
 
 Economie.MONNAIE = "Éclats"
@@ -194,20 +195,20 @@ end
 
 --------------------------------------------------------------------------------
 -- Coffres. Les chances sont en pourcentage et font 100.
--- Garantie : au bout de 10 coffres du même type sans Légendaire (ou mieux), le suivant en donne un.
+-- `garantie` : au bout de ce nombre de coffres du même type sans Légendaire (ou mieux), on en reçoit un.
+-- `robux` : il s'achète en Robux (voir VentesRobux.luau) et ne donne jamais un objet qu'on a déjà.
 --------------------------------------------------------------------------------
-
-Economie.GARANTIE = 10
 
 local COFFRES: { Coffre } = {
 	{
 		id = "Arene",
 		nom = "Coffre d'arène",
 		prix = 600,
-		description = "Le coffre de base. Un peu de tout, et parfois une très belle surprise.",
+		description = "Le coffre de base. Y trouver un Légendaire est un vrai coup de chance.",
 		couleur = rgb(0, 210, 255),
 		couleur2 = rgb(40, 60, 90),
-		chances = { Commun = 45, Rare = 33, ["Épique"] = 15, ["Légendaire"] = 5.5, Mythique = 1.2, Ultime = 0.3 },
+		garantie = 50,
+		chances = { Commun = 72, Rare = 24, ["Épique"] = 3.5, ["Légendaire"] = 0.45, Mythique = 0.04, Ultime = 0.01 },
 	},
 	{
 		id = "Forge",
@@ -216,7 +217,8 @@ local COFFRES: { Coffre } = {
 		description = "Plus de commun ici : au minimum un objet Rare.",
 		couleur = rgb(255, 150, 40),
 		couleur2 = rgb(90, 50, 25),
-		chances = { Rare = 52, ["Épique"] = 32, ["Légendaire"] = 12, Mythique = 3.2, Ultime = 0.8 },
+		garantie = 40,
+		chances = { Rare = 90, ["Épique"] = 9, ["Légendaire"] = 0.85, Mythique = 0.12, Ultime = 0.03 },
 	},
 	{
 		id = "Rituel",
@@ -225,7 +227,30 @@ local COFFRES: { Coffre } = {
 		description = "Scellé par des runes. Au minimum un objet Épique.",
 		couleur = rgb(255, 30, 40),
 		couleur2 = rgb(40, 8, 16),
-		chances = { ["Épique"] = 56, ["Légendaire"] = 31, Mythique = 10, Ultime = 3 },
+		garantie = 25,
+		chances = { ["Épique"] = 96, ["Légendaire"] = 3.5, Mythique = 0.4, Ultime = 0.1 },
+	},
+	{
+		id = "Prisme",
+		nom = "Coffre prisme",
+		prix = 0,
+		robux = true,
+		description = "Bien plus de chances de tomber sur du rare. Jamais de doublon.",
+		couleur = rgb(255, 205, 90),
+		couleur2 = rgb(120, 90, 30),
+		garantie = 15,
+		chances = { Rare = 60, ["Épique"] = 30, ["Légendaire"] = 8, Mythique = 1.6, Ultime = 0.4 },
+	},
+	{
+		id = "Astral",
+		nom = "Coffre astral",
+		prix = 0,
+		robux = true,
+		description = "Les meilleures chances du jeu. Au minimum un Épique, jamais de doublon.",
+		couleur = rgb(170, 100, 255),
+		couleur2 = rgb(40, 20, 90),
+		garantie = 8,
+		chances = { ["Épique"] = 62, ["Légendaire"] = 28, Mythique = 7.5, Ultime = 2.5 },
 	},
 }
 
@@ -242,36 +267,66 @@ function Economie.coffre(id: any): Coffre?
 	return nil
 end
 
--- Tire un objet au hasard dans un coffre. `hasard` renvoie un nombre entre 0 et 1.
-function Economie.tirer(coffre: Coffre, garanti: boolean, hasard: () -> number): Objet
-	local total = 0
-	local possibles: { { rarete: string, poids: number } } = {}
-	for _, nom in Economie.ORDRE_RARETES do
-		local poids = coffre.chances[nom] or 0
-		if garanti and RARETES[nom].ordre < RARETES["Légendaire"].ordre then
-			poids = 0
+export type Lot = { rarete: string, chance: number, objets: { Objet } }
+
+-- Le prochain coffre de ce type est-il celui de la garantie ? (`compte` : ouverts sans Légendaire)
+function Economie.garanti(coffre: Coffre, compte: number): boolean
+	return compte + 1 >= coffre.garantie
+end
+
+-- Ce que contient un coffre pour CE joueur : la chance de chaque rareté (en %, total 100) et ses objets,
+-- qui se la partagent à parts égales. Le tirage et l'affichage utilisent tous les deux cette fonction.
+-- Coffre en Robux : les objets déjà possédés n'y sont plus. Une liste vide : le joueur a tout.
+function Economie.lots(coffre: Coffre, garanti: boolean, possedes: { [string]: boolean }): { Lot }
+	local lots: { Lot } = {}
+	local function remplir(mini: number)
+		local total = 0
+		for _, nom in Economie.ORDRE_RARETES do
+			local poids = coffre.chances[nom] or 0
+			local liste: { Objet } = {}
+			if poids > 0 and RARETES[nom].ordre >= mini then
+				for _, o in objets do
+					if o.rarete == nom and not o.saison and not (coffre.robux and possedes[o.id]) then
+						table.insert(liste, o)
+					end
+				end
+			end
+			if #liste > 0 then
+				total += poids
+				table.insert(lots, { rarete = nom, chance = poids, objets = liste })
+			end
 		end
-		if poids > 0 then
-			total += poids
-			table.insert(possibles, { rarete = nom, poids = poids })
+		if math.abs(total - 100) > 1e-6 then -- (sinon les chances écrites plus haut sont déjà exactes)
+			for _, l in lots do
+				l.chance = l.chance / total * 100
+			end
 		end
 	end
-	local tirage = hasard() * total
-	local choisie = possibles[#possibles].rarete
-	for _, p in possibles do
-		if tirage < p.poids then
-			choisie = p.rarete
+	if garanti then
+		remplir(RARETES["Légendaire"].ordre)
+	end
+	if #lots == 0 then
+		remplir(0)
+	end
+	return lots
+end
+
+-- Tire un objet au hasard. `hasard` renvoie un nombre entre 0 et 1.
+function Economie.tirer(coffre: Coffre, garanti: boolean, hasard: () -> number, possedes: { [string]: boolean }?): Objet?
+	local lots = Economie.lots(coffre, garanti, possedes or {})
+	local choisi = lots[#lots]
+	if not choisi then
+		return nil
+	end
+	local tirage = hasard() * 100
+	for _, l in lots do
+		if tirage < l.chance then
+			choisi = l
 			break
 		end
-		tirage -= p.poids
+		tirage -= l.chance
 	end
-	local candidats: { Objet } = {}
-	for _, o in objets do
-		if o.rarete == choisie and not o.saison then
-			table.insert(candidats, o)
-		end
-	end
-	return candidats[math.clamp(math.floor(hasard() * #candidats) + 1, 1, #candidats)]
+	return choisi.objets[math.clamp(math.floor(hasard() * #choisi.objets) + 1, 1, #choisi.objets)]
 end
 
 --------------------------------------------------------------------------------

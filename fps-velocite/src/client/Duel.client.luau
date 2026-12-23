@@ -635,7 +635,7 @@ end
 local guiFile, racineFile = UI.ecran("FileDuel", 15)
 local recherche = UI.panneau({ Size = UDim2.fromOffset(470, 60), Position = UDim2.new(0.5, 0, 0, 74), AnchorPoint = Vector2.new(0.5, 0), BackgroundColor3 = UI.ACCENT, BackgroundTransparency = 0, Visible = false }, racineFile)
 local rechercheTexte = UI.texte({ Size = UDim2.new(1, -170, 1, 0), Position = UDim2.fromOffset(20, 0), TextSize = 22 }, recherche)
-UI.bouton("ANNULER", UDim2.fromOffset(126, 40), UDim2.new(1, -136, 0, 10), recherche, { taille = 18, clic = DuelLocal.annuler })
+local boutonAnnuler = UI.bouton("ANNULER", UDim2.fromOffset(126, 40), UDim2.new(1, -136, 0, 10), recherche, { taille = 18, clic = DuelLocal.annuler })
 
 local infos = UI.panneau({ Size = UDim2.fromOffset(520, 44), Position = UDim2.new(0.5, 0, 0, 144), AnchorPoint = Vector2.new(0.5, 0), Visible = false }, racineFile)
 local infosTexte = UI.texte({ Size = UDim2.fromScale(1, 1), TextSize = 19, TextXAlignment = CENTRE }, infos)
@@ -875,7 +875,10 @@ RunService.RenderStepped:Connect(function()
 	guiFile.Enabled = DuelLocal.recherche ~= nil or invitation ~= nil or infos.Visible
 	if DuelLocal.recherche then
 		local s = math.floor(t - DuelLocal.depuis)
-		rechercheTexte.Text = `{if DuelLocal.recherche == "Folie" then "Folie du jour" else `Recherche d'un {DuelLocal.recherche}`}…   {UI.duree(s)}`
+		local voyage = DuelLocal.voyage
+		boutonAnnuler.objet.Visible = voyage ~= "depart"
+		rechercheTexte.Size = UDim2.new(1, if voyage == "depart" then -40 else -170, 1, 0)
+		rechercheTexte.Text = if voyage == "depart" then "Adversaire trouvé, on te téléporte" elseif voyage == "arrivee" then "Adversaire trouvé, il arrive" else `{if DuelLocal.recherche == "Folie" then "Folie du jour" else `Recherche d'un {DuelLocal.recherche}`}…   {UI.duree(s)}`
 	end
 	recherche.Visible = DuelLocal.recherche ~= nil
 	local i = invitation
