@@ -14,6 +14,7 @@ local Modes = require(ReplicatedStorage.Shared.Modes)
 local Parcours = require(ReplicatedStorage.Shared.Parcours)
 local Rangs = require(ReplicatedStorage.Shared.Rangs)
 local Remotes = require(ReplicatedStorage.Shared.Reseau)
+local Saisons = require(ReplicatedStorage.Shared.Saisons)
 local Sons = require(ReplicatedStorage.Shared.Sons)
 local Cartes = require(script.Parent.Parent.CartesUI)
 local DuelLocal = require(script.Parent.Parent.DuelLocal)
@@ -335,6 +336,13 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 	end)
 
 	-- 4. les meilleurs joueurs en duel : trois colonnes de cinq
+	local saisonTexte = UI.riche({ Size = UDim2.fromOffset(312, 42), Position = UDim2.fromOffset(758, -48), Font = UI.TEXTE, TextSize = 17, TextXAlignment = Enum.TextXAlignment.Right }, vues.Classement)
+	local function majSaison()
+		local t = os.time()
+		local reste = Saisons.reste(t)
+		local cadeau = Saisons.cadeau(math.max(ProfilLocal.donnees.stats.saison_max or 0, ProfilLocal.donnees.stats.trophees or 0))
+		saisonTexte:texte(`Saison {Saisons.numero(t)} : ` .. (if reste > 1 then `encore {reste} jours   ` else "dernier jour !   ") .. `+{cadeau.eclats} {Economie.SYMBOLE}` .. (if cadeau.coffre then " + coffre" else ""))
+	end
 	local listeRangs = UI.boite({ Size = UDim2.fromScale(1, 1) }, vues.Classement)
 	local vide = UI.texte({ Size = UDim2.fromScale(1, 1), Text = "Personne n'a encore de trophées. Gagne un duel pour ouvrir le classement !", Font = UI.TEXTE, TextSize = 20, TextColor3 = UI.GRIS, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top }, vues.Classement)
 	local PODIUM = { Color3.fromRGB(255, 200, 70), Color3.fromRGB(205, 212, 222), Color3.fromRGB(215, 145, 90) }
@@ -438,6 +446,7 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 		else
 			rangCadeau:texte("")
 		end
+		majSaison()
 		boutonJouer:actif(not enDuel)
 		boutonJouer:texte(if enPartie() and not enDuel then "REPRENDRE LA PARTIE" else `GRANDE ARÈNE : {ReplicatedStorage:GetAttribute("NomCarte") or ""}`)
 		boutonEntrainement:actif(not enDuel)

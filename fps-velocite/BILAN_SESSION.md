@@ -8,6 +8,7 @@ date du 23 décembre, 2 h 15 (UTC), soit environ 4 heures de travail.
 **Les duels (le cœur du jeu)**
 - Modes **1V1** et **2V2**, en 5 manches gagnantes, avec 6 petites arènes faites exprès.
 - Des **rangs** et des trophées, des cadeaux quand on monte de rang, et un **classement mondial**.
+- Des **saisons** d'un mois : à la fin, un cadeau selon ton meilleur rang, puis tu repars avec la moitié de tes trophées.
 - On peut défier un ami, demander une **revanche**, et montrer un ennemi à son coéquipier (touche F).
 - On peut imposer **une arme à tout le monde** : duel au sniper, au fusil à pompe…
 - À la fin, on revoit **l'action finale au ralenti**.
@@ -68,12 +69,12 @@ Pour chacun : dans Studio, **Importer 3D**, puis clic droit sur le modèle, **En
 ## Les fichiers importants
 
 - `src/server/Duels.luau` et `src/client/Duel.client.luau` : les duels.
-- `src/shared/Rangs.luau` : les rangs et leurs cadeaux.
+- `src/shared/Rangs.luau` et `src/shared/Saisons.luau` : les rangs, les saisons et leurs cadeaux.
 - `src/client/ActionFinale.luau` : le ralenti.
 - `src/server/Entrainement.luau` et `src/client/Stand.client.luau` : l'entraînement et le stand de tir.
 - `src/shared/Armes.luau` : la force de chaque arme.
 
 ## Idées pour la suite
 
-- Des saisons de classement, avec une récompense à la fin.
+- Un skin réservé aux meilleurs de chaque saison.
 - Alléger les façades des plus grandes cartes si ça rame sur téléphone.

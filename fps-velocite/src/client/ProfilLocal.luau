@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Armes = require(ReplicatedStorage.Shared.Armes)
 local Economie = require(ReplicatedStorage.Shared.Economie)
 local Remotes = require(ReplicatedStorage.Shared.Reseau)
+local Saisons = require(ReplicatedStorage.Shared.Saisons)
 local Reglages = require(script.Parent.Reglages)
 
 local joueur = Players.LocalPlayer
@@ -25,6 +26,7 @@ export type Donnees = {
 	reglages: { [string]: any },
 	historique: { Economie.DuelJoue },
 	sauvegarde: boolean,
+	finSaison: Saisons.Fin?, -- la saison précédente vient de se terminer (voir Saison.client.luau)
 }
 export type Reponse = { ok: boolean, message: string?, objet: string?, doublon: number?, garanti: boolean? }
 
@@ -99,6 +101,7 @@ Remotes.Profil.OnClientEvent:Connect(function(brut: any)
 			(ProfilLocal.donnees :: any)[cle] = brut[cle]
 		end
 	end
+	ProfilLocal.donnees.finSaison = if typeof(brut.finSaison) == "table" then brut.finSaison else nil
 	if not ProfilLocal.recu then
 		appliquerReglages(ProfilLocal.donnees.reglages)
 		ProfilLocal.recu = true

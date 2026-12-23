@@ -15,6 +15,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Economie = require(ReplicatedStorage.Shared.Economie)
 local Rangs = require(ReplicatedStorage.Shared.Rangs)
 local Remotes = require(ReplicatedStorage.Shared.Reseau)
+local Saisons = require(ReplicatedStorage.Shared.Saisons)
 
 local Profil = {}
 
@@ -50,6 +51,7 @@ local modifies: { [Player]: boolean } = {}
 local sauvegardable: { [Player]: boolean } = {} -- faux si le chargement a échoué : on n'écrase rien
 local derniersAppels: { [Player]: number } = {}
 local enSauvegarde: { [Player]: boolean } = {}
+local finsSaison: { [Player]: Saisons.Fin } = {} -- pas sauvegardé : juste de quoi l'annoncer
 
 -- Un profil n'est ouvert que par un serveur à la fois : sinon, en changeant vite de serveur, l'ancien
 -- pouvait écraser les gains du nouveau. Chaque sauvegarde note qui tient le profil et quand ; le serveur
@@ -95,6 +97,7 @@ local function publier(joueur: Player)
 	local niveau, dans, pour = Economie.niveau(d.xp)
 	joueur:SetAttribute("Eclats", d.eclats)
 	joueur:SetAttribute("Niveau", niveau)
+	joueur:SetAttribute("Saison", d.stats.saison)
 	joueur:SetAttribute("Trophees", d.stats.trophees or 0)
 	joueur:SetAttribute("XpDans", dans)
 	joueur:SetAttribute("XpPour", pour)
@@ -124,6 +127,7 @@ local function envoyer(joueur: Player)
 			reglages = d.reglages,
 			historique = d.historique,
 			sauvegarde = sauvegardable[joueur] == true,
+			finSaison = finsSaison[joueur],
 		})
 	end
 end
@@ -174,6 +178,36 @@ local function completer(brut: any): Donnees
 		end
 	end
 	return d
+end
+
+-- Une nouvelle saison a commencé : le cadeau de la précédente, puis la moitié des trophées.
+-- (statistiques : `saison` la saison en cours, `saison_max` son record de trophées, `saison_duels` ses duels)
+local function verifierSaison(joueur: Player, d: Donnees): boolean
+	local maintenant = Saisons.numero(os.time())
+	local stats = d.stats
+	local avant = stats.trophees or 0
+	if stats.saison == nil then -- un profil d'avant les saisons : il entre dans celle-ci sans rien perdre
+		stats.saison, stats.saison_max, stats.saison_duels = maintenant, avant, 0
+		return true
+	elseif maintenant <= stats.saison then
+		return false
+	end
+	local meilleur = math.max(stats.saison_max or 0, avant)
+	local duels = stats.saison_duels or 0
+	local fin: Saisons.Fin = { numero = stats.saison, meilleur = meilleur, avant = avant, apres = Saisons.repart(avant), eclats = 0 }
+	if duels >= Saisons.DUELS_MINI then
+		local cadeau = Saisons.cadeau(meilleur)
+		fin.eclats, fin.coffre = cadeau.eclats, cadeau.coffre
+		d.eclats += cadeau.eclats
+		if cadeau.coffre then
+			d.coffres[cadeau.coffre] = (d.coffres[cadeau.coffre] or 0) + 1
+		end
+	end
+	stats.saison, stats.trophees, stats.saison_max, stats.saison_duels = maintenant, fin.apres, fin.apres, 0
+	if avant > 0 or duels > 0 then -- (rien à raconter à quelqu'un qui n'a jamais fait de duel)
+		finsSaison[joueur] = fin
+	end
+	return true
 end
 
 local function charger(joueur: Player)
@@ -238,10 +272,11 @@ local function charger(joueur: Player)
 			d.coffres[c.id] = (d.coffres[c.id] or 0) + 3
 		end
 	end
+	local saisonFinie = verifierSaison(joueur, d) and brut ~= nil
 	sauvegardable[joueur] = lu
 	profils[joueur] = d
 	envoyer(joueur)
-	modifies[joueur] = false
+	modifies[joueur] = saisonFinie
 end
 
 -- Sauve le profil. `rendre` : le joueur s'en va, un autre serveur pourra l'ouvrir ; on insiste plus.
@@ -337,6 +372,9 @@ function Profil.compter(joueur: Player, mesure: string, combien: number?)
 	end
 	local n = combien or 1
 	d.stats[mesure] = (d.stats[mesure] or 0) + n
+	if mesure == "duels" then
+		d.stats.saison_duels = (d.stats.saison_duels or 0) + n
+	end
 	local j = jour()
 	if d.defisJour ~= j then
 		d.defisJour, d.defis, d.defisPris = j, {}, {}
@@ -365,6 +403,9 @@ function Profil.fixer(joueur: Player, mesure: string, valeur: number)
 	local d = profils[joueur]
 	if d then
 		d.stats[mesure] = valeur
+		if mesure == "trophees" then
+			d.stats.saison_max = math.max(d.stats.saison_max or 0, valeur)
+		end
 		modifies[joueur] = true
 	end
 end
@@ -583,11 +624,17 @@ function Profil.demarrer(rafraichir: (Player, string) -> ())
 		modifies[joueur] = nil
 		sauvegardable[joueur] = nil
 		derniersAppels[joueur] = nil
+		finsSaison[joueur] = nil
 	end)
 	task.spawn(function()
 		while true do
 			task.wait(SAUVEGARDE_TOUTES_LES)
 			for _, j in Players:GetPlayers() do
+				local d = profils[j]
+				-- jamais au milieu d'un duel : ses trophées comptent encore pour la saison où il a commencé
+				if d and not j:GetAttribute("Duel") and verifierSaison(j, d) then
+					envoyer(j)
+				end
 				sauver(j)
 				task.wait(0.5)
 			end

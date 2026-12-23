@@ -1,5 +1,5 @@
 --!strict
--- 🌍 LE CLASSEMENT MONDIAL DES DUELS : les 15 joueurs qui ont le plus de trophées.
+-- 🌍 LE CLASSEMENT MONDIAL DES DUELS : les 15 joueurs qui ont le plus de trophées, cette saison.
 -- Il est à part du profil des joueurs : il ne garde que « joueur → trophées ». Sans DataStore (jeu pas publié),
 -- il montre les joueurs du serveur. Dans Studio on ne fait que lire, pour ne pas y mettre des essais.
 
@@ -8,6 +8,8 @@ local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+
+local Saisons = require(ReplicatedStorage.Shared.Saisons)
 
 local Classement = {}
 
@@ -18,12 +20,28 @@ local LECTURE = 120 -- secondes entre deux lectures
 export type Ligne = { id: number, nom: string, trophees: number }
 
 local magasin: OrderedDataStore? = nil
+local saison = 0
 local aEcrire: { [number]: number } = {} -- joueur → trophées, à envoyer
 local noms: { [number]: string } = {}
 local mondial: { Ligne } = {}
 
+-- (0 si son profil n'est pas encore passé à cette saison)
 local function trophees(joueur: Player): number
-	return (joueur:GetAttribute("Trophees") :: number?) or 0
+	return if joueur:GetAttribute("Saison") == saison then (joueur:GetAttribute("Trophees") :: number?) or 0 else 0
+end
+
+-- Chaque saison a son classement : quand elle change, on repart d'un classement vide
+local function ouvrir()
+	local n = Saisons.numero(os.time())
+	if n == saison then
+		return
+	end
+	saison = n
+	table.clear(aEcrire)
+	table.clear(mondial)
+	pcall(function()
+		magasin = DataStoreService:GetOrderedDataStore(if n == 1 then "VelociteTrophees" else `VelociteTrophees{n}`)
+	end)
 end
 
 local function envoyer(id: number)
@@ -103,17 +121,19 @@ local function publier()
 end
 
 function Classement.demarrer()
-	pcall(function()
-		magasin = DataStoreService:GetOrderedDataStore("VelociteTrophees")
-	end)
+	ouvrir()
 	local ecrire = not RunService:IsStudio()
 	local function suivre(joueur: Player)
-		joueur:GetAttributeChangedSignal("Trophees"):Connect(function()
+		local function noter()
 			if ecrire and joueur.UserId > 0 and trophees(joueur) > 0 then
 				aEcrire[joueur.UserId] = trophees(joueur)
 			end
 			publier()
-		end)
+		end
+		joueur:GetAttributeChangedSignal("Trophees"):Connect(noter)
+		if joueur:GetAttribute("Trophees") then
+			noter() -- son profil est déjà là
+		end
 	end
 	Players.PlayerAdded:Connect(suivre)
 	for _, joueur in Players:GetPlayers() do
@@ -127,6 +147,10 @@ function Classement.demarrer()
 	task.spawn(function()
 		local prochaineLecture = 0
 		while true do
+			if saison ~= Saisons.numero(os.time()) then
+				ouvrir()
+				prochaineLecture = 0
+			end
 			for id in table.clone(aEcrire) do
 				envoyer(id)
 			end

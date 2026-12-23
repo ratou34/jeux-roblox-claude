@@ -536,7 +536,7 @@ function Faux.creer(chemin)
 	donnees[service("GuiService")].extra = { SelectedObject = false, GetGuiInset = function() return roblox.Vector2.new(0, 36), roblox.Vector2.new(0, 0) end }
 	donnees[service("Debris")].extra = { AddItem = function(_, o, d) task.delay(d or 10, function() o:Destroy() end) end }
 	donnees[service("ContentProvider")].extra = { PreloadAsync = function(_, l, f) for _, x in l do if f then f(if type(x) == "string" then x else x.SoundId, roblox.Enum.AssetFetchStatus.Success) end end end, GetAssetFetchStatus = function() return roblox.Enum.AssetFetchStatus.Success end }
-	donnees[service("DataStoreService")].extra = { GetOrderedDataStore = function() if F.magasin == nil then error("jeu pas publié") end F.trophees = F.trophees or {} return {
+	donnees[service("DataStoreService")].extra = { GetOrderedDataStore = function(_, nom) if F.magasin == nil then error("jeu pas publié") end F.trophees = F.trophees or {} if F.classementOuvert ~= nil and F.classementOuvert ~= nom then table.clear(F.trophees) end F.classementOuvert = nom return {
 		SetAsync = function(_, k, v) assert(type(k) == "string" and v == math.floor(v)) F.trophees[k] = v end,
 		GetSortedAsync = function(_, montant, n) local l = {} for k, v in F.trophees do table.insert(l, { key = k, value = v }) end table.sort(l, function(a, b) return if montant then a.value < b.value else a.value > b.value end) return { GetCurrentPage = function() return table.move(l, 1, math.min(n, #l), 1, {}) end } end,
 	} end, GetDataStore = function() if F.magasin == nil then error("jeu pas publié") end return { GetAsync = function(_, k) return F.magasin[k] end, UpdateAsync = function(_, k, f) if (F.pannes or 0) > 0 then F.pannes -= 1 error("DataStore saturé") end local v = F.magasin[k] local r = f(if type(v) == "table" then table.clone(v) else v) if r ~= nil then F.magasin[k] = r return r end return v end, SetAsync = function(_, k, v) F.magasin[k] = v end } end }
@@ -569,7 +569,7 @@ function Faux.creer(chemin)
 	local commun = table.clone(base)
 	commun.game, commun.workspace, commun.task = jeu, ws, task
 	commun.Instance = { new = function(c, p) if F.compteurs then F.compteurs.crees += 1 F.compteurs["new:" .. c] = (F.compteurs["new:" .. c] or 0) + 1 end if not modele(c) then error(`classe inconnue : {c}`, 2) end return nouveau(c, p) end }
-	commun.os = setmetatable({ clock = function() return F.horloge end, time = function() return 1766400000 + math.floor(F.horloge) end }, { __index = os })
+	commun.os = setmetatable({ clock = function() return F.horloge end, time = function() return 1766400000 + math.floor(F.horloge) + (F.temps or 0) end }, { __index = os })
 	commun.TweenInfo = { new = function(d) return { duree = d or 1 } end }
 	commun.RaycastParams = { new = function() return {} end }
 	commun.OverlapParams = { new = function() return {} end }

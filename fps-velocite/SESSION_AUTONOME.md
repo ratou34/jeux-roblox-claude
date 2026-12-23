@@ -106,6 +106,9 @@
   (tir, roquette, grappin, signal, stand). Nouveau test `tests/triche.luau` : raté avant, réussi après.
 - **2 h 50** : action finale : les corps ont leurs vêtements, plus d'aura ni de traînée des vrais corps cachés, et rien de la
   manche d'avant. Choix de l'arme et onglets plus hauts, pour le doigt. À vérifier dans Studio : les vêtements.
+- **2 h 58** : saisons d'un mois (décembre 2026 = saison 1). Cadeau selon le meilleur rang, moitié des trophées, classement
+  neuf. Une vieille sauvegarde ne perd rien en arrivant. Test `tests/saisons.luau` : réussi. Suite complète d'avant : 43 bons,
+  1 raté (2V2, corrigé depuis et repassé 12 fois).
 - **Poids des cartes** : compté sur les vrais modèles (Temple 1,55 million de triangles, Toits 1,5). Presque tout vient
   des façades répétées. Pas touché : il faudrait réimporter des modèles, et le gain ne se mesure que dans Studio.
 

@@ -112,6 +112,8 @@ qui rapportent des Éclats la première fois). Les temps sont dans `src/shared/P
 - **Classement mondial** : menu, onglet CLASSEMENT, les 15 meilleurs joueurs (`src/server/Classement.luau`). Il se remplit
   quand le jeu est publié ; dans Studio, il montre seulement les joueurs présents.
 - **Revanche** : après un duel contre un vrai joueur, bouton REVANCHE. Si tout le monde dit oui (30 s), les mêmes équipes repartent.
+- **Saisons** : une par mois. À la fin, un cadeau selon ton meilleur rang (il faut 3 duels joués), puis tu repars avec la
+  moitié de tes trophées et le classement mondial recommence. Les règles et les cadeaux sont dans `src/shared/Saisons.luau`.
 - **Cadeaux de rang** : la première fois qu'on atteint un rang, des Éclats et un coffre (`src/shared/Rangs.luau`).
 - **Montrer un ennemi (2V2)** : `F` (stick droit de la manette, bouton MONTRER au téléphone). Un coéquipier bot écoute aussi.
 - **Défier un ami** : menu, onglet JOUEURS, « DÉFIER EN 1V1 » ou « ÉQUIPE 2V2 ». Il accepte avec Y, refuse avec N.
@@ -587,6 +589,7 @@ fps-velocite/
     │   ├── Style.luau           les enchaînements de mouvements
     │   ├── ArenesDuel.luau      le nom et les couleurs des arènes de duel
     │   ├── Rangs.luau           les rangs et les trophées
+    │   ├── Saisons.luau         les saisons : dates, cadeaux, ce qu'on garde
     │   ├── Parcours.luau        les parcours d'entraînement : temps et médailles
     │   ├── Economie.luau        prix, raretés, coffres, offres et défis du jour, niveaux
     │   ├── Combattants.luau     joueurs et bots vus de la même façon
@@ -620,6 +623,7 @@ fps-velocite/
     │   ├── Stand.client.luau    le stand de tir : cibles, score, précision
     │   ├── Signaux.client.luau  2V2 : montrer un ennemi à son coéquipier
     │   ├── Duel.client.luau        le duel à l'écran : présentation, score, résultat, invitations
+    │   ├── Saison.client.luau      l'écran de fin de saison
     │   ├── ActionFinale.luau       fin de duel : la dernière élimination revue au ralenti
     │   ├── DuelLocal.luau          lancer une recherche, défier un ami
     │   ├── RangUI.luau             les blasons des rangs
@@ -669,6 +673,7 @@ lune run tests/effets_skins.luau build/Velocite.rbxlx     # tous les effets de t
 | `duels.luau`              | un duel entier : manches, mort subite, trophées, abandon, défi entre amis, 2V2    |
 | `stand.luau`              | le stand de tir : cibles, score, médaille, scores inventés refusés                |
 | `triche.luau`            | un tricheur envoie n'importe quoi au serveur : aucun dégât, aucun gain, pas de plantage |
+| `saisons.luau`           | fin de saison : cadeau unique, moitié des trophées, vieille sauvegarde, absence, mois qui change en plein jeu |
 | `arme_imposee.luau`       | duel à arme imposée : menu, triche refusée, bots, défi, retour à son arme         |
 | `classement.luau`         | le classement mondial : lecture, tri, envoi des trophées                          |
 | `arenes_duel.luau`        | arènes équitables, départs cachés, trampolines dégagés                            |
