@@ -168,11 +168,14 @@ Config.ECONOMIE = {
 }
 
 Config.SONS = {
-	-- ID du fichier sons/VelociteAudio.ogg une fois importé dans Roblox.
-	-- (Tu peux aussi le coller dans l'attribut « IdAudio » de SoundService, sans toucher au code.)
+	-- true : les sons de la bibliothèque professionnelle de Roblox (src/shared/SonsPro.luau).
+	-- false : l'ancien fichier sons/VelociteAudio.ogg.
+	BIBLIOTHEQUE = true,
+	-- L'ancien fichier (sons/VelociteAudio.ogg), gardé en secours. Aussi dans l'attribut « IdAudio »
+	-- de SoundService.
 	ID_AUDIO = 123254778108223,
-	-- Facultatif : si tu préfères importer les sons un par un (dossier sons/separes),
-	-- mets ici leur ID, par exemple  pulsar_tir = 1234567890 . Ils passent avant le fichier unique.
+	-- Pour mettre TON son à la place d'un autre : son nom (voir SonsPro.luau) = son numéro Roblox,
+	-- par exemple  pulsar_tir = 1234567890 . Il passe avant tous les autres.
 	SEPARES = {} :: { [string]: number },
 }
 

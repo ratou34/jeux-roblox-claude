@@ -14,8 +14,8 @@ grappin, escalade, frappe au sol, bunny hop et rocket jump. Celui qui bouge le m
 
 - **Tous les modèles 3D et toutes les lumières de l'arène sont faits dans Blender**, par un script
   Python (`blender/generer_modeles.py`).
-- **Les sons** viennent de vrais enregistrements libres de droits, mixés par `sons/generer_sons.py` et
-  rangés dans **un seul fichier**. Pas de musique : on entend mieux les ennemis arriver.
+- **Les sons** viennent de la bibliothèque professionnelle offerte par Roblox (rien à importer).
+  Pas de musique : on entend mieux les ennemis arriver.
 
 ![Les écrans du jeu](blender/apercus/Planche_ecrans.jpg)
 
@@ -235,55 +235,33 @@ Dans Studio, tu reçois une fois 60 000 Éclats et 3 coffres de chaque pour tout
 
 ## Les sons
 
-Tous les bruitages viennent de **vrais enregistrements libres de droits (CC0)** : de vraies armes
-enregistrées au stand de tir (AR-15, AK-47, fusils à pompe, Mosin-Nagant), de vrais mécanismes, des pas,
-des chocs et du métal. La liste des sources est dans `sons/sources/SOURCES.md`. `sons/generer_sons.py` les découpe,
-les superpose et les mixe : claquement réel + grave d'une plus grosse arme + écho de l'arène.
-Aucune note qui monte ou descend (« piou », « boing »).
+Les sons viennent de **Pro Sound Effects**, une bibliothèque professionnelle que Roblox offre gratuitement à
+tous les jeux. **Il n'y a rien à importer** : le jeu les joue directement avec leur numéro.
 
-- **armes** : tirs des 4 armes, explosion, moteur de la roquette, chargeur vide, changement d'arme ;
-- **recharge** : chargeur retiré, enclenché, culasse, verrou, pompe, cartouche, roquette, chacun joué
-  **au bon moment de l'animation** ;
-- **mouvement** : pas, saut, double saut, atterrissage, glissade, course murale, saut mural, dash,
-  grappin, trampoline, escalade, frappe au sol, vent ;
-- **combat et interface** : touche, tir dans la tête, élimination, dégâts, soin, séries,
-  compte à rebours, début et fin de partie, menus.
+- **armes** : AK-47 (Pulsar), calibre 12 (Éventail), Barrett .50 (Aiguille), souffle de lancement (Comète) ;
+- **recharge** : chargeur, culasse, verrou, pompe, cartouche, roquette, au bon moment de l'animation ;
+- **mouvement** : pas, sauts, dash, glissade, grappin, escalade, vent… courts et discrets ;
+- **combat et interface** : touche, tir dans la tête, élimination, dégâts, compte à rebours, menus.
 
-Les sons joués souvent ont **plusieurs variantes** (6 tirs de Pulsar, 8 pas, 6 impacts…) : le jeu
-en tire une au hasard. On entend aussi **les pas des autres joueurs**, en 3D.
+Trois règles pour que ça reste réaliste :
 
-Tout est rangé dans **un seul fichier**, `sons/VelociteAudio.ogg` (1 min 13) ; chaque variante en
-est une « région » (`src/shared/SonsAtlas.luau`). Chaque son existe aussi à part dans `sons/separes/`.
+1. un son n'est presque **jamais accéléré ni ralenti** (`hauteurNaturelle` dans `src/shared/Sons.luau`) ;
+2. **les armes dominent** : les pas et les sauts sont nettement moins forts que les tirs ;
+3. les sons fréquents ont **plusieurs variantes**, jamais deux fois de suite la même.
 
-### Activer les sons dans ton jeu (une seule fois)
+### Changer un son
 
-> **Déjà fait** pour la version actuelle : audio `123254778108223`, déjà mis dans `default.project.json`
-> (attribut IdAudio) et `Config.SONS.ID_AUDIO`. Refais ces étapes seulement si tu modifies les sons.
+- **Le plus simple** : dans `Config.SONS.SEPARES`, écris le nom du son et le numéro Roblox du tien, par exemple
+  `pulsar_tir = 1234567890`. Les noms sont dans `src/shared/SonsPro.luau`.
+- Pour changer le choix de base : remplace les numéros dans `CHOIX` (`sons/choisir_sons.py`), puis lance
+  `python sons/choisir_sons.py`. Il mesure chaque son et règle son départ, sa durée et son volume.
 
-1. Dans Studio : **Fenêtre > Gestionnaire de ressources** (*Asset Manager*) > **Importer**
-   (ou sur [create.roblox.com](https://create.roblox.com/) > Créations > **Audio** > Importer).
-2. Choisis `sons/VelociteAudio.ogg`. Une fois l'audio validé par Roblox, fais clic droit > **Copier l'ID**.
-3. Dans l'**Explorateur**, sélectionne **SoundService**, et dans les **Propriétés**, tout en bas
-   (*Attributs*), colle l'ID dans **IdAudio** (le nombre seul, `rbxassetid://…` ou même le lien
-   de la page : le jeu trouve le numéro). Ou mets-le dans `Config.SONS.ID_AUDIO`.
-4. **Enregistre** le jeu (Ctrl+S), puis **Play** : tout le jeu a ses sons.
+### Le secours
 
-**Pourquoi c'est obligatoire** : Roblox ne peut pas lire un fichier audio rangé dans le `.rbxlx` ;
-il ne joue que les sons importés sur un compte Roblox. Le **menu principal** affiche un message
-s'il y a un problème (rien du tout quand les sons marchent) :
-
-| Message du menu                 | Ce qu'il faut faire                                                       |
-| ------------------------------- | ------------------------------------------------------------------------- |
-| 🔇 Sons désactivés              | l'ID n'est pas mis : étapes 1 à 3                                         |
-| 🔇 Roblox refuse l'audio        | attends quelques minutes (vérification de Roblox), ou publie le jeu avec le même compte que l'audio |
-| 🔇 … n'est pas la version actuelle | c'est un ancien fichier (ou un autre) : importe le nouveau `VelociteAudio.ogg` |
-
-Tant que les sons ne sont pas chargés, le jeu utilise quelques sons intégrés à Roblox
-(sauts, atterrissages, touches). Si Roblox refuse le fichier unique, tu peux importer les fichiers de
-`sons/separes/` un par un et mettre leurs ID dans `Config.SONS.SEPARES`.
-
-Pour changer un son : modifie sa fonction dans `sons/generer_sons.py`, relance
-`python sons/generer_sons.py`, puis réimporte le fichier (et remplace l'ID).
+Si Roblox refuse un son, le jeu prend une autre variante, puis l'ancien fichier `sons/VelociteAudio.ogg`
+(audio `123254778108223`, fait par `sons/generer_sons.py` avec des enregistrements CC0, voir `sons/sources/SOURCES.md`).
+Pour revenir entièrement à cet ancien fichier : `Config.SONS.BIBLIOTHEQUE = false`.
+Si aucun son ne se charge, le menu principal affiche un message.
 
 ## Les lumières
 
