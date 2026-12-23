@@ -602,6 +602,9 @@ function Faux.creer(chemin)
 	-- F.pieces (facultatif) : { ["73733176316301"] = { { nom, taille, centre } … } }, les vraies pièces des .glb
 	donnees[service("InsertService")].extra = { LoadAsset = function(_, id)
 		local liste = F.pieces and F.pieces[tostring(id)]
+		F.essaisModele = (F.essaisModele or 0) + 1
+		if F.refusModele then error(F.refusModele) end -- « User is not authorized… » : pas le bon compte
+		if (F.ratesModele or 0) > 0 then F.ratesModele -= 1 error("HTTP 500") end
 		if not liste then error("hors ligne") end
 		task.wait(0.5)
 		local m = nouveau("Model", nil, "Asset")
@@ -659,7 +662,7 @@ function Faux.creer(chemin)
 	-- F.fenetres : les achats proposés. F.payer(produit, numéro) : Roblox présente le reçu et renvoie notre réponse
 	donnees[service("MarketplaceService")].extra = {
 		PromptProductPurchase = function(_, j, produit) F.fenetres = F.fenetres or {} table.insert(F.fenetres, { j, produit }) end,
-		GetProductInfoAsync = function(_, produit) task.wait(0.1) return { PriceInRobux = (F.prixRobux or {})[produit] } end,
+		GetProductInfoAsync = function(_, produit) task.wait(0.1) if F.createur then return { Creator = F.createur } end return { PriceInRobux = (F.prixRobux or {})[produit] } end,
 	}
 	function F.payer(j, produit, numero)
 		local rep = "attend"

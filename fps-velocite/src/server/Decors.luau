@@ -4,13 +4,12 @@
 -- puis les pose sur les cartes. Tant qu'ils ne sont pas là, les cartes gardent leurs formes simples :
 -- le jeu marche pareil, car les collisions viennent toujours des formes simples.
 
-local AssetService = game:GetService("AssetService")
-local InsertService = game:GetService("InsertService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Decors3D = require(ReplicatedStorage.Shared.Decors3D)
+local Modeles = require(script.Parent.Modeles)
 
 export type Options = {
 	ech: Vector3?, -- agrandir ou étirer le modèle
@@ -136,6 +135,8 @@ local function rassembler(lieux: { Instance }): number
 	return nb
 end
 
+local refus: string? = nil -- pourquoi Roblox a refusé un fichier
+
 local function bilan()
 	local messages: { string } = {}
 	for paquet, fichier in FICHIERS do
@@ -146,22 +147,17 @@ local function bilan()
 			table.insert(messages, `Décors 3D : {nb} pièces sur {total}. Réimporte {fichier}.`)
 		end
 	end
-	ReplicatedStorage:SetAttribute("MessageDecors", table.concat(messages, "\n"))
+	-- (si Roblox a refusé, « importe le fichier » serait un mauvais conseil)
+	ReplicatedStorage:SetAttribute("MessageDecors", if refus and #messages > 0 then refus else table.concat(messages, "\n"))
 end
 
-local function telecharger(id: number)
-	local ok, contenu: any = pcall(function(): any
-		return InsertService:LoadAsset(id)
-	end)
-	if not ok then
-		ok, contenu = pcall(function(): any
-			return AssetService:LoadAssetAsync(id)
-		end)
-	end
-	if ok then
+local function telecharger(id: number, surRate: () -> ())
+	local contenu, message = Modeles.charger(id, surRate)
+	if contenu then
 		rassembler({ contenu })
 	else
-		warn(`[Velocite] Roblox refuse l'ID des décors ({id}) : {contenu}`)
+		refus = message
+		warn("[Velocite] " .. message)
 	end
 end
 
@@ -178,8 +174,15 @@ function Decors.charger()
 		if nb < total and id and id > 0 then
 			enCours += 1
 			task.spawn(function()
-				telecharger(id)
-				enCours -= 1
+				local attendu = true
+				local function nePlusAttendre() -- (un raté : la partie commence, les autres essais se font derrière)
+					if attendu then
+						attendu = false
+						enCours -= 1
+					end
+				end
+				telecharger(id, nePlusAttendre)
+				nePlusAttendre()
 				bilan()
 			end)
 		end

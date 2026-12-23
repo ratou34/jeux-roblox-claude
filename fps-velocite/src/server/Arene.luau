@@ -2,10 +2,8 @@
 -- 🏟️ L'ARÈNE
 -- Construit l'arène à partir de la disposition faite dans Blender, et règle l'éclairage.
 
-local AssetService = game:GetService("AssetService")
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local InsertService = game:GetService("InsertService")
 local ServerStorage = game:GetService("ServerStorage")
 
 local Armes3D = require(ReplicatedStorage.Shared.Armes3D)
@@ -15,6 +13,7 @@ local Ornements3D = require(ReplicatedStorage.Shared.Ornements3D)
 local Viseurs3D = require(ReplicatedStorage.Shared.Viseurs3D)
 
 local Kit = require(script.Parent.Cartes.Kit)
+local Modeles = require(script.Parent.Modeles)
 
 export type Infos = {
 	apparitions: { CFrame },
@@ -196,23 +195,6 @@ local function bilan()
 	end
 end
 
-local function chargerAsset(id: number): (Instance?, string)
-	local ok, resultat: any = pcall(function(): any
-		return InsertService:LoadAsset(id)
-	end)
-	if ok then
-		return resultat, ""
-	end
-	local premiere = tostring(resultat)
-	ok, resultat = pcall(function(): any
-		return AssetService:LoadAssetAsync(id)
-	end)
-	if ok then
-		return resultat, ""
-	end
-	return nil, premiere
-end
-
 -- Les armes détaillées : importées dans Studio (n'importe où), sinon chargées avec leur ID.
 -- Le chargement par ID ne bloque pas le jeu ; `fini` est appelé quand des armes arrivent.
 function Arene.rangerArmesImportees(fini: () -> ())
@@ -237,9 +219,9 @@ function Arene.rangerArmesImportees(fini: () -> ())
 	task.spawn(function()
 		local erreur: string? = nil
 		for _, demande in ids do
-			local contenu, message = chargerAsset(demande.id)
+			local contenu, message = Modeles.charger(demande.id)
 			if not contenu then
-				erreur = `Roblox refuse l'ID {demande.id} : {string.sub(message, 1, 140)}`
+				erreur = message
 			elseif rassembler({ contenu }) == 0 then
 				local dedans: { string } = {}
 				for _, d in contenu:GetDescendants() do

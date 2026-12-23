@@ -435,6 +435,8 @@ ogive séparés). Avec la première, tout marche, mais la main apporte une cellu
 
 > ✅ L'ID `73733176316301` (deuxième version, pièces mobiles séparées) est dans `Config.luau`. Le jeu charge les armes tout seul,
 > à condition d'être ouvert avec le **compte Roblox qui possède ce modèle**.
+> Pareil pour les skins et les décors. Avec un autre compte, on ne voit que les formes simples, et le menu écrit en jaune
+> quel compte il faut (`src/server/Modeles.luau`).
 
 Le menu principal n'affiche un message sur les armes que s'il y a un problème. Le jeu retrouve
 les pièces par leur nom : peu importe le nom du modèle importé ou le dossier où il est rangé.
@@ -684,6 +686,7 @@ fps-velocite/
     │   ├── Entrainement.luau    construit les parcours et vérifie les temps
     │   ├── Combat.luau          tirs vérifiés (anti-triche), roquettes, dégâts, sons des mouvements
     │   ├── Profil.luau          Éclats, objets, coffres, défis, statistiques (vérifiés, sauvegardés)
+    │   ├── Modeles.luau         télécharge les modèles 3D, et dit pourquoi si Roblox refuse
     │   ├── Ventes.luau          les achats en Robux : reçus, livraison, joueurs qui y ont droit
     │   └── Partie.luau          menu → arène, compte à rebours, score, séries, vie, soins, vote
     ├── client/   (StarterPlayerScripts > Client)
@@ -744,6 +747,7 @@ lune run tests/effets_skins.luau build/Velocite.rbxlx     # tous les effets de t
 | `visee_air.luau`          | la visée tient en l'air, assistances et dégâts comptés                            |
 | `rendu_skin.py`           | dessine un skin à partir des fichiers `.glb` exportés                             |
 | `economie.luau`           | chances des coffres, garantie, triche, sauvegarde                                 |
+| `modeles_refuses.luau`    | modèles 3D refusés (mauvais compte) ou ratés de Roblox : nouveaux essais, message   |
 | `chargement.luau`         | écran de chargement : tout est préparé, connexion lente, téléphone, duel qui commence |
 | `achats.luau`             | ventes en Robux : reçus en double, pannes, bons, joueurs protégés                  |
 | `rencontres.luau`         | deux serveurs à la fois : leurs joueurs se trouvent et jouent ensemble            |
