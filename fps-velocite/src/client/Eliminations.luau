@@ -8,6 +8,7 @@ local RunService = game:GetService("RunService")
 
 local Lieux = require(game:GetService("ReplicatedStorage").Shared.Lieux)
 local EffetsSkins = require(script.Parent.EffetsSkins)
+local Papillon = require(script.Parent.Papillon)
 local o = EffetsSkins.outils
 
 local Eliminations = {}
@@ -733,6 +734,70 @@ function EFFETS.Eclipse(perso, centre, pieds)
 			x.part.CFrame = CFrame.new(ici.Position:Lerp(lune, q)) * CFrame.Angles(0, q * (i % 3 - 1) * 2, q * (i % 5 - 2)) * ici.Rotation
 			x.part.Size = x.taille * (1 - 0.92 * q)
 			x.part.Transparency = if q >= 1 then 1 else 0
+		end
+	end)
+end
+
+function EFFETS.Envol(perso, centre, pieds)
+	local C, C2, SOMBRE = rgb(190, 90, 255), rgb(100, 240, 255), rgb(34, 14, 60)
+	local DUREE, PART = 2.3, 0.85 -- les ailes s'ouvrent, puis tout s'envole
+	local morceaux: { Morceau } = if perso then copier(perso, matiere(rgb(62, 26, 104), Enum.Material.SmoothPlastic, 0)) else {}
+	local camera = workspace.CurrentCamera
+	local vers = if camera then (camera.CFrame.Position - centre) * Vector3.new(1, 0, 1) else Vector3.zAxis
+	local face = CFrame.lookAt(centre, centre + (if vers.Magnitude > 0.1 then vers else Vector3.zAxis))
+	-- les grandes ailes, dans son dos
+	for _, cote in { -1, 1 } do
+		for i, x in Papillon.LAMES do
+			for bout = 0, 1 do
+				o.ajouter("Bloc", if bout == 1 then SOMBRE else C:Lerp(C2, x.teinte), PART + 0.3, o.fixe(face * CFrame.new(0, 0.6, 0.9)), function(t: number, _: number): (CFrame, Vector3, number)
+					local q = o.sortie(math.clamp((t - 0.05 * (i % 5)) / 0.35, 0, 1))
+					local part = math.clamp((t - PART) / 0.3, 0, 1)
+					local l = x.long * 1.35 * q
+					local bat = (0.35 + 0.35 * math.sin(t * 11)) * q
+					return CFrame.new(0, 1.1 * o.sortie(math.min(1, t / 0.6)) + part * 2, 0)
+						* CFrame.Angles(0, cote * bat, 0)
+						* CFrame.Angles(0, 0, cote * math.rad(x.angle))
+						* CFrame.new(cote * l * (if bout == 1 then 0.92 else 0.42), 0, 0),
+						Vector3.new(math.max(0.05, l * (if bout == 1 then 0.16 else 0.84)), math.max(0.05, l * Papillon.LARGE), 0.06),
+						if q <= 0 then 1 else math.max(0.08, part)
+				end, if bout == 1 then Enum.Material.SmoothPlastic else nil)
+			end
+		end
+	end
+	-- la nuée : chacun part d'un endroit du corps et monte en tournant
+	for i = 1, 18 do
+		local ang, tour = i * 2.4, o.hasard(1.4, 2.6) * (if i % 2 == 0 then 1 else -1)
+		local depart = Vector3.new(o.hasard(-0.9, 0.9), o.hasard(-2, 2.4), o.hasard(-0.5, 0.5))
+		local loin, monte, retard, s = o.hasard(2.5, 6), o.hasard(3, 8), PART + o.hasard(0, 0.2), o.hasard(0.5, 0.95)
+		for _, cote in { -1, 1 } do
+			o.ajouter("Bloc", if i % 2 == 0 then C else C2, DUREE, o.fixe(CFrame.new(centre)), function(t: number, _: number): (CFrame, Vector3, number)
+				local q = math.clamp((t - retard) / (DUREE - retard), 0, 1)
+				local a = ang + tour * q * 2.2
+				local r = loin * o.sortie(q)
+				local ici = depart + Vector3.new(math.cos(a) * r, 1.1 + monte * q + math.sin(t * 7 + i) * 0.25, math.sin(a) * r)
+				local taille = s * math.min(1, q * 8)
+				return CFrame.new(ici) * CFrame.Angles(0, -a, 0) * CFrame.Angles(0.5, 0, 0)
+					* CFrame.Angles(0, 0, cote * (0.3 + 0.85 * math.sin(t * 19 + i * 1.3)))
+					* CFrame.new(cote * taille * 0.42, 0, 0) * CFrame.Angles(0, cote * 0.6, 0), Vector3.new(math.max(0.05, taille), 0.04, math.max(0.05, taille * 0.62)), if q <= 0 then 1 else math.clamp((q - 0.75) / 0.25, 0, 1)
+			end)
+		end
+	end
+	o.anneau(o.fixe(haut(pieds + Vector3.new(0, 0.1, 0))), C, 0.6, 4.6, 0.16, 0.6, 24)
+	o.flash(centre, C, 26, 6)
+	local parti = false
+	scene(PART + 0.35, morceaux, function(t: number, _: number, m: { Morceau })
+		if t > PART and not parti then
+			parti = true
+			o.etoile(o.fixe(face), C2, 5, 9, 0.4, 0.35, 0.14)
+			o.emettre("lumiere", haut(centre + Vector3.new(0, 1, 0)), 26, true)
+			o.flash(centre, C2, 34, 8)
+		end
+		local monte = 1.1 * o.sortie(math.min(1, t / 0.6))
+		local q = math.clamp((t - PART) / 0.3, 0, 1)
+		for i, x in m do
+			x.part.CFrame = CFrame.new(0, monte + q * (1 + i % 3), 0) * x.cf * CFrame.Angles(0, q * (i % 3 - 1) * 3, q * (i % 5 - 2))
+			x.part.Size = x.taille * (1 - 0.9 * q)
+			x.part.Transparency = q
 		end
 	end)
 end

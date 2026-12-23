@@ -30,8 +30,8 @@ function Saisons.cadeau(trophees: number): Rangs.Cadeau
 	return CADEAUX[rang]
 end
 
--- Les objets de saison changent d'une saison à l'autre : deux collections, à tour de rôle
-local COLLECTIONS = 2
+-- Les objets de saison changent d'une saison à l'autre : trois collections, à tour de rôle
+local COLLECTIONS = 3
 function Saisons.collection(numero: number): number
 	return (numero - 1) % COLLECTIONS + 1
 end

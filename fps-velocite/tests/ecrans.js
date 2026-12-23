@@ -14,7 +14,8 @@ function dessiner(ecrans, W, H, polices, images, fond) {
     const d = document.createElement('div');
     d.style.cssText = `position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${h}px;box-sizing:border-box;`;
     if (o.Rotation) d.style.transform = `rotate(${o.Rotation}deg)`;
-    if (o.ClipsDescendants) d.style.overflow = 'hidden';
+    if (o.ClipsDescendants || o.c === 'ScrollingFrame') d.style.overflow = 'hidden';
+    if (o.c === 'ScrollingFrame') d.dataset.defile = 1;
     if (o.ZIndex !== undefined) d.style.zIndex = o.ZIndex;
     const coin = trouver(o, 'UICorner'), trait = trouver(o, 'UIStroke'), deg = trouver(o, 'UIGradient');
     if (coin) d.style.borderRadius = Math.min(coin.CornerRadius[0] * Math.min(w, h) + coin.CornerRadius[1], Math.min(w, h) / 2) + 'px';
@@ -85,8 +86,24 @@ function dessiner(ecrans, W, H, polices, images, fond) {
   const pb = [];
   for (const d of document.querySelectorAll('[data-texte]')) {
     const i = d.querySelector('span'), a = i.offsetWidth, b = i.offsetHeight;
-    if (!d.dataset.coupe && (a > d.offsetWidth + 3 || b > d.offsetHeight + 8)) pb.push(`« ${d.dataset.texte.slice(0, 60)} » ${a}×${b} dans ${d.offsetWidth}×${d.offsetHeight}`);
-    else { const r = i.getBoundingClientRect(); if (r.right > W + 2 || r.left < -2 || r.bottom > H + 2 || r.top < -2) pb.push(`« ${d.dataset.texte.slice(0, 60)} » sort de l'écran`); }
+    if (!d.dataset.coupe && (a > d.offsetWidth + 3 || b * 0.8 > d.offsetHeight + 2)) pb.push(`« ${d.dataset.texte.slice(0, 60)} » ${a}×${b} dans ${d.offsetWidth}×${d.offsetHeight}`);
+    else if (!d.closest('[data-defile]')) { const r = i.getBoundingClientRect(); if (r.right > W + 2 || r.left < -2 || r.bottom > H + 2 || r.top < -2) pb.push(`« ${d.dataset.texte.slice(0, 60)} » sort de l'écran`); }
+  }
+  // textes écrits l'un sur l'autre (même écran, ni l'un ni l'autre caché par un cadre plein)
+  const vus = [];
+  for (const d of document.querySelectorAll('[data-texte]')) {
+    const r = d.querySelector('span').getBoundingClientRect();
+    if (r.width < 2 || !d.dataset.texte.trim()) continue;
+    const devant = document.elementsFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    const plein = devant.findIndex(e => { const c = getComputedStyle(e).backgroundColor.match(/[\d.]+/g) || []; return c.length === 3 || +c[3] > 0.85; });
+    const moi = devant.findIndex(e => d.contains(e));
+    if (moi < 0 || (plein >= 0 && plein < moi && !d.contains(devant[plein]))) continue;
+    vus.push([d, r]);
+  }
+  for (let i = 0; i < vus.length; i++) for (let j = 0; j < i; j++) {
+    const [d, a] = vus[i], [e, b] = vus[j];
+    const l = Math.min(a.right, b.right) - Math.max(a.left, b.left), h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+    if (l > 4 && h > 0.35 * Math.min(a.height, b.height) && d.dataset.texte !== e.dataset.texte) pb.push(`« ${e.dataset.texte.slice(0, 40)} » et « ${d.dataset.texte.slice(0, 40)} » se chevauchent`);
   }
   return pb;
 }

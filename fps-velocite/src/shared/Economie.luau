@@ -79,6 +79,7 @@ local COSMETIQUES: { [string]: { Cosmetique } } = {
 		{ cle = "Horloge", nom = "Fin des temps", rarete = "Ultime", description = "Une horloge s'ouvre sous lui et arrête son temps.", couleur = rgb(255, 205, 110), couleur2 = rgb(120, 235, 255) },
 		{ cle = "Sacre", nom = "Sacre", rarete = "Légendaire", description = "Changé en statue de marbre, couronné de lauriers… puis brisé.", couleur = rgb(255, 200, 70), couleur2 = rgb(238, 236, 228), saison = 3, collection = 1 },
 		{ cle = "Eclipse", nom = "Éclipse", rarete = "Légendaire", description = "La lune passe devant le soleil… et l'emporte avec elle.", couleur = rgb(255, 160, 50), couleur2 = rgb(255, 236, 196), saison = 3, collection = 2 },
+		{ cle = "Envol", nom = "Envol", rarete = "Légendaire", description = "De grandes ailes s'ouvrent… et il part en nuée de papillons.", couleur = rgb(190, 90, 255), couleur2 = rgb(100, 240, 255), saison = 3, collection = 3 },
 	},
 	-- la traînée derrière toi quand tu vas vite (vue par les autres)
 	trainee = {
@@ -96,6 +97,7 @@ local COSMETIQUES: { [string]: { Cosmetique } } = {
 		{ cle = "Echos", nom = "Échos du temps", rarete = "Ultime", description = "Des copies de toi te suivent, un instant en retard.", couleur = rgb(80, 210, 255), couleur2 = rgb(255, 90, 210) },
 		{ cle = "Lauriers", nom = "Lauriers", rarete = "Ultime", description = "Une couronne de lauriers d'or s'ouvre dans ton dos.", couleur = rgb(255, 200, 70), couleur2 = rgb(255, 244, 200), saison = 5, collection = 1 },
 		{ cle = "Couronne", nom = "Couronne solaire", rarete = "Ultime", description = "Un soleil noir brûle dans ton dos.", couleur = rgb(255, 150, 40), couleur2 = rgb(255, 236, 196), saison = 5, collection = 2 },
+		{ cle = "Papillon", nom = "Ailes de papillon", rarete = "Ultime", description = "Quatre grandes ailes battent dans ton dos.", couleur = rgb(190, 90, 255), couleur2 = rgb(100, 240, 255), saison = 5, collection = 3 },
 	},
 	-- la corde de ton grappin
 	corde = {
@@ -113,6 +115,7 @@ local COSMETIQUES: { [string]: { Cosmetique } } = {
 		{ cle = "Infernal", nom = "Chaîne infernale", rarete = "Ultime", description = "Une chaîne brûlante, forgée tout en bas.", couleur = rgb(255, 30, 10), couleur2 = rgb(255, 150, 60) },
 		{ cle = "Branche", nom = "Branche d'or", rarete = "Mythique", description = "Une branche de laurier en or, feuille après feuille.", couleur = rgb(255, 200, 70), couleur2 = rgb(255, 244, 200), saison = 4, collection = 1 },
 		{ cle = "Constellation", nom = "Constellation", rarete = "Mythique", description = "Des étoiles reliées par un trait, comme sur une carte du ciel.", couleur = rgb(120, 165, 255), couleur2 = rgb(255, 240, 205), saison = 4, collection = 2 },
+		{ cle = "Nuee", nom = "Nuée", rarete = "Mythique", description = "Des papillons volent le long d'un fil de lumière.", couleur = rgb(190, 90, 255), couleur2 = rgb(100, 240, 255), saison = 4, collection = 3 },
 	},
 }
 Economie.NOMS_TYPES = { skin = "Skin d'arme", elim = "Élimination", trainee = "Traînée", corde = "Grappin" } :: { [string]: string }
@@ -390,6 +393,7 @@ local DEFIS_DUEL: { Defi } = {
 	{ id = "manches", texte = "Gagne 12 manches de duel", mesure = "manches", but = 12, gain = 280 },
 	{ id = "deux", texte = "Gagne un 2V2", mesure = "gagnes_2V2", but = 1, gain = 250 },
 	{ id = "parfaites", texte = "Gagne 2 manches sans être touché", mesure = "manches_parfaites", but = 2, gain = 300 },
+	{ id = "folie", texte = "Gagne la Folie du jour", mesure = "gagnes_Folie", but = 1, gain = 250 },
 	{ id = "coupe", texte = "Gagne 2 tours de la Coupe", mesure = "tours_coupe", but = 2, gain = 280 },
 }
 

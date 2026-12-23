@@ -16,6 +16,8 @@ F.donnees[uis].extra.MouseEnabled = false
 F.taille = roblox.Vector2.new(844, 390)
 F.demarrerServeur() F.connecter() F.avancer(3)
 F.cliquer("GRANDE ARÈNE") F.avancer(6)
+-- (les bots se battent autour : le joueur doit rester en vie pendant tout le test)
+do local h = F.joueur.Character.Humanoid if h.Health <= 0 then F.avancer(6) h = F.joueur.Character.Humanoid end h.MaxHealth = 1e6 h.Health = 1e6 end
 local gui = F.joueur.PlayerGui:FindFirstChild("TactileVelocite")
 verifier(gui ~= nil and gui.Enabled, "les boutons tactiles sont affichés")
 photo("tactile")

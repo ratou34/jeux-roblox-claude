@@ -32,6 +32,18 @@ Profil.compter(J, "elims_air") F.avancer(0.3) verifier(porte() == "faucon", "100
 Profil.record(J, "record_trophees", 850) F.avancer(0.3) verifier(porte() == "diamant", "le rang Diamant donne le sien")
 F.avancer(1) F.cliquer("PROFIL") F.avancer(0.6) F.cliquer("TITRES  3/" .. #Titres.liste) F.avancer(0.6) photo("titres")
 verifier(vu("Faucon") and vu("PORTÉ") and vu("0 / 250"), "la page du profil les montre tous, avec l'avancement")
+local haut, tous = nil, 0
+for _, g in J.PlayerGui:GetDescendants() do
+	if g:IsA("ScrollingFrame") then
+		local cases = {}
+		for _, c in g:GetChildren() do if c:IsA("Frame") then table.insert(cases, c) end end
+		if #cases == #Titres.liste then
+			tous = #cases table.sort(cases, function(a, b) return a.LayoutOrder < b.LayoutOrder end)
+			for _, l in cases[1]:GetDescendants() do if l:IsA("TextLabel") and l.Text == "Taillé dans le diamant" then haut = l end end
+		end
+	end
+end
+verifier(tous > 0 and haut ~= nil, "la liste défile, et le plus rare de ceux qu'on a est tout en haut")
 F.cliquer("Faucon") F.avancer(0.4) verifier(porte() == "faucon", "un clic : on le porte")
 F.cliquer("Légende") F.avancer(0.4) verifier(porte() == "faucon", "un clic sur un titre non gagné ne fait rien")
 F.cliquer("Faucon") F.avancer(0.4) verifier(porte() == nil, "un autre clic : on l'enlève") photo("titres_sans")

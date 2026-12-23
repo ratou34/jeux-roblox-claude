@@ -190,6 +190,13 @@
   Vampires, Roquettes sur la Lune, Têtes seulement, Dash à gogo, Chaos total (une règle par manche). Sans trophées en jeu, +150 Éclats
   pour la première gagnée du jour. On peut aussi y défier un ami. Tuile violette sur l'accueil. Nouveau test `folie.luau` ; bots essayés
   avec 5 règles dans 4 arènes : aucun blocage. Écrans vus sur PC et téléphone. Suite complète : 63/63.
+- **12 h 09** : troisième collection d'objets de saison, « papillons » : élimination **Envol**, corde **Nuée**, traînée **Ailes de papillon**
+  (une collection revient donc tous les trois mois). Deux titres et un défi du jour pour la Folie du jour. Corrigé : la page des titres
+  débordait de l'écran, les plus rares étaient invisibles ; elle défile, et les titres gagnés sont en haut. `tests/ecrans.js` signale maintenant
+  les textes qui se chevauchent. Règles Dash et Chaos essayées par les bots seuls dans 3 arènes : aucun blocage.
+  Suite complète : 62/63 ; l'échec (`tactile`) venait du test (un bot pouvait éliminer le joueur juste avant le dash : reproduit),
+  corrigé puis 8/8.
+- **12 h 09** : le propriétaire a demandé d'arrêter. Réveil automatique de chaque heure supprimé.
 - **Poids des cartes** : compté sur les vrais modèles (Temple 1,55 million de triangles, Toits 1,5). Presque tout vient
   des façades répétées. Pas touché : il faudrait réimporter des modèles, et le gain ne se mesure que dans Studio.
 
@@ -200,5 +207,4 @@
 ## Prochaine action
 
 1. Le propriétaire importe `VelociteDecors2.glb` et `VelociteSkins8.glb`, puis les ID vont dans `Config.luau`.
-2. Continuer à polir les duels.
-3. `BILAN_SESSION.md`.
+2. Session terminée à la demande du propriétaire : attendre ses retours d'essai dans Studio.

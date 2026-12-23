@@ -3,6 +3,8 @@
 -- Le personnage subit l'effet, court devant sa traînée, ou la corde se tend vers son crochet.
 -- Seulement des blocs, boules et cylindres (une vignette Roblox ne montre ni particules ni faisceaux).
 
+local Papillon = require(script.Parent.Papillon)
+
 local ScenesObjets = {}
 
 local rgb = Color3.fromRGB
@@ -319,6 +321,38 @@ function elim.Eclipse(c, c2)
 	anneau(CF(0, SOL, 0), 2.3, 0.14, c, 26, true)
 end
 
+-- quatre ailes en éventail (`cf` : le milieu du dos, face à la caméra)
+local function ailesPapillon(cf: CFrame, r: number, c: Color3, c2: Color3, ferme: number?)
+	for _, k in { -1, 1 } do
+		for i, x in Papillon.LAMES do
+			local l = x.long * r
+			local lame = cf * A(0, -k * (ferme or 0), 0) * A(0, 0, k * math.rad(x.angle)) * CF(0, 0, i * 0.012)
+			P(BLOC, V(l * 0.84, l * Papillon.LARGE, 0.08), lame * CF(k * l * 0.42, 0, 0), c:Lerp(c2, x.teinte), true)
+			P(BLOC, V(l * 0.16, l * Papillon.LARGE, 0.09), lame * CF(k * l * 0.92, 0, 0), rgb(84, 40, 140))
+			P(BLOC, V(l * 0.6, 0.06, 0.06), lame * CF(k * l * 0.38, 0, 0.05), c:Lerp(BLANC, 0.55), true)
+			P(BOULE, V(0.17, 0.17, 0.17) * r, lame * CF(k * l * 0.92, 0, 0.04), BLANC, true)
+		end
+	end
+end
+
+-- un petit papillon vu de trois quarts
+local function petitPapillon(cf: CFrame, s: number, c: Color3, c2: Color3)
+	for _, k in { -1, 1 } do
+		local aile = cf * A(0, k * 0.5, 0)
+		P(BLOC, V(s, s * 0.8, 0.06), aile * CF(k * s * 0.55, s * 0.3, 0) * A(0, 0, k * 0.6), c, true)
+		P(BLOC, V(s * 0.66, s * 0.56, 0.06), aile * CF(k * s * 0.42, -s * 0.4, 0) * A(0, 0, -k * 0.6), c2, true)
+	end
+	P(BLOC, V(s * 0.16, s * 1.1, 0.12), cf, rgb(34, 14, 60))
+end
+
+function elim.Envol(c, c2)
+	ailesPapillon(CF(0, 0.1, 1), 1.38, c, c2)
+	personnage(CF(0, -0.2, 0) * A(0.1, 0.3, 0), 0.35, { peau = rgb(92, 48, 150), armure = rgb(60, 28, 104), visiere = c2 })
+	for i, e in { { -2.9, -2.5, 0.62 }, { 3, -2.3, 0.55 }, { 0.1, 3, 0.45 }, { -1.7, -3, 0.36 }, { -4, -0.9, 0.42 }, { 4.1, -0.8, 0.42 } } do
+		petitPapillon(CF(e[1], e[2], -1) * A(0, 0, i * 1.3), e[3], if i % 2 == 0 then c else c2, if i % 2 == 0 then c2 else c)
+	end
+end
+
 function elim.Portail(c, c2)
 	local function portail(cf: CFrame, k: Color3)
 		P(TUBE, V(0.1, 5.2, 5.2), cf * A(0, 0, math.pi / 2), rgb(14, 16, 26))
@@ -556,6 +590,12 @@ function trainee.Couronne(c, c2)
 	local cf = CF(0, -0.35, 0) * A(-0.15, math.pi + 0.35, 0)
 	personnage(cf, 0.5)
 	eclipse(cf * CF(0, 0.75, 1.1), 1.75, c, c2)
+end
+
+function trainee.Papillon(c, c2)
+	local cf = CF(0, -0.35, 0) * A(-0.15, math.pi + 0.35, 0)
+	personnage(cf, 0.5)
+	ailesPapillon(cf * CF(0, 0.35, 0.95), 1.4, c, c2)
 end
 
 function trainee.Ombres(c, c2)
@@ -811,6 +851,15 @@ function corde.Constellation(c, c2)
 	crochet(c, c2)
 end
 
+function corde.Nuee(c, c2)
+	fil(0.2, c:Lerp(BLANC, 0.4), true, 0.5)
+	for i = 0, 7 do
+		local cote = if i % 2 == 0 then 1 else -1
+		petitPapillon(sur((i + 0.4) / 8, 0.5) * CF(0, cote * 0.55, 0.5) * A(0, 0, -math.pi / 2 + cote * 0.3), 0.62 + (i % 3) * 0.14, if i % 2 == 0 then c else c2, if i % 2 == 0 then c2 else c)
+	end
+	crochet(c, c2)
+end
+
 function corde.Infernal(c, c2)
 	chaine(9, 1.72, 0.36, rgb(44, 24, 26), rgb(66, 30, 28), false, 0.5)
 	fil(0.3, c, true, 0.5)
@@ -851,7 +900,7 @@ function ScenesObjets.creer(sorte: string, cle: string, c: Color3, c2: Color3): 
 	if sorte == "elim" then
 		local recul = if cle == "Foudre" then 17.4 elseif cle == "Fusee" or cle == "Portail" then 16.8 else 15.6
 		cam = CFrame.lookAt(V(-1.6, 3.2, -recul), V(0, if cle == "Foudre" then 0.7 else 0, 0))
-	elseif sorte == "trainee" and (cle == "Ailes" or cle == "Lauriers" or cle == "Couronne") then
+	elseif sorte == "trainee" and (cle == "Ailes" or cle == "Lauriers" or cle == "Couronne" or cle == "Papillon") then
 		cam = CFrame.lookAt(V(0, 1.6, 15), V(0, 0.15, 0))
 	elseif sorte == "trainee" then
 		cam = CFrame.lookAt(V(-0.6, 1.6, 15), V(-1.1, -0.2, 0))

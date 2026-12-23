@@ -33,8 +33,8 @@ do
 	local avant, bon = 0, true
 	for _, r in R.liste do local c = S.cadeau(r.mini) bon = bon and c ~= nil and c.eclats > avant avant = c.eclats end
 	verifier(bon, "un cadeau par rang, de plus en plus gros")
-	verifier(table.concat(S.objets(5000, 2), " ") == "elim:Eclipse trainee:Couronne corde:Constellation" and #S.objets(5000, 3) == 3 and S.objets(5000, 3)[1] == "elim:Sacre", "la collection change d'une saison à l'autre, puis revient")
-	verifier(S.prochaine(1, 1) == 1 and S.prochaine(2, 1) == 2 and S.prochaine(1, 4) == 5, "on sait quand elle revient")
+	verifier(table.concat(S.objets(5000, 2), " ") == "elim:Eclipse trainee:Couronne corde:Constellation" and table.concat(S.objets(5000, 3), " ") == "elim:Envol trainee:Papillon corde:Nuee" and #S.objets(5000, 4) == 3 and S.objets(5000, 4)[1] == "elim:Sacre", "la collection change d'une saison à l'autre, puis revient")
+	verifier(S.prochaine(1, 1) == 1 and S.prochaine(2, 1) == 2 and S.prochaine(3, 1) == 3 and S.prochaine(1, 4) == 4 and S.prochaine(2, 4) == 5, "on sait quand elle revient")
 	verifier(#S.objets(299, 1) == 0 and table.concat(S.objets(300, 1), " ") == "elim:Sacre" and #S.objets(540, 1) == 2 and #S.objets(5000, 1) == 3, "les objets de saison : Or, Platine, Diamant")
 end
 
@@ -60,6 +60,7 @@ F.cliquer("ARSENAL") F.avancer(0.5) F.cliquer("TRAÎNÉE") F.avancer(0.3) verifi
 F.cliquer("Lauriers") F.avancer(0.3) verifier(vu(F, "RANG DIAMANT") and vu(F, "finis cette saison de duels"), "la fiche aussi, sans bouton ACHETER")
 if photoAvant then photoAvant("arsenal_saison") end
 F.cliquer("Couronne solaire") F.avancer(0.3) verifier(vu(F, "finis la saison 2 de duels"), "et quand revient l'autre collection")
+F.cliquer("Ailes de papillon") F.avancer(0.3) verifier(vu(F, "finis la saison 3 de duels"), "la troisième aussi")
 
 print("Fin de saison")
 P.fixer(F.joueur, "trophees", 860) P.fixer(F.joueur, "trophees", 820) -- monté en Diamant, redescendu en Platine

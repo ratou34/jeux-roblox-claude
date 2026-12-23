@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Economie = require(ReplicatedStorage.Shared.Economie)
+local Papillon = require(script.Parent.Papillon)
 
 local EffetsVisuels = {}
 
@@ -143,6 +144,11 @@ function EffetsVisuels.corde(style: any, depart: Attachment, bout: Attachment): 
 				table.insert(maillons, maillon(c1, Vector3.new(0.045, 0.045, 1), Enum.Material.Neon))
 			end
 		end
+	elseif cle == "Nuee" then
+		faisceaux = { faisceau(depart, bout, 0.07, c1, c2, 0.15), faisceau(depart, bout, 0.2, c1, c2, 0.75) }
+		for k = 1, 28 do -- deux ailes par papillon
+			table.insert(maillons, maillon(if (k + 1) // 2 % 2 == 0 then c1 else c2, Vector3.new(0.42, 0.03, 0.26), Enum.Material.Neon))
+		end
 	else
 		faisceaux = { faisceau(depart, bout, 0.18, c1, c1) }
 	end
@@ -231,6 +237,20 @@ RunService.RenderStepped:Connect(function()
 					m.Size = Vector3.new(0.045, 0.045, math.max(d.Magnitude, 0.05))
 					m.CFrame = if d.Magnitude > 0.01 then CFrame.lookAt(point + d / 2, point + d) else LOIN
 				end
+			end
+			continue
+		end
+		if a.style == "Nuee" then
+			local nb = n // 2
+			for k, m in a.maillons do
+				local i, cote = (k + 1) // 2, if k % 2 == 0 then 1 else -1
+				local d = ((i - 0.5) / nb * distance + t * (5 + i % 3)) % distance -- ils remontent vers le crochet
+				local ang = i * 2.4 + t * 1.6
+				local x = math.sin(d / distance * math.pi) * mou * 0.7
+				m.CFrame = cf * CFrame.new(math.cos(ang) * 0.4, x + math.sin(ang) * 0.4, -d)
+					* CFrame.Angles(0, 0, cote * (0.35 + 0.75 * math.sin(t * 17 + i * 1.9)))
+					* CFrame.new(cote * 0.18, 0, 0)
+					* CFrame.Angles(0, cote * 0.6, 0)
 			end
 			continue
 		end
@@ -508,6 +528,44 @@ function EffetsVisuels.trainee(cle: any, racine: BasePart): Trainee?
 				p.Size = Vector3.new(0.12, long, 0.05)
 				p.Transparency = 0.05 + 0.95 * (1 - ouvert)
 				p.CFrame = base * CFrame.Angles(0, 0, k / RAYONS * 2 * math.pi + t * 0.25) * CFrame.new(0, r * 1.12 + long / 2, 0)
+			end
+		end
+	elseif def.cle == "Papillon" then
+		-- quatre ailes en éventail : de longues lames qui se touchent, le bout sombre, et un petit corps
+		local lames: { { p: BasePart, bout: BasePart, cote: number, a: number, l: number, bas: boolean } } = {}
+		local SOMBRE = Color3.fromRGB(34, 14, 60)
+		for _, cote in { -1, 1 } do
+			for i, x in Papillon.LAMES do
+				local p = maillon(c1:Lerp(c2, x.teinte), Vector3.new(0.1, 0.1, 0.05), Enum.Material.Neon)
+				local bout = maillon(SOMBRE, Vector3.new(0.1, 0.1, 0.05), Enum.Material.SmoothPlastic)
+				p.Transparency, bout.Transparency = 1, 1
+				table.insert(objets, p)
+				table.insert(objets, bout)
+				table.insert(lames, { p = p, bout = bout, cote = cote, a = math.rad(x.angle), l = x.long, bas = i > Papillon.HAUTES })
+			end
+		end
+		souffle(ETINCELLE, sequence(BLANC, c2, c1), 0.35, 1.1, 24, 1, 1, 0.6)
+		local ouvert = 0
+		animer = function(force: number)
+			ouvert += (math.clamp(force * 1.5, 0, 1) - ouvert) * 0.12
+			local t = os.clock()
+			for _, x in lames do
+				if ouvert < 0.03 then
+					x.p.CFrame, x.bout.CFrame = LOIN, LOIN
+					continue
+				end
+				-- les ailes du bas battent un peu en retard
+				local bat = 0.42 + 0.34 * math.sin(t * 6 - (if x.bas then 0.7 else 0))
+				local l = x.l * 0.82 * ouvert
+				local large = l * Papillon.LARGE
+				local base = racine.CFrame
+					* CFrame.new(x.cote * 0.12, 0.6, 0.75)
+					* CFrame.Angles(0, -x.cote * bat, 0)
+					* CFrame.Angles(0, 0, x.cote * x.a)
+				x.p.Size, x.bout.Size = Vector3.new(l * 0.84, large, 0.05), Vector3.new(l * 0.16, large, 0.05)
+				x.p.Transparency, x.bout.Transparency = 0.12 + 0.88 * (1 - ouvert), 1 - ouvert
+				x.p.CFrame = base * CFrame.new(x.cote * l * 0.42, 0, 0)
+				x.bout.CFrame = base * CFrame.new(x.cote * l * 0.92, 0, 0)
 			end
 		end
 	elseif def.cle == "Echos" then

@@ -1,7 +1,7 @@
 # Bilan de la session — VÉLOCITÉ
 
-Travail commencé le 22 décembre à 22 h 16 (UTC). Ce bilan est mis à jour au fur et à mesure ; la dernière mise à jour
-date du 23 décembre, 11 h 31 (UTC), environ 13 h 15 après le début.
+Travail commencé le 22 décembre à 22 h 16 (UTC). La session s'est terminée le 23 décembre
+à 12 h 09 (UTC), à ta demande, environ 13 h 50 après le début.
 
 ## Ce qui est nouveau dans le jeu
 
@@ -9,8 +9,8 @@ date du 23 décembre, 11 h 31 (UTC), environ 13 h 15 après le début.
 - Modes **1V1** et **2V2**, en 5 manches gagnantes, avec **10 petites arènes** faites exprès.
 - Des **rangs** et des trophées, des cadeaux quand on monte de rang, et un **classement mondial**.
 - Des **saisons** d'un mois : à la fin, un cadeau selon ton meilleur rang, puis tu repars avec la moitié de tes trophées.
-- **6 objets de saison** qui ne s'achètent pas, 3 par saison, à gagner aux rangs Or, Platine et Diamant. Une saison c'est
-  Sacre, Branche d'or et Lauriers ; la suivante Éclipse, Constellation et Couronne solaire.
+- **9 objets de saison** qui ne s'achètent pas, 3 par saison, à gagner aux rangs Or, Platine et Diamant. D'abord Sacre,
+  Branche d'or et Lauriers ; puis Éclipse, Constellation et Couronne solaire ; puis Envol, Nuée et Ailes de papillon.
 - On peut défier un ami, demander une **revanche**, et montrer un ennemi à son coéquipier (touche F).
 - On peut imposer **une arme à tout le monde** : duel au sniper, au fusil à pompe…
 - Ou une **arme surprise** : elle change à chaque manche, la même pour tous.
@@ -25,7 +25,7 @@ date du 23 décembre, 11 h 31 (UTC), environ 13 h 15 après le début.
 - **Deux arènes de plus** : Rebond (plein de trampolines) et Dédale (un labyrinthe). Le menu les montre sur deux rangées.
 - **Tirs près des colonnes** : dans les arènes de duel, les balles ne s'arrêtent plus dans le vide à côté du décor.
 - **Monter de rang** est fêté à la fin du duel : le blason éclate en lumière.
-- **23 titres à gagner** (« Faucon », « Intouchable »…), affichés sous ton nom avant le duel. Ils se choisissent dans PROFIL, onglet TITRES.
+- **25 titres à gagner** (« Faucon », « Intouchable »…), affichés sous ton nom avant le duel. Ils se choisissent dans PROFIL, onglet TITRES.
 - À la fin, on revoit **l'action finale au ralenti**.
 - Le profil montre ton rang et tes **8 derniers duels**.
 - Ta **série de victoires** s'affiche avant et après chaque duel.
@@ -97,5 +97,4 @@ Pour chacun : dans Studio, **Importer 3D**, puis clic droit sur le modèle, **En
 
 ## Idées pour la suite
 
-- Une troisième collection d'objets de saison.
 - Alléger les façades des plus grandes cartes si ça rame sur téléphone.

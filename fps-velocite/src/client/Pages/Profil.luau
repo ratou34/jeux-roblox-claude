@@ -143,8 +143,13 @@ function Profil.creer(parent: Frame, aller: (string, any?) -> ())
 	end
 
 	-- les titres : une case chacun, avec l'avancement ; un clic pour le porter, un autre pour l'enlever
-	local grilleTitres = UI.boite({ Size = UDim2.new(1, 0, 1, -10), Position = UDim2.fromOffset(0, 6) }, vues.Titres)
-	UI.creer("UIGridLayout", { CellSize = UDim2.new(0.5, -10, 0.1, -6), CellPadding = UDim2.fromOffset(16, 6), SortOrder = Enum.SortOrder.LayoutOrder }, grilleTitres)
+	-- (elle défile : il y en a plus que de place, surtout sur un téléphone ; ceux qu'on a sont en haut)
+	local grilleTitres = UI.creer("ScrollingFrame", {
+		Size = UDim2.new(1, 12, 1, -10), Position = UDim2.fromOffset(0, 6), BackgroundTransparency = 1, BorderSizePixel = 0,
+		CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollingDirection = Enum.ScrollingDirection.Y,
+		ScrollBarThickness = 6, ScrollBarImageColor3 = UI.GRIS, ScrollBarImageTransparency = 0.4,
+	}, vues.Titres) :: ScrollingFrame
+	UI.creer("UIGridLayout", { CellSize = UDim2.new(0.5, -18, 0, 49), CellPadding = UDim2.fromOffset(12, 6), SortOrder = Enum.SortOrder.LayoutOrder }, grilleTitres)
 	local cases: { [Titres.Titre]: { cadre: Frame, nom: TextLabel, etat: TextLabel, jauge: UI.Jauge } } = {}
 	local function titrePorte(): string?
 		local t = Players.LocalPlayer:GetAttribute("Titre")
@@ -173,6 +178,7 @@ function Profil.creer(parent: Frame, aller: (string, any?) -> ())
 			local n = math.min(d.stats[t.stat] or 0, t.but)
 			eus += if ok then 1 else 0
 			c.cadre.BackgroundTransparency = if porte then 0 elseif ok then 0.4 else 0.75
+			c.cadre.LayoutOrder = if ok then -t.ordre else t.ordre
 			c.nom.TextColor3 = if ok then Titres.couleur(t) else UI.GRIS
 			c.etat.Text = if porte then "PORTÉ" elseif ok then "GAGNÉ" else `{UI.nombre(n)} / {UI.nombre(t.but)}`
 			c.etat.TextColor3 = if porte then UI.JAUNE elseif ok then UI.VERT else UI.GRIS
