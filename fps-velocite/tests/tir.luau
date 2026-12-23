@@ -27,7 +27,7 @@ local function mesurer(code, nom, vise)
 	local avant = cam.CFrame.LookVector
 	local pire = 0
 	F.souris = true
-	for _ = 1, 3 * ips do
+	for _ = 1, 2.5 * ips do -- (moins d'un chargeur : la recharge a sa propre petite secousse)
 		if not Armes.liste[nom].auto then F.action("VelociteTir", false) F.action("VelociteTir", true) else F.action("VelociteTir", true) end
 		F.avancer(dt, dt)
 		pire = math.max(pire, deg(avant, cam.CFrame.LookVector))

@@ -397,6 +397,7 @@ function EffetsVisuels.trainee(cle: any, racine: BasePart): Trainee?
 		ruban(-1, 1.2, -0.3, sequence(c1, c2), 0.7, 0.3)
 		ruban(-0.6, 0.9, 0.3, sequence(c2, c2), 0.9, 0.2)
 	end
+	local lissage = 0 -- part du chemin à faire à cette image (voir regler)
 	local animer: ((force: number) -> ())? = nil
 	if def.cle == "Givre" then
 		ruban(-0.2, 0.7, 0, sequence(c2, c1), 0.7, 0.35)
@@ -432,7 +433,7 @@ function EffetsVisuels.trainee(cle: any, racine: BasePart): Trainee?
 		souffle(ETINCELLE, sequence(BLANC, c1, c2), 0.35, 1, 22, -2, 1, 0.6)
 		local ouvert = 0
 		animer = function(force: number)
-			ouvert += (math.clamp(force * 1.5, 0, 1) - ouvert) * 0.12
+			ouvert += (math.clamp(force * 1.5, 0, 1) - ouvert) * lissage
 			local t = os.clock()
 			for _, x in plumes do
 				if ouvert < 0.03 then
@@ -465,7 +466,7 @@ function EffetsVisuels.trainee(cle: any, racine: BasePart): Trainee?
 		souffle(ETINCELLE, sequence(BLANC, c2, c1), 0.35, 1, 24, -3, 1, 0.4)
 		local ouvert = 0
 		animer = function(force: number)
-			ouvert += (math.clamp(force * 1.5, 0, 1) - ouvert) * 0.12
+			ouvert += (math.clamp(force * 1.5, 0, 1) - ouvert) * lissage
 			local t = os.clock()
 			for _, x in feuilles do
 				local noeud = x.k // 2
@@ -508,7 +509,7 @@ function EffetsVisuels.trainee(cle: any, racine: BasePart): Trainee?
 		souffle(ETINCELLE, sequence(BLANC, c2, c1), 0.4, 0.9, 26, 3, 1, 0.6)
 		local ouvert = 0
 		animer = function(force: number)
-			ouvert += (math.clamp(force * 1.5, 0, 1) - ouvert) * 0.12
+			ouvert += (math.clamp(force * 1.5, 0, 1) - ouvert) * lissage
 			local t = os.clock()
 			local base = racine.CFrame * CFrame.new(0, 0.75, 1)
 			if ouvert < 0.03 then
@@ -547,7 +548,7 @@ function EffetsVisuels.trainee(cle: any, racine: BasePart): Trainee?
 		souffle(ETINCELLE, sequence(BLANC, c2, c1), 0.35, 1.1, 24, 1, 1, 0.6)
 		local ouvert = 0
 		animer = function(force: number)
-			ouvert += (math.clamp(force * 1.5, 0, 1) - ouvert) * 0.12
+			ouvert += (math.clamp(force * 1.5, 0, 1) - ouvert) * lissage
 			local t = os.clock()
 			for _, x in lames do
 				if ouvert < 0.03 then
@@ -614,7 +615,12 @@ function EffetsVisuels.trainee(cle: any, racine: BasePart): Trainee?
 	end
 	local actif = false
 	local trainee = {}
+	local dernierReglage = os.clock()
 	function trainee.regler(_: any, force: number)
+		-- même vitesse d'ouverture à 30, 60 ou 240 images par seconde
+		local maintenant = os.clock()
+		lissage = 1 - math.exp(-7.7 * math.min(maintenant - dernierReglage, 0.1))
+		dernierReglage = maintenant
 		if animer then
 			animer(force)
 		end

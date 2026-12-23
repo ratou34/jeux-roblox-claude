@@ -71,7 +71,7 @@ local function joueurNeuf(depart, regard)
 	function J:avancer(duree, f)
 		local fin = ctx.horloge + duree
 		while ctx.horloge < fin do
-			local dt = 1 / 60
+			local dt = 1 / (tonumber(require("@lune/process").env.IMAGES or "") or 60) -- IMAGES=240 : à 240 images par seconde
 			ctx.horloge += dt
 			for _, g in avantCamera do g(dt) end
 			if self.cible then self.regard = (self.cible - R.pos).Unit end

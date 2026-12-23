@@ -441,7 +441,8 @@ local function tirer()
 	tirAnime = t
 	local coup = EffetsSkins.force(a.nom)
 	Vibrations.choc(if a.cadence < 3 then 0.4 * coup else 0, 0.28 * coup, if a.cadence < 3 then 0.12 else 0.05)
-	pretA = t + 1 / a.cadence
+	-- le petit retard dû à l'image en cours est rattrapé : même cadence à 60 et à 240 images par seconde
+	pretA = (if t - pretA < 0.04 then math.max(pretA, t - 0.5 / a.cadence) else t) + 1 / a.cadence
 	Etat.munitions[a.nom] -= 1
 
 	local viseeReelle = Etat.regard or camera.CFrame
@@ -627,7 +628,7 @@ local function animer(dt: number)
 
 	-- balancement selon les mouvements de la souris
 	local delta = UserInputService:GetMouseDelta()
-	balancement += (Vector2.new(-delta.X, -delta.Y) * 0.0025 - balancement) * lissage
+	balancement += (Vector2.new(-delta.X, -delta.Y) * (0.0025 / 60 / math.max(dt, 1 / 1000)) - balancement) * lissage
 	balancement = Vector2.new(math.clamp(balancement.X, -0.12, 0.12), math.clamp(balancement.Y, -0.12, 0.12))
 
 	-- pas de course

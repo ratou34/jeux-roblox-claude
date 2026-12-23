@@ -140,11 +140,11 @@ essai("grappins enchaînés en l'air, sans recharge", function()
 		j:viser(meilleur) j:avancer(1 / 60)
 		local avant = #j.sons
 		j:appuyer("VelociteGrappin") j:relacher("VelociteGrappin")
-		if j.sons[#j.sons] == "grappin_tir" then n += 1 elseif #j.sons > avant then refus += 1 end
-		j:avancer(0.55)
+		if j.sons[#j.sons] == "grappin_tir" then n += 1 elseif #j.sons > avant and j.Etat.grappinPretA > ctx.horloge and not j.touche then refus += 1 end -- (refusé par la recharge, pas parce que le robot vise à côté)
+		j:avancer(0.55, function() if j.R.sol then j.touche = true end end) -- le sol compte même s'il ne le touche qu'une image
 		if j.R.sol then touchesSol += 1 end
 	end
-	assert(refus == 0 or touchesSol > 0, `{refus} refus en l'air`)
+	assert(refus == 0, `{refus} refus en l'air`)
 	if n > meilleurN then meilleurN, texte = n, `{n} grappins en {string.format("%.1f", ctx.horloge - t0)} s, vitesse max {math.floor(j.vmax)}, au sol {touchesSol} fois` end
 	end
 	assert(meilleurN >= 4, `{meilleurN} grappins`)

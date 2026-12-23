@@ -233,6 +233,13 @@ Dans Studio, tu reçois une fois 60 000 Éclats et 3 coffres de chaque pour tout
 (`Config.ECONOMIE.BONUS_STUDIO`). La progression n'est **sauvegardée** que si le jeu est **publié**
 (pour la tester dans Studio : Game Settings > Security > *Enable Studio Access to API Services*).
 
+## Jouer à 240 images par seconde
+
+Roblox limite chaque joueur à 60 FPS par défaut, et un jeu n'a pas le droit de changer ce réglage à sa place. Dans le jeu
+**Roblox** : Échap > **Paramètres** > **Fréquence d'images maximale** (*Maximum Frame Rate*) > **240**. Maj + F5 affiche les FPS.
+VÉLOCITÉ se comporte pareil à 60, 144 et 240 : déplacements (`IMAGES=240 lune run tests/mouvement.luau …`), cadence et recul
+(`tests/cadence.luau`, `tests/tir.luau`).
+
 ## Les sons
 
 Les sons viennent de **Pro Sound Effects**, une bibliothèque professionnelle que Roblox offre gratuitement à
