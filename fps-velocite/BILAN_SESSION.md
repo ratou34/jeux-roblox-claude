@@ -32,6 +32,8 @@ date du 23 décembre, 2 h 15 (UTC), soit environ 4 heures de travail.
 - Le jeu se joue au **téléphone** et à la **manette**, même dans les menus.
 - La qualité baisse toute seule si le jeu rame.
 - La sauvegarde réessaie si elle échoue.
+- Une **faille de triche** est fermée : on pouvait toucher n'importe qui à travers les murs avec un faux message.
+- En 2V2, la touche F montre bien l'ennemi visé, même de tout près (avant : parfois le mur derrière lui).
 - L'Éventail élimine enfin d'un seul tir quand on est collé à l'ennemi (avant, il lui laissait 1 point de vie).
 
 ## Ce que j'ai testé

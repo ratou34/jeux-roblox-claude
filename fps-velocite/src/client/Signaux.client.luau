@@ -44,8 +44,8 @@ local function poser(j: Player, position: Vector3, ennemi: boolean)
 	local couleur = if ennemi then UI.ROUGE else UI.BLEU
 	local point = Instance.new("Attachment")
 	point.Name = "Repere"
-	point.WorldPosition = position + Vector3.new(0, 2.5, 0)
 	point.Parent = workspace.Terrain
+	point.WorldPosition = position + Vector3.new(0, 2.5, 0)
 	local panneau = Instance.new("BillboardGui")
 	panneau.Name = "Repere"
 	panneau.Adornee = point
@@ -83,14 +83,18 @@ local function signaler()
 	end
 	filtre.FilterDescendantsInstances = corps
 	-- l'ennemi le plus près du viseur, s'il est visible
-	local choisi: Instance?, meilleur = nil, ANGLE
+	local choisi: Instance?, meilleur = nil, math.huge
 	for c, perso in ennemis do
 		local racine = perso:FindFirstChild("HumanoidRootPart") :: BasePart?
 		if racine then
 			local vers = racine.Position + Vector3.new(0, 1, 0) - vue.Position
 			local angle = math.acos(math.clamp(vers.Unit:Dot(vue.LookVector), -1, 1))
-			if angle < meilleur and vers.Magnitude < PORTEE and not workspace:Raycast(vue.Position, vers, filtre) then
-				choisi, meilleur = c, angle
+			-- de près, un corps occupe bien plus que ANGLE : on compte aussi sa taille
+			local ecart = angle / math.max(ANGLE, math.atan2(2.8, vers.Magnitude))
+			-- deux ennemis sous le viseur : le plus proche des deux
+			local note = (if ecart < 0.6 then 0 else ecart) + vers.Magnitude / PORTEE * 0.5
+			if ecart < 1 and note < meilleur and vers.Magnitude < PORTEE and not workspace:Raycast(vue.Position, vers, filtre) then
+				choisi, meilleur = c, note
 			end
 		end
 	end

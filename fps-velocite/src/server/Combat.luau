@@ -213,13 +213,19 @@ end
 -- Tirs à balles (vérifiés)
 --------------------------------------------------------------------------------
 
+-- Un vrai point ou une vraie direction. Un tricheur peut envoyer « NaN » (pas un nombre) : toutes les
+-- comparaisons avec NaN sont fausses, il passerait donc à travers tous les contrôles.
+local function vecteur(v: any): boolean
+	return typeof(v) == "Vector3" and (v :: Vector3).Magnitude < 1e5
+end
+
 local function validerImpact(tireur: Combattant, origine: Vector3, impact: any, arme: Armes.Arme): (Model?, Humanoid?, BasePart?, Vector3?)
 	local RIEN = nil :: any
 	if typeof(impact) ~= "table" then
 		return RIEN
 	end
 	local dir, cible, pos = impact.d, impact.p, impact.x
-	if typeof(dir) ~= "Vector3" or typeof(cible) ~= "Instance" or typeof(pos) ~= "Vector3" then
+	if not vecteur(dir) or typeof(cible) ~= "Instance" or not vecteur(pos) then
 		return RIEN
 	end
 	if not cible:IsA("BasePart") or dir.Magnitude < 0.5 then
@@ -273,8 +279,8 @@ local function tirerBalles(tireur: Combattant, arme: Armes.Arme, origine: Vector
 		if compte > arme.plombs then
 			break
 		end
-		if typeof(impact) == "table" and typeof(impact.d) == "Vector3" then
-			local fin = if typeof(impact.x) == "Vector3" then impact.x else origine + impact.d.Unit * arme.portee
+		if typeof(impact) == "table" and vecteur(impact.d) and impact.d.Magnitude > 0.5 then
+			local fin = if vecteur(impact.x) then impact.x else origine + impact.d.Unit * arme.portee
 			table.insert(fins, fin)
 		end
 		local perso, _hum, cible, pos = validerImpact(tireur, origine, impact, arme)
@@ -343,7 +349,7 @@ local function exploser(tireur: Combattant, arme: Armes.Arme, centre: Vector3, s
 end
 
 local function tirerRoquette(tireur: Combattant, arme: Armes.Arme, origine: Vector3, direction: any)
-	if typeof(direction) ~= "Vector3" or direction.Magnitude < 0.5 then
+	if not vecteur(direction) or direction.Magnitude < 0.5 then
 		return
 	end
 	direction = direction.Unit
@@ -412,7 +418,7 @@ end
 
 local function surTir(joueur: Player, nomArme: any, origine: any, donnees: any)
 	local etat = etats[joueur]
-	if not etat or not Combat.enCours(joueur) or typeof(nomArme) ~= "string" or typeof(origine) ~= "Vector3" then
+	if not etat or not Combat.enCours(joueur) or typeof(nomArme) ~= "string" or not vecteur(origine) then
 		return
 	end
 	local arme = Armes.liste[nomArme]
@@ -638,7 +644,7 @@ function Combat.demarrer()
 		end
 	end
 	Remotes.Grappin.OnServerEvent:Connect(function(joueur: Player, point: any)
-		if point ~= nil and typeof(point) ~= "Vector3" then
+		if point ~= nil and not vecteur(point) then
 			return
 		end
 		if point ~= nil and vivant(Combattants.personnage(joueur)) then

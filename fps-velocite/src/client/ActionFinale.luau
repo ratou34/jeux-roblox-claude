@@ -75,7 +75,12 @@ RunService:BindToRenderStep("VelociteActionFinale", Enum.RenderPriority.Last.Val
 		return
 	end
 	local t = os.clock()
-	if t < prochaine or duel:GetAttribute("Etat") == "Depart" then
+	if duel:GetAttribute("Etat") == "Depart" then
+		if #images > 0 then
+			ActionFinale.oublier() -- nouvelle manche, nouveaux corps
+		end
+		return
+	elseif t < prochaine then
 		return
 	end
 	prochaine = t + PAS
@@ -158,6 +163,23 @@ local function copier(p: BasePart, parent: Instance): BasePart
 	return c
 end
 
+-- Roblox n'affiche les vêtements que sur un modèle qui a un Humanoid : on en met un, sans vie propre
+local function habiller(corps: Model, perso: Model)
+	local h = Instance.new("Humanoid")
+	h.RequiresNeck = false
+	h.BreakJointsOnDeath = false
+	h.EvaluateStateMachine = false
+	h.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+	h.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
+	h.Parent = corps
+	for _, e in perso:GetChildren() do
+		if e:IsA("Clothing") or e:IsA("ShirtGraphic") or e:IsA("BodyColors") then
+			local c: Instance = (e :: Instance):Clone()
+			c.Parent = corps
+		end
+	end
+end
+
 -- Où mettre la caméra autour de quelqu'un : { derrière, à droite, au-dessus }, du plus joli au moins joli
 local PLACES = {
 	Vector3.new(8, 3.2, 3.4), Vector3.new(8, -3.2, 3.4), Vector3.new(4.5, 6.5, 3), Vector3.new(4.5, -6.5, 3), Vector3.new(0, 8.5, 3), Vector3.new(0, -8.5, 3), Vector3.new(4, 1, 8),
@@ -219,6 +241,8 @@ function ActionFinale.jouer()
 	local corpsTueur = Instance.new("Model") -- et son équipe, à l'arrière-plan
 	corpsTueur.Name = "Tueur"
 	corpsTueur.Parent = scene
+	habiller(corpsVictime, e.persoVictime)
+	habiller(corpsTueur, e.persoTueur)
 	-- un contour et une lumière sur chacun : on les voit même dans un coin sombre
 	local lumieres: { [string]: BasePart } = {}
 	for _, qui in { { "Tueur", corpsTueur, UI.BLANC }, { "Victime", corpsVictime, UI.ROUGE } } :: { { any } } do

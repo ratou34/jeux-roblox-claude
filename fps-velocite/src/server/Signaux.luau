@@ -36,7 +36,7 @@ local function signaler(joueur: Player, quoi: any)
 			return
 		end
 		cible, ou = c, racine.Position
-	elseif typeof(quoi) == "Vector3" and quoi == quoi then -- (NaN n'est pas égal à lui-même)
+	elseif typeof(quoi) == "Vector3" and (quoi :: Vector3).Magnitude < 1e5 then -- (faux aussi pour NaN)
 		ou = quoi
 	else
 		return

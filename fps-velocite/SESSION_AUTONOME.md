@@ -100,6 +100,12 @@
 - **Suite complète (2 h 25)**, sur la version d'avant l'arme imposée : 43 tests réussis, 1 raté (ces bots bloqués, corrigés depuis).
 - **2 h 35** : profil : le rang, et l'historique des 8 derniers duels (sauvegardé, sans le nom des autres joueurs). Les anciennes
   sauvegardes marchent toujours (`tests/economie.luau`).
+- **2 h 50** : test 2V2 raté une fois dans la suite. Vrai défaut : F ratait un ennemi très proche, ou choisissait celui de
+  derrière. Corrigé, puis 12 passages sur 12 réussis.
+- **2 h 50** : faille de triche. Un point « NaN » passait tous les contrôles de tir : cinq triches sur dix touchaient. Fermée
+  (tir, roquette, grappin, signal, stand). Nouveau test `tests/triche.luau` : raté avant, réussi après.
+- **2 h 50** : action finale : les corps ont leurs vêtements, plus d'aura ni de traînée des vrais corps cachés, et rien de la
+  manche d'avant. Choix de l'arme et onglets plus hauts, pour le doigt. À vérifier dans Studio : les vêtements.
 - **Poids des cartes** : compté sur les vrais modèles (Temple 1,55 million de triangles, Toits 1,5). Presque tout vient
   des façades répétées. Pas touché : il faudrait réimporter des modèles, et le gain ne se mesure que dans Studio.
 

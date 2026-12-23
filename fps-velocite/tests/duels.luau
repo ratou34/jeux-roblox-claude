@@ -111,9 +111,20 @@ local m = ennemis(J)
 -- montrer un ennemi à son coéquipier
 local function repere() for _, x in J.PlayerGui:GetChildren() do if x.Name == "Repere" then return x end end return nil end
 local vue = Etat.regard
-Combattants.personnage(m[1]).HumanoidRootPart.CFrame = vue + vue.LookVector * 5
-F.touche("F") F.avancer(0.15)
-verifier(repere() ~= nil and (repere().Adornee.WorldPosition - vue.Position).Magnitude < 16, "F montre l'ennemi visé") photo("signal")
+for _, loin in { 5, 9 } do -- (de tout près aussi)
+	vue = Etat.regard
+	Combattants.personnage(m[1]).HumanoidRootPart.CFrame = vue + vue.LookVector * loin
+	local la = Combattants.personnage(m[1]).HumanoidRootPart.Position
+	F.touche("F") F.avancer(0.05)
+	local ecart = if repere() then (repere().Adornee.WorldPosition - la).Magnitude else math.huge
+	verifier(ecart < 5, string.format("F montre l'ennemi visé à %d studs, pas le mur derrière (écart %.1f)", loin, ecart))
+	if loin == 5 then -- le premier repère s'efface ; personne ne doit tomber en attendant
+		for _ = 1, 45 do
+			for _, c in Combattants.dans(J:GetAttribute("Duel")) do local p = Combattants.personnage(c) if p and p.Humanoid.Health > 0 then p.Humanoid.Health = 100 end end
+			F.avancer(0.1)
+		end
+	end
+end photo("signal")
 verifier(repere() ~= nil and vu(" m"), "la distance est écrite")
 local premier = repere() F.touche("F") F.avancer(0.1) verifier(repere() == premier, "pas deux signaux coup sur coup")
 F.avancer(4.5) verifier(repere() == nil, "le repère s'efface")

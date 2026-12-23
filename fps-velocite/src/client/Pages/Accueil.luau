@@ -186,7 +186,7 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 	end
 	for i, v in { { "Duels", "ARÈNES DE DUEL", 178 }, { "Grandes", "GRANDES ARÈNES", 178 }, { "Joueurs", "JOUEURS", 178 }, { "Classement", "CLASSEMENT", 178 } } :: { { any } } do
 		local id: string = v[1]
-		ongletsBas[id] = UI.bouton(v[2], UDim2.fromOffset(v[3], 34), UDim2.new(0, 64 + (i - 1) * 186, 1, -284), cadre, { taille = 17, plein = true, couleur = UI.CLAIR, clic = function()
+		ongletsBas[id] = UI.bouton(v[2], UDim2.fromOffset(v[3], 42), UDim2.new(0, 64 + (i - 1) * 186, 1, -292), cadre, { taille = 17, plein = true, couleur = UI.CLAIR, clic = function()
 			montrerVue(id)
 		end })
 		vues[id] = UI.boite({ Name = id, Size = UDim2.fromOffset(1070, 204), Position = UDim2.new(0, 64, 1, -40), AnchorPoint = Vector2.new(0, 1), Visible = false }, cadre)
@@ -212,16 +212,15 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 	end
 	-- au-dessus, à droite : une arme imposée à tout le monde (ou toutes les armes)
 	local choixArmes: { { nom: string?, fond: Frame } } = {}
-	UI.texte({ Size = UDim2.fromOffset(110, 34), Position = UDim2.fromOffset(696, -40), Text = "Armes", Font = UI.TEXTE, TextSize = 17, TextColor3 = UI.GRIS, TextXAlignment = Enum.TextXAlignment.Right }, vues.Duels)
 	for k = 1, #Armes.ORDRE + 1 do
 		local i = k - 1 -- (la première case : toutes les armes)
 		local nom: string? = Armes.ORDRE[i]
-		local fond = UI.cadre({ Name = "Arme_" .. (nom or "Toutes"), Size = UDim2.fromOffset(if nom then 44 else 60, 34), Position = UDim2.fromOffset(if nom then 880 + (i - 1) * 48 else 816, -40), BackgroundColor3 = UI.CLAIR }, vues.Duels)
+		local fond = UI.cadre({ Name = "Arme_" .. (nom or "Toutes"), Size = UDim2.fromOffset(if nom then 56 else 70, 42), Position = UDim2.fromOffset(if nom then 832 + (i - 1) * 60 else 758, -48), BackgroundColor3 = UI.CLAIR }, vues.Duels)
 		UI.arrondi(fond)
 		if nom then
-			Icones.carre(fond, nom, 34, UI.BLANC, UDim2.fromScale(0.5, 0.5), Vector2.new(0.5, 0.5))
+			Icones.carre(fond, nom, 42, UI.BLANC, UDim2.fromScale(0.5, 0.5), Vector2.new(0.5, 0.5))
 		else
-			UI.texte({ Size = UDim2.fromScale(1, 1), Text = "Toutes", TextSize = 16, TextXAlignment = Enum.TextXAlignment.Center }, fond)
+			UI.texte({ Size = UDim2.fromScale(1, 1), Text = "Toutes", TextSize = 17, TextXAlignment = Enum.TextXAlignment.Center }, fond)
 		end
 		UI.zone(fond, function()
 			DuelLocal.choisirArme(nom)
@@ -243,7 +242,7 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 	local boutonsMode: { [string]: UI.Bouton } = {}
 	for i, id in Modes.ORDRE do
 		local mode = Modes.liste[id]
-		boutonsMode[id] = UI.bouton(mode.nom, UDim2.fromOffset(150, 34), UDim2.fromOffset(762 + (i - 1) * 158, -40), vues.Grandes, { taille = 17, plein = true, icone = if id == "Surtension" then "eclair" else "tir", clic = function()
+		boutonsMode[id] = UI.bouton(mode.nom, UDim2.fromOffset(150, 42), UDim2.fromOffset(762 + (i - 1) * 158, -48), vues.Grandes, { taille = 17, plein = true, icone = if id == "Surtension" then "eclair" else "tir", clic = function()
 			if id == Modes.actuel().id then
 				message(`{mode.nom} : {mode.regle}`)
 			elseif #Players:GetPlayers() > 1 then

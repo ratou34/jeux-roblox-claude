@@ -573,7 +573,7 @@ function Entrainement.demarrer(replacer: (Player) -> ())
 		elseif c and c.stand then
 			if quoi == "debut" then
 				c.etape, c.debut = 1, os.clock()
-			elseif quoi == "fini" and typeof(valeur) == "number" then
+			elseif quoi == "fini" and typeof(valeur) == "number" and valeur == valeur then
 				finirStand(joueur, c, valeur)
 			end
 		elseif quoi == "fini" and c and typeof(valeur) == "number" and valeur == valeur then

@@ -315,12 +315,13 @@ RunService.RenderStepped:Connect(function()
 		prochain = t + 0.4
 		actualiser()
 	end
+	local visible = if Etat.ralenti then 0 else 1 -- (l'action finale cache les vrais corps)
 	for _, s in suivis do
 		if s.aura and s.poignee and s.poignee.Parent then
-			s.aura:maj(s.poignee.CFrame, 1)
+			s.aura:maj(s.poignee.CFrame, visible)
 		end
 		if s.trainee and s.racine and s.racine.Parent then
-			s.trainee:regler(math.clamp((s.racine.AssemblyLinearVelocity.Magnitude - 26) / 20, 0, 1))
+			s.trainee:regler(visible * math.clamp((s.racine.AssemblyLinearVelocity.Magnitude - 26) / 20, 0, 1))
 		end
 	end
 end)

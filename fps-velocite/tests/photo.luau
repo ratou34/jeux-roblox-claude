@@ -37,7 +37,7 @@ local function decrire(o)
 		end
 		return r
 	end
-	if r.Visible == false or r.c == "ScreenGui" and r.Enabled == false then return nil end
+	if r.Visible == false or (r.c == "ScreenGui" or r.c == "BillboardGui") and r.Enabled == false then return nil end
 	for _, e in D[o].enfants do local x = decrire(e) if x then table.insert(r.e, x) end end
 	return r
 end
