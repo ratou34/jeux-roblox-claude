@@ -1,5 +1,5 @@
 -- 🌀 Les enchaînements de mouvements : compteur, récompenses, défis, triche impossible.
---   lune run tests/enchainement.luau build/Velocite.rbxlx [fichier.json des écrans]
+--   lune run tests/enchainement.luau build/Hookshot.rbxlx [fichier.json des écrans]
 local process = require("@lune/process")
 local Faux = require("./faux_roblox")
 local F = Faux.creer(process.args[1])
@@ -41,7 +41,7 @@ verifier(stat("saut_mural") - avant <= 1, "répéter le message ne rapporte rien
 
 -- l'affichage, et une élimination en plein enchaînement
 local Etat = F.requerirClient(F.client.Etat)
-for _, a in { "VelociteDash", "VelociteSaut", "VelociteDash" } do F.action(a, true) F.avancer(0.35) F.action(a, false) end
+for _, a in { "HookshotDash", "HookshotSaut", "HookshotDash" } do F.action(a, true) F.avancer(0.35) F.action(a, false) end
 local t = F.horloge
 local StyleJ = F.requerirClient(RS.Shared.Style)
 for _, nom in { "glisse", "mur", "saut_mural", "dash" } do StyleJ.noter(Etat.enchainement, nom, t) R.Mouvement:FireServer(nom) end

@@ -1,6 +1,6 @@
 # Blender 5.0.1
 # www.blender.org
-mtllib VelociteModeles.mtl
+mtllib HookshotModeles.mtl
 o Roquette_Corps
 v 2002.775024 0.000000 -0.250000
 v 2002.974976 0.000000 0.600000

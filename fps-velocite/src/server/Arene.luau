@@ -35,10 +35,10 @@ function Arene.rangerModelesImportes()
 			return
 		end
 	end
-	warn("[Velocite] Pas de modèle « ModelesBlender » : l'arène utilise les formes simples. Voir le README pour importer le FBX.")
+	warn("[Hookshot] Pas de modèle « ModelesBlender » : l'arène utilise les formes simples. Voir le README pour importer le FBX.")
 end
 
--- Toutes les pièces d'armes attendues dans VelociteArmes.glb (Pulsar_Corps, Skin_Pulsar_Or…)
+-- Toutes les pièces d'armes attendues dans HookshotArmes.glb (Pulsar_Corps, Skin_Pulsar_Or…)
 local function piecesAttendues(ancienne: boolean): { [string]: boolean }
 	local noms: { [string]: boolean } = {}
 	for nom, def in Armes3D.armes do
@@ -56,11 +56,11 @@ local function piecesAttendues(ancienne: boolean): { [string]: boolean }
 end
 
 -- Les pièces des fichiers en plus. Le jeu marche sans elles ; elles ajoutent :
---   VelociteSkins2.glb et 3 : les nouveaux skins (et leurs sculptures)
---   VelociteSkins4.glb : les sculptures des skins qui étaient déjà là (tête du Dragon…)
---   VelociteSkins5.glb : Infernal Wrath, et les lunettes en rectangle
---   VelociteSkins6.glb et 7 : la collection (Frostbite, Cyber Core… Phantom Reaper)
---   VelociteSkins8.glb : Shogun, Phoenix, Géode, Pixel Arcade, Fenrir
+--   HookshotSkins2.glb et 3 : les nouveaux skins (et leurs sculptures)
+--   HookshotSkins4.glb : les sculptures des skins qui étaient déjà là (tête du Dragon…)
+--   HookshotSkins5.glb : Infernal Wrath, et les lunettes en rectangle
+--   HookshotSkins6.glb et 7 : la collection (Frostbite, Cyber Core… Phantom Reaper)
+--   HookshotSkins8.glb : Shogun, Phoenix, Géode, Pixel Arcade, Fenrir
 local PAQUET_RELIEFS = 4
 local PAQUET_LUNETTES = 5
 local DERNIER_PAQUET = 8
@@ -167,7 +167,7 @@ local function dire(etat: string, message: string)
 	ReplicatedStorage:SetAttribute("MessageArmes", message)
 	ReplicatedStorage:SetAttribute("EtatArmes", etat)
 	if etat == "probleme" then
-		warn("[Velocite] " .. message)
+		warn("[Hookshot] " .. message)
 	end
 end
 
@@ -180,16 +180,16 @@ local function bilan()
 		local n, t = compter(piecesDuPaquet(paquet))
 		ReplicatedStorage:SetAttribute(`Paquet{paquet}`, t > 0 and n >= t)
 		if n < t then
-			table.insert(manque, `VelociteSkins{paquet}.glb`)
+			table.insert(manque, `HookshotSkins{paquet}.glb`)
 		end
 	end
 	local suite = if #manque > 0 then ` · à importer pour les nouveaux skins : {table.concat(manque, ", ")}` else ""
 	if nb == 0 then
-		dire("probleme", "Armes détaillées pas encore importées : Importer 3D > VelociteArmes.glb.")
+		dire("probleme", "Armes détaillées pas encore importées : Importer 3D > HookshotArmes.glb.")
 	elseif nb < total then
-		dire("probleme", `Armes incomplètes : {nb} pièces sur {total}. Réimporte VelociteArmes.glb.`)
+		dire("probleme", `Armes incomplètes : {nb} pièces sur {total}. Réimporte HookshotArmes.glb.`)
 	elseif ancienne then
-		dire("ok", "Armes chargées · réimporte le nouveau VelociteArmes.glb pour voir bouger les chargeurs")
+		dire("ok", "Armes chargées · réimporte le nouveau HookshotArmes.glb pour voir bouger les chargeurs")
 	else
 		dire("ok", "Armes détaillées chargées" .. suite)
 	end

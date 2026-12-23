@@ -1,5 +1,5 @@
 -- 🎭 Les styles des bots en duel : chacun doit vraiment jouer différemment, et finir ses manches.
---   lune run tests/styles_bots.luau build/Velocite.rbxlx [duels par style] [fonceur,tireur…]
+--   lune run tests/styles_bots.luau build/Hookshot.rbxlx [duels par style] [fonceur,tireur…]
 -- Le joueur court d'un côté à l'autre sans tirer ni mourir ; on mesure où le bot se bat et combien il vole.
 local process = require("@lune/process")
 local V = require("@lune/roblox").Vector3.new

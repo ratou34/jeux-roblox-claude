@@ -1,5 +1,5 @@
 -- 🎯 Le stand de tir : on y entre, on tire vraiment sur les cibles, 45 secondes, score, médaille, triche refusée.
---   lune run tests/stand.luau build/Velocite.rbxlx [fichier.json des écrans | -]
+--   lune run tests/stand.luau build/Hookshot.rbxlx [fichier.json des écrans | -]
 local process = require("@lune/process")
 local roblox = require("@lune/roblox")
 local F = require("./faux_roblox").creer(process.args[1])

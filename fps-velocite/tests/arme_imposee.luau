@@ -1,5 +1,5 @@
 -- 🎯 Les duels à arme imposée : le choix dans le menu, personne ne peut changer d'arme, et chacun retrouve la sienne après.
---   lune run tests/arme_imposee.luau build/Velocite.rbxlx [fichier.json des écrans | -]
+--   lune run tests/arme_imposee.luau build/Hookshot.rbxlx [fichier.json des écrans | -]
 local process = require("@lune/process")
 local Faux = require("./faux_roblox")
 local F = Faux.creer(process.args[1])
@@ -30,7 +30,7 @@ local lui = ennemis(J)[1]
 verifier(Combat.arme(J) == "Aiguille" and Etat.arme == "Aiguille", "on a l'Aiguille en main")
 verifier(Combat.arme(lui) == "Aiguille", "le bot aussi") photo("manche")
 verifier(lignes() == 1, "une seule arme dans la liste")
-F.action("VelociteArme", true, "One") F.avancer(0.3)
+F.action("HookshotArme", true, "One") F.avancer(0.3)
 verifier(Etat.arme == "Aiguille" and Combat.arme(J) == "Aiguille", "la touche 1 ne change pas d'arme")
 F.dire(J, RS.Remotes.ChangerArme, "Eventail") F.avancer(0.2)
 verifier(Combat.arme(J) == "Aiguille", "un message triché non plus : le serveur refuse")
@@ -44,7 +44,7 @@ print("Entre joueurs")
 local B = F.ajouterJoueur("Nova") F.avancer(1)
 F.dire(J, RS.Remotes.Duel, "chercher", "1V1", nil, "Aiguille") F.dire(B, RS.Remotes.Duel, "chercher", "1V1", nil, "Comete") F.avancer(1.5)
 verifier(config() ~= nil and J:GetAttribute("Duel") == B:GetAttribute("Duel") and config():GetAttribute("Arme") == nil, "deux choix différents : toutes les armes")
-attendre("EnCours", 10) F.avancer(0.3) F.action("VelociteArme", true, "Three") F.avancer(0.3)
+attendre("EnCours", 10) F.avancer(0.3) F.action("HookshotArme", true, "Three") F.avancer(0.3)
 verifier(Etat.arme == "Comete" and Combat.arme(J) == "Comete", "là, on change d'arme librement")
 F.dire(J, RS.Remotes.Duel, "quitter") F.avancer(9)
 F.dire(J, RS.Remotes.Duel, "chercher", "1V1", nil, "Eventail") F.dire(B, RS.Remotes.Duel, "chercher", "1V1", nil, "Eventail") F.avancer(1.5)

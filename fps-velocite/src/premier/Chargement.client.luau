@@ -12,6 +12,7 @@
 local ContentProvider = game:GetService("ContentProvider")
 local GuiService = game:GetService("GuiService")
 local Lighting = game:GetService("Lighting")
+local LocalizationService = game:GetService("LocalizationService")
 local Players = game:GetService("Players")
 local ReplicatedFirst = game:GetService("ReplicatedFirst")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -26,6 +27,11 @@ local EQUIPES = 6 -- téléchargements en même temps
 local DUREE_SKIN = 4.5 -- secondes pour chaque skin montré
 
 local joueur = Players.LocalPlayer
+-- (le dictionnaire du jeu n'est pas encore arrivé : cet écran a ses deux langues sur place)
+local anglais = string.sub(string.lower(LocalizationService.RobloxLocaleId), 1, 2) ~= "fr"
+local function L(francais: string, en: string): string
+	return if anglais then en else francais
+end
 local debut = os.clock()
 local mobile = UserInputService.TouchEnabled and not UserInputService.MouseEnabled
 
@@ -93,13 +99,13 @@ local vitrine: Frame = creer("Frame", { Size = UDim2.fromOffset(1000 * GRAND, 48
 local nomSkin = texte({ Size = UDim2.new(0.5, -MARGE, 0, 34), Position = UDim2.new(0.5, 0, 1, -190), FontFace = GRAS, TextSize = 28, Text = "", TextXAlignment = Enum.TextXAlignment.Right }, racine)
 local rareteSkin = texte({ Size = UDim2.new(0.5, -MARGE, 0, 28), Position = UDim2.new(0.5, 0, 1, -222), FontFace = TEXTE, TextSize = PETIT, Text = "", TextXAlignment = Enum.TextXAlignment.Right }, racine)
 
-texte({ Size = UDim2.new(0.6, 0, 0, 100), Position = UDim2.new(0, MARGE, 1, -250), FontFace = TITRE, TextSize = 104, Text = "VÉLOCITÉ" }, racine)
-local etape = texte({ Size = UDim2.new(0.5, 0, 0, 30), Position = UDim2.new(0, MARGE, 1, -134), FontFace = GRAS, TextSize = PETIT + 4, Text = "Connexion au serveur" }, racine)
+texte({ Size = UDim2.new(0.6, 0, 0, 100), Position = UDim2.new(0, MARGE, 1, -250), FontFace = TITRE, TextSize = 104, Text = "HOOKSHOT" }, racine)
+local etape = texte({ Size = UDim2.new(0.5, 0, 0, 30), Position = UDim2.new(0, MARGE, 1, -134), FontFace = GRAS, TextSize = PETIT + 4, Text = L("Connexion au serveur", "Connecting to the server") }, racine)
 local pourcent = texte({ Size = UDim2.new(0, 160, 0, 40), Position = UDim2.new(1, -MARGE, 1, -142), AnchorPoint = Vector2.new(1, 0), FontFace = TITRE, TextSize = 38, Text = "0 %", TextXAlignment = Enum.TextXAlignment.Right }, racine)
 local rail: Frame = creer("Frame", { Size = UDim2.new(1, -2 * MARGE, 0, 6), Position = UDim2.new(0, MARGE, 1, -92), BackgroundColor3 = LIGNE }, racine)
 local barre: Frame = creer("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = ACCENT }, rail)
 local astuce = texte({ Size = UDim2.new(1, -2 * MARGE - 220, 0, 30), Position = UDim2.new(0, MARGE, 1, -70), FontFace = TEXTE, TextSize = PETIT, TextColor3 = GRIS, Text = "" }, racine)
-local passer: TextButton = creer("TextButton", { Size = UDim2.fromOffset(200, if telephone then 66 else 46), Position = UDim2.new(1, -MARGE, 1, -76), AnchorPoint = Vector2.new(1, 0), BackgroundColor3 = LIGNE, FontFace = GRAS, TextSize = PETIT, TextColor3 = BLANC, Text = "PASSER", Visible = false }, racine)
+local passer: TextButton = creer("TextButton", { Size = UDim2.fromOffset(200, if telephone then 66 else 46), Position = UDim2.new(1, -MARGE, 1, -76), AnchorPoint = Vector2.new(1, 0), BackgroundColor3 = LIGNE, FontFace = GRAS, TextSize = PETIT, TextColor3 = BLANC, Text = L("PASSER", "SKIP"), Visible = false }, racine)
 creer("UICorner", { CornerRadius = UDim.new(0, 3) }, passer)
 
 local function adapter()
@@ -119,11 +125,11 @@ ReplicatedFirst:RemoveDefaultLoadingScreen()
 
 type Etape = { nom: string, poids: number, part: number }
 local ETAPES: { Etape } = {
-	{ nom = "Connexion au serveur", poids = 8, part = 0 },
-	{ nom = "Préparation des cartes", poids = 12, part = 0 },
-	{ nom = "Armes, skins et décors", poids = 60, part = 0 },
-	{ nom = "Sons", poids = 10, part = 0 },
-	{ nom = "Ton profil", poids = 10, part = 0 },
+	{ nom = L("Connexion au serveur", "Connecting to the server"), poids = 8, part = 0 },
+	{ nom = L("Préparation des cartes", "Preparing the maps"), poids = 12, part = 0 },
+	{ nom = L("Armes, skins et décors", "Weapons, skins and scenery"), poids = 60, part = 0 },
+	{ nom = L("Sons", "Sounds"), poids = 10, part = 0 },
+	{ nom = L("Ton profil", "Your profile"), poids = 10, part = 0 },
 }
 local fini = false
 local passe = false
@@ -132,15 +138,15 @@ passer.Activated:Connect(function()
 end)
 
 local ASTUCES = {
-	"Le grappin n'a pas de recharge tant que tu ne touches pas le sol.",
-	"Vise en l'air avec le clic droit : tu planes un instant.",
-	"Glisse avant de sauter : tu gardes toute ta vitesse.",
-	"Cours le long d'un mur, puis saute pour repartir plus vite.",
-	"Avant chaque duel, tu vois l'arme et le style de ton adversaire.",
-	"Le centre d'entraînement a des parcours chronométrés avec des médailles.",
+	L("Le grappin n'a pas de recharge tant que tu ne touches pas le sol.", "The grapple has no cooldown as long as you don't touch the ground."),
+	L("Vise en l'air avec le clic droit : tu planes un instant.", "Aim in the air with right click: you glide for a moment."),
+	L("Glisse avant de sauter : tu gardes toute ta vitesse.", "Slide before you jump: you keep all your speed."),
+	L("Cours le long d'un mur, puis saute pour repartir plus vite.", "Run along a wall, then jump off to go even faster."),
+	L("Avant chaque duel, tu vois l'arme et le style de ton adversaire.", "Before each duel, you see your opponent's weapon and style."),
+	L("Le centre d'entraînement a des parcours chronométrés avec des médailles.", "The training center has timed courses with medals."),
 }
 if mobile then
-	ASTUCES[2] = "Vise en l'air : tu planes un instant."
+	ASTUCES[2] = L("Vise en l'air : tu planes un instant.", "Aim in the air: you glide for a moment.")
 end
 
 local affiche = 0
@@ -160,7 +166,7 @@ local lien = RunService.RenderStepped:Connect(function(dt: number)
 	affiche = math.max(affiche, math.min(total, affiche + math.max(8, (total - affiche) * 5) * dt))
 	barre.Size = UDim2.fromScale(affiche / 100, 1)
 	pourcent.Text = `{math.floor(affiche + 0.5)} %`
-	etape.Text = if total >= 100 then "C'est prêt" elseif voyage then "Adversaire trouvé, le duel arrive" else courante
+	etape.Text = if total >= 100 then L("C'est prêt", "Ready") elseif voyage then L("Adversaire trouvé, le duel arrive", "Opponent found, the duel is coming") else courante
 	astuce.Text = ASTUCES[math.floor((os.clock() - debut) / 6) % #ASTUCES + 1]
 	local large = camera.ViewportSize.X / echelle.Scale
 	for _, t in traits do
@@ -406,7 +412,7 @@ local termine = false
 task.spawn(function()
 	local ok, err = pcall(charger :: any)
 	if not ok then
-		warn(`[Velocite] Écran de chargement : {err}`)
+		warn(`[Hookshot] Écran de chargement : {err}`)
 	end
 	termine = true
 end)

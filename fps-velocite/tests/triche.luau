@@ -1,5 +1,5 @@
 -- 🛡️ Un tricheur envoie n'importe quoi au serveur : rien ne doit faire de dégâts, ni planter.
---   lune run tests/triche.luau build/Velocite.rbxlx
+--   lune run tests/triche.luau build/Hookshot.rbxlx
 local process = require("@lune/process")
 local roblox = require("@lune/roblox")
 local Faux = require("./faux_roblox")

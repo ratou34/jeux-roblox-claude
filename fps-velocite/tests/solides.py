@@ -1,6 +1,6 @@
 # 🎯 Les boîtes invisibles collent-elles au décor ? Lance des milliers de rayons dans une carte et compte ceux qui
 # s'arrêtent dans le vide à côté d'un modèle, ou qui passent à travers. (Python avec bpy : voir README)
-#   D'abord : lune run tests/cartes.luau build/Velocite.rbxlx <dossier> - , puis la même chose avec « decors » à la fin
+#   D'abord : lune run tests/cartes.luau build/Hookshot.rbxlx <dossier> - , puis la même chose avec « decors » à la fin
 #             (ou arenes_duel.luau pour une arène de duel)
 #   python tests/solides.py -- <dossier> <carte ou arène> [rayons]     (THEME=Temple pour une arène de duel)
 import bpy, json, math, os, sys, random, collections

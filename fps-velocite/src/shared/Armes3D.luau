@@ -20,7 +20,7 @@ export type Skin = {
 	neon: Color3,
 	verre: Color3,
 	description: string,
-	paquet: number, -- 1 = VelociteArmes.glb, sinon VelociteSkins<n>.glb
+	paquet: number, -- 1 = HookshotArmes.glb, sinon HookshotSkins<n>.glb
 	secours: { { couleur: Color3, materiau: string } },
 }
 

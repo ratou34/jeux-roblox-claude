@@ -17,7 +17,7 @@ local Icones = require(script.Parent.Icones)
 local UI = require(script.Parent.UI)
 
 local joueur = Players.LocalPlayer
-local gui, racine = UI.ecran("BilanVelocite", 5)
+local gui, racine = UI.ecran("BilanHookshot", 5)
 gui.Enabled = false
 UI.creer("TextButton", { Name = "LibereSouris", Size = UDim2.fromOffset(1, 1), BackgroundTransparency = 1, Text = "", Modal = true }, racine)
 

@@ -27,7 +27,7 @@ local ReglagesPage = require(Client.Pages.ReglagesPage)
 
 local joueur = Players.LocalPlayer
 local camera = workspace.CurrentCamera
-local gui, racine = UI.ecran("MenuVelocite", 10)
+local gui, racine = UI.ecran("MenuHookshot", 10)
 -- un bouton « modal » visible libère la souris, bloquée au centre par la vue à la première personne
 UI.creer("TextButton", { Name = "LibereSouris", Size = UDim2.fromOffset(1, 1), BackgroundTransparency = 1, Text = "", Modal = true }, racine)
 

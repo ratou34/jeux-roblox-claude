@@ -45,6 +45,7 @@ export type Valeurs = {
 	doubleAppui: boolean, -- toucher deux fois l'écran, sans relâcher, tire
 	opaciteBoutons: number,
 	tailleBoutons: number,
+	langue: string, -- Auto (celle du compte Roblox), Français, English
 	placeBoutons: string, -- où sont les boutons déplacés (voir Tactile.client.luau)
 }
 
@@ -84,6 +85,7 @@ Reglages.valeurs = {
 	opaciteBoutons = 0.7,
 	tailleBoutons = 1,
 	placeBoutons = "",
+	langue = "Auto",
 } :: Valeurs
 
 local ecouteurs: { () -> () } = {}

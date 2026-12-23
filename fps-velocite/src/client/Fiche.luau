@@ -186,7 +186,7 @@ function Fiche.creer(parent: Instance, position: UDim2, taille: UDim2, message: 
 				genre.Text = `{UI.majuscules(ob.rarete)}  ·  {UI.majuscules(Vignettes.genre(ob))}`
 				nom.Text = UI.majuscules(ob.nom)
 				description.Text = ob.description
-				avis.Text = if ob.type == "skin" and ob.arme and not Assembleur.skinCharge(ob.arme, ob.cle) then "Aperçu simple : la vraie sculpture arrive avec les fichiers VelociteSkins." else ""
+				avis.Text = if ob.type == "skin" and ob.arme and not Assembleur.skinCharge(ob.arme, ob.cle) then "Aperçu simple : la vraie sculpture arrive avec les fichiers HookshotSkins." else ""
 			else
 				genre.Text = "DE BASE"
 				nom.Text = if base and Armes.liste[base] then "USINE" else "AUCUN"

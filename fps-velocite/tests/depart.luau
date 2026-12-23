@@ -1,5 +1,5 @@
 -- 🚪 Fermer le jeu en plein duel compte comme une défaite, et c'est sauvegardé ; pas si le serveur s'arrête.
---   lune run tests/depart.luau build/Velocite.rbxlx
+--   lune run tests/depart.luau build/Hookshot.rbxlx
 local process = require("@lune/process")
 local Faux = require("./faux_roblox")
 local rate = 0

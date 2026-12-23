@@ -1,4 +1,4 @@
-# Bilan de la session — VÉLOCITÉ
+# Bilan de la session — HOOKSHOT
 
 Travail commencé le 22 décembre à 22 h 16 (UTC). La session s'est terminée le 23 décembre
 à 12 h 09 (UTC), à ta demande, environ 13 h 50 après le début.
@@ -76,7 +76,7 @@ Plus rien à importer : tous les skins et tous les décors sont sur Roblox, et l
 
 ## Essayer en 5 minutes
 
-1. Ouvre `Velocite.rbxlx` dans Studio et appuie sur **Jouer**.
+1. Ouvre `Hookshot.rbxlx` dans Studio et appuie sur **Jouer**.
 2. Choisis **1V1** : au bout de quelques secondes, un bot arrive.
 3. Gagne ou perds les manches, et regarde l'action finale.
 4. Dans le menu, **APPRENDRE À JOUER**, puis le stand de tir.

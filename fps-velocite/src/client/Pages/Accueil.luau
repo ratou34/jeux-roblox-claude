@@ -67,7 +67,7 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 	local voile = UI.cadre({ Size = UDim2.fromScale(0.45, 1), BackgroundColor3 = UI.FOND, ZIndex = 0 }, cadre)
 	UI.fondu(voile, 0.1, 1)
 
-	local grandTitre = UI.texte({ Size = UDim2.fromOffset(600, 104), Position = UDim2.fromOffset(60, 84), Text = "VÉLOCITÉ", Font = UI.TITRE, TextSize = 116 }, cadre)
+	local grandTitre = UI.texte({ Size = UDim2.fromOffset(600, 104), Position = UDim2.fromOffset(60, 84), Text = "HOOKSHOT", Font = UI.TITRE, TextSize = 110 }, cadre)
 
 	-- mon rang en duel
 	local monRang = UI.boite({ Size = UDim2.fromOffset(430, 56), Position = UDim2.fromOffset(64, 198) }, cadre)

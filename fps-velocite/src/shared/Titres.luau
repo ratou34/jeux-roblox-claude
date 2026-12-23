@@ -38,7 +38,7 @@ local BRUT: { { any } } = {
 	{ "serie10", "Intouchable", "Mythique", "meilleure_serie_duels", 10, "Gagne des duels d'affilée" },
 	{ "maitre", "Maître d'armes", "Mythique", "record_trophees", 6, "Atteins le rang Maître" },
 	{ "legende", "Légende", "Ultime", "duels_gagnes", 250, "Gagne des duels" },
-	{ "velocite", "Plus vite que son ombre", "Ultime", "record_trophees", 7, "Atteins le rang Vélocité" },
+	{ "velocite", "Plus vite que son ombre", "Ultime", "record_trophees", 7, "Atteins le rang Hookshot" },
 }
 
 local liste: { Titre } = {}

@@ -1,5 +1,5 @@
 -- 🏆 La Coupe : trois duels à la suite, la récompense, la défaite, l'abandon.
---   lune run tests/coupe.luau build/Velocite.rbxlx [fichier.json]
+--   lune run tests/coupe.luau build/Hookshot.rbxlx [fichier.json]
 local process = require("@lune/process")
 local F = require("./faux_roblox").creer(process.args[1])
 local photo, ecrire = require("./photo")(F, process.args[2])

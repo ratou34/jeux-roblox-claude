@@ -1,5 +1,5 @@
 """
-VÉLOCITÉ — les 4 armes détaillées et leurs skins (Blender 4.2+ / 5.x, uniquement du code)
+HOOKSHOT — les 4 armes détaillées et leurs skins (Blender 4.2+ / 5.x, uniquement du code)
 
 Ce script :
   1. MODÉLISE les 4 armes (style futuriste réaliste) : profils extrudés, biseaux, perçages
@@ -10,7 +10,7 @@ Ce script :
   2. DÉPLIE les UV du corps et « cuit » deux masques (creux et arêtes) qui servent à l'usure.
   3. PEINT chaque SKIN avec des matériaux procéduraux (camouflage, carbone, gravures…) puis les
      cuit en vraies textures PBR 1024×1024 : couleur, normales (relief), métal, rugosité.
-  4. EXPORTE export/VelociteArmes.glb (à importer dans Roblox Studio, textures comprises) et le
+  4. EXPORTE export/HookshotArmes.glb (à importer dans Roblox Studio, textures comprises) et le
      manifeste ../src/shared/Armes3D.luau (tailles, points d'accroche, skins, formes de secours).
   5. REND des aperçus de chaque arme dans chaque skin (apercus/armes/).
 
@@ -2560,7 +2560,7 @@ def exporter_glb():
     for ob in a_exporter:
         ob.select_set(True)
     bpy.context.view_layer.objects.active = a_exporter[0]
-    options = dict(filepath=os.path.join(DOSSIER_EXPORT, "VelociteArmes.glb"), export_format="GLB",
+    options = dict(filepath=os.path.join(DOSSIER_EXPORT, "HookshotArmes.glb"), export_format="GLB",
                    use_selection=True, export_apply=True, export_yup=True, export_texcoords=True,
                    export_normals=True, export_materials="EXPORT", export_image_format="JPEG",
                    export_jpeg_quality=92)
@@ -2571,8 +2571,8 @@ def exporter_glb():
         bpy.ops.export_scene.gltf(**options)
     for ob in temporaires:
         supprimer(ob)
-    taille = os.path.getsize(os.path.join(DOSSIER_EXPORT, "VelociteArmes.glb")) / 1e6
-    print(f"  export/VelociteArmes.glb : {taille:.1f} Mo")
+    taille = os.path.getsize(os.path.join(DOSSIER_EXPORT, "HookshotArmes.glb")) / 1e6
+    print(f"  export/HookshotArmes.glb : {taille:.1f} Mo")
 
 
 def f_(x):
@@ -2587,7 +2587,7 @@ def c3(c):
     return f"Color3.fromRGB({c[0]}, {c[1]}, {c[2]})"
 
 
-# Boîtes (centre, taille) de la première version de VelociteArmes.glb, encore importée chez certains :
+# Boîtes (centre, taille) de la première version de HookshotArmes.glb, encore importée chez certains :
 # le jeu les reconnaît (pas de chargeur ni de pompe séparés).
 ANCIENNES_BOITES = {
     'Pulsar': {'Corps': ((0.0674, 0.133, -0.6705), (0.4944, 1.4764, 3.9831)), 'Corps2': ((0.0, 0.0659, -0.6985), (0.3685, 1.1552, 3.751)), 'Lumieres': ((0.0536, 0.2205, -0.6111), (0.4296, 1.1011, 2.6235)), 'Verre': ((0.0616, 0.5495, -0.8349), (0.451, 0.5731, 2.0966))},
@@ -2621,7 +2621,7 @@ def ecrire_manifeste():
         "\tneon: Color3,",
         "\tverre: Color3,",
         "\tdescription: string,",
-        "\tpaquet: number, -- 1 = VelociteArmes.glb, sinon VelociteSkins<n>.glb",
+        "\tpaquet: number, -- 1 = HookshotArmes.glb, sinon HookshotSkins<n>.glb",
         "\tsecours: { { couleur: Color3, materiau: string } },",
         "}",
         "",
@@ -2755,8 +2755,8 @@ def construire_armes():
 
 
 def recharger_cuisson():
-    """Reprend les meshes et matériaux du dernier rendu complet (VelociteArmes.blend + textures_armes)."""
-    with bpy.data.libraries.load(os.path.join(DOSSIER_EXPORT, "VelociteArmes.blend")) as (source, cible):
+    """Reprend les meshes et matériaux du dernier rendu complet (HookshotArmes.blend + textures_armes)."""
+    with bpy.data.libraries.load(os.path.join(DOSSIER_EXPORT, "HookshotArmes.blend")) as (source, cible):
         cible.objects = [n for n in source.objects if not n.startswith("Skin_")]
         cible.materials = [] if SANS_MATERIAUX else [f"{arme.nom}_{s['id']}" for arme in ARMES.values() for s in SKINS]
     charges = list(cible.objects)
@@ -2817,7 +2817,7 @@ def apercu_ornements(demandes):
 
 def paquet_de_skins():
     """Cuit et exporte un paquet de skins supplémentaires : seulement les textures (portées par
-    des petits carrés), les armes elles-mêmes sont dans VelociteArmes.glb."""
+    des petits carrés), les armes elles-mêmes sont dans HookshotArmes.glb."""
     recharger_cuisson()
     if TEST:
         for nom in [n for n in ARMES if n != "Pulsar"]:
@@ -2838,7 +2838,7 @@ def paquet_de_skins():
         ob.select_set(True)
     bpy.context.view_layer.objects.active = porteurs[0]
     if not TEST:
-        chemin = os.path.join(DOSSIER_EXPORT, f"VelociteSkins{PAQUET}.glb")
+        chemin = os.path.join(DOSSIER_EXPORT, f"HookshotSkins{PAQUET}.glb")
         bpy.ops.export_scene.gltf(filepath=chemin, export_format="GLB", use_selection=True, export_apply=True, export_yup=True,
                                   export_image_format="JPEG", export_jpeg_quality=92)
         print(f"  {chemin} : {os.path.getsize(chemin) / 1e6:.1f} Mo")
@@ -2900,7 +2900,7 @@ def main():
     print("Export…")
     exporter_glb()
     ecrire_manifeste()
-    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(DOSSIER_EXPORT, "VelociteArmes.blend"))
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(DOSSIER_EXPORT, "HookshotArmes.blend"))
     if not SANS_RENDU:
         print("Aperçus…")
         apercus()

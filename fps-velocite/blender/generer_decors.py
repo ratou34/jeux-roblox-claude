@@ -1,10 +1,10 @@
 """🏗️ LES DÉCORS 3D DES CARTES
 Modélise les décors de chaque carte, cuit leurs textures (couleur, métal, rugosité, relief) et exporte :
-  blender/export/VelociteDecors.glb     le fichier à importer dans Roblox Studio (VelociteDecors2.glb : la Base boréale)
+  blender/export/HookshotDecors.glb     le fichier à importer dans Roblox Studio (HookshotDecors2.glb : la Base boréale)
   src/shared/Decors3D.luau              la liste des modèles, lue par le jeu
 
   python blender/generer_decors.py -- Neon            modélise et cuit une carte (Commun, Neon, Toits, Forge, Orbite, Temple, Navire, Glacier)
-  python blender/generer_decors.py -- assembler       réunit les cartes, paquet par paquet (ajouter VelociteDecors2 : ce paquet seulement)
+  python blender/generer_decors.py -- assembler       réunit les cartes, paquet par paquet (ajouter HookshotDecors2 : ce paquet seulement)
   options : --brouillon (petites textures, rapide)    --sans-cuire (formes seulement)
 """
 import bpy, bmesh, importlib, json, math, os, sys
@@ -18,7 +18,7 @@ ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 EXPORT = os.path.join(ICI, "export")
 DOSSIER = os.path.join(EXPORT, "decors")
 CARTES = ("Commun", "Neon", "Toits", "Forge", "Orbite", "Temple", "Navire", "Glacier")
-PAQUETS = {"VelociteDecors": CARTES[:6], "VelociteDecors2": CARTES[6:]}  # un fichier à importer par paquet
+PAQUETS = {"HookshotDecors": CARTES[:6], "HookshotDecors2": CARTES[6:]}  # un fichier à importer par paquet
 BROUILLON = "--brouillon" in ARGS
 MAX_TRI = 9500
 
@@ -437,7 +437,7 @@ def assembler(seulement=None):
         exporter(os.path.join(EXPORT, f"{paquet}.glb"))
         print(f"{paquet} : {os.path.getsize(os.path.join(EXPORT, paquet + '.glb')) / 1e6:.1f} Mo")
     v = lambda t: "V(" + ", ".join(f"{a:g}" for a in t) + ")"
-    L = ["--!strict", "-- 🏗️ LES DÉCORS 3D DES CARTES : la liste des modèles de blender/export/VelociteDecors.glb et VelociteDecors2.glb.",
+    L = ["--!strict", "-- 🏗️ LES DÉCORS 3D DES CARTES : la liste des modèles de blender/export/HookshotDecors.glb et HookshotDecors2.glb.",
          "-- Fichier généré par blender/generer_decors.py : ne pas modifier à la main.", "",
          "local V = Vector3.new", "",
          "export type Piece = { centre: Vector3, taille: Vector3 }",

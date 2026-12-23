@@ -190,9 +190,9 @@ Config.ROBUX = {
 
 Config.SONS = {
 	-- true : les sons de la bibliothèque professionnelle de Roblox (src/shared/SonsPro.luau).
-	-- false : l'ancien fichier sons/VelociteAudio.ogg.
+	-- false : l'ancien fichier sons/HookshotAudio.ogg.
 	BIBLIOTHEQUE = true,
-	-- L'ancien fichier (sons/VelociteAudio.ogg), gardé en secours. Aussi dans l'attribut « IdAudio »
+	-- L'ancien fichier (sons/HookshotAudio.ogg), gardé en secours. Aussi dans l'attribut « IdAudio »
 	-- de SoundService.
 	ID_AUDIO = 123254778108223,
 	-- Pour mettre TON son à la place d'un autre : son nom (voir SonsPro.luau) = son numéro Roblox,
@@ -201,28 +201,28 @@ Config.SONS = {
 }
 
 Config.ARMES_3D = {
-	-- Les armes détaillées faites dans Blender (fichier blender/export/VelociteArmes.glb).
-	-- 1) Dans Studio : onglet Accueil > Importer 3D > choisis VelociteArmes.glb > Importer.
-	--    Le jeu trouve tout seul le modèle « VelociteArmes » (dans Workspace ou ReplicatedStorage).
+	-- Les armes détaillées faites dans Blender (fichier blender/export/HookshotArmes.glb).
+	-- 1) Dans Studio : onglet Accueil > Importer 3D > choisis HookshotArmes.glb > Importer.
+	--    Le jeu trouve tout seul le modèle « HookshotArmes » (dans Workspace ou ReplicatedStorage).
 	-- 2) Pour qu'il reste pour toujours : clic droit sur le modèle > Enregistrer sur Roblox,
 	--    puis colle son ID ici (ou dans l'attribut « IdArmes » de ReplicatedStorage).
 	ID_MODELE = 73733176316301,
-	NOM_MODELE = "VelociteArmes",
+	NOM_MODELE = "HookshotArmes",
 	-- Les fichiers en plus, à importer de la même façon (ou mets leur ID ici) :
-	--   2 = VelociteSkins2.glb, 3 = VelociteSkins3.glb (nouveaux skins)
-	--   4 = VelociteSkins4.glb (sculptures des skins Carbone, Néon, Or et Dragon)
-	--   5 = VelociteSkins5.glb (Infernal Wrath)
-	--   6 = VelociteSkins6.glb (Frostbite, Cyber Core, Abyss Galaxy, Golden Sun, Toxic Mutation)
-	--   7 = VelociteSkins7.glb (Steampunk, Stormbreaker, Candy Pop, Jade Serpent, Phantom Reaper)
-	--   8 = VelociteSkins8.glb (Shogun, Phoenix, Géode, Pixel Arcade, Fenrir)
+	--   2 = HookshotSkins2.glb, 3 = HookshotSkins3.glb (nouveaux skins)
+	--   4 = HookshotSkins4.glb (sculptures des skins Carbone, Néon, Or et Dragon)
+	--   5 = HookshotSkins5.glb (Infernal Wrath)
+	--   6 = HookshotSkins6.glb (Frostbite, Cyber Core, Abyss Galaxy, Golden Sun, Toxic Mutation)
+	--   7 = HookshotSkins7.glb (Steampunk, Stormbreaker, Candy Pop, Jade Serpent, Phantom Reaper)
+	--   8 = HookshotSkins8.glb (Shogun, Phoenix, Géode, Pixel Arcade, Fenrir)
 	ID_SKINS = { [2] = 76772061929357, [3] = 89293941951365, [4] = 125704890052906, [5] = 78193664100579, [6] = 130301752526858, [7] = 107990179184664, [8] = 131997475455045 } :: { [number]: number },
 }
 
 Config.DECORS_3D = {
-	-- Les décors 3D des cartes (fichier blender/export/VelociteDecors.glb).
+	-- Les décors 3D des cartes (fichier blender/export/HookshotDecors.glb).
 	-- Même méthode que les armes : Importer 3D, puis clic droit > Enregistrer sur Roblox, et l'ID ici.
 	ID_MODELE = 101567248128422,
-	-- Les fichiers en plus : 2 = VelociteDecors2.glb (la Base boréale).
+	-- Les fichiers en plus : 2 = HookshotDecors2.glb (la Base boréale).
 	ID_PLUS = { [2] = 113820136195327 } :: { [number]: number },
 	ATTENTE = 15, -- secondes d'attente au maximum avant de construire la première carte sans eux
 }

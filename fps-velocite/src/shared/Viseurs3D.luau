@@ -1,6 +1,6 @@
 --!strict
 -- ⚠️ FICHIER GÉNÉRÉ par blender/generer_armes.py (--exporter-paquets) — ne pas modifier à la main.
--- Les lunettes en rectangle (dans VelociteSkins5.glb) : elles remplacent les pièces d'origine du même nom.
+-- Les lunettes en rectangle (dans HookshotSkins5.glb) : elles remplacent les pièces d'origine du même nom.
 export type Piece = { nom: string, taille: Vector3, centre: Vector3 }
 local viseurs: { [string]: { [string]: Piece } } = {
 	Pulsar = {

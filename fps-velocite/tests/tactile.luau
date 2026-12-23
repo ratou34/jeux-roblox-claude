@@ -1,5 +1,5 @@
 -- 📱 Joue sur un téléphone (écran tactile, pas de clavier), puis à la manette.
---   lune run tests/tactile.luau build/Velocite.rbxlx [fichier.json des écrans]
+--   lune run tests/tactile.luau build/Hookshot.rbxlx [fichier.json des écrans]
 local process = require("@lune/process")
 local Faux = require("./faux_roblox")
 local F = Faux.creer(process.args[1])
@@ -18,7 +18,7 @@ F.demarrerServeur() F.connecter() F.avancer(3)
 F.cliquer("GRANDE ARÈNE") F.avancer(6)
 -- (les bots se battent autour : le joueur doit rester en vie pendant tout le test)
 do local h = F.joueur.Character.Humanoid if h.Health <= 0 then F.avancer(6) h = F.joueur.Character.Humanoid end h.MaxHealth = 1e6 h.Health = 1e6 end
-local gui = F.joueur.PlayerGui:FindFirstChild("TactileVelocite")
+local gui = F.joueur.PlayerGui:FindFirstChild("TactileHookshot")
 verifier(gui ~= nil and gui.Enabled, "les boutons tactiles sont affichés")
 photo("tactile")
 local Etat = F.requerirClient(F.client.Etat)
@@ -31,7 +31,7 @@ F.avancer(2)
 local avant = Etat.munitions[Etat.arme]
 local vueAvant = F.service("Workspace").CurrentCamera.CFrame.LookVector
 F.cameraLibre = true
-local e = poser("VelociteTir", 600, 200) F.avancer(0.5)
+local e = poser("HookshotTir", 600, 200) F.avancer(0.5)
 for i = 1, 10 do e.Position = roblox.Vector3.new(600 + i * 12, 200, 0) F.signalDe(uis, "InputChanged"):tirer(e, true) F.avancer(0.04) end
 verifier(Etat.munitions[Etat.arme] < avant, `TIR tire tant que le doigt est posé ({avant} -> {Etat.munitions[Etat.arme]})`)
 local angle = math.deg(math.acos(math.clamp(F.service("Workspace").CurrentCamera.CFrame.LookVector:Dot(vueAvant), -1, 1)))
@@ -39,14 +39,14 @@ verifier(angle > 15 and angle < 90, `le même doigt tourne la vue ({math.floor(a
 lever(e) F.avancer(0.3)
 local apres = Etat.munitions[Etat.arme] F.avancer(1)
 verifier(Etat.munitions[Etat.arme] == apres, "doigt levé : plus de tir")
-lever(poser("VelociteVisee")) F.avancer(0.3) verifier(Etat.vise, "VISER : un appui vise") lever(poser("VelociteVisee")) F.avancer(0.3) verifier(not Etat.vise, "VISER : un deuxième arrête")
+lever(poser("HookshotVisee")) F.avancer(0.3) verifier(Etat.vise, "VISER : un appui vise") lever(poser("HookshotVisee")) F.avancer(0.3) verifier(not Etat.vise, "VISER : un deuxième arrête")
 -- les armes : une case chacune, on prend directement celle qu'on veut
 for _, k in { 3, 4, 2, 1 } do
 	local ordre = { "Pulsar", "Eventail", "Comete", "Aiguille" }
 	F.signalDe(gui.Armes["Arme" .. k], "InputBegan"):tirer(doigt()) F.avancer(0.5)
 	verifier(Etat.arme == ordre[k], `case {k} : {Etat.arme}`)
 end
-local charges = Etat.chargesDash e = poser("VelociteDash") F.avancer(0.1) lever(e) verifier(Etat.chargesDash == charges - 1, "DASH consomme une charge") F.avancer(0.5)
+local charges = Etat.chargesDash e = poser("HookshotDash") F.avancer(0.1) lever(e) verifier(Etat.chargesDash == charges - 1, "DASH consomme une charge") F.avancer(0.5)
 -- le double appui : un petit appui, puis un doigt qui reste, tire ; un doigt qui glisse ne tire jamais
 local function toucher(x, y) local t = doigt(x, y) F.signalDe(uis, "InputBegan"):tirer(t, false) return t end
 F.avancer(1.5) avant = Etat.munitions[Etat.arme]
@@ -104,9 +104,9 @@ end
 -- éliminé : les boutons de combat s'en vont, SCORES et MENU restent
 do
 	local h = F.joueur.Character.Humanoid h.Health = 0 F.avancer(0.5)
-	verifier(not gui.VelociteTir.Visible and gui.Menu.Visible and gui.Scores.Visible, "éliminé : seuls SCORES et MENU restent")
+	verifier(not gui.HookshotTir.Visible and gui.Menu.Visible and gui.Scores.Visible, "éliminé : seuls SCORES et MENU restent")
 	F.avancer(7) h = F.joueur.Character.Humanoid h.MaxHealth = 1e6 h.Health = 1e6 F.avancer(0.3)
-	verifier(gui.VelociteTir.Visible, "de retour : les boutons aussi")
+	verifier(gui.HookshotTir.Visible, "de retour : les boutons aussi")
 end
 
 -- placer les boutons soi-même
@@ -114,9 +114,9 @@ do
 	local Reglages = F.requerirClient(F.client.Reglages)
 	lever(poser("Menu")) F.avancer(1) F.cliquer("RÉGLAGES") F.avancer(0.5) photo("reglages") F.cliquer("PLACER") F.avancer(0.3)
 	verifier(gui.Enabled and gui.SautPlace.Visible, "PLACER montre tous les boutons, même le saut") photo("placer")
-	local b = gui.VelociteTir
+	local b = gui.HookshotTir
 	local x0, y0, t0 = b.Position.X.Offset, b.Position.Y.Offset, b.Size.X.Offset
-	local g = poser("VelociteTir", x0, y0) g.Position = roblox.Vector3.new(x0 - 80, y0 - 40, 0) F.signalDe(uis, "InputChanged"):tirer(g, true) lever(g)
+	local g = poser("HookshotTir", x0, y0) g.Position = roblox.Vector3.new(x0 - 80, y0 - 40, 0) F.signalDe(uis, "InputChanged"):tirer(g, true) lever(g)
 	F.cliquer("PLUS GRAND") F.cliquer("PLUS GRAND") F.avancer(0.1)
 	verifier(math.abs(b.Position.X.Offset - (x0 - 80)) < 2 and math.abs(b.Position.Y.Offset - (y0 - 40)) < 2 and b.Size.X.Offset > t0 * 1.15, "un bouton se déplace et s'agrandit")
 	verifier(Etat.munitions[Etat.arme] ~= nil and not Etat.vise, "rien ne se déclenche pendant ce temps")

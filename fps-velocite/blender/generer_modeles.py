@@ -1,5 +1,5 @@
 """
-VÉLOCITÉ — générateur de tous les modèles 3D du jeu (Blender 4.2+ / 5.x)
+HOOKSHOT — générateur de tous les modèles 3D du jeu (Blender 4.2+ / 5.x)
 
 Ce script fabrique, uniquement avec du code Blender :
   - les 4 armes, la roquette et les bras du joueur (vue à la première personne) ;
@@ -8,8 +8,8 @@ Ce script fabrique, uniquement avec du code Blender :
   - la disposition complète de l'arène.
 
 Il exporte ensuite :
-  - export/VelociteModeles.fbx (+ .obj) : tous les meshes, à importer dans Roblox Studio ;
-  - export/VelociteModeles.blend         : la scène Blender (catalogue + arène) ;
+  - export/HookshotModeles.fbx (+ .obj) : tous les meshes, à importer dans Roblox Studio ;
+  - export/HookshotModeles.blend         : la scène Blender (catalogue + arène) ;
   - ../src/shared/Modeles3D.luau         : le « manifeste » lu par le jeu (tailles, couleurs,
     matériaux, points d'accroche, formes de secours et disposition de l'arène) ;
   - apercus/*.png                        : des rendus de chaque modèle et de l'arène.
@@ -724,13 +724,13 @@ def exporter(col_cat):
         ob.select_set(True)
     bpy.context.view_layer.objects.active = col_cat.objects[0]
     bpy.ops.export_scene.fbx(
-        filepath=os.path.join(DOSSIER_EXPORT, "VelociteModeles.fbx"),
+        filepath=os.path.join(DOSSIER_EXPORT, "HookshotModeles.fbx"),
         use_selection=True, object_types={"MESH"}, axis_forward="-Z", axis_up="Y",
         bake_space_transform=True,
         mesh_smooth_type="FACE", use_mesh_modifiers=True, path_mode="STRIP",
     )
     bpy.ops.wm.obj_export(
-        filepath=os.path.join(DOSSIER_EXPORT, "VelociteModeles.obj"),
+        filepath=os.path.join(DOSSIER_EXPORT, "HookshotModeles.obj"),
         export_selected_objects=True, forward_axis="NEGATIVE_Z", up_axis="Y",
         export_materials=True, export_uv=True, export_normals=True,
     )
@@ -881,7 +881,7 @@ def main():
     ecrire_manifeste()
     col_cat, col_arene, objets_catalogue = creer_scene()
     exporter(col_cat)
-    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(DOSSIER_EXPORT, "VelociteModeles.blend"), compress=True)
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(DOSSIER_EXPORT, "HookshotModeles.blend"), compress=True)
     nb_pieces = sum(len(a.pieces) for a in ASSETS.values())
     print(f"OK : {len(ASSETS)} modèles, {nb_pieces} meshes, {len(CARTE)} éléments dans l'arène.")
     if not SANS_RENDU:

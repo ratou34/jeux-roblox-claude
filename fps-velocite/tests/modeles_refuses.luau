@@ -1,5 +1,5 @@
 -- 📥 Les modèles 3D : Roblox qui a des ratés, ou qui refuse (mauvais compte dans Studio).
---   lune run tests/modeles_refuses.luau build/Velocite.rbxlx pieces.json
+--   lune run tests/modeles_refuses.luau build/Hookshot.rbxlx pieces.json
 local process = require("@lune/process")
 local fs = require("@lune/fs")
 local serde = require("@lune/serde")
@@ -21,7 +21,7 @@ do -- mauvais compte
 	verifier(textes:find("au compte LeProprio, mais Studio est connecté avec " .. F.joueur.Name, 1, true) ~= nil, "le menu dit quel compte il faut : " .. tostring(RS:GetAttribute("MessageArmes")))
 	verifier(RS:GetAttribute("MessageDecors"):find("LeProprio", 1, true) ~= nil, "pareil pour les décors")
 	verifier(F.essaisModele <= 12, `on n'insiste pas pour rien ({F.essaisModele} essais)`)
-	verifier(F.joueur.PlayerGui:FindFirstChild("MenuVelocite") ~= nil and textes:find("1V1", 1, true) ~= nil, "le jeu marche quand même")
+	verifier(F.joueur.PlayerGui:FindFirstChild("MenuHookshot") ~= nil and textes:find("1V1", 1, true) ~= nil, "le jeu marche quand même")
 	for i, e in F.erreurs do if type(i) == "number" then print("💥", e) rate += 1 end end
 end
 do -- bon compte, autre refus

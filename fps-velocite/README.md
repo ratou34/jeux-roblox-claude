@@ -1,10 +1,10 @@
-# ⚡ VÉLOCITÉ (nom provisoire)
+# ⚡ HOOKSHOT
 
 Un **FPS Roblox basé sur le mouvement** : glissades, courses sur les murs, double saut, dash,
 grappin, escalade, frappe au sol, bunny hop et rocket jump. Celui qui bouge le mieux gagne.
 
 - **Le cœur du jeu : les duels 1V1 et 2V2**, en 5 manches gagnantes, sur **8 petites arènes** faites pour ça, avec un
-  **rang** (de Bronze à Vélocité) et des trophées. On défie ses amis, ou on tombe sur un bot de son niveau.
+  **rang** (de Bronze à Hookshot) et des trophées. On défie ses amis, ou on tombe sur un bot de son niveau.
   On peut aussi imposer **une seule arme** à tout le monde (duel au sniper, au fusil à pompe…).
 - **La grande arène** : 6 grandes cartes et 2 modes, Mêlée et Surtension (porte le noyau : plus tu vas vite, plus tu marques).
 - **Un centre d'entraînement** : un tutoriel, des parcours chronométrés et un stand de tir, avec médailles.
@@ -96,7 +96,7 @@ grappin, escalade) : tu ne perds jamais ton élan en changeant de technique, tou
 ### Les enchaînements
 
 Varie les mouvements sans t'arrêter (moins de 3 s entre deux) : un compteur monte, de **FLUIDE** (3) à
-**RAPIDE** (6), **INSAISISSABLE** (9) puis **VÉLOCITÉ** (14). Répéter le même mouvement ne le fait pas monter.
+**RAPIDE** (6), **INSAISISSABLE** (9) puis **HOOKSHOT** (14). Répéter le même mouvement ne le fait pas monter.
 Une élimination en plein enchaînement rapporte jusqu'à 30 Éclats de plus. Tout est dans `src/shared/Style.luau`.
 
 ### S'entraîner
@@ -113,6 +113,15 @@ qui rapportent des Éclats la première fois). Les temps sont dans `src/shared/P
 | 2. **Éventail** | fusil à pompe                | 9 plombs : un seul tir suffit au contact           |
 | 3. **Comète**   | lance-roquettes              | explosion, souffle qui projette (rocket jump !)    |
 | 4. **Aiguille** | fusil de précision (railgun) | 80 dégâts, tir dans la tête = élimination          |
+
+## Les langues
+
+Le jeu est en **français** et en **anglais**. Il prend la langue du compte Roblox du joueur : français, ou anglais pour tous
+les autres. On peut choisir dans **Réglages > Langue / Language**.
+
+Le code reste écrit en français. `src/shared/Anglais.luau` est le dictionnaire : pour corriger une traduction, change le texte
+de droite. Un nouveau texte ajouté au jeu doit y être ajouté aussi, sinon il reste en français
+(`lune run tests/anglais.luau build/Hookshot.rbxlx` dit lesquels manquent). `src/client/Langue.luau` fait le remplacement à l'écran.
 
 ## L'écran de chargement
 
@@ -229,8 +238,8 @@ Ils sont dans deux fichiers de `blender/export/` :
 
 | Fichier               | Cartes                                  | Où mettre l'ID dans `Config.DECORS_3D` |
 | --------------------- | --------------------------------------- | -------------------------------------- |
-| `VelociteDecors.glb`  | Néon, Toits, Forge, Station et Temple   | `ID_MODELE` (✅ déjà fait)              |
-| `VelociteDecors2.glb` | Base boréale                            | `ID_PLUS`, à la ligne `[2]`            |
+| `HookshotDecors.glb`  | Néon, Toits, Forge, Station et Temple   | `ID_MODELE` (✅ déjà fait)              |
+| `HookshotDecors2.glb` | Base boréale                            | `ID_PLUS`, à la ligne `[2]`            |
 
 1. **Importer 3D** → choisis le fichier → **Importer**. Clique sur **Play** : la carte est habillée.
 2. Clic droit sur le modèle importé → **Enregistrer sur Roblox** → copie l'ID dans `Config.luau`.
@@ -304,7 +313,7 @@ reçoit un bon pour un autre objet de la même rareté.
 
 Roblox limite chaque joueur à 60 FPS par défaut, et un jeu n'a pas le droit de changer ce réglage à sa place. Dans le jeu
 **Roblox** : Échap > **Paramètres** > **Fréquence d'images maximale** (*Maximum Frame Rate*) > **240**. Maj + F5 affiche les FPS.
-VÉLOCITÉ se comporte pareil à 60, 144 et 240 : déplacements (`IMAGES=240 lune run tests/mouvement.luau …`), cadence et recul
+HOOKSHOT se comporte pareil à 60, 144 et 240 : déplacements (`IMAGES=240 lune run tests/mouvement.luau …`), cadence et recul
 (`tests/cadence.luau`, `tests/tir.luau`).
 
 ## Les sons
@@ -332,7 +341,7 @@ Trois règles pour que ça reste réaliste :
 
 ### Le secours
 
-Si Roblox refuse un son, le jeu prend une autre variante, puis l'ancien fichier `sons/VelociteAudio.ogg`
+Si Roblox refuse un son, le jeu prend une autre variante, puis l'ancien fichier `sons/HookshotAudio.ogg`
 (audio `123254778108223`, fait par `sons/generer_sons.py` avec des enregistrements CC0, voir `sons/sources/SOURCES.md`).
 Pour revenir entièrement à cet ancien fichier : `Config.SONS.BIBLIOTHEQUE = false`.
 Si aucun son ne se charge, le menu principal affiche un message.
@@ -420,16 +429,16 @@ Chaque arme a sa vraie recharge à la première personne (`src/client/Animations
 La pompe, le verrou et la culasse bougent aussi **après chaque tir**. Chaque skin ajoute sa touche : le chargeur
 d'Infernal Wrath sort d'un cercle rituel, le Néon se forme en pixels, l'arme en Or fait un tour sur elle-même…
 
-Pour voir bouger les chargeurs, il faut la **deuxième version** de `VelociteArmes.glb` (chargeur, pompe, culasse et
+Pour voir bouger les chargeurs, il faut la **deuxième version** de `HookshotArmes.glb` (chargeur, pompe, culasse et
 ogive séparés). Avec la première, tout marche, mais la main apporte une cellule à la place.
 
 ### Importer les armes dans Studio (une seule fois)
 
-1. Onglet **Accueil** : **Importer 3D** → choisis `blender/export/VelociteArmes.glb` → **Importer**
+1. Onglet **Accueil** : **Importer 3D** → choisis `blender/export/HookshotArmes.glb` → **Importer**
    (garde les réglages par défaut).
-2. C'est tout : le modèle **`VelociteArmes`** apparaît dans Workspace, le jeu le trouve tout seul
+2. C'est tout : le modèle **`HookshotArmes`** apparaît dans Workspace, le jeu le trouve tout seul
    et le range dans ReplicatedStorage. Appuie sur **Play**.
-3. Pour qu'il reste même si tu rouvres un nouveau fichier du jeu : clic droit sur `VelociteArmes` →
+3. Pour qu'il reste même si tu rouvres un nouveau fichier du jeu : clic droit sur `HookshotArmes` →
    **Enregistrer sur Roblox**, puis mets l'ID dans `Config.ARMES_3D.ID_MODELE`
    (ou dans l'attribut **`IdArmes`** de ReplicatedStorage).
 
@@ -450,13 +459,13 @@ Même méthode que pour les armes, avec six fichiers de plus :
 
 | Fichier                            | Contenu                                                        | Où mettre l'ID       |
 | ---------------------------------- | -------------------------------------------------------------- | -------------------- |
-| `blender/export/VelociteSkins2.glb` | nouveaux skins (1re partie)                                    | `ID_SKINS[2]`        |
-| `blender/export/VelociteSkins3.glb` | nouveaux skins (2e partie)                                     | `ID_SKINS[3]`        |
-| `blender/export/VelociteSkins4.glb` | sculptures de Carbone, Néon, Or et Dragon                      | `ID_SKINS[4]`        |
-| `blender/export/VelociteSkins5.glb` | **Infernal Wrath** et les lunettes en rectangle                | `ID_SKINS[5]`        |
-| `blender/export/VelociteSkins6.glb` | Frostbite, Cyber Core, Abyss Galaxy, Golden Sun, Toxic Mutation | `ID_SKINS[6]`        |
-| `blender/export/VelociteSkins7.glb` | Steampunk, Stormbreaker, Candy Pop, Jade Serpent, Phantom Reaper | `ID_SKINS[7]`        |
-| `blender/export/VelociteSkins8.glb` | Shogun, Phoenix, Géode, Pixel Arcade, Fenrir                    | `ID_SKINS[8]`        |
+| `blender/export/HookshotSkins2.glb` | nouveaux skins (1re partie)                                    | `ID_SKINS[2]`        |
+| `blender/export/HookshotSkins3.glb` | nouveaux skins (2e partie)                                     | `ID_SKINS[3]`        |
+| `blender/export/HookshotSkins4.glb` | sculptures de Carbone, Néon, Or et Dragon                      | `ID_SKINS[4]`        |
+| `blender/export/HookshotSkins5.glb` | **Infernal Wrath** et les lunettes en rectangle                | `ID_SKINS[5]`        |
+| `blender/export/HookshotSkins6.glb` | Frostbite, Cyber Core, Abyss Galaxy, Golden Sun, Toxic Mutation | `ID_SKINS[6]`        |
+| `blender/export/HookshotSkins7.glb` | Steampunk, Stormbreaker, Candy Pop, Jade Serpent, Phantom Reaper | `ID_SKINS[7]`        |
+| `blender/export/HookshotSkins8.glb` | Shogun, Phoenix, Géode, Pixel Arcade, Fenrir                    | `ID_SKINS[8]`        |
 
 **Importer 3D** → clic droit sur le modèle → **Enregistrer sur Roblox** → copie l'ID dans
 `Config.ARMES_3D.ID_SKINS` (ou dans les attributs `IdSkins2` à `IdSkins8` de ReplicatedStorage).
@@ -477,7 +486,7 @@ Il remplace l'ancien Démoniaque (ceux qui l'avaient le reçoivent à la place).
   RÉGLAGES > *Auras autour des armes*, et s'allège avec *Effets réduits*.
 
 Les sculptures sont posées sur l'arme d'origine, qui n'est pas modifiée : mêmes dégâts, même visée, même recharge.
-`VelociteSkins5.glb` contient aussi les **lunettes en rectangle** du Pulsar et de l'Éventail, pour tous les skins
+`HookshotSkins5.glb` contient aussi les **lunettes en rectangle** du Pulsar et de l'Éventail, pour tous les skins
 (`lunettes_larges` dans `ornements.py`). Sans ce fichier, le jeu garde les anciennes.
 
 Moins de 16 000 triangles par arme pour le skin, avec une seule texture de 512 pixels pour les sculptures.
@@ -549,9 +558,9 @@ Il exporte :
 
 | Fichier                                  | Contenu                                                      |
 | ---------------------------------------- | ------------------------------------------------------------ |
-| `blender/export/VelociteModeles.fbx`     | les 43 meshes, à importer dans Roblox Studio                 |
-| `blender/export/VelociteModeles.obj`     | les mêmes meshes au format OBJ (si le FBX pose problème)      |
-| `blender/export/VelociteModeles.blend`   | la scène Blender : le catalogue des modèles et l'arène montée |
+| `blender/export/HookshotModeles.fbx`     | les 43 meshes, à importer dans Roblox Studio                 |
+| `blender/export/HookshotModeles.obj`     | les mêmes meshes au format OBJ (si le FBX pose problème)      |
+| `blender/export/HookshotModeles.blend`   | la scène Blender : le catalogue des modèles et l'arène montée |
 | `src/shared/Modeles3D.luau`              | le « manifeste » lu par le jeu (tailles, couleurs, lumières, arène…) |
 | `blender/apercus/*.png`                  | un rendu de chaque modèle et de l'arène                      |
 
@@ -569,7 +578,7 @@ Ensuite réimporte le FBX dans Studio (voir plus bas).
 
 ### Option 1 : le fichier tout prêt
 
-1. Ouvre `Velocite.rbxlx` dans [Roblox Studio](https://create.roblox.com/).
+1. Ouvre `Hookshot.rbxlx` dans [Roblox Studio](https://create.roblox.com/).
 2. Clique sur **Play** ▶️, puis sur **JOUER**. Le jeu marche tout de suite : tant que le FBX
    n'est pas importé, les modèles sont construits avec des formes simples aux **mêmes dimensions**
    que dans Blender (et tant que l'audio n'est pas importé, avec les sons de secours).
@@ -579,17 +588,17 @@ Ensuite réimporte le FBX dans Studio (voir plus bas).
 1. Installe [Rokit](https://github.com/rojo-rbx/rokit), puis dans le dossier `fps-velocite` : `rokit install`.
 2. Installe le plugin Rojo dans Studio (`rojo plugin install`).
 3. Lance `rojo serve`, puis clique sur **Connect** dans le plugin Rojo de Studio.
-4. Pour fabriquer le fichier du jeu : `rojo build -o build/Velocite.rbxlx`.
+4. Pour fabriquer le fichier du jeu : `rojo build -o build/Hookshot.rbxlx`.
 
 ## Importer les modèles Blender dans Studio (une seule fois)
 
 1. Dans Studio, onglet **Accueil** (ou **Avatar**) : **Importer 3D** (*Import 3D*).
-2. Choisis `blender/export/VelociteModeles.fbx` et garde les réglages par défaut
+2. Choisis `blender/export/HookshotModeles.fbx` et garde les réglages par défaut
    (ne coche pas d'option qui **fusionne** les meshes : il faut garder les 43 pièces séparées).
 3. Le modèle importé apparaît dans **Workspace**. Renomme-le **`ModelesBlender`**
    et glisse-le dans **ReplicatedStorage** (s'il reste dans Workspace, le jeu l'y range tout seul).
 4. **Play** : l'arène, les bras et les objets utilisent maintenant les vrais meshes Blender
-   (les armes, elles, viennent de `VelociteArmes.glb` : voir plus haut).
+   (les armes, elles, viennent de `HookshotArmes.glb` : voir plus haut).
 
 Bon à savoir :
 
@@ -635,21 +644,22 @@ fps-velocite/
 │   ├── infernal.py             le skin Infernal Wrath
 │   ├── collection.py           les dix skins de la collection (Frostbite… Phantom Reaper)
 │   ├── collection2.py          Shogun, Phoenix, Géode, Pixel Arcade, Fenrir
-│   ├── generer_decors.py       les décors 3D des cartes (textures cuites) → VelociteDecors.glb et VelociteDecors2.glb
+│   ├── generer_decors.py       les décors 3D des cartes (textures cuites) → HookshotDecors.glb et HookshotDecors2.glb
 │   ├── decors_*.py             les modèles de chaque carte, et decors_outils.py (les formes de base)
 │   ├── generer_modeles.py      roquette, bras, arène et objets → FBX
-│   ├── export/                 VelociteArmes.glb, VelociteSkins2 à 8.glb, VelociteDecors.glb et 2, FBX, OBJ, .blend, textures des skins
+│   ├── export/                 HookshotArmes.glb, HookshotSkins2 à 8.glb, HookshotDecors.glb et 2, FBX, OBJ, .blend, textures des skins
 │   └── apercus/                rendus des modèles (armes/ : chaque arme dans chaque skin)
 ├── sons/
 │   ├── sources/                vrais enregistrements CC0 (voir SOURCES.md)
 │   ├── generer_sons.py         les découpe, les superpose et les mixe
-│   ├── VelociteAudio.ogg       le fichier unique à importer dans Roblox
+│   ├── HookshotAudio.ogg       le fichier unique à importer dans Roblox
 │   └── separes/                chaque son à part
 └── src/
     ├── premier/  (ReplicatedFirst > Premier)
     │   └── Chargement.client.luau  l'écran de chargement : prépare tout avant le menu
     ├── shared/   (ReplicatedStorage > Shared)
     │   ├── Config.luau          réglages
+    │   ├── Anglais.luau         le dictionnaire français → anglais
     │   ├── Armes.luau           les 4 armes
     │   ├── Modeles3D.luau       manifeste généré par Blender (ne pas modifier à la main)
     │   ├── Armes3D.luau         manifeste des armes détaillées et des skins (généré)
@@ -718,6 +728,7 @@ fps-velocite/
     │   ├── Eliminations.luau        les effets d'élimination
     │   ├── Papillon.luau            la forme des ailes de papillon (traînée, élimination, images)
     │   ├── Decor.client.luau        le décor animé des cartes, les soins
+    │   ├── Langue.luau              affiche le jeu en anglais (lancé par Traduction.client.luau)
     │   ├── Reglages.luau            réglages du joueur
     │   ├── Eclairage.luau           luminosité, halo, lumière du studio
     │   ├── Scores.luau              portraits et tableau des scores
@@ -736,8 +747,8 @@ fps-velocite/
 Le dossier `tests/` contient un faux Roblox qui fait tourner les vrais scripts du jeu, avec [Lune](https://github.com/lune-org/lune) :
 
 ```bash
-lune run tests/partie_complete.luau build/Velocite.rbxlx
-lune run tests/effets_skins.luau build/Velocite.rbxlx     # tous les effets de tir et les auras
+lune run tests/partie_complete.luau build/Hookshot.rbxlx
+lune run tests/effets_skins.luau build/Hookshot.rbxlx     # tous les effets de tir et les auras
 ```
 
 | Test                      | Ce qu'il vérifie                                                                 |
@@ -748,6 +759,7 @@ lune run tests/effets_skins.luau build/Velocite.rbxlx     # tous les effets de t
 | `rendu_skin.py`           | dessine un skin à partir des fichiers `.glb` exportés                             |
 | `economie.luau`           | chances des coffres, garantie, triche, sauvegarde                                 |
 | `modeles_refuses.luau`    | modèles 3D refusés (mauvais compte) ou ratés de Roblox : nouveaux essais, message   |
+| `anglais.luau`            | le jeu en anglais : langue du joueur, choix dans les réglages, textes oubliés       |
 | `chargement.luau`         | écran de chargement : tout est préparé, connexion lente, téléphone, duel qui commence |
 | `achats.luau`             | ventes en Robux : reçus en double, pannes, bons, joueurs protégés                  |
 | `rencontres.luau`         | deux serveurs à la fois : leurs joueurs se trouvent et jouent ensemble            |

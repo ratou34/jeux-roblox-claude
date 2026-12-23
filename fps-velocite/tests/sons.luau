@@ -1,5 +1,5 @@
 -- 🔊 Les sons : chaque son demandé par le jeu existe, reste naturel (pas accéléré), et le secours marche.
---   lune run tests/sons.luau build/Velocite.rbxlx
+--   lune run tests/sons.luau build/Hookshot.rbxlx
 local process = require("@lune/process")
 local fs = require("@lune/fs")
 local Faux = require("./faux_roblox")

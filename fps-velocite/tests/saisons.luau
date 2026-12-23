@@ -1,5 +1,5 @@
 -- 🗓️ Les saisons : calendrier, ancienne sauvegarde, cadeau donné une seule fois, absence, changement en plein jeu.
---   lune run tests/saisons.luau build/Velocite.rbxlx [fichier.json des écrans | -]
+--   lune run tests/saisons.luau build/Hookshot.rbxlx [fichier.json des écrans | -]
 local process = require("@lune/process")
 local Faux = require("./faux_roblox")
 local rate = 0

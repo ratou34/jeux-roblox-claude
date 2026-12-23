@@ -1,5 +1,5 @@
 --!strict
--- 🏗️ LES DÉCORS 3D DES CARTES : la liste des modèles de blender/export/VelociteDecors.glb et VelociteDecors2.glb.
+-- 🏗️ LES DÉCORS 3D DES CARTES : la liste des modèles de blender/export/HookshotDecors.glb et HookshotDecors2.glb.
 -- Fichier généré par blender/generer_decors.py : ne pas modifier à la main.
 
 local V = Vector3.new

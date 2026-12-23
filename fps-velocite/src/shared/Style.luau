@@ -10,7 +10,7 @@ Style.FENETRE = 3 -- secondes pour placer le mouvement suivant
 Style.MINIMUM = 3 -- à partir de là, une élimination est « stylée »
 
 -- Le palier atteint donne son nom à l'enchaînement
-local PALIERS = { { 14, "VÉLOCITÉ" }, { 9, "INSAISISSABLE" }, { 6, "RAPIDE" }, { 3, "FLUIDE" } } :: { { any } }
+local PALIERS = { { 14, "HOOKSHOT" }, { 9, "INSAISISSABLE" }, { 6, "RAPIDE" }, { 3, "FLUIDE" } } :: { { any } }
 
 Style.NOMS = {
 	glisse = "Glissade",

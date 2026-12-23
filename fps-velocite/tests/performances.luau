@@ -1,5 +1,5 @@
 -- ⚡ Ce que coûte le jeu : objets par carte, et travail du joueur à chaque image (12 s de combat dans le faux Roblox)
---   lune run tests/performances.luau build/Velocite.rbxlx Carte pieces.json
+--   lune run tests/performances.luau build/Hookshot.rbxlx Carte pieces.json
 local process = require("@lune/process")
 local fs, serde = require("@lune/fs"), require("@lune/serde")
 local Faux = require("./faux_roblox")
@@ -23,7 +23,7 @@ print(process.args[2], serde.encode("json", n))
 -- combat
 F.compteurs = { crees = 0, ecrits = 0 }
 F.rayons = 0
-F.souris = true F.action("VelociteTir", true)
+F.souris = true F.action("HookshotTir", true)
 local t0 = os.clock()
 F.avancer(12, 1 / 60)
 local images = 12 * 60

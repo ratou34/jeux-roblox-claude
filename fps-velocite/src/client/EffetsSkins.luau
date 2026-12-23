@@ -118,7 +118,7 @@ function EffetsSkins.majAnims()
 		end
 	end
 end
-RunService:BindToRenderStep("VelociteEffetsSkins", Enum.RenderPriority.Last.Value, EffetsSkins.majAnims)
+RunService:BindToRenderStep("HookshotEffetsSkins", Enum.RenderPriority.Last.Value, EffetsSkins.majAnims)
 
 local function fixe(cf: CFrame): Repere
 	return function()

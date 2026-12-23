@@ -1,5 +1,5 @@
 -- 🎖️ Les titres : les gagner, les porter, les enlever, et ne pas pouvoir tricher.
---   lune run tests/titres.luau build/Velocite.rbxlx [fichier.json]
+--   lune run tests/titres.luau build/Hookshot.rbxlx [fichier.json]
 local process = require("@lune/process")
 local Faux = require("./faux_roblox")
 local rate = 0

@@ -1,6 +1,6 @@
 -- ⚔️ Vérifie chaque arène de duel : symétrie, départs sûrs et cachés l'un de l'autre, soins, trampolines
 -- dégagés, et de la place pour les bots.
---   lune run tests/arenes_duel.luau build/Velocite.rbxlx [dossier où écrire les arènes en JSON, ou -] [arène ou -] [decors]
+--   lune run tests/arenes_duel.luau build/Hookshot.rbxlx [dossier où écrire les arènes en JSON, ou -] [arène ou -] [decors]
 local roblox = require("@lune/roblox")
 local process = require("@lune/process")
 local fs = require("@lune/fs")

@@ -1,6 +1,6 @@
 -- 🧪 Vérifie chaque carte : apparitions sûres, soins et trampolines bien posés, points pour les bots.
---   lune run tests/cartes.luau build/Velocite.rbxlx [dossier où écrire les cartes en JSON, ou -] [carte ou -] [decors]
---   « decors » : comme si VelociteDecors.glb était importé (les cartes en JSON contiennent alors les modèles 3D)
+--   lune run tests/cartes.luau build/Hookshot.rbxlx [dossier où écrire les cartes en JSON, ou -] [carte ou -] [decors]
+--   « decors » : comme si HookshotDecors.glb était importé (les cartes en JSON contiennent alors les modèles 3D)
 local roblox = require("@lune/roblox")
 local process = require("@lune/process")
 local fs = require("@lune/fs")

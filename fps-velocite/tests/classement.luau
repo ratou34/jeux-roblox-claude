@@ -1,5 +1,5 @@
 -- 🌍 Le classement mondial : lu, trié, mis à jour après un duel, écrit seulement dans le jeu publié.
---   lune run tests/classement.luau build/Velocite.rbxlx [fichier.json des écrans | -]
+--   lune run tests/classement.luau build/Hookshot.rbxlx [fichier.json des écrans | -]
 local process = require("@lune/process")
 local Faux = require("./faux_roblox")
 local F = Faux.creer(process.args[1])

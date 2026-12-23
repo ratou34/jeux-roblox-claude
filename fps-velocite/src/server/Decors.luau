@@ -1,6 +1,6 @@
 --!strict
 -- 🏗️ LES DÉCORS 3D
--- Range les modèles de blender/export/VelociteDecors.glb et VelociteDecors2.glb (importés dans Studio, ou chargés avec leur ID),
+-- Range les modèles de blender/export/HookshotDecors.glb et HookshotDecors2.glb (importés dans Studio, ou chargés avec leur ID),
 -- puis les pose sur les cartes. Tant qu'ils ne sont pas là, les cartes gardent leurs formes simples :
 -- le jeu marche pareil, car les collisions viennent toujours des formes simples.
 
@@ -39,7 +39,7 @@ local function nomPropre(nom: string): string
 end
 
 -- Les fichiers à importer, dans l'ordre de leur numéro de paquet
-local FICHIERS = { "VelociteDecors.glb", "VelociteDecors2.glb" }
+local FICHIERS = { "HookshotDecors.glb", "HookshotDecors2.glb" }
 
 local function compter(paquet: number): (number, number)
 	local nb, total = 0, 0
@@ -157,7 +157,7 @@ local function telecharger(id: number, surRate: () -> ())
 		rassembler({ contenu })
 	else
 		refus = message
-		warn("[Velocite] " .. message)
+		warn("[Hookshot] " .. message)
 	end
 end
 

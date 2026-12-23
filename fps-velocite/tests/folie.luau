@@ -1,5 +1,5 @@
 -- 🎲 La Folie du jour : chaque règle s'applique vraiment, pas de trophées en jeu, le bonus du jour une seule fois.
---   lune run tests/folie.luau build/Velocite.rbxlx [fichier.json]
+--   lune run tests/folie.luau build/Hookshot.rbxlx [fichier.json]
 local process = require("@lune/process")
 local F = require("./faux_roblox").creer(process.args[1])
 local photo, ecrire = require("./photo")(F, process.args[2])
@@ -59,7 +59,7 @@ for _, id in Folies.ORDRE do
 		Combat.infliger(J, 20, J, "Comete") verifier(math.abs(hum(J).Health - 80) < 0.1, "se blesser soi-même ne soigne pas")
 	elseif id == "Lune" then
 		local r = Combattants.personnage(J).HumanoidRootPart
-		F.action("VelociteSaut", true) F.avancer(0.03) F.action("VelociteSaut", false)
+		F.action("HookshotSaut", true) F.avancer(0.03) F.action("HookshotSaut", false)
 		local vy = r.AssemblyLinearVelocity.Y
 		verifier(vy * vy / (2 * W.Gravity) > 11, string.format("un saut monte à %.1f studs (8 d'habitude)", vy * vy / (2 * W.Gravity)))
 	end

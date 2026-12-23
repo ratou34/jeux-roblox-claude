@@ -1,5 +1,5 @@
 > 📁 Ce dépôt contient deux jeux : **Label Tycoon** (ce dossier) et
-> **[⚡ VÉLOCITÉ](fps-velocite/README.md)**, un FPS basé sur le mouvement avec des modèles faits dans Blender
+> **[⚡ HOOKSHOT](fps-velocite/README.md)**, un FPS basé sur le mouvement avec des modèles faits dans Blender
 > (dossier `fps-velocite/`).
 
 # 🎵 Label Tycoon (nom provisoire)

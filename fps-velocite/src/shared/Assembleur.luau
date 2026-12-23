@@ -111,8 +111,8 @@ end
 
 --------------------------------------------------------------------------------
 -- ARMES DÉTAILLÉES ET SKINS
--- Les armes viennent du fichier VelociteArmes.glb (meshes + textures PBR cuites dans Blender).
--- Dans Studio, « Importer 3D » crée un modèle « VelociteArmes » avec des MeshParts :
+-- Les armes viennent du fichier HookshotArmes.glb (meshes + textures PBR cuites dans Blender).
+-- Dans Studio, « Importer 3D » crée un modèle « HookshotArmes » avec des MeshParts :
 --   Pulsar_Corps (avec sa SurfaceAppearance = skin Usine), Pulsar_Lumieres, Pulsar_Verre…
 --   Skin_Pulsar_Carbone, Skin_Pulsar_Or… : des petits carrés qui « portent » la texture de
 --   chaque skin. Pour changer de skin, on recopie leur SurfaceAppearance sur le corps.
@@ -265,7 +265,7 @@ local function construireArme(nom: string, opts: Options): Model
 		avertis[nom] = true
 		local t = corpsSource.MeshSize
 		problemeForme = string.format("%s importé de travers (%.2f × %.2f × %.2f) : formes simples utilisées.", nom, t.X, t.Y, t.Z)
-		warn("[Velocite] " .. tostring(problemeForme))
+		warn("[Hookshot] " .. tostring(problemeForme))
 	end
 
 	if avecMeshes then
@@ -442,7 +442,7 @@ function Assembleur.skinValide(id: any): string
 	return Armes3D.skins[1].id
 end
 
--- Ce skin a-t-il sa vraie texture ? (sinon il faut importer VelociteSkins2/3.glb)
+-- Ce skin a-t-il sa vraie texture ? (sinon il faut importer HookshotSkins2/3.glb)
 function Assembleur.skinCharge(nom: string, id: string): boolean
 	return id == Armes3D.skins[1].id or not not meshesArmes()[`Skin_{nom}_{id}`]
 end
@@ -515,7 +515,7 @@ function Assembleur.construire(nom: string, options: Options?): Model
 		if source and not proportionsOk(source, piece.taille) then
 			if not avertis[piece.nom] then
 				avertis[piece.nom] = true
-				warn(`[Velocite] Le mesh « {piece.nom} » n'a pas les bonnes proportions (import tourné ?) : formes simples utilisées.`)
+				warn(`[Hookshot] Le mesh « {piece.nom} » n'a pas les bonnes proportions (import tourné ?) : formes simples utilisées.`)
 			end
 			source = nil
 		end

@@ -26,7 +26,7 @@ local AUCUN = Enum.TextXAlignment.Center
 -- L'affichage
 --------------------------------------------------------------------------------
 
-local gui, racine = UI.ecran("EntrainementVelocite", 3)
+local gui, racine = UI.ecran("EntrainementHookshot", 3)
 gui.Enabled = false
 
 local haut = UI.panneau({ Size = UDim2.fromOffset(460, 118), Position = UDim2.new(0.5, 0, 0, 20), AnchorPoint = Vector2.new(0.5, 0), BackgroundTransparency = 0.15 }, racine)

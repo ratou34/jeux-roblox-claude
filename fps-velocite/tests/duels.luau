@@ -1,5 +1,5 @@
 -- ⚔️ Les duels de bout en bout : chercher, manches, score, mort subite, victoire, trophées, abandon, défi entre amis, 2V2.
---   lune run tests/duels.luau build/Velocite.rbxlx [fichier.json des écrans | -] [1v1|2v2|amis]
+--   lune run tests/duels.luau build/Hookshot.rbxlx [fichier.json des écrans | -] [1v1|2v2|amis]
 local process = require("@lune/process")
 local roblox = require("@lune/roblox")
 local Faux = require("./faux_roblox")
@@ -38,7 +38,7 @@ F.avancer(1.2) photo("presentation")
 verifier(vu("VS") and vu("RUELLE NÉON") and vu("Testeur"), "la présentation montre les deux camps")
 verifier(vu("3 victoires d'affilée"), "et la série de victoires")
 local vitrines = 0
-for _, o in J.PlayerGui.DuelVelocite:GetDescendants() do if o.ClassName == "ViewportFrame" and #o:GetDescendants() > 5 then vitrines += 1 end end
+for _, o in J.PlayerGui.DuelHookshot:GetDescendants() do if o.ClassName == "ViewportFrame" and #o:GetDescendants() > 5 then vitrines += 1 end end
 verifier(vitrines == 2, `l'arme de chacun est montrée en 3D ({vitrines})`)
 local place = J.Character.HumanoidRootPart.Position
 verifier(place.Z > 3900, `on est dans l'arène de duel ({place})`)

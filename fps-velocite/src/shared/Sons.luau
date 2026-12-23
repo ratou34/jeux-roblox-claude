@@ -6,7 +6,7 @@
 -- on ne joue jamais deux fois de suite la même.
 --
 -- Ordre de priorité : Config.SONS.SEPARES (tes propres sons) > SonsPro > l'ancien fichier unique
--- VelociteAudio.ogg (secours, voir SonsAtlas.luau) > quelques sons intégrés à Roblox.
+-- HookshotAudio.ogg (secours, voir SonsAtlas.luau) > quelques sons intégrés à Roblox.
 
 local ContentProvider = game:GetService("ContentProvider")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -295,7 +295,7 @@ function Sons.explication(): string
 			.. `(l'audio de secours {id} n'a pas marché non plus).`
 	elseif etatAudio == "mauvais" then
 		local attendu = math.floor(Atlas.duree + 0.5)
-		return `L'audio {id} n'est pas la version actuelle de VelociteAudio.ogg (elle dure {attendu // 60} min {attendu % 60} s) : `
+		return `L'audio {id} n'est pas la version actuelle de HookshotAudio.ogg (elle dure {attendu // 60} min {attendu % 60} s) : `
 			.. "importe le nouveau fichier et colle son ID dans SoundService > Attributs > IdAudio."
 	end
 	return "Sons chargés."
@@ -376,9 +376,9 @@ function Sons.precharger()
 		end
 		if bons > 0 then
 			changerEtat("ok")
-			print(`[Velocite] Sons chargés ({bons} sons de la bibliothèque Roblox).`)
+			print(`[Hookshot] Sons chargés ({bons} sons de la bibliothèque Roblox).`)
 			if refuses > 0 then
-				warn(`[Velocite] {refuses} sons refusés par Roblox : l'ancien audio les remplace.`)
+				warn(`[Hookshot] {refuses} sons refusés par Roblox : l'ancien audio les remplace.`)
 				chargerAtlas()
 			end
 			return
@@ -390,9 +390,9 @@ function Sons.precharger()
 			changerEtat(e :: EtatAudio)
 		end
 		if etatAudio == "ok" then
-			print(`[Velocite] Sons chargés (ancien audio {idAudio()}).`)
+			print(`[Hookshot] Sons chargés (ancien audio {idAudio()}).`)
 		else
-			warn("[Velocite] " .. Sons.explication())
+			warn("[Hookshot] " .. Sons.explication())
 		end
 	end)
 end

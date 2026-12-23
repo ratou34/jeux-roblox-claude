@@ -337,14 +337,14 @@ local function sauver(joueur: Player, rendre: boolean?): boolean
 			break
 		end
 		modifies[joueur] = true
-		warn(`[Velocite] Profil de {joueur.Name} pas sauvegardé (essai {essai}) : {err}`)
+		warn(`[Hookshot] Profil de {joueur.Name} pas sauvegardé (essai {essai}) : {err}`)
 		if rendre then
 			task.wait(essai)
 		end
 	end
 	if perdu then
 		sauvegardable[joueur] = false
-		warn(`[Velocite] Profil de {joueur.Name} ouvert sur un autre serveur : celui-ci ne l'écrit plus.`)
+		warn(`[Hookshot] Profil de {joueur.Name} ouvert sur un autre serveur : celui-ci ne l'écrit plus.`)
 	end
 	enSauvegarde[joueur] = nil
 	return ecrit
@@ -653,7 +653,7 @@ function ACTIONS.cadeau(joueur, d)
 	return { ok = true }
 end
 
-local REGLAGES_AUTORISES = { sensibilite = "number", fov = "number", volumeEffets = "number", sprintAuto = "boolean", balancement = "boolean", secousses = "boolean", sensibiliteVisee = "number", viseur = "string", couleurViseur = "string", auras = "boolean", effetsReduits = "boolean", qualiteAuto = "boolean", inclinaison = "boolean", fovVitesse = "boolean", lignesVitesse = "boolean", luminosite = "number", halo = "number", contours = "boolean", couleurContour = "string", tailleViseur = "number", aideAir = "boolean", aideManette = "boolean", vibrations = "boolean", forceAide = "number", qualite = "string", qualiteTactile = "string", sensibiliteTactile = "number", tirAuto = "boolean", vitesseTirAuto = "string", doubleAppui = "boolean", opaciteBoutons = "number", tailleBoutons = "number", placeBoutons = "string" }
+local REGLAGES_AUTORISES = { sensibilite = "number", fov = "number", volumeEffets = "number", sprintAuto = "boolean", balancement = "boolean", secousses = "boolean", sensibiliteVisee = "number", viseur = "string", couleurViseur = "string", auras = "boolean", effetsReduits = "boolean", qualiteAuto = "boolean", inclinaison = "boolean", fovVitesse = "boolean", lignesVitesse = "boolean", luminosite = "number", halo = "number", contours = "boolean", couleurContour = "string", tailleViseur = "number", aideAir = "boolean", aideManette = "boolean", vibrations = "boolean", forceAide = "number", qualite = "string", qualiteTactile = "string", sensibiliteTactile = "number", tirAuto = "boolean", vitesseTirAuto = "string", doubleAppui = "boolean", opaciteBoutons = "number", tailleBoutons = "number", placeBoutons = "string", langue = "string" }
 -- la place des boutons du téléphone est un texte plus long : « Tir:812,640,100;… »
 local LONGUEURS = { placeBoutons = 400 }
 
@@ -754,7 +754,7 @@ function Profil.demarrer(rafraichir: (Player, string) -> ())
 		for _, f in departs do
 			local ok, err = pcall(f :: any, joueur, fermeture)
 			if not ok then
-				warn(`[Velocite] Départ de {joueur.Name} : {err}`)
+				warn(`[Hookshot] Départ de {joueur.Name} : {err}`)
 			end
 		end
 		sauver(joueur, true)

@@ -1,5 +1,5 @@
 -- ⏳ Beaucoup de duels à la suite : rien ne doit s'accumuler (objets, écouteurs), sinon le jeu ralentit au fil du temps.
---   lune run tests/longue_session.luau build/Velocite.rbxlx [duels]
+--   lune run tests/longue_session.luau build/Hookshot.rbxlx [duels]
 local process = require("@lune/process")
 local F = require("./faux_roblox").creer(process.args[1])
 local duels = tonumber(process.args[2]) or 12
@@ -20,7 +20,7 @@ local function duel(i)
 	t = F.horloge
 	while c.Parent and F.horloge - t < 90 do
 		if c:GetAttribute("Etat") == "EnCours" then
-			F.action("VelociteTir", true) F.avancer(0.3) F.action("VelociteTir", false)
+			F.action("HookshotTir", true) F.avancer(0.3) F.action("HookshotTir", false)
 			for _, b in Combattants.dans(c.Name) do if b ~= J and b:GetAttribute("Equipe") ~= J:GetAttribute("Equipe") then Combat.infliger(b, 500, J, "Pulsar") end end
 		end
 		F.avancer(0.2)

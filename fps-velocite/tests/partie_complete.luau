@@ -1,5 +1,5 @@
 -- 🎮 Joue une partie complète dans le faux Roblox : menu, arsenal, boutique, coffres, combat, bilan, vote.
---   lune run tests/partie_complete.luau build/Velocite.rbxlx [fichier.json des écrans]
+--   lune run tests/partie_complete.luau build/Hookshot.rbxlx [fichier.json des écrans]
 local fs = require("@lune/fs")
 local process = require("@lune/process")
 local serde = require("@lune/serde")
@@ -20,14 +20,14 @@ F.demarrerServeur()
 F.connecter()
 F.avancer(3)
 for _, x in F.fils do if coroutine.status(x.fil) ~= "dead" then print("  ⏳ script encore en attente : " .. x.nom .. "\n" .. debug.traceback(x.fil)) F.rate = (F.rate or 0) + 1 end end
-verifier((contient("VÉLOCITÉ") or contient("FACE À FACE") or contient("Face à face")) and contient("JOUER"), "le menu principal s'affiche")
+verifier((contient("HOOKSHOT") or contient("FACE À FACE") or contient("Face à face")) and contient("JOUER"), "le menu principal s'affiche")
 if F.pieces then
 	local nb = 0
 	for _, d in F.service("Workspace"):GetDescendants() do if d:IsA("MeshPart") and string.sub(d.Name, 1, 2) == "D_" then nb += 1 end end
 	-- le seul message permis : un fichier de décors dont l'ID n'est pas encore rempli dans Config
 	local message = F.service("ReplicatedStorage"):GetAttribute("MessageDecors") or ""
 	local envoye = (F.requerirServeur(F.service("ReplicatedStorage").Shared.Config).DECORS_3D.ID_PLUS[2] or 0) > 0
-	local decorsOK = message == "" or (not envoye and not string.find(message, "\n") and string.find(message, "VelociteDecors2.glb", 1, true) ~= nil)
+	local decorsOK = message == "" or (not envoye and not string.find(message, "\n") and string.find(message, "HookshotDecors2.glb", 1, true) ~= nil)
 	if message ~= "" then print("  ℹ️ " .. message) end
 	verifier(nb > 500 and decorsOK, `décors 3D téléchargés avec leur ID : {nb} pièces posées sur la première carte`)
 end
@@ -88,12 +88,12 @@ verifier(contient("Premier à") and not contient("COLLECTION"), "l'affichage de 
 
 -- on tire avec chaque arme, on bouge, on ouvre les menus en jeu
 for i, code in { "One", "Two", "Three", "Four" } do
-	F.action("VelociteArme", true, code) F.avancer(0.9)
-	F.souris = true F.action("VelociteTir", true) F.avancer(1.2) F.action("VelociteTir", false) F.souris = false
-	F.action("VelociteVisee", true) F.avancer(0.6) photo(({ "14_vise_pulsar", "14_vise_eventail", "14_vise_comete", "14_lunette" })[i]) F.action("VelociteVisee", false)
-	F.action("VelociteRecharge", true) F.avancer(0.4) if i == 1 then photo("15_recharge") end F.avancer(2.6)
+	F.action("HookshotArme", true, code) F.avancer(0.9)
+	F.souris = true F.action("HookshotTir", true) F.avancer(1.2) F.action("HookshotTir", false) F.souris = false
+	F.action("HookshotVisee", true) F.avancer(0.6) photo(({ "14_vise_pulsar", "14_vise_eventail", "14_vise_comete", "14_lunette" })[i]) F.action("HookshotVisee", false)
+	F.action("HookshotRecharge", true) F.avancer(0.4) if i == 1 then photo("15_recharge") end F.avancer(2.6)
 end
-for _, a in { "VelociteSaut", "VelociteDash", "VelociteGlisser", "VelociteGrappin" } do F.action(a, true) F.avancer(0.5) F.action(a, false) F.avancer(0.5) end
+for _, a in { "HookshotSaut", "HookshotDash", "HookshotGlisser", "HookshotGrappin" } do F.action(a, true) F.avancer(0.5) F.action(a, false) F.avancer(0.5) end
 F.touche("Tab") F.avancer(0.4) photo("16_scores") verifier(contient("RATIO"), "tableau des scores") F.touche("Tab", true)
 F.touche("K") F.avancer(1) verifier(contient("COLLECTION"), "arsenal en jeu (K)")
 verifier(F.service("Workspace").CurrentCamera:FindFirstChild("VueArme") == nil, "l'arme en main est cachée dans le menu")

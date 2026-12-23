@@ -1,4 +1,4 @@
--- 🪂 Vérifie la visée en l'air et les nouvelles statistiques :  lune run tests/visee_air.luau build/Velocite.rbxlx
+-- 🪂 Vérifie la visée en l'air et les nouvelles statistiques :  lune run tests/visee_air.luau build/Hookshot.rbxlx
 local process = require("@lune/process")
 local roblox = require("@lune/roblox")
 local Faux = require("./faux_roblox")

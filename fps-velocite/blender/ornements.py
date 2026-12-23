@@ -1048,7 +1048,7 @@ def separer_mobile(ob, nom, suffixe):
 
 
 DERNIER_PAQUET = 8
-PAQUET_RELIEFS = 4  # les reliefs des skins du premier fichier (VelociteArmes.glb, déjà importé)
+PAQUET_RELIEFS = 4  # les reliefs des skins du premier fichier (HookshotArmes.glb, déjà importé)
 
 
 FICHIER_VISEURS = os.path.join(RACINE, "src", "shared", "Viseurs3D.luau")
@@ -1084,7 +1084,7 @@ def lunettes_larges(objets):
                 ob.location = (i * 4.0, 6.0, 0)
                 objets.append(ob)
     L = ["--!strict", "-- ⚠️ FICHIER GÉNÉRÉ par blender/generer_armes.py (--exporter-paquets) — ne pas modifier à la main.",
-         "-- Les lunettes en rectangle (dans VelociteSkins5.glb) : elles remplacent les pièces d'origine du même nom.",
+         "-- Les lunettes en rectangle (dans HookshotSkins5.glb) : elles remplacent les pièces d'origine du même nom.",
          "export type Piece = { nom: string, taille: Vector3, centre: Vector3 }", "local viseurs: { [string]: { [string]: Piece } } = {"]
     for arme, pieces in res.items():
         L.append(f"\t{arme} = {{")
@@ -1096,7 +1096,7 @@ def lunettes_larges(objets):
 
 
 def exporter_paquets(numeros):
-    """Assemble les VelociteSkins<n>.glb depuis ce qui est déjà cuit, et écrit src/shared/Ornements3D.luau."""
+    """Assemble les HookshotSkins<n>.glb depuis ce qui est déjà cuit, et écrit src/shared/Ornements3D.luau."""
     recharger_cuisson()
     ml = materiau_simple("Lumiere", (1.0, 1.0, 1.0), emission=4)
     boites = {}
@@ -1134,7 +1134,7 @@ def exporter_paquets(numeros):
             for ob in objets:
                 ob.select_set(True)
             bpy.context.view_layer.objects.active = objets[0]
-            chemin = os.path.join(DOSSIER_EXPORT, f"VelociteSkins{paquet}.glb")
+            chemin = os.path.join(DOSSIER_EXPORT, f"HookshotSkins{paquet}.glb")
             bpy.ops.export_scene.gltf(filepath=chemin, export_format="GLB", use_selection=True, export_apply=True, export_yup=True,
                                       export_image_format="JPEG", export_jpeg_quality=90)
             print(f"  {chemin} : {os.path.getsize(chemin) / 1e6:.1f} Mo")

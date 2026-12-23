@@ -1,5 +1,5 @@
 -- 🎯 Vérifie le tir : le recul revient, la visée ne se décale jamais, les balles touchent.
---   lune run tests/tir.luau build/Velocite.rbxlx [images par seconde] [recul|cible|cible1|cible2|cible3]   (sans rien : tout)
+--   lune run tests/tir.luau build/Hookshot.rbxlx [images par seconde] [recul|cible|cible1|cible2|cible3]   (sans rien : tout)
 local process = require("@lune/process")
 local roblox = require("@lune/roblox")
 local Faux = require("./faux_roblox")
@@ -25,21 +25,21 @@ local explosion = -99
 RS.Remotes.Explosion.OnClientEvent:Connect(function(centre, rayon) if (cam.CFrame.Position - centre).Magnitude < rayon * 5 then explosion = F.horloge end end)
 local function mesurer(code, nom, vise, essai)
 	local debut = F.horloge
-	F.action("VelociteArme", true, code) F.avancer(0.6)
+	F.action("HookshotArme", true, code) F.avancer(0.6)
 	perso.Humanoid.Health = 100
-	F.action("VelociteVisee", vise) F.avancer(0.5, dt)
+	F.action("HookshotVisee", vise) F.avancer(0.5, dt)
 	local avant = cam.CFrame.LookVector
 	local pire = 0
 	F.souris = true
 	for _ = 1, 2.5 * ips do -- (moins d'un chargeur : la recharge a sa propre petite secousse)
-		if not Armes.liste[nom].auto then F.action("VelociteTir", false) F.action("VelociteTir", true) else F.action("VelociteTir", true) end
+		if not Armes.liste[nom].auto then F.action("HookshotTir", false) F.action("HookshotTir", true) else F.action("HookshotTir", true) end
 		F.avancer(dt, dt)
 		pire = math.max(pire, deg(avant, cam.CFrame.LookVector))
 	end
-	F.action("VelociteTir", false) F.souris = false
+	F.action("HookshotTir", false) F.souris = false
 	F.avancer(1, dt)
 	local reste = deg(avant, cam.CFrame.LookVector)
-	F.action("VelociteVisee", false) F.avancer(2.5)
+	F.action("HookshotVisee", false) F.avancer(2.5)
 	if nom ~= "Comete" and explosion > debut and (essai or 1) < 5 then return mesurer(code, nom, vise, (essai or 1) + 1) end
 	verifier(reste < 0.25 and pire < 3.2, string.format("%s %s à %d images/s : écart maximum %.2f°, une seconde après %.2f°", nom, if vise then "en visant" else "à la hanche", ips, pire, reste))
 end
@@ -59,8 +59,8 @@ if partie ~= "recul" then
 -- toucher un ennemi qui court : on vise à côté de lui, de quelques studs (comme en vrai)
 F.cameraLibre = false
 local function cibler(code, nom, decalage)
-	F.action("VelociteArme", true, code) F.avancer(0.6)
-	F.action("VelociteVisee", true) F.avancer(0.4)
+	F.action("HookshotArme", true, code) F.avancer(0.6)
+	F.action("HookshotVisee", true) F.avancer(0.4)
 	local tirs, touches, loin, autres, tournes = 0, 0, 0, 0, 0
 	local M = F.requerirClient(F.client.Etat)
 	for _ = 1, 40 do
@@ -108,7 +108,7 @@ local function cibler(code, nom, decalage)
 			local vies = {}
 			for _, b in Combattants.bots() do local p = Combattants.personnage(b) if p then vies[b.Name] = p.Humanoid.Health end end
 			local m = M.munitions[nom]
-			F.souris = true F.action("VelociteTir", true)
+			F.souris = true F.action("HookshotTir", true)
 			-- à quelle distance du milieu du corps la balle est-elle vraiment passée ? (le bot peut avoir tourné entre-temps)
 			local ecart, cache = 0, false
 			for _ = 1, 2 do
@@ -126,7 +126,7 @@ local function cibler(code, nom, decalage)
 					end
 				end
 			end
-			F.action("VelociteTir", false) F.souris = false
+			F.action("HookshotTir", false) F.souris = false
 			if M.munitions[nom] < m and decalage < 5 and (cache or ecart > decalage + 0.15) then
 				tournes += 1 -- ce tir ne dit rien sur le rattrapage
 				but.Humanoid.Health = 100
@@ -144,9 +144,9 @@ local function cibler(code, nom, decalage)
 			end
 		end
 		F.avancer(if nom == "Aiguille" then 0.9 else 0.35)
-		if M.munitions[nom] <= 1 then F.action("VelociteRecharge", true) F.avancer(2.6) end
+		if M.munitions[nom] <= 1 then F.action("HookshotRecharge", true) F.avancer(2.6) end
 	end
-	F.action("VelociteVisee", false)
+	F.action("HookshotVisee", false)
 	-- quand on vise loin de la cible, une balle prise par un autre bot n'est pas un rattrapage
 	return if tirs < 8 then (if decalage < 5 then 0 else 1) else (if decalage < 5 then touches else touches - autres) / tirs, string.format("%s, visée à %.1f stud du milieu du corps : %d touches sur %d tirs (dont %d sur un autre bot ; %d tirs écartés : mal visés ou ennemi caché ; distance moyenne %.0f)", nom, decalage, touches, tirs, autres, tournes, loin / math.max(1, tirs))
 end

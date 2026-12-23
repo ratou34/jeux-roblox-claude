@@ -1,5 +1,5 @@
 -- 🧪 Scénarios de mouvement : courir, sauter, glisser, courir sur les murs, enchaîner les grappins.
---   lune run tests/mouvement.luau build/Velocite.rbxlx
+--   lune run tests/mouvement.luau build/Hookshot.rbxlx
 local roblox = require("@lune/roblox")
 local process = require("@lune/process")
 local Sim = require("./simulateur")
@@ -69,7 +69,7 @@ essai("course : 31 studs/s en moins de 0,35 s", function()
 	return `{math.floor(j.Etat.vitesse)} studs/s`
 end)
 essai("sauts enchaînés (Espace maintenu) sans perdre de vitesse", function()
-	local j = neuf() j.touches.mv = AV j:avancer(0.4) j:appuyer("VelociteSaut")
+	local j = neuf() j.touches.mv = AV j:avancer(0.4) j:appuyer("HookshotSaut")
 	local v0 = j.Etat.vitesse
 	j:avancer(1.6 * 196.2 / monde.gravite) -- plus long quand la gravité est faible
 	local sauts = 0 for _, s in j.sons do if s == "saut" then sauts += 1 end end
@@ -77,22 +77,22 @@ essai("sauts enchaînés (Espace maintenu) sans perdre de vitesse", function()
 	return `{sauts} sauts, {math.floor(j.Etat.vitesse)} studs/s`
 end)
 essai("saut demandé juste avant le sol : ne gâche pas le double saut", function()
-	local j = neuf() j:appuyer("VelociteSaut") j:relacher("VelociteSaut") j:avancer(0.1)
+	local j = neuf() j:appuyer("HookshotSaut") j:relacher("HookshotSaut") j:avancer(0.1)
 	local n = 0
 	while not (j.R.v.Y < -20 and monde:rayon(j.R.pos, Vector3.new(0, -5.5, 0))) and n < 200 do j:avancer(1 / 60) n += 1 end
-	j:appuyer("VelociteSaut") j:relacher("VelociteSaut") j:avancer(0.25)
+	j:appuyer("HookshotSaut") j:relacher("HookshotSaut") j:avancer(0.25)
 	local s = table.concat(j.sons, ",")
 	assert(not string.find(s, "double_saut"), s) assert(j.R.v.Y > 0 or not j.R.sol, "pas de saut")
 end)
 essai("glissade puis saut : l'élan est gardé", function()
-	local j = neuf() j.touches.mv = AV j:avancer(0.4) j:appuyer("VelociteGlisser") j:avancer(0.15)
+	local j = neuf() j.touches.mv = AV j:avancer(0.4) j:appuyer("HookshotGlisser") j:avancer(0.15)
 	local v1 = j.Etat.vitesse assert(j.Etat.mode == "Glissade", j.Etat.mode) assert(v1 > 38, `glissade {v1}`)
-	j:appuyer("VelociteSaut") j:relacher("VelociteSaut") j:avancer(0.12)
+	j:appuyer("HookshotSaut") j:relacher("HookshotSaut") j:avancer(0.12)
 	assert(j.Etat.vitesse > v1 - 6, `{v1} -> {j.Etat.vitesse}`)
 	return `{math.floor(v1)} -> {math.floor(j.Etat.vitesse)}`
 end)
 essai("dash", function()
-	local j = neuf() j.touches.mv = AV j:avancer(0.3) j:appuyer("VelociteDash") j:avancer(0.06)
+	local j = neuf() j.touches.mv = AV j:avancer(0.3) j:appuyer("HookshotDash") j:avancer(0.06)
 	assert(j.Etat.vitesse > 90, `{j.Etat.vitesse}`) j:avancer(0.2) assert(j.Etat.vitesse > 38, `sortie {j.Etat.vitesse}`)
 	return `sortie à {math.floor(j.Etat.vitesse)}`
 end)
@@ -139,7 +139,7 @@ essai("grappins enchaînés en l'air, sans recharge", function()
 		j.derniere = meilleur
 		j:viser(meilleur) j:avancer(1 / 60)
 		local avant = #j.sons
-		j:appuyer("VelociteGrappin") j:relacher("VelociteGrappin")
+		j:appuyer("HookshotGrappin") j:relacher("HookshotGrappin")
 		if j.sons[#j.sons] == "grappin_tir" then n += 1 elseif #j.sons > avant and j.Etat.grappinPretA > ctx.horloge and not j.touche then refus += 1 end -- (refusé par la recharge, pas parce que le robot vise à côté)
 		j:avancer(0.55, function() if j.R.sol then j.touche = true end end) -- le sol compte même s'il ne le touche qu'une image
 		if j.R.sol then touchesSol += 1 end
@@ -163,8 +163,8 @@ essai("grappin : après le sol, la recharge dure bien 1,5 s", function()
 		if large then cible = r.Position break end
 	end end
 	assert(cible, "rien à accrocher") j:viser(cible) j:avancer(1 / 60)
-	j:appuyer("VelociteGrappin") assert(j.sons[#j.sons] == "grappin_tir", "pas parti") j:avancer(0.15)
-	j:appuyer("VelociteSaut") j:relacher("VelociteSaut") -- on lâche en sautant
+	j:appuyer("HookshotGrappin") assert(j.sons[#j.sons] == "grappin_tir", "pas parti") j:avancer(0.15)
+	j:appuyer("HookshotSaut") j:relacher("HookshotSaut") -- on lâche en sautant
 	assert(j.Etat.mode ~= "Grappin" or true)
 	j.R.pos, j.R.v, j.R.sol = plat + Vector3.new(0, 4, 0), V0, false -- (on le repose sur le toit, pour ne pas finir dans le vide)
 	local n = 0 while not j.R.sol and n < 900 do j:avancer(1 / 60) n += 1 end
@@ -190,10 +190,10 @@ essai("course murale puis saut mural", function()
 	if not trouve then return "(pas de mur adapté sur cette carte)" end
 	local j = joueurNeuf(trouve[1], trouve[2]) j.touches.mv = AV
 	j.R.v = trouve[2] * 40 j:avancer(1 / 60)
-	j:appuyer("VelociteDash") j:avancer(0.35)
+	j:appuyer("HookshotDash") j:avancer(0.35)
 	assert(j.Etat.mode == "Mur", j:modes())
 	local v = j.Etat.vitesse
-	j:avancer(0.3) j:appuyer("VelociteSaut") j:avancer(0.1)
+	j:avancer(0.3) j:appuyer("HookshotSaut") j:avancer(0.1)
 	assert(j.Etat.vitesse >= v - 2, `perte : {v} -> {j.Etat.vitesse}`)
 	return j:modes()
 end)
@@ -211,7 +211,7 @@ essai("30 s de jeu au hasard : jamais bloqué, jamais d'erreur", function()
 				local c = Vector3.new(-j.R.pos.X, 0, -j.R.pos.Z) a = math.atan2(c.Z, c.X) + (math.random() - 0.5) * 1.5
 			end
 			j.regard = Vector3.new(math.cos(a), (math.random() - 0.3) * 0.7, math.sin(a)).Unit
-			local n = ({ "VelociteSaut", "VelociteGlisser", "VelociteDash", "VelociteGrappin", "VelociteSaut", "VelociteGrappin" })[math.random(6)]
+			local n = ({ "HookshotSaut", "HookshotGlisser", "HookshotDash", "HookshotGrappin", "HookshotSaut", "HookshotGrappin" })[math.random(6)]
 			j:appuyer(n) j:avancer(0.25) j:relacher(n)
 			if j.Etat.vitesse < 3 and math.abs(j.R.v.Y) < 3 then arret += 0.25 else arret = 0 end
 			arretMax = math.max(arretMax, arret)

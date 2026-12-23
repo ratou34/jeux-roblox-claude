@@ -1,7 +1,7 @@
 # ===========================================================================
 #  LES SKINS SUPPLÉMENTAIRES (chargés par generer_armes.py, qui leur prête ses outils)
-#  paquet 2 et 3 : chacun est exporté dans son propre fichier VelociteSkins<n>.glb, à importer
-#  en plus de VelociteArmes.glb.
+#  paquet 2 et 3 : chacun est exporté dans son propre fichier HookshotSkins<n>.glb, à importer
+#  en plus de HookshotArmes.glb.
 # ===========================================================================
 
 

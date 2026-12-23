@@ -79,7 +79,7 @@ local distance = UI.ombre(UI.texte({ Size = UDim2.new(1, 0, 0, 20), Position = U
 -- Le bandeau, sous le chrono
 --------------------------------------------------------------------------------
 
-local gui, racine = UI.ecran("SurtensionVelocite", 2)
+local gui, racine = UI.ecran("SurtensionHookshot", 2)
 gui.Enabled = false
 local bandeau = UI.cadre({ Size = UDim2.fromOffset(420, 38), Position = UDim2.new(0.5, 0, 0, 104), AnchorPoint = Vector2.new(0.5, 0), BackgroundColor3 = UI.FOND, BackgroundTransparency = 0.2 }, racine)
 UI.arrondi(bandeau)

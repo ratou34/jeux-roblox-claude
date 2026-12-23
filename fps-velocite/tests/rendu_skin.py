@@ -1,5 +1,5 @@
 # Dessine les armes avec un skin, à partir des vrais fichiers .glb exportés (la preuve qu'ils sont complets) :
-#   python tests/rendu_skin.py -- Infernal VelociteSkins5 dossier [Pulsar,Eventail…] [largeur]
+#   python tests/rendu_skin.py -- Infernal HookshotSkins5 dossier [Pulsar,Eventail…] [largeur]
 import bpy, math, os, sys
 from mathutils import Vector
 skin, fichier, sortie, *reste = sys.argv[sys.argv.index('--') + 1:]
@@ -8,7 +8,7 @@ larg = int(reste[1]) if len(reste) > 1 else 1600
 ici = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'blender', 'export')
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
-for f in ('VelociteArmes', fichier):
+for f in ('HookshotArmes', fichier):
     bpy.ops.import_scene.gltf(filepath=f'{ici}/{f}.glb')
 obs = {o.name: o for o in bpy.data.objects if o.type == 'MESH'}
 def neon(nom, couleur, force):

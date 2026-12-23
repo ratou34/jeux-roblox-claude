@@ -1,5 +1,5 @@
 """
-VÉLOCITÉ — fabrique tous les bruitages à partir de VRAIS ENREGISTREMENTS
+HOOKSHOT — fabrique tous les bruitages à partir de VRAIS ENREGISTREMENTS
 
 Les sons viennent du dossier sources/ : de vraies armes enregistrées au stand de tir, de vrais
 mécanismes, pas, chocs et métaux, tous libres de droits (CC0, voir sources/SOURCES.md).
@@ -10,7 +10,7 @@ Ici on les découpe, on les superpose et on les mixe, comme pour un vrai jeu de 
 La plupart des sons ont plusieurs VARIANTES : le jeu en tire une au hasard.
 
 Produit :
-  - sons/VelociteAudio.ogg        : UN SEUL fichier qui contient tous les sons
+  - sons/HookshotAudio.ogg        : UN SEUL fichier qui contient tous les sons
                                     (une seule importation dans Roblox, un seul ID à copier) ;
   - sons/separes/*.ogg            : chaque son à part, pour les écouter ;
   - ../src/shared/SonsAtlas.luau  : où se trouve chaque variante dans le fichier.
@@ -650,14 +650,14 @@ def main():
             nb_variantes += 1
         atlas[nom] = (info["boucle"], info["volume"], regions)
     audio = np.concatenate(morceaux)
-    ecrire_ogg(os.path.join(ICI, "VelociteAudio.ogg"), audio)
+    ecrire_ogg(os.path.join(ICI, "HookshotAudio.ogg"), audio)
     duree = len(audio) / SR
 
     L = [
         "--!strict",
         "-- ⚠️ FICHIER GÉNÉRÉ AUTOMATIQUEMENT par sons/generer_sons.py — ne pas modifier à la main.",
         "-- Position de chaque son (et de chacune de ses variantes) dans le fichier unique",
-        "-- VelociteAudio.ogg, en secondes.",
+        "-- HookshotAudio.ogg, en secondes.",
         "",
         "export type Region = { debut: number, duree: number }",
         "export type Son = { boucle: boolean, volume: number, variantes: { Region } }",

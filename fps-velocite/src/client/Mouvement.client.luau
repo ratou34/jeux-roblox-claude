@@ -1,5 +1,5 @@
 --!strict
--- 🏃 LE MOUVEMENT : le cœur de VÉLOCITÉ
+-- 🏃 LE MOUVEMENT : le cœur de HOOKSHOT
 --
 --   ZQSD / WASD  se déplacer (sprint automatique en avançant, Maj pour forcer le sprint)
 --   Espace       saut · double saut en l'air · saut mural · lâcher le grappin avec un bond
@@ -1433,21 +1433,21 @@ local function agir(nom: string, debut: boolean, fin: boolean): Enum.ContextActi
 		sautMaintenu, accroupi, sprintTouche = false, false, false
 		return Enum.ContextActionResult.Pass
 	end
-	if Etat.fige and nom ~= "VelociteSprint" :: string then
+	if Etat.fige and nom ~= "HookshotSprint" :: string then
 		-- avant le départ d'une manche : seul un saut gardé enfoncé compte, il part au signal
-		sautMaintenu = debut and nom == "VelociteSaut"
+		sautMaintenu = debut and nom == "HookshotSaut"
 		return Enum.ContextActionResult.Sink
 	end
-	if nom == "VelociteSaut" then
+	if nom == "HookshotSaut" then
 		if debut then
 			sautMaintenu = true
 			sautDemandeA = os.clock()
 		elseif fin then
 			sautMaintenu = false
 		end
-	elseif nom == "VelociteSprint" then
+	elseif nom == "HookshotSprint" then
 		sprintTouche = debut or (not fin and sprintTouche)
-	elseif nom == "VelociteGlisser" then
+	elseif nom == "HookshotGlisser" then
 		if debut then
 			accroupi = true
 			if mode == "Sol" and vh.Magnitude >= C.GLISSADE_VITESSE_MIN then
@@ -1458,11 +1458,11 @@ local function agir(nom: string, debut: boolean, fin: boolean): Enum.ContextActi
 		elseif fin then
 			accroupi = false
 		end
-	elseif nom == "VelociteDash" then
+	elseif nom == "HookshotDash" then
 		if debut then
 			tenterDash(entreeMouvement())
 		end
-	elseif nom == "VelociteGrappin" then
+	elseif nom == "HookshotGrappin" then
 		if debut then
 			lancerGrappin()
 		end
@@ -1493,18 +1493,18 @@ Etat.replacer = function(cf: CFrame)
 	camera.CFrame = CFrame.lookAt(camera.CFrame.Position, camera.CFrame.Position + cf.LookVector)
 	cameraVraie = nil
 end
-for _, nom in { "VelociteGlisser", "VelociteDash", "VelociteGrappin" } do
+for _, nom in { "HookshotGlisser", "HookshotDash", "HookshotGrappin" } do
 	Etat.commandes[nom] = function(debut: boolean)
 		agir(nom, debut, not debut)
 	end
 end
 
 local PRIORITE = Enum.ContextActionPriority.High.Value
-ContextActionService:BindActionAtPriority("VelociteSaut", action, false, PRIORITE, Enum.KeyCode.Space, Enum.KeyCode.ButtonA)
-ContextActionService:BindActionAtPriority("VelociteSprint", action, false, PRIORITE, Enum.KeyCode.LeftShift, Enum.KeyCode.ButtonL3)
-ContextActionService:BindActionAtPriority("VelociteGlisser", action, false, PRIORITE, Enum.KeyCode.C, Enum.KeyCode.LeftControl, Enum.KeyCode.ButtonB)
-ContextActionService:BindActionAtPriority("VelociteDash", action, false, PRIORITE, Enum.KeyCode.Q, Enum.KeyCode.ButtonX)
-ContextActionService:BindActionAtPriority("VelociteGrappin", action, false, PRIORITE, Enum.KeyCode.E, Enum.KeyCode.ButtonY)
+ContextActionService:BindActionAtPriority("HookshotSaut", action, false, PRIORITE, Enum.KeyCode.Space, Enum.KeyCode.ButtonA)
+ContextActionService:BindActionAtPriority("HookshotSprint", action, false, PRIORITE, Enum.KeyCode.LeftShift, Enum.KeyCode.ButtonL3)
+ContextActionService:BindActionAtPriority("HookshotGlisser", action, false, PRIORITE, Enum.KeyCode.C, Enum.KeyCode.LeftControl, Enum.KeyCode.ButtonB)
+ContextActionService:BindActionAtPriority("HookshotDash", action, false, PRIORITE, Enum.KeyCode.Q, Enum.KeyCode.ButtonX)
+ContextActionService:BindActionAtPriority("HookshotGrappin", action, false, PRIORITE, Enum.KeyCode.E, Enum.KeyCode.ButtonY)
 
 -- Sur mobile, le bouton de saut de Roblox : double saut, saut mural… (le saut au sol est natif)
 local dernierJumpRequest = 0
@@ -1614,5 +1614,5 @@ if joueur.Character then
 end
 
 RunService.PreSimulation:Connect(etape)
-RunService:BindToRenderStep("VelociteVraieVisee", Enum.RenderPriority.Camera.Value - 1, rendreVisee)
-RunService:BindToRenderStep("VelociteCamera", Enum.RenderPriority.Camera.Value + 1, majCamera)
+RunService:BindToRenderStep("HookshotVraieVisee", Enum.RenderPriority.Camera.Value - 1, rendreVisee)
+RunService:BindToRenderStep("HookshotCamera", Enum.RenderPriority.Camera.Value + 1, majCamera)

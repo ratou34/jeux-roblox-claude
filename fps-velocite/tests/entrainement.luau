@@ -1,5 +1,5 @@
 -- 🏋️ Le centre d'entraînement dans une vraie session : menu, chrono, portes, chute, médaille, retour à l'arène.
---   lune run tests/entrainement.luau build/Velocite.rbxlx [fichier.json des écrans]
+--   lune run tests/entrainement.luau build/Hookshot.rbxlx [fichier.json des écrans]
 local process = require("@lune/process")
 local roblox = require("@lune/roblox")
 local Faux = require("./faux_roblox")

@@ -19,7 +19,7 @@ local UI = require(script.Parent.UI)
 local MILIEU = Vector2.new(0.5, 0.5)
 local CENTRE = Enum.TextXAlignment.Center
 
-local gui, racine = UI.ecran("SaisonVelocite", 16)
+local gui, racine = UI.ecran("SaisonHookshot", 16)
 gui.Enabled = false
 UI.cadre({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = UI.FOND, BackgroundTransparency = 0.25, Active = true }, racine)
 local carte = UI.panneau({ Size = UDim2.fromOffset(560, 560), Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = MILIEU, BackgroundTransparency = 0 }, racine)

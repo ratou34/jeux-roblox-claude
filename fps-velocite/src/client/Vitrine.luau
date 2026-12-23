@@ -640,7 +640,7 @@ end)
 Vitrine.decalage = 0
 local decalage = 0
 
-RunService:BindToRenderStep("VelociteVitrine", Enum.RenderPriority.Camera.Value + 3, function(dt: number)
+RunService:BindToRenderStep("HookshotVitrine", Enum.RenderPriority.Camera.Value + 3, function(dt: number)
 	if not Vitrine.active then
 		return
 	end

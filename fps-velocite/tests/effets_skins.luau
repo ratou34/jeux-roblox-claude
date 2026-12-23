@@ -1,6 +1,6 @@
 -- 🎆 Joue tous les effets de tir et toutes les auras de chaque skin, et cherche les erreurs :
 --   pièces placées n'importe où, couleurs manquantes, trop d'objets à la fois, effets qui ne disparaissent pas.
---   lune run tests/effets_skins.luau build/Velocite.rbxlx
+--   lune run tests/effets_skins.luau build/Hookshot.rbxlx
 local process = require("@lune/process")
 local roblox = require("@lune/roblox")
 local Vector3, CFrame = roblox.Vector3, roblox.CFrame

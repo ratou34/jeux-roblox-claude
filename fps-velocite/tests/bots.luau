@@ -1,5 +1,5 @@
 -- 🤖 Vérifie que les bots peuvent circuler sur chaque carte (sans Roblox).
---   lune run tests/bots.luau build/Velocite.rbxlx [carte]
+--   lune run tests/bots.luau build/Hookshot.rbxlx [carte]
 local roblox = require("@lune/roblox")
 local process = require("@lune/process")
 local luau = require("@lune/luau")

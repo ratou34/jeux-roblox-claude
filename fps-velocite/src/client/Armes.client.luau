@@ -824,17 +824,17 @@ local TOUCHES_ARMES = {
 }
 
 -- les boutons tactiles (Tactile.client.luau)
-Etat.commandes.VelociteTir = function(debut: boolean)
+Etat.commandes.HookshotTir = function(debut: boolean)
 	tirEnfonce = debut and not Etat.menuOuvert
 	if tirEnfonce then
 		tirDemandeA = os.clock()
 		boutonTir = Enum.UserInputType.Touch
 	end
 end
-Etat.commandes.VelociteVisee = function(debut: boolean)
+Etat.commandes.HookshotVisee = function(debut: boolean)
 	Etat.vise = debut and not Etat.menuOuvert
 end
-Etat.commandes.VelociteRecharge = function(debut: boolean)
+Etat.commandes.HookshotRecharge = function(debut: boolean)
 	if debut and not Etat.menuOuvert then
 		recharger()
 	end
@@ -862,7 +862,7 @@ local function action(nom: string, etatEntree: Enum.UserInputState, entree: Inpu
 	end
 	local debut = etatEntree == Enum.UserInputState.Begin
 	local fin = etatEntree == Enum.UserInputState.End or etatEntree == Enum.UserInputState.Cancel
-	if nom == "VelociteTir" then
+	if nom == "HookshotTir" then
 		if debut then
 			tirEnfonce = true
 			tirDemandeA = os.clock()
@@ -870,13 +870,13 @@ local function action(nom: string, etatEntree: Enum.UserInputState, entree: Inpu
 		elseif fin then
 			tirEnfonce = false
 		end
-	elseif nom == "VelociteVisee" then
+	elseif nom == "HookshotVisee" then
 		Etat.vise = debut or (not fin and Etat.vise)
-	elseif nom == "VelociteRecharge" then
+	elseif nom == "HookshotRecharge" then
 		if debut then
 			recharger()
 		end
-	elseif nom == "VelociteArme" then
+	elseif nom == "HookshotArme" then
 		if debut then
 			local index = TOUCHES_ARMES[entree.KeyCode]
 			if index then
@@ -891,11 +891,11 @@ local function action(nom: string, etatEntree: Enum.UserInputState, entree: Inpu
 	return Enum.ContextActionResult.Sink
 end
 
-ContextActionService:BindAction("VelociteTir", action, false, Enum.UserInputType.MouseButton1, Enum.KeyCode.ButtonR2)
-ContextActionService:BindAction("VelociteVisee", action, false, Enum.UserInputType.MouseButton2, Enum.KeyCode.ButtonL2)
-ContextActionService:BindAction("VelociteRecharge", action, false, Enum.KeyCode.R, Enum.KeyCode.DPadLeft)
+ContextActionService:BindAction("HookshotTir", action, false, Enum.UserInputType.MouseButton1, Enum.KeyCode.ButtonR2)
+ContextActionService:BindAction("HookshotVisee", action, false, Enum.UserInputType.MouseButton2, Enum.KeyCode.ButtonL2)
+ContextActionService:BindAction("HookshotRecharge", action, false, Enum.KeyCode.R, Enum.KeyCode.DPadLeft)
 ContextActionService:BindAction(
-	"VelociteArme",
+	"HookshotArme",
 	action,
 	false,
 	Enum.KeyCode.One,
@@ -953,4 +953,4 @@ if joueur.Character then
 end
 
 RunService.Heartbeat:Connect(boucleTir)
-RunService:BindToRenderStep("VelociteArme", Enum.RenderPriority.Camera.Value + 2, animer)
+RunService:BindToRenderStep("HookshotArme", Enum.RenderPriority.Camera.Value + 2, animer)

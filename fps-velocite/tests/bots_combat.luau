@@ -1,5 +1,5 @@
 -- 🤖 Une minute de combat entre bots, avec un joueur immobile au milieu : mesure leur comportement.
---   lune run tests/bots_combat.luau build/Velocite.rbxlx [secondes] [graine]
+--   lune run tests/bots_combat.luau build/Hookshot.rbxlx [secondes] [graine]
 local process = require("@lune/process")
 local Faux = require("./faux_roblox")
 local F = Faux.creer(process.args[1])

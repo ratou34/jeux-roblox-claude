@@ -18,7 +18,7 @@ Rangs.liste = {
 	{ nom = "Platine", mini = 540, couleur = rgb(90, 220, 205), cadeau = { eclats = 600, coffre = "Forge" } },
 	{ nom = "Diamant", mini = 840, couleur = rgb(110, 170, 255), cadeau = { eclats = 800, coffre = "Forge" } },
 	{ nom = "Maître", mini = 1200, couleur = rgb(200, 110, 255), cadeau = { eclats = 1200, coffre = "Rituel" } },
-	{ nom = "Vélocité", mini = 1650, couleur = rgb(255, 80, 70), cadeau = { eclats = 2000, coffre = "Rituel" } },
+	{ nom = "Hookshot", mini = 1650, couleur = rgb(255, 80, 70), cadeau = { eclats = 2000, coffre = "Rituel" } },
 } :: { Rang }
 
 -- Le rang, son numéro, l'avancement vers le suivant (0 à 1), et les trophées du suivant (nil : au sommet)

@@ -1,4 +1,4 @@
--- 💎 Vérifie la boutique, les coffres et la sauvegarde :  lune run tests/economie.luau build/Velocite.rbxlx
+-- 💎 Vérifie la boutique, les coffres et la sauvegarde :  lune run tests/economie.luau build/Hookshot.rbxlx
 local process = require("@lune/process")
 local Faux = require("./faux_roblox")
 local rate = 0

@@ -1,5 +1,5 @@
 -- 🎁 Joue toutes les éliminations, traînées et cordes de la boutique : erreurs, pièces perdues, objets jamais rangés.
---   lune run tests/cosmetiques.luau build/Velocite.rbxlx [fichier.json : images clés pour tests/rendu_scene.py]
+--   lune run tests/cosmetiques.luau build/Hookshot.rbxlx [fichier.json : images clés pour tests/rendu_scene.py]
 local process = require("@lune/process")
 local roblox = require("@lune/roblox")
 local V, CF, C3 = roblox.Vector3.new, roblox.CFrame, roblox.Color3

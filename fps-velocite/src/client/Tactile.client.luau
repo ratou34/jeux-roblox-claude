@@ -26,7 +26,7 @@ local camera = workspace.CurrentCamera
 local PAR_PIXEL = Vector2.new(1, 0.66) * math.rad(Config.MOUVEMENT.VISEE_DOIGT)
 
 local gui = UI.creer("ScreenGui", {
-	Name = "TactileVelocite", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 2, Enabled = false,
+	Name = "TactileHookshot", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 2, Enabled = false,
 	ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 }, ecranJoueur) :: ScreenGui
 
@@ -163,29 +163,29 @@ local function autour(dx: number, dy: number, taille: number): Place
 end
 
 local function tirer(d: boolean)
-	commande("VelociteTir", d)
+	commande("HookshotTir", d)
 end
-bouton("Tir", "VelociteTir", "tir", "", autour(-1.35, -0.1, 1.15), true, tirer)
+bouton("Tir", "HookshotTir", "tir", "", autour(-1.35, -0.1, 1.15), true, tirer)
 -- le même à gauche : on tire du pouce gauche en visant du droit
-bouton("Tir2", "VelociteTirGauche", "tir", "", function(t: number, _, ecran: Vector2)
+bouton("Tir2", "HookshotTirGauche", "tir", "", function(t: number, _, ecran: Vector2)
 	return Vector2.new(t * 0.85, ecran.Y * 0.58), Vector2.one * t * 0.9
 end, true, tirer)
-local viser = bouton("Viser", "VelociteVisee", "arsenal", "", autour(-1.9, -1.2, 0.86), true, function(d)
+local viser = bouton("Viser", "HookshotVisee", "arsenal", "", autour(-1.9, -1.2, 0.86), true, function(d)
 	if d then -- un appui vise, un autre arrête
-		commande("VelociteVisee", not Etat.vise)
+		commande("HookshotVisee", not Etat.vise)
 	end
 end)
-local dash = bouton("Dash", "VelociteDash", "dash", "2", autour(0.05, -1.12, 0.88), false, function(d)
-	commande("VelociteDash", d)
+local dash = bouton("Dash", "HookshotDash", "dash", "2", autour(0.05, -1.12, 0.88), false, function(d)
+	commande("HookshotDash", d)
 end)
-local grappin = bouton("Grappin", "VelociteGrappin", "grappin", "", autour(-0.93, -1.24, 0.92), true, function(d)
-	commande("VelociteGrappin", d)
+local grappin = bouton("Grappin", "HookshotGrappin", "grappin", "", autour(-0.93, -1.24, 0.92), true, function(d)
+	commande("HookshotGrappin", d)
 end)
-bouton("Glisser", "VelociteGlisser", "glisse", "", autour(-2.5, -0.05, 0.9), false, function(d)
-	commande("VelociteGlisser", d)
+bouton("Glisser", "HookshotGlisser", "glisse", "", autour(-2.5, -0.05, 0.9), false, function(d)
+	commande("HookshotGlisser", d)
 end)
-local recharge = bouton("Recharge", "VelociteRecharge", "recharge", "", autour(0.12, -2.08, 0.78), false, function(d)
-	commande("VelociteRecharge", d)
+local recharge = bouton("Recharge", "HookshotRecharge", "recharge", "", autour(0.12, -2.08, 0.78), false, function(d)
+	commande("HookshotRecharge", d)
 end)
 -- le tir automatique : allumé ou éteint d'un appui, sans passer par les réglages
 local auto = bouton("Auto", "TirAuto", "tir", "AUTO", autour(-0.8, -2.14, 0.74), false, function(d)

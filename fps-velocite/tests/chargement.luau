@@ -1,5 +1,5 @@
 -- ⏳ L'écran de chargement : tout est préparé avant le menu, il ne bloque jamais, et le téléphone est ménagé.
---   lune run tests/chargement.luau build/Velocite.rbxlx pieces.json [fichier.json : images des écrans]
+--   lune run tests/chargement.luau build/Hookshot.rbxlx pieces.json [fichier.json : images des écrans]
 local process = require("@lune/process")
 local fs = require("@lune/fs")
 local serde = require("@lune/serde")
@@ -34,7 +34,7 @@ if faire(1) then -- 1. ordinateur : tout
 	local F = lancer({ delai = 0.15 })
 	local photo, ecrire = require("./photo")(F, process.args[3])
 	F.avancer(0.3)
-	verifier(ecran(F) ~= nil and vu(F, "VÉLOCITÉ"), "l'écran est là tout de suite") photo("c1_debut")
+	verifier(ecran(F) ~= nil and vu(F, "HOOKSHOT"), "l'écran est là tout de suite") photo("c1_debut")
 	jusqua(F, function() return vu(F, "Armes, skins et décors") end, 20) F.avancer(3) photo("c2_milieu")
 	local recule, avant = false, -1
 	local duree = jusqua(F, function()

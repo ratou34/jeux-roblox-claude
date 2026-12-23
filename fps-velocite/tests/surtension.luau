@@ -1,5 +1,5 @@
 -- ⚡ Le mode Surtension : choisir le mode, ramasser le noyau, marquer selon la vitesse, le perdre, gagner.
---   lune run tests/surtension.luau build/Velocite.rbxlx [fichier.json des écrans]
+--   lune run tests/surtension.luau build/Hookshot.rbxlx [fichier.json des écrans]
 local process = require("@lune/process")
 local roblox = require("@lune/roblox")
 local Faux = require("./faux_roblox")

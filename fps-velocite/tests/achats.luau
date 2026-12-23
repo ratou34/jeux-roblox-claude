@@ -1,5 +1,5 @@
 -- 💎 Les achats en Robux : coffres, skins à l'unité, reçus présentés deux fois, sauvegarde en panne, pays interdits.
---   lune run tests/achats.luau build/Velocite.rbxlx
+--   lune run tests/achats.luau build/Hookshot.rbxlx
 local process = require("@lune/process")
 local Faux = require("./faux_roblox")
 local rate = 0

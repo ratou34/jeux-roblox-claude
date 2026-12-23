@@ -1,4 +1,4 @@
--- 🎮 La manette : stick plus doux en visant, aide à la visée au sol, vibrations.  lune run tests/manette.luau build/Velocite.rbxlx
+-- 🎮 La manette : stick plus doux en visant, aide à la visée au sol, vibrations.  lune run tests/manette.luau build/Hookshot.rbxlx
 local process = require("@lune/process")
 local roblox = require("@lune/roblox")
 local V, CF = roblox.Vector3, roblox.CFrame
@@ -32,9 +32,9 @@ verifier(math.abs(normal - 60) < 4, string.format("sans viser : %.0f° (attendu 
 Reglages.valeurs.sensibilite = 1.5
 local vif = tourner() Reglages.valeurs.sensibilite = 1
 verifier(math.abs(vif / normal - 1.5) < 0.08, string.format("le réglage de sensibilité compte aussi à la manette : %.0f°", vif))
-Etat.commandes.VelociteVisee(true) F.avancer(1)
+Etat.commandes.HookshotVisee(true) F.avancer(1)
 local prevu = math.tan(math.rad(Etat.zoomFov / 2)) / math.tan(math.rad(Reglages.valeurs.fov / 2))
-local vise = tourner() Etat.commandes.VelociteVisee(false) F.avancer(0.5)
+local vise = tourner() Etat.commandes.HookshotVisee(false) F.avancer(0.5)
 verifier(math.abs(vise / normal - prevu) < 0.06, string.format("en visant, le stick est plus doux : %.0f°", vise))
 
 print("L'aide au sol")
@@ -94,10 +94,10 @@ Etat.zoomFov = nil
 print("Les vibrations")
 F.avancer(1) moteurs.maxi, moteurs.appels = 0, 0 F.avancer(0.5)
 verifier(moteurs.appels == 0, "au repos, on ne parle pas à la manette")
-Etat.commandes.VelociteTir(true) F.avancer(0.12) Etat.commandes.VelociteTir(false) local fort = moteurs.maxi F.avancer(0.6)
+Etat.commandes.HookshotTir(true) F.avancer(0.12) Etat.commandes.HookshotTir(false) local fort = moteurs.maxi F.avancer(0.6)
 verifier(fort > 0.1 and moteurs.Large == 0 and moteurs.Small == 0, string.format("elle vibre au tir (%.2f), puis s'arrête", fort))
 Reglages.valeurs.vibrations = false moteurs.maxi = 0
-Etat.commandes.VelociteTir(true) F.avancer(0.12) Etat.commandes.VelociteTir(false) F.avancer(0.4)
+Etat.commandes.HookshotTir(true) F.avancer(0.12) Etat.commandes.HookshotTir(false) F.avancer(0.4)
 verifier(moteurs.maxi == 0, "réglage éteint : rien")
 for i, e in F.erreurs do if type(i) == "number" then print("  💥 " .. e) rate += 1 end end
 print(if rate == 0 then "OK" else `{rate} problèmes`)

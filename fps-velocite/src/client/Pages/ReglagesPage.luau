@@ -143,6 +143,8 @@ function ReglagesPage.creer(parent: Frame)
 	local function decimal(v: number): string
 		return string.format("%.2f", v)
 	end
+	section("LANGUE")
+	choix("Langue / Language", { "Auto", "Français", "English" }, "langue", 84)
 	if UserInputService.TouchEnabled then
 		section("TÉLÉPHONE ET TABLETTE")
 		local l = ligne("Boutons à l'écran", "Mets-les où tu veux, à la taille que tu veux")

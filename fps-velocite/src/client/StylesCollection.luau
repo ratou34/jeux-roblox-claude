@@ -1,5 +1,5 @@
 --!strict
--- 🎆 LES EFFETS DE TIR DE LA COLLECTION (fichiers VelociteSkins6, 7 et 8)
+-- 🎆 LES EFFETS DE TIR DE LA COLLECTION (fichiers HookshotSkins6, 7 et 8)
 --
 --   Frostbite       flocon géant devant le canon, stalagmites de glace à l'impact
 --   CyberCore       hexagones holographiques, le mur se couvre de tuiles bleues

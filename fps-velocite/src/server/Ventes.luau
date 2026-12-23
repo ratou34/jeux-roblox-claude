@@ -50,7 +50,7 @@ local function recevoir(info: any): Enum.ProductPurchaseDecision
 	local cle = Catalogue.cle(info.ProductId)
 	local joueur = Players:GetPlayerByUserId(info.PlayerId)
 	if not cle then
-		warn(`[Velocite] Produit inconnu : {info.ProductId}. Son numéro manque dans Config.ROBUX.`)
+		warn(`[Hookshot] Produit inconnu : {info.ProductId}. Son numéro manque dans Config.ROBUX.`)
 		return plusTard
 	elseif not joueur then
 		return plusTard

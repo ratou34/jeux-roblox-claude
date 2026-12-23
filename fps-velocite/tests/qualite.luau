@@ -1,5 +1,5 @@
 -- 📉 LA QUALITÉ : ce qui reste allumé ou visible à chaque niveau, et la baisse automatique quand le jeu rame
---   TACTILE=1 lune run tests/qualite.luau build/Velocite.rbxlx Carte pieces.json   (TACTILE=1 : un téléphone)
+--   TACTILE=1 lune run tests/qualite.luau build/Hookshot.rbxlx Carte pieces.json   (TACTILE=1 : un téléphone)
 local process = require("@lune/process")
 local fs, serde = require("@lune/fs"), require("@lune/serde")
 local F = require("./faux_roblox").creer(process.args[1])

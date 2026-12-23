@@ -1,7 +1,7 @@
 --!strict
 -- ⚠️ FICHIER GÉNÉRÉ AUTOMATIQUEMENT par sons/generer_sons.py — ne pas modifier à la main.
 -- Position de chaque son (et de chacune de ses variantes) dans le fichier unique
--- VelociteAudio.ogg, en secondes.
+-- HookshotAudio.ogg, en secondes.
 
 export type Region = { debut: number, duree: number }
 export type Son = { boucle: boolean, volume: number, variantes: { Region } }

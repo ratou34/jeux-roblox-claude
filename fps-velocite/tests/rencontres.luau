@@ -1,5 +1,5 @@
 -- 🌍 Deux serveurs dans le même test : leurs joueurs se cherchent, se trouvent et jouent ensemble.
---   lune run tests/rencontres.luau build/Velocite.rbxlx
+--   lune run tests/rencontres.luau build/Hookshot.rbxlx
 local process = require("@lune/process")
 local Faux = require("./faux_roblox")
 local rate = 0

@@ -69,7 +69,7 @@ function ActionFinale.oublier()
 	derniere = nil
 end
 
-RunService:BindToRenderStep("VelociteActionFinale", Enum.RenderPriority.Last.Value, function()
+RunService:BindToRenderStep("HookshotActionFinale", Enum.RenderPriority.Last.Value, function()
 	local duel = Etat.duel
 	if not duel or enCours then
 		return
@@ -398,7 +398,7 @@ function ActionFinale.jouer()
 		end
 	end)
 	if not ok then
-		warn(`[Velocite] Action finale interrompue : {err}`)
+		warn(`[Hookshot] Action finale interrompue : {err}`)
 	end
 	scene:Destroy()
 	gui.Enabled = false

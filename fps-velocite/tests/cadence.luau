@@ -1,5 +1,5 @@
 -- ⏱️ Le jeu doit se comporter pareil à 60, 144 et 240 images par seconde : cadence de tir et recul.
---   lune run tests/cadence.luau build/Velocite.rbxlx
+--   lune run tests/cadence.luau build/Hookshot.rbxlx
 local process = require("@lune/process")
 local Faux = require("./faux_roblox")
 local rate, F = 0, Faux.creer(process.args[1])
@@ -11,17 +11,17 @@ local Armes = F.requerirClient(F.service("ReplicatedStorage").Shared.Armes)
 local a = Armes.liste.Pulsar
 local rythmes = {}
 for _, ips in { 60, 144, 240 } do
-	F.action("VelociteArme", true, "Two") F.avancer(0.5) F.action("VelociteArme", true, "One") F.avancer(1)
-	F.action("VelociteRecharge", true) F.avancer(3)
+	F.action("HookshotArme", true, "Two") F.avancer(0.5) F.action("HookshotArme", true, "One") F.avancer(1)
+	F.action("HookshotRecharge", true) F.avancer(3)
 	F.joueur.Character.Humanoid.Health = 100
 	local depart, premier, dernier, n, vu = Etat.munitions.Pulsar, nil, nil, 0, Etat.dernierTir
-	F.souris = true F.action("VelociteTir", true)
+	F.souris = true F.action("HookshotTir", true)
 	while F.horloge and n < math.min(20, depart) do
 		F.avancer(1 / ips, 1 / ips)
 		if Etat.dernierTir ~= vu then vu = Etat.dernierTir n += 1 premier = premier or vu dernier = vu end
 		if premier and F.horloge - premier > 5 then break end
 	end
-	F.action("VelociteTir", false) F.souris = false F.avancer(0.5)
+	F.action("HookshotTir", false) F.souris = false F.avancer(0.5)
 	rythmes[ips] = (n - 1) / (dernier - premier)
 	verifier(math.abs(rythmes[ips] / a.cadence - 1) < 0.02, string.format("%d images/s : %.2f tirs par seconde (réglage %.1f)", ips, rythmes[ips], a.cadence))
 end

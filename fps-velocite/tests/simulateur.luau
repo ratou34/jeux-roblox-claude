@@ -260,10 +260,10 @@ function Sim.place(chemin)
 	return roblox.deserializePlace(fs.readFile(chemin))
 end
 
--- Fait comme si VelociteDecors.glb avait été importé dans Studio (des MeshParts de la bonne taille).
+-- Fait comme si HookshotDecors.glb avait été importé dans Studio (des MeshParts de la bonne taille).
 function Sim.decors(place, contexte)
 	local modele = Instance.new("Model")
-	modele.Name = "VelociteDecors"
+	modele.Name = "HookshotDecors"
 	for nom, m in contexte.charger(place:GetService("ReplicatedStorage").Shared.Decors3D) do
 		for zone, piece in m.pieces do
 			local p = Instance.new("MeshPart")

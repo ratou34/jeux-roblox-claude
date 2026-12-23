@@ -86,7 +86,7 @@ end
 -- Pendant le duel : le score des manches, en haut au centre
 --------------------------------------------------------------------------------
 
-local gui, racine = UI.ecran("DuelVelocite", 3)
+local gui, racine = UI.ecran("DuelHookshot", 3)
 gui.Enabled = false
 
 local haut = UI.boite({ Size = UDim2.fromOffset(330, 90), Position = UDim2.new(0.5, 0, 0, 20), AnchorPoint = Vector2.new(0.5, 0) }, racine)

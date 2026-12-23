@@ -1,5 +1,5 @@
 # 🗺️ Dessine le plan (vu du dessus) de chaque carte à partir de sa vraie géométrie.
-#   lune run tests/cartes.luau build/Velocite.rbxlx dossier   et   lune run tests/arenes_duel.luau build/Velocite.rbxlx dossier
+#   lune run tests/cartes.luau build/Hookshot.rbxlx dossier   et   lune run tests/arenes_duel.luau build/Hookshot.rbxlx dossier
 #   puis   python3 tests/plans_cartes.py dossier
 import json, math, sys
 MAX, DEMI = 120, 262

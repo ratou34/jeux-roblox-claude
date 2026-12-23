@@ -622,6 +622,8 @@ function Faux.creer(chemin)
 	donnees[service("AssetService")].extra = {}
 	donnees[service("HttpService")].extra = { GenerateGUID = function() return tostring(math.random(1, 2 ^ 30)) end, JSONEncode = function(_, t) return require("@lune/serde").encode("json", t) end, JSONDecode = function(_, t) return require("@lune/serde").decode("json", t) end }
 	donnees[service("StarterGui")].extra = {}
+	-- LANGUE=en lune run … : un joueur anglais
+	donnees[service("LocalizationService")].extra = { RobloxLocaleId = if require("@lune/process").env.LANGUE == "en" then "en-us" else "fr-fr" }
 	donnees[services.ReplicatedFirst].extra = { RemoveDefaultLoadingScreen = vide }
 	-- les listes partagées entre serveurs : F.memoire (la même table pour deux simulateurs), F.memoirePanne
 	donnees[service("MemoryStoreService")].extra = { GetSortedMap = function(_, nom)
@@ -860,12 +862,14 @@ function Faux.creer(chemin)
 	end
 	F.visible = visible
 	-- clique sur le bouton (ou la zone cliquable) qui contient ce texte
+	local ENV = require("@lune/process").env
 	function F.cliquer(texte, numero)
 		local n = 0
+		if ENV.LANGUE == "en" then texte = F.requerirClient(F.client.Langue).traduire(texte) end
 		for _, o in J:FindFirstChild("PlayerGui"):GetDescendants() do
 			if (donnees[o].classe == "TextLabel" or donnees[o].classe == "TextButton") and string.find(o.Text, texte, 1, true) and visible(o) then
 				local b = if donnees[o].classe == "TextButton" then o else nil
-				local p = donnees[o].parent
+				local p = o -- (un mot peut avoir sa propre zone à cliquer)
 				while p and not b and donnees[p].classe ~= "ScreenGui" do
 					if donnees[p].classe == "TextButton" then b = p break end
 					for _, e in donnees[p].enfants do if donnees[e].classe == "TextButton" and e.Text == "" and donnees[e].props.ZIndex == 20 then b = e end end
@@ -879,6 +883,7 @@ function Faux.creer(chemin)
 		end
 		error(`rien à cliquer avec « {texte} »`, 2)
 	end
+	function F.cliquerEn(texte) return F.cliquer(F.requerirClient(F.client.Langue).traduire(texte)) end
 	-- tous les boutons qu'on voit (tests/singe.luau)
 	function F.boutons()
 		local r = {}
@@ -896,6 +901,18 @@ function Faux.creer(chemin)
 		return r
 	end
 	-- pour chercher les fuites (tests/longue_session.luau) : tâches en attente, et écouteurs branchés sur les objets qui durent
+	-- JOURNAL=fichier : note tous les textes vus pendant le test (avec LANGUE=en : ce qui n'est pas traduit)
+	if ENV.JOURNAL then
+		local avancer, vus, liste, prochain = F.avancer, {}, {}, 0
+		function F.avancer(...)
+			avancer(...)
+			if F.horloge < prochain then return end
+			prochain = F.horloge + 0.3
+			local n = #liste
+			for _, t in F.textes() do if not vus[t] then vus[t] = true table.insert(liste, (string.gsub(t, "\n", "\\n"))) end end
+			if #liste > n then require("@lune/fs").writeFile(ENV.JOURNAL, table.concat(liste, "\n")) end
+		end
+	end
 	function F.taches()
 		local par = {}
 		for _, t in file do

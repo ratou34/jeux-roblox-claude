@@ -1,6 +1,6 @@
 -- 🐒 LE SINGE : il clique partout, appuie sur tout et envoie n'importe quoi au serveur. Aucune erreur permise,
 -- et à la fin le jeu doit encore marcher normalement.
---   lune run tests/singe.luau build/Velocite.rbxlx [graine] [actions]
+--   lune run tests/singe.luau build/Hookshot.rbxlx [graine] [actions]
 local process = require("@lune/process")
 local F = require("./faux_roblox").creer(process.args[1])
 local Vector3 = require("@lune/roblox").Vector3
@@ -38,7 +38,7 @@ local function nImporteQuoi()
 	return un({ 0, -1, 3, 1e18, 0 / 0, 1 / 0, "", "1V1", "2V2", "Folie", "Pulsar", "Surprise", "Sas", string.rep("x", 300), true, false, {}, { { d = 1 } }, { d = Vector3.new(0 / 0, 0, 0), x = 4 }, Vector3.new(0, 1, 0), Vector3.new(0 / 0, 0, 0), J, RS, "nil" })
 end
 local function argument() local v = nImporteQuoi() return if v == "nil" then nil else v end
-local ACTIONS = { "VelociteDash", "VelociteGlisser", "VelociteGrappin", "VelociteRecharge", "VelociteSaut", "VelociteSprint", "VelociteTir", "VelociteVisee" }
+local ACTIONS = { "HookshotDash", "HookshotGlisser", "HookshotGrappin", "HookshotRecharge", "HookshotSaut", "HookshotSprint", "HookshotTir", "HookshotVisee" }
 local TOUCHES = { "One", "Two", "Three", "Four", "Tab", "M", "F", "B", "N", "P", "H", "C", "E", "K", "R", "Q", "T", "Y", "Escape", "Space", "ButtonA", "ButtonB", "ButtonY", "ButtonX", "ButtonStart", "ButtonSelect", "ButtonL1", "ButtonR1", "DPadUp", "DPadDown", "DPadLeft", "DPadRight", "W", "S" }
 local remotes, demandes = {}, {}
 for _, r in RS.Remotes:GetChildren() do table.insert(if r.ClassName == "RemoteFunction" then demandes else remotes, r) end

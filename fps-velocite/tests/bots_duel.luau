@@ -1,6 +1,6 @@
 -- 🤖 Des bots en duel dans une arène (2V2, avec un joueur immobile à couvert) : bougent-ils, se trouvent-ils,
 -- finissent-ils les manches avant la mort subite ?
---   lune run tests/bots_duel.luau build/Velocite.rbxlx <arène> [manches] [graine] [règle de la Folie du jour]
+--   lune run tests/bots_duel.luau build/Hookshot.rbxlx <arène> [manches] [graine] [règle de la Folie du jour]
 local process = require("@lune/process")
 local Faux = require("./faux_roblox")
 local F = Faux.creer(process.args[1])

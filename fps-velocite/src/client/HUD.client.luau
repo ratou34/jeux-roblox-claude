@@ -31,7 +31,7 @@ local Viseur = require(script.Parent.Viseur)
 
 local joueur = Players.LocalPlayer
 local camera = workspace.CurrentCamera
-local gui, racine = UI.ecran("HUDVelocite", 1)
+local gui, racine = UI.ecran("HUDHookshot", 1)
 
 local MILIEU = Vector2.new(0.5, 0.5)
 local CENTRE = UDim2.fromScale(0.5, 0.5)

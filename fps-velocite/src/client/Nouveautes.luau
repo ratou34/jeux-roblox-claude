@@ -18,7 +18,7 @@ local occupe = false
 local DUREE = 2.8
 local CACHE = UDim2.new(0.5, 0, 0, -90)
 
-local _, racine = UI.ecran("NouveautesVelocite", 30)
+local _, racine = UI.ecran("NouveautesHookshot", 30)
 local cadre = UI.cadre({ Size = UDim2.fromOffset(520, 72), Position = CACHE, AnchorPoint = Vector2.new(0.5, 0), BackgroundColor3 = UI.PANNEAU, Visible = false }, racine)
 UI.arrondi(cadre)
 local bord = UI.cadre({ Size = UDim2.new(0, 5, 1, 0) }, cadre)

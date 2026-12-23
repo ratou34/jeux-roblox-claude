@@ -1,4 +1,4 @@
-# Session autonome — VÉLOCITÉ
+# Session autonome — HOOKSHOT
 
 - **Début** : 22 décembre 2026, 22 h 16 (UTC)
 - **Heure limite** : 23 décembre 2026, 8 h 16 (UTC), puis on continue jusqu'à ce que le propriétaire dise stop
@@ -6,7 +6,7 @@
 
 ## État initial
 
-- Dernier commit : ID Roblox des fichiers VelociteSkins6 et 7, dépôt propre.
+- Dernier commit : ID Roblox des fichiers HookshotSkins6 et 7, dépôt propre.
 - 23 000 lignes de Luau, 5 cartes, 4 armes, 27 skins, bots, économie sauvegardée.
 - Tests au départ : tous réussis (partie complète, tirs, bots, économie, 27 skins, 5 cartes).
 
@@ -50,13 +50,13 @@
 | 5 | Centre d'entraînement : tutoriel et 2 parcours chronométrés | ✅ |
 | 6 | Bots : cible partagée, fuite, soins, dash, glissade, niveau qui s'adapte | ✅ |
 | 7 | Mode **Surtension** (le noyau : plus on va vite, plus on marque) | ✅ |
-| 8 | Nouvelle carte **Base boréale** (canyon de glace, brise-glace, luge) | ✅ avec 34 modèles Blender (`VelociteDecors2.glb`) |
+| 8 | Nouvelle carte **Base boréale** (canyon de glace, brise-glace, luge) | ✅ avec 34 modèles Blender (`HookshotDecors2.glb`) |
 | 9 | 15 nouveaux cosmétiques : 6 éliminations, 5 traînées, 4 cordes | ✅ |
 | 10 | README à jour ; bilan | en cours |
 | 11 | Toutes les icônes refaites (45 dessins, scènes 3D, pièce d'or) | ✅ |
 | 12 | **Duels 1V1 et 2V2 au cœur du jeu** : recherche, manches, mort subite, rangs, défis entre amis | ✅ |
 | 13 | **6 arènes de duel** symétriques | ✅ |
-| 14 | 5 nouveaux skins : Shogun, Phoenix, Géode, Pixel Arcade, Fenrir | ✅ (`VelociteSkins8.glb`) |
+| 14 | 5 nouveaux skins : Shogun, Phoenix, Géode, Pixel Arcade, Fenrir | ✅ (`HookshotSkins8.glb`) |
 | 15 | Bots en duel : ils cherchent l'adversaire par un vrai chemin et le gardent en vue | ✅ |
 
 ## Journal
@@ -197,7 +197,7 @@
   Suite complète : 62/63 ; l'échec (`tactile`) venait du test (un bot pouvait éliminer le joueur juste avant le dash : reproduit),
   corrigé puis 8/8.
 - **12 h 09** : le propriétaire a demandé d'arrêter. Réveil automatique de chaque heure supprimé.
-- **Après la session** : le propriétaire a importé `VelociteSkins8.glb` et `VelociteDecors2.glb`, ID mis dans `Config.luau`. Dans le simulateur :
+- **Après la session** : le propriétaire a importé `HookshotSkins8.glb` et `HookshotDecors2.glb`, ID mis dans `Config.luau`. Dans le simulateur :
   les 5 skins et les 155 décors sont tous disponibles, 8 tests liés OK. À confirmer dans Studio.
 - **Poids des cartes** : compté sur les vrais modèles (Temple 1,55 million de triangles, Toits 1,5). Presque tout vient
   des façades répétées. Pas touché : il faudrait réimporter des modèles, et le gain ne se mesure que dans Studio.

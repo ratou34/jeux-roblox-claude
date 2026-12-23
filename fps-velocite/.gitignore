@@ -3,17 +3,17 @@ build/
 *.rbxlx
 sourcemap.json
 *.blend1
-# Textures cuites : déjà incluses dans VelociteArmes.glb (refaites par blender/generer_armes.py)
+# Textures cuites : déjà incluses dans HookshotArmes.glb (refaites par blender/generer_armes.py)
 blender/export/textures_armes/
-blender/export/VelociteArmes.blend
+blender/export/HookshotArmes.blend
 blender/apercus/armes/forme_*.png
 # Rendus individuels (la planche et les gros plans suffisent)
 blender/apercus/armes/Pulsar_*.png
 blender/apercus/armes/Eventail_*.png
 blender/apercus/armes/Comete_*.png
 blender/apercus/armes/Aiguille_*.png
-# Reliefs cuits, rangés avant l'assemblage dans VelociteSkins2/3/4.glb
+# Reliefs cuits, rangés avant l'assemblage dans HookshotSkins2/3/4.glb
 blender/export/ornements/
 blender/apercus/armes/*_relief.png
-# Décors cuits carte par carte : déjà réunis dans VelociteDecors.glb (refaits par blender/generer_decors.py)
+# Décors cuits carte par carte : déjà réunis dans HookshotDecors.glb (refaits par blender/generer_decors.py)
 blender/export/decors/

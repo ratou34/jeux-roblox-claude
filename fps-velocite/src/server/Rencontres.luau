@@ -67,7 +67,7 @@ local function essayer(f: () -> ()): boolean
 	local ok, err = pcall(f :: any)
 	if not ok then
 		panneJusqua = os.clock() + 60
-		warn(`[Velocite] Recherche sur les autres serveurs en pause : {err}`)
+		warn(`[Hookshot] Recherche sur les autres serveurs en pause : {err}`)
 	end
 	return ok
 end
@@ -183,7 +183,7 @@ local function voyager(mode: string, hote: string, joueurs: { Player }, reservat
 		TeleportService:TeleportAsync(game.PlaceId, joueurs, options)
 	end)
 	if not ok then
-		warn(`[Velocite] Téléportation ratée : {err}`)
+		warn(`[Hookshot] Téléportation ratée : {err}`)
 		for _, j in joueurs do
 			rater(j)
 		end
@@ -364,7 +364,7 @@ function Rencontres.demarrer(f: File)
 				if Rencontres.actif() then
 					local ok, err = pcall(regarder :: any, mode)
 					if not ok then
-						warn(`[Velocite] Recherche de duel : {err}`)
+						warn(`[Hookshot] Recherche de duel : {err}`)
 						etats[mode] = nil
 					end
 				end

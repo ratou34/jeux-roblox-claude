@@ -789,7 +789,7 @@ function Duels.lancer(modeId: string, equipes: { { Player } }, voeux: { string }
 	task.spawn(function()
 		local ok, err = pcall(jouer :: any, d)
 		if not ok then
-			warn(`[Velocite] Duel arrêté : {err}`)
+			warn(`[Hookshot] Duel arrêté : {err}`)
 		end
 		demonter(d)
 	end)

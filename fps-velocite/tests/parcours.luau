@@ -1,6 +1,6 @@
 -- ⏱️ Les parcours d'entraînement sont-ils faisables ? Un robot joue avec les vrais contrôles : depuis
 -- chaque porte, il essaie des enchaînements au hasard jusqu'à atteindre la suivante.
---   lune run tests/parcours.luau build/Velocite.rbxlx [Parcours] [essais]
+--   lune run tests/parcours.luau build/Hookshot.rbxlx [Parcours] [essais]
 local roblox = require("@lune/roblox")
 local process = require("@lune/process")
 local Sim = require("./simulateur")
@@ -87,23 +87,23 @@ for i, def in Parcours.liste do
 				local dir = platVers.Unit
 				local cotes = Vector3.new(-dir.Z, 0, dir.X)
 				if j.Etat.mode == "Grappin" then
-					if ctx.horloge - tCorde > lache then j:appuyer("VelociteSaut") j:relacher("VelociteSaut") accroche = nil end
+					if ctx.horloge - tCorde > lache then j:appuyer("HookshotSaut") j:relacher("HookshotSaut") accroche = nil end
 				elseif j.R.sol then
 					tAir, tMur, sauts = nil, nil, 0
 					local bord = monde:rayon(p + dir * marge, Vector3.new(0, -9, 0)) == nil
-					if glisse and j.Etat.mode == "Sol" and j.Etat.vitesse > 25 and math.random() < 0.05 then j:appuyer("VelociteGlisser") end
-					if bord then j:appuyer("VelociteSaut") j:relacher("VelociteSaut") sauts = 1 tAir = ctx.horloge end
+					if glisse and j.Etat.mode == "Sol" and j.Etat.vitesse > 25 and math.random() < 0.05 then j:appuyer("HookshotGlisser") end
+					if bord then j:appuyer("HookshotSaut") j:relacher("HookshotSaut") sauts = 1 tAir = ctx.horloge end
 				elseif j.Etat.mode == "Mur" then
 					tMur = tMur or ctx.horloge
 					if ctx.horloge - tMur > mur then
-						j:appuyer("VelociteSaut") j:relacher("VelociteSaut") tMur = nil rebond += 1 cote = -cote tAir = ctx.horloge sauts = 1
+						j:appuyer("HookshotSaut") j:relacher("HookshotSaut") tMur = nil rebond += 1 cote = -cote tAir = ctx.horloge sauts = 1
 					end
 				else
 					tMur = nil
 					tAir = tAir or ctx.horloge
 					local dt = ctx.horloge - tAir
-					if sauts == 1 and dt > delai2 then j:appuyer("VelociteSaut") j:relacher("VelociteSaut") sauts = 2 end
-					if dt > dash and dt < dash + 0.05 then j:appuyer("VelociteDash") end
+					if sauts == 1 and dt > delai2 then j:appuyer("HookshotSaut") j:relacher("HookshotSaut") sauts = 2 end
+					if dt > dash and dt < dash + 0.05 then j:appuyer("HookshotDash") end
 					if dt > corde and not accroche then
 						local mieux, score = nil, 1e9
 						for _, g in grappins do
@@ -116,7 +116,7 @@ for i, def in Parcours.liste do
 							accroche = mieux
 							j.regard = (mieux - (p + Vector3.new(0, 1.5, 0))).Unit
 							j:avancer(1 / 60)
-							j:appuyer("VelociteGrappin") j:relacher("VelociteGrappin")
+							j:appuyer("HookshotGrappin") j:relacher("HookshotGrappin")
 							tCorde = ctx.horloge
 						end
 					end

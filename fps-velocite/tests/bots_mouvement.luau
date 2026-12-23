@@ -1,5 +1,5 @@
 -- 🏃 Comment bougent les bots dans la grande arène ? Arrêts, vitesse, figures, chemin parcouru.
---   lune run tests/bots_mouvement.luau build/Velocite.rbxlx [carte] [secondes] [graine]
+--   lune run tests/bots_mouvement.luau build/Hookshot.rbxlx [carte] [secondes] [graine]
 local process = require("@lune/process")
 local F = require("./faux_roblox").creer(process.args[1])
 local duree = tonumber(process.args[3]) or 25
