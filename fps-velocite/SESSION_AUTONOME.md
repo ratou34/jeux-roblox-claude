@@ -164,6 +164,11 @@
   qui obligeaient à quitter les duels (3 parties, 2 podiums) sont remplacés par trois défis de duel (gagner un 2V2, 2 manches parfaites,
   2 tours de la Coupe). 9 tests liés : OK.
 - **8 h 04** : la Coupe existe aussi en **2V2**, avec un coéquipier bot : deux tuiles dorées à l'accueil, sous 1V1 et 2V2.
+- **8 h 35** : monter de rang est fêté sur l'écran de fin (blason qui bondit, losanges et éclats, bandeau « RANG OR »). Le simulateur
+  ne joue pas les animations : leur mouvement est à voir dans Studio. Nouveau test `longue_session` : plusieurs duels à la suite,
+  on compte les objets, les écouteurs et les tâches pour repérer les fuites (stable de 3 à 12 duels ; essai sur 30 en cours).
+  Test des enchaînements rendu fiable (le joueur pouvait être éliminé par un bot : 1 raté sur 8, puis 16/16).
+  Suite complète sur la version de 8 h 05 : 56/56.
 - **Poids des cartes** : compté sur les vrais modèles (Temple 1,55 million de triangles, Toits 1,5). Presque tout vient
   des façades répétées. Pas touché : il faudrait réimporter des modèles, et le gain ne se mesure que dans Studio.
 

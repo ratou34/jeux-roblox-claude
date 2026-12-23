@@ -57,7 +57,7 @@ function Faux.creer(chemin)
 		delay = function(d, f, ...) local a = table.pack(...) table.insert(file, { a = F.horloge + (d or 0), f = function() lancer(f, table.unpack(a, 1, a.n)) end }) end,
 		wait = function(d)
 			local fil, debut = coroutine.running(), F.horloge
-			table.insert(file, { a = F.horloge + math.max(d or 0, 1 / 60), f = function() reprendre(fil, F.horloge - debut) end })
+			table.insert(file, { a = F.horloge + math.max(d or 0, 1 / 60), fil = fil, f = function() reprendre(fil, F.horloge - debut) end })
 			return coroutine.yield()
 		end,
 		cancel = function() end,
@@ -812,6 +812,29 @@ function Faux.creer(chemin)
 			if (donnees[o].classe == "TextLabel" or donnees[o].classe == "TextButton") and o.Text ~= "" and visible(o) then table.insert(r, o.Text) end
 		end
 		return r
+	end
+	-- pour chercher les fuites (tests/longue_session.luau) : tâches en attente, et écouteurs branchés sur les objets qui durent
+	function F.taches()
+		local par = {}
+		for _, t in file do
+			local ou = if t.fil then (debug.traceback(t.fil):match("[^\n]*Lune[^\n]*") or debug.traceback(t.fil):match("[^\n]+\n([^\n]+)") or debug.traceback(t.fil)) else "delay/defer"
+			par[ou] = (par[ou] or 0) + 1
+		end
+		return #file, par
+	end
+	function F.ecouteurs()
+		local n, par = 0, {}
+		local function ajouter(o)
+			for nom, x in donnees[o].signaux or {} do
+				if type(x) == "table" and x.liste then n += #x.liste par[o.Name .. "." .. nom] = (par[o.Name .. "." .. nom] or 0) + #x.liste end
+			end
+		end
+		for _, nom in { "Players", "RunService", "UserInputService", "ReplicatedStorage", "Lighting", "SoundService", "CollectionService", "Workspace" } do
+			local o = F.service(nom) ajouter(o)
+			if nom == "ReplicatedStorage" or nom == "SoundService" then for _, d in o:GetDescendants() do ajouter(d) end end
+		end
+		ajouter(F.joueur) for _, d in F.joueur.PlayerGui:GetDescendants() do ajouter(d) end
+		return n, par
 	end
 	return F
 end

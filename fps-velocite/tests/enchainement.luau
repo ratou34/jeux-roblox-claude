@@ -13,6 +13,8 @@ local serveur = F.service("ServerScriptService").Serveur
 local Combat, Profil, Combattants = F.requerirServeur(serveur.Combat), F.requerirServeur(serveur.Profil), F.requerirServeur(RS.Shared.Combattants)
 local Economie, Style = F.requerirServeur(RS.Shared.Economie), F.requerirServeur(RS.Shared.Style)
 local J, R = F.joueur, RS.Remotes
+-- (les bots se battent autour : le joueur doit rester en vie pendant tout le test)
+do local h = J.Character.Humanoid if h.Health <= 0 then F.avancer(6) h = J.Character.Humanoid end h.MaxHealth = 1e6 h.Health = 1e6 end
 local function stat(nom) return Profil.donnees(J).stats[nom] or 0 end
 
 -- les règles

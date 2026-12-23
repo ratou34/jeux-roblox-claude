@@ -27,6 +27,7 @@ local Eclairage = require(Client.Eclairage)
 local Entrees = require(Client.Entrees)
 local Etat = require(Client.Etat)
 local Icones = require(Client.Icones)
+local Nouveautes = require(Client.Nouveautes)
 local RangUI = require(Client.RangUI)
 local Scores = require(Client.Scores)
 local Survol = require(Client.Survol)
@@ -574,7 +575,8 @@ local function montrerFin(r: any)
 				local prochain = Rangs.liste[i + 1]
 				finSuivant.Text = if suivant and prochain then `Encore {suivant - n} pour {prochain.nom}` else "Tu es au sommet"
 				if i > iAvant then
-					Sons.jouer("serie", { groupe = "Interface" })
+					RangUI.feter(finBlason, rang.couleur)
+					Nouveautes.dire("medaille", `RANG {UI.majuscules(rang.nom)}`, "Tu montes de rang, bravo !", rang.couleur:Lerp(UI.BLANC, 0.25))
 				end
 				dernier = n
 			end

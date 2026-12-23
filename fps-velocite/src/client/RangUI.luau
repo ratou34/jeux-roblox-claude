@@ -45,4 +45,32 @@ function RangUI.blason(parent: Instance, taille: number, proprietes: UI.Propriet
 	}
 end
 
+-- Un rang de plus : le blason bondit, des losanges s'ouvrent autour et des éclats partent de tous les côtés
+function RangUI.feter(blason: Blason, couleur: Color3)
+	local cadre = blason.cadre
+	local taille = cadre.Size.X.Offset
+	local z = cadre.ZIndex + 2
+	local clair = couleur:Lerp(UI.BLANC, 0.35)
+	local fete = UI.boite({ Size = UDim2.fromScale(1, 1), ZIndex = z }, cadre)
+	local echelle = UI.creer("UIScale", { Scale = 1.5 }, cadre)
+	UI.anim(echelle, 0.45, { Scale = 1 }, Enum.EasingStyle.Back)
+	for i = 1, 3 do
+		local l = UI.cadre({ Size = UDim2.fromOffset(taille * 0.5, taille * 0.5), Position = CENTRE, AnchorPoint = MILIEU, Rotation = 45, BackgroundTransparency = 1, ZIndex = z }, fete)
+		local trait = UI.contour(l, clair, 0, 6)
+		local duree = 0.5 + i * 0.16
+		UI.anim(l, duree, { Size = UDim2.fromOffset(taille * (0.9 + i * 0.45), taille * (0.9 + i * 0.45)) }, Enum.EasingStyle.Quint)
+		UI.anim(trait, duree, { Transparency = 1, Thickness = 0 }, Enum.EasingStyle.Quad)
+	end
+	for i = 1, 14 do
+		local a = i * 2 * math.pi / 14 + math.random() * 0.3
+		local loin, cote = taille * (0.75 + math.random() * 0.6), taille * (0.05 + math.random() * 0.05)
+		local e = UI.cadre({ Size = UDim2.fromOffset(cote, cote), Position = CENTRE, AnchorPoint = MILIEU, Rotation = 45, BackgroundColor3 = if i % 3 == 0 then UI.BLANC else clair, ZIndex = z }, fete)
+		UI.anim(e, 0.7 + math.random() * 0.4, { Position = UDim2.new(0.5, math.cos(a) * loin, 0.5, math.sin(a) * loin), Rotation = 225, BackgroundTransparency = 1 }, Enum.EasingStyle.Quint)
+	end
+	task.delay(1.3, function()
+		fete:Destroy()
+		echelle:Destroy()
+	end)
+end
+
 return RangUI
