@@ -13,6 +13,7 @@ local function vu(t) return table.concat(F.textes(), "|"):find(t, 1, true) ~= ni
 local function config() local id = J:GetAttribute("Duel") return id and RS.Duels:FindFirstChild(id) end
 local function bot() for _, b in Combattants.bots() do if b:GetAttribute("Duel") == J:GetAttribute("Duel") then return b end end end
 local function attendre(f, duree) local t = F.horloge while not f() and F.horloge - t < duree do F.avancer(0.1) end return f() end
+local parfaites = { [true] = 0, [false] = 0 }
 -- finit le duel en cours, gagné ou perdu, et attend l'écran de fin
 local function finir(gagner)
 	while true do
@@ -22,6 +23,13 @@ local function finir(gagner)
 		local b = bot()
 		if gagner then Combat.infliger(b, 500, J, "Pulsar") else Combat.infliger(J, 500, b, "Pulsar") end
 		F.avancer(0.3)
+		if gagner and c:GetAttribute("Etat") == "FinManche" then
+			-- une manche sur deux : touché avant, donc pas parfaite
+			parfaites[vu("MANCHE PARFAITE")] += 1
+			attendre(function() return c:GetAttribute("Etat") == "EnCours" end, 14) F.avancer(0.2)
+			Combat.infliger(J, 10, bot(), "Pulsar") Combat.infliger(bot(), 500, J, "Pulsar") F.avancer(0.3)
+			if c:GetAttribute("Etat") == "FinManche" then parfaites[vu("MANCHE PARFAITE")] += 1 verifier(vu("MANCHE GAGNÉE"), "touché : manche gagnée, mais pas parfaite") end
+		end
 		if c:GetAttribute("Etat") == "Fin" then break end
 	end
 	return attendre(function() return vu("MENU") and (vu("VICTOIRE") or vu("DÉFAITE") or vu("CHAMPION")) end, 25)
@@ -63,6 +71,8 @@ F.cliquer("NOUVELLE COUPE") verifier(lancee(), "on recommence") F.avancer(1) F.d
 F.avancer(6) F.dire(J, RS.Remotes.Duel, "coupe") verifier(lancee(), "relancée") finir(true) F.avancer(8) verifier(J:GetAttribute("Coupe") == 2, "quart gagné")
 F.cliquer("MENU") F.avancer(1) F.dire(J, RS.Remotes.Duel, "chercher", "1V1") verifier(lancee() and J:GetAttribute("Coupe") == nil and config():GetAttribute("Coupe") == nil and config():GetAttribute("Manches") == 5, "un autre duel abandonne la Coupe")
 F.dire(J, RS.Remotes.Duel, "coupe") F.avancer(1) verifier(config():GetAttribute("Coupe") == nil, "pas de Coupe pendant un duel")
+verifier(parfaites[true] >= 4 and stats.manches_parfaites >= parfaites[true], `manches parfaites annoncées et comptées ({parfaites[true]}, puis {stats.manches_parfaites} au total)`)
+verifier(stats.tours_coupe == 4, "quatre tours gagnés en tout")
 verifier(stats.coupes == 1, "une seule Coupe comptée")
 if ecrire then ecrire() end
 for i, e in F.erreurs do if type(i) == "number" then print("  💥 " .. e) rate += 1 end end

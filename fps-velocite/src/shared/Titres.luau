@@ -26,6 +26,7 @@ local BRUT: { { any } } = {
 	{ "aiguille", "Œil de lynx", "Rare", "elims_Aiguille", 100, "Élimine à l'Aiguille" },
 	{ "serie5", "En feu", "Épique", "meilleure_serie_duels", 5, "Gagne des duels d'affilée" },
 	{ "champion", "Champion", "Épique", "coupes", 1, "Gagne la Coupe" },
+	{ "fantome", "Fantôme", "Épique", "manches_parfaites", 30, "Gagne des manches sans être touché" },
 	{ "tetes", "Chirurgien", "Épique", "tetes", 150, "Élimine d'un tir dans la tête" },
 	{ "faucon", "Faucon", "Épique", "elims_air", 100, "Élimine en étant en l'air" },
 	{ "courant", "Courant d'air", "Épique", "elims_style", 150, "Élimine en plein enchaînement" },

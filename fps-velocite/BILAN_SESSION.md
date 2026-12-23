@@ -1,7 +1,7 @@
 # Bilan de la session — VÉLOCITÉ
 
 Travail commencé le 22 décembre à 22 h 16 (UTC). Ce bilan est mis à jour au fur et à mesure ; la dernière mise à jour
-date du 23 décembre, 5 h 15 (UTC), soit environ 7 heures de travail.
+date du 23 décembre, 7 h 45 (UTC), soit environ 9 h 30 de travail.
 
 ## Ce qui est nouveau dans le jeu
 
@@ -18,7 +18,8 @@ date du 23 décembre, 5 h 15 (UTC), soit environ 7 heures de travail.
 - **La Coupe** : quart, demi, finale, contre des adversaires de plus en plus forts. La première gagnée chaque jour offre un coffre.
 - **Les bots de duel ont un style** : Fonceur, Acrobate, Tireur ou Malin, annoncé avant le combat avec un conseil pour le battre.
 - L'écran « VS » montre **ton plus beau skin en 3D**, et celui de l'adversaire.
-- **22 titres à gagner** (« Faucon », « Intouchable »…), affichés sous ton nom avant le duel. Ils se choisissent dans PROFIL, onglet TITRES.
+- **Manche parfaite** : gagne sans être touché, tu as une annonce dorée et un bonus. Les défis du jour peuvent tous se faire en duel.
+- **23 titres à gagner** (« Faucon », « Intouchable »…), affichés sous ton nom avant le duel. Ils se choisissent dans PROFIL, onglet TITRES.
 - À la fin, on revoit **l'action finale au ralenti**.
 - Le profil montre ton rang et tes **8 derniers duels**.
 - Ta **série de victoires** s'affiche avant et après chaque duel.

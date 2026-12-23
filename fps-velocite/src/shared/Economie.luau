@@ -320,6 +320,7 @@ Economie.GAINS = {
 	VICTOIRE = 180,
 	PODIUM = { 0, 110, 70 }, -- 2e et 3e
 	DUEL_MANCHE = 14, -- par manche gagnée
+	DUEL_PARFAITE = 20, -- en plus : gagnée sans que personne de l'équipe soit touché
 	DUEL_VICTOIRE = 120,
 	DUEL_DEFAITE = 45, -- pour avoir joué jusqu'au bout
 	DUEL_BOTS = 0.6, -- part gagnée quand on affronte des bots
@@ -359,11 +360,10 @@ Economie.CADEAUX = {
 	{ eclats = 600, coffre = "Forge" },
 } :: { { eclats: number, coffre: string? } }
 
+-- (tous peuvent se faire en duel comme dans la grande arène)
 local DEFIS: { Defi } = {
 	{ id = "elims", texte = "Élimine 15 adversaires", mesure = "elims", but = 15, gain = 250 },
 	{ id = "tetes", texte = "Réussis 5 éliminations dans la tête", mesure = "tetes", but = 5, gain = 250 },
-	{ id = "parties", texte = "Termine 3 parties", mesure = "parties", but = 3, gain = 200 },
-	{ id = "podium", texte = "Finis 2 fois sur le podium", mesure = "podiums", but = 2, gain = 300 },
 	{ id = "serie", texte = "Fais 3 séries de 3 éliminations", mesure = "series", but = 3, gain = 250 },
 	{ id = "pulsar", texte = "10 éliminations au Pulsar", mesure = "elims_Pulsar", but = 10, gain = 200 },
 	{ id = "eventail", texte = "8 éliminations à l'Éventail", mesure = "elims_Eventail", but = 8, gain = 220 },
@@ -387,6 +387,9 @@ local DEFIS_DUEL: { Defi } = {
 	{ id = "duels", texte = "Joue 3 duels", mesure = "duels", but = 3, gain = 220 },
 	{ id = "duels_gagnes", texte = "Gagne 2 duels", mesure = "duels_gagnes", but = 2, gain = 300 },
 	{ id = "manches", texte = "Gagne 12 manches de duel", mesure = "manches", but = 12, gain = 280 },
+	{ id = "deux", texte = "Gagne un 2V2", mesure = "gagnes_2V2", but = 1, gain = 250 },
+	{ id = "parfaites", texte = "Gagne 2 manches sans être touché", mesure = "manches_parfaites", but = 2, gain = 300 },
+	{ id = "coupe", texte = "Gagne 2 tours de la Coupe", mesure = "tours_coupe", but = 2, gain = 280 },
 }
 
 function Economie.defis(jour: number): { Defi }

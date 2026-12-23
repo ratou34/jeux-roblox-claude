@@ -68,7 +68,7 @@ do
 	perso.Humanoid.Health = 100
 end
 tuer(lui, J) F.avancer(0.3)
-verifier(etat() == "FinManche" and config():GetAttribute("Score1") == 1, "éliminer l'adversaire gagne la manche") verifier(vu("MANCHE GAGNÉE"), "c'est annoncé") photo("manche_gagnee")
+verifier(etat() == "FinManche" and config():GetAttribute("Score1") == 1, "éliminer l'adversaire gagne la manche") verifier(vu("MANCHE GAGNÉE") or vu("MANCHE PARFAITE"), "c'est annoncé") photo("manche_gagnee")
 verifier((Profil.donnees(J).stats.elims or 0) == avant + 1, "l'élimination est comptée")
 verifier(attendre("EnCours", 10) and config():GetAttribute("Manche") == 2, "la manche 2 commence")
 F.avancer(0.2) verifier(J.Character.HumanoidRootPart.Position.Z ~= place.Z and math.abs(J.Character.HumanoidRootPart.Position.Z - place.Z) > 40, "on a changé de côté")

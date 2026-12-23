@@ -743,7 +743,8 @@ local function surEtat()
 		elseif gagnant == 0 then
 			annoncer("ÉGALITÉ", "La manche est rejouée", UI.BLANC, 2)
 		else
-			annoncer(if moi then "MANCHE GAGNÉE" else "MANCHE PERDUE", texte, if moi then UI.VERT else UI.ROUGE, 2)
+			local parfaite = moi and lire("Parfaite") == true
+			annoncer(if parfaite then "MANCHE PARFAITE" elseif moi then "MANCHE GAGNÉE" else "MANCHE PERDUE", if parfaite then `{texte}   Pas une égratignure` else texte, if parfaite then UI.JAUNE elseif moi then UI.VERT else UI.ROUGE, 2)
 			Sons.jouer(if moi then "serie" else "vide", { groupe = "Interface" })
 		end
 	end

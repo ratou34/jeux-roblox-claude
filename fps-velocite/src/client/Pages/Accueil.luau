@@ -52,7 +52,7 @@ local ASTUCES = {
 -- L'icône d'un défi, selon ce qu'il compte
 local ICONES: { [string]: string } = {
 	elims = "tir", tetes = "tete", parties = "parties", podiums = "victoire", series = "serie", elims_air = "air", elims_style = "enchainement",
-	saut_mural = "mur", grappin = "grappin", glisse = "glisse", trampoline = "trampoline", parcours = "parcours", duels = "parties", duels_gagnes = "victoire", manches = "medaille", enchainements = "enchainement",
+	saut_mural = "mur", grappin = "grappin", glisse = "glisse", trampoline = "trampoline", parcours = "parcours", duels = "parties", duels_gagnes = "victoire", manches = "medaille", manches_parfaites = "vie", tours_coupe = "victoire", gagnes_2V2 = "victoire", enchainements = "enchainement",
 }
 local function iconeDefi(mesure: string): string
 	local arme = string.match(mesure, "^elims_(.+)$")

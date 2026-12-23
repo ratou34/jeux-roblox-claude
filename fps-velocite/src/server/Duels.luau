@@ -280,6 +280,7 @@ local function jouerManche(d: Duel, compte: number): number?
 	d.fige = true
 	fairePlace(d)
 	d.config:SetAttribute("MortSubite", false)
+	d.config:SetAttribute("Parfaite", false)
 	d.config:SetAttribute("Manche", d.manche)
 	phase(d, "Depart", compte)
 	attendre(d, compte)
@@ -299,7 +300,8 @@ local function jouerManche(d: Duel, compte: number): number?
 	Combat.duelsActifs[d.id] = true
 	phase(d, "EnCours", d.mode.duree)
 	local fin = os.clock() + d.mode.duree
-	local avant = os.clock()
+	local debut = os.clock()
+	local avant = debut
 	local gagnant: number? = nil
 	while true do
 		task.wait(0.05)
@@ -326,6 +328,14 @@ local function jouerManche(d: Duel, compte: number): number?
 		local a, b = vivants(d, 1), vivants(d, 2)
 		if a == 0 or b == 0 then
 			gagnant = if a > 0 then 1 elseif b > 0 then 2 else nil
+			-- manche parfaite : toute l'équipe est debout, et personne n'a pris le moindre dégât
+			local parfaite = gagnant ~= nil and t <= fin
+			for _, m in d.membres do
+				if m.equipe == gagnant and (not enVie(m.c) or Combat.dernierDegat(m.c) >= debut) then
+					parfaite = false
+				end
+			end
+			d.config:SetAttribute("Parfaite", parfaite)
 			break
 		end
 	end
@@ -455,6 +465,9 @@ end
 -- Un tour vient de finir : au suivant, ou la récompense
 local function suiteCoupe(joueur: Player, tour: number, victoire: boolean): { [string]: any }
 	local coupe = coupes[joueur]
+	if victoire then
+		Profil.compter(joueur, "tours_coupe")
+	end
 	if victoire and tour < #Modes.COUPE.TOURS and coupe then
 		coupe.tour = tour + 1
 		noterCoupe(joueur, coupe)
@@ -615,6 +628,10 @@ local function jouer(d: Duel)
 					m.manches += 1
 					Profil.compter(m.c :: Player, "manches")
 					recompenser(d, m, Economie.GAINS.DUEL_MANCHE, "Manche gagnée")
+					if d.config:GetAttribute("Parfaite") then
+						Profil.compter(m.c :: Player, "manches_parfaites")
+						recompenser(d, m, Economie.GAINS.DUEL_PARFAITE, "Manche parfaite")
+					end
 				end
 			end
 		end
