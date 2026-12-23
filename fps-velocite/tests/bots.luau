@@ -14,11 +14,11 @@ local env = table.clone(ctx.commun)
 env.workspace = setmetatable({ Raycast = function(_, o, d) return monde:rayon(o, d) end }, { __index = function(_, k) if k == "FindFirstChild" then return function(_, n) return ws:FindFirstChild(n) end end return ws[k] end })
 env.RaycastParams = { new = function() return {} end }
 local rien = setmetatable({}, { __index = function() return { FireAllClients = function() end } end })
-local vrais = { Config = true, Economie = true, Armes = true, Armes3D = true, Combattants = true }
+local vrais = { Config = true, Economie = true, Armes = true, Armes3D = true, Combattants = true, Lieux = true }
 env.game = { GetService = function(_, n) return if n == "RunService" then {} else place:GetService(n) end }
 env.require = function(m)
 	if vrais[m.Name] then return ctx.charger(m) end
-	if m.Name == "Combat" then return { arme = function() return "Pulsar" end } end
+	if m.Name == "Combat" then return { arme = function() return "Pulsar" end, diffuser = function() end } end
 	return rien
 end
 env.script = serveur.Bots

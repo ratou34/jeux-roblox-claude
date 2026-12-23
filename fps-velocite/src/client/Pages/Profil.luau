@@ -44,7 +44,12 @@ function Profil.creer(parent: Frame, aller: (string, any?) -> ())
 		end },
 		{ nom = "Tirs dans la tête", icone = "tete", lire = brut("tetes") },
 		{ nom = "Élim. en l'air", icone = "air", lire = brut("elims_air") },
-		{ nom = "Victoires", icone = "victoire", lire = brut("victoires") },
+		{ nom = "Duels gagnés", icone = "victoire", lire = function()
+			return `{UI.nombre(d.stats.duels_gagnes or 0)} / {UI.nombre(d.stats.duels or 0)}`
+		end },
+		{ nom = "Record de trophées", icone = "medaille", lire = brut("record_trophees") },
+		{ nom = "Duels gagnés d'affilée", icone = "record", lire = brut("meilleure_serie_duels") },
+		{ nom = "Victoires en grande arène", icone = "victoire", lire = brut("victoires") },
 		{ nom = "Podiums", icone = "scores", lire = brut("podiums") },
 		{ nom = "Parties jouées", icone = "parties", lire = brut("parties") },
 		{ nom = "Minutes de jeu", icone = "temps", lire = brut("minutes") },
@@ -66,7 +71,7 @@ function Profil.creer(parent: Frame, aller: (string, any?) -> ())
 		end },
 	}
 	local grille = UI.boite({ Size = UDim2.new(1, 0, 1, -42), Position = UDim2.fromOffset(0, 42) }, stats)
-	UI.creer("UIGridLayout", { CellSize = UDim2.new(1 / 3, -14, 0.2, 0), CellPadding = UDim2.fromOffset(20, 0), SortOrder = Enum.SortOrder.LayoutOrder }, grille)
+	UI.creer("UIGridLayout", { CellSize = UDim2.new(1 / 3, -14, 1 / 6, 0), CellPadding = UDim2.fromOffset(20, 0), SortOrder = Enum.SortOrder.LayoutOrder }, grille)
 	local valeurs: { TextLabel } = {}
 	for i, s in STATS do
 		local c = UI.boite({ LayoutOrder = i }, grille)

@@ -192,7 +192,7 @@ local function majFiltre()
 end
 -- une carte (ou le centre d'entraînement) vient d'arriver : on court sur ses murs, pas sur les anciens
 workspace.ChildAdded:Connect(function(enfant: Instance)
-	if enfant.Name == "Arene" or enfant.Name == "Entrainement" then
+	if enfant.Name == "Arene" or enfant.Name == "Duels" or enfant.Name == "Entrainement" then
 		majFiltre()
 	end
 end)
@@ -214,7 +214,7 @@ end
 
 -- Direction voulue par le joueur, dans le monde, longueur de 0 à 1.
 local function entreeMouvement(): Vector3
-	if Etat.menuOuvert then
+	if Etat.menuOuvert or Etat.fige then
 		return Vector3.zero
 	end
 	if controles then
@@ -1391,6 +1391,11 @@ local function agir(nom: string, debut: boolean, fin: boolean): Enum.ContextActi
 		sautMaintenu, accroupi, sprintTouche = false, false, false
 		return Enum.ContextActionResult.Pass
 	end
+	if Etat.fige and nom ~= "VelociteSprint" :: string then
+		-- avant le départ d'une manche : seul un saut gardé enfoncé compte, il part au signal
+		sautMaintenu = debut and nom == "VelociteSaut"
+		return Enum.ContextActionResult.Sink
+	end
 	if nom == "VelociteSaut" then
 		if debut then
 			sautMaintenu = true
@@ -1462,7 +1467,7 @@ ContextActionService:BindActionAtPriority("VelociteGrappin", action, false, PRIO
 -- Sur mobile, le bouton de saut de Roblox : double saut, saut mural… (le saut au sol est natif)
 local dernierJumpRequest = 0
 UserInputService.JumpRequest:Connect(function()
-	if not UserInputService.TouchEnabled or UserInputService.KeyboardEnabled or Etat.menuOuvert then
+	if not UserInputService.TouchEnabled or UserInputService.KeyboardEnabled or Etat.menuOuvert or Etat.fige then
 		return
 	end
 	local t = os.clock()

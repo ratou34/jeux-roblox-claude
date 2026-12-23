@@ -99,7 +99,7 @@ function Surtension.demarrer(marquer: (Instance, number) -> ())
 		local p = porteur
 		if p then
 			local racine = racineDe(p)
-			if not racine or not p.Parent or p:GetAttribute("Entrainement") then
+			if not racine or not p.Parent or Combattants.monde(p) ~= "" then
 				Surtension.lacher(p)
 				return
 			end
@@ -127,7 +127,7 @@ function Surtension.demarrer(marquer: (Instance, number) -> ())
 		if not noyau then
 			return
 		end
-		for _, c in Combattants.tous() do
+		for _, c in Combattants.dans("") do
 			local racine = racineDe(c)
 			if racine and (racine.Position - noyau).Magnitude < PRISE and not (c == dernierPorteur and t - lacheA < REPRISE) then
 				porteur, position = c, nil

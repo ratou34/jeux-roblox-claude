@@ -126,7 +126,7 @@ RunService.Heartbeat:Connect(function(dt)
 	if Sons.etat() ~= "ok" then
 		return
 	end
-	for _, autre in Combattants.tous() do
+	for _, autre in Combattants.autour(joueur) do
 		local perso = Combattants.personnage(autre)
 		if autre == joueur or not perso then
 			continue
@@ -256,7 +256,7 @@ local function actualiser()
 	local oeil = camera.CFrame.Position
 	local proches: { { c: Instance, d: number, racine: BasePart, perso: Model } } = {}
 	local presents: { [Instance]: boolean } = {}
-	for _, c in Combattants.tous() do
+	for _, c in Combattants.autour(joueur) do
 		if c == joueur then
 			continue
 		end

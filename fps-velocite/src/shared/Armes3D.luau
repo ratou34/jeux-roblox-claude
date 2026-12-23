@@ -235,6 +235,21 @@ local skins: { Skin } = {
 	{ id = "PhantomReaper", nom = "Phantom Reaper", rarete = "Ultime", couleurRarete = Color3.fromRGB(255, 20, 60), neon = Color3.fromRGB(50, 255, 205), verre = Color3.fromRGB(120, 255, 225),
 		description = "Le faucheur attend sous sa capuche, avec sa faux, ses chaînes et son voile de fantôme.", paquet = 7,
 		secours = { { couleur = Color3.fromRGB(26, 30, 38), materiau = "Fabric" }, { couleur = Color3.fromRGB(58, 62, 70), materiau = "Metal" }, { couleur = Color3.fromRGB(22, 26, 32), materiau = "Fabric" }, { couleur = Color3.fromRGB(120, 132, 142), materiau = "Metal" } } },
+	{ id = "Shogun", nom = "Shogun", rarete = "Ultime", couleurRarete = Color3.fromRGB(255, 20, 60), neon = Color3.fromRGB(255, 110, 160), verre = Color3.fromRGB(255, 170, 200),
+		description = "Le masque d'un démon des légendes, en laque rouge et or, devant deux sabres croisés.", paquet = 8,
+		secours = { { couleur = Color3.fromRGB(150, 22, 30), materiau = "SmoothPlastic" }, { couleur = Color3.fromRGB(44, 40, 44), materiau = "Metal" }, { couleur = Color3.fromRGB(30, 24, 28), materiau = "Fabric" }, { couleur = Color3.fromRGB(250, 190, 70), materiau = "Foil" } } },
+	{ id = "Phoenix", nom = "Phoenix", rarete = "Ultime", couleurRarete = Color3.fromRGB(255, 20, 60), neon = Color3.fromRGB(255, 176, 40), verre = Color3.fromRGB(255, 214, 120),
+		description = "L'oiseau de feu renaît de ses cendres : ses ailes s'ouvrent sur toute l'arme, plume par plume.", paquet = 8,
+		secours = { { couleur = Color3.fromRGB(206, 60, 22), materiau = "SmoothPlastic" }, { couleur = Color3.fromRGB(120, 58, 38), materiau = "Metal" }, { couleur = Color3.fromRGB(56, 22, 22), materiau = "Fabric" }, { couleur = Color3.fromRGB(255, 176, 60), materiau = "Foil" } } },
+	{ id = "Geode", nom = "Géode", rarete = "Ultime", couleurRarete = Color3.fromRGB(255, 20, 60), neon = Color3.fromRGB(205, 95, 255), verre = Color3.fromRGB(214, 150, 255),
+		description = "Une roche fendue en deux, pleine d'améthystes, puis recollée avec de l'or.", paquet = 8,
+		secours = { { couleur = Color3.fromRGB(56, 54, 62), materiau = "Slate" }, { couleur = Color3.fromRGB(62, 60, 70), materiau = "Metal" }, { couleur = Color3.fromRGB(40, 30, 52), materiau = "Fabric" }, { couleur = Color3.fromRGB(250, 194, 84), materiau = "Foil" } } },
+	{ id = "PixelArcade", nom = "Pixel Arcade", rarete = "Mythique", couleurRarete = Color3.fromRGB(255, 60, 60), neon = Color3.fromRGB(70, 255, 150), verre = Color3.fromRGB(120, 255, 190),
+		description = "Un fantôme couronné sort de l'écran d'une vieille borne d'arcade, pixel par pixel.", paquet = 8,
+		secours = { { couleur = Color3.fromRGB(36, 28, 84), materiau = "SmoothPlastic" }, { couleur = Color3.fromRGB(52, 48, 82), materiau = "Metal" }, { couleur = Color3.fromRGB(28, 24, 52), materiau = "SmoothPlastic" }, { couleur = Color3.fromRGB(255, 200, 60), materiau = "SmoothPlastic" } } },
+	{ id = "Fenrir", nom = "Fenrir", rarete = "Ultime", couleurRarete = Color3.fromRGB(255, 20, 60), neon = Color3.fromRGB(150, 205, 255), verre = Color3.fromRGB(190, 225, 255),
+		description = "Le loup géant des légendes du Nord a brisé sa chaîne : bois noirci, fer forgé et runes gelées.", paquet = 8,
+		secours = { { couleur = Color3.fromRGB(70, 48, 36), materiau = "Wood" }, { couleur = Color3.fromRGB(78, 82, 90), materiau = "Metal" }, { couleur = Color3.fromRGB(78, 52, 36), materiau = "Fabric" }, { couleur = Color3.fromRGB(150, 160, 174), materiau = "Metal" } } },
 }
 
 return {

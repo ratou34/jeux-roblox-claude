@@ -36,6 +36,7 @@ verifier(vu("APPRENDRE À JOUER"), "un nouveau joueur se voit proposer le tutori
 F.cliquer("APPRENDRE À JOUER") F.avancer(0.6)
 verifier(vu("PREMIERS PAS") and vu("LA FAILLE") and vu("VERTIGE") and vu("à prendre"), "la page des parcours") photo("page")
 verifier(ws:FindFirstChild("Entrainement") == nil, "rien n'est construit tant que personne n'y va")
+local nova = F.ajouterJoueur("Nova") F.dire(nova, RS.Remotes.Rejoindre) F.avancer(1) -- quelqu'un joue dans la grande arène
 F.cliquer("COMMENCER") F.avancer(2)
 local Etat = F.requerirClient(F.client.Etat)
 verifier(Etat.entrainement == "Decouverte" and not Etat.menuOuvert, "le parcours commence")

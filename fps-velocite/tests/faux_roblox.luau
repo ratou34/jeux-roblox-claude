@@ -329,7 +329,7 @@ function Faux.creer(chemin)
 	-- RemoteEvent / RemoteFunction (un seul joueur)
 	local function copie(...) return ... end
 	function M.FireServer(r, ...) local a = table.pack(...) task.defer(function() F.messages = (F.messages or 0) + 1 sig(r, "OnServerEvent"):tirer(F.joueur, table.unpack(a, 1, a.n)) end) end
-	function M.FireClient(r, j, ...) assert(donnees[j].classe == "Player") local a = table.pack(copie(...)) task.defer(function() sig(r, "OnClientEvent"):tirer(table.unpack(a, 1, a.n)) end) end
+	function M.FireClient(r, j, ...) assert(donnees[j].classe == "Player") if j ~= F.joueur then local l = F.recus or {} F.recus = l table.insert(l, { j, r.Name, ... }) return end local a = table.pack(copie(...)) task.defer(function() sig(r, "OnClientEvent"):tirer(table.unpack(a, 1, a.n)) end) end
 	function M.FireAllClients(r, ...) local a = table.pack(...) task.defer(function() sig(r, "OnClientEvent"):tirer(table.unpack(a, 1, a.n)) end) end
 	function M.InvokeServer(r, ...) task.wait(0.05) return donnees[r].props.OnServerInvoke(F.joueur, ...) end
 
@@ -377,7 +377,24 @@ function Faux.creer(chemin)
 	function F.retirerTags(o) for t, l in tags do local k = table.find(l, o) if k then table.remove(l, k) sTag("-", t):tirer(o) end end end
 
 	-- monde : on lance les rayons dans la carte
-	local monde, mondePour, mondeN = nil, nil, 0
+	-- un « monde » par lieu : la carte, chaque arène de duel, le centre d'entraînement
+	local mondes = {}
+	local function mondeDe(lieu)
+		local m, n = mondes[lieu], #lieu:GetChildren()
+		if not m or m.n ~= n then
+			local l, a, b = {}, V3.new(1e6, 1e6, 1e6), V3.new(-1e6, -1e6, -1e6)
+			for _, p in lieu:GetDescendants() do
+				if estUn(p, "BasePart") and p.CanCollide and p.CanQuery then
+					table.insert(l, p)
+					local c, r = p.Position, p.Size.Magnitude / 2
+					a, b = V3.new(math.min(a.X, c.X - r), 0, math.min(a.Z, c.Z - r)), V3.new(math.max(b.X, c.X + r), 0, math.max(b.Z, c.Z + r))
+				end
+			end
+			m = { n = n, monde = Sim.monde(l), a = a, b = b }
+			mondes[lieu] = m
+		end
+		return m
+	end
 	local ws = services.Workspace
 	local camera = nouveau("Camera", ws, "Camera")
 	donnees[ws].props.CurrentCamera = camera
@@ -387,16 +404,20 @@ function Faux.creer(chemin)
 		Terrain = ws:FindFirstChild("Terrain"),
 		Raycast = function(_, o, d, params)
 			assert(typeof(o) == "Vector3" and typeof(d) == "Vector3", "Raycast : mauvais arguments")
-			local arene = ws:FindFirstChild("Arene")
-			if not arene then return nil end
-			if mondePour ~= arene or mondeN ~= #arene:GetChildren() then
-				mondePour, mondeN = arene, #arene:GetChildren()
-				local l = {}
-				for _, p in arene:GetDescendants() do if estUn(p, "BasePart") and p.CanCollide and p.CanQuery then table.insert(l, p) end end
-				monde = Sim.monde(l)
-			end
+			local lieux = {}
+			for _, nom in { "Arene", "Entrainement" } do local x = ws:FindFirstChild(nom) if x then table.insert(lieux, x) end end
+			local duels = ws:FindFirstChild("Duels")
+			if duels then for _, x in duels:GetChildren() do table.insert(lieux, x) end end
 			F.rayons = (F.rayons or 0) + 1
-			local touche = monde:rayon(o, d)
+			local touche
+			local e = o + d
+			for _, lieu in lieux do
+				local m = mondeDe(lieu)
+				if math.max(o.X, e.X) >= m.a.X and math.min(o.X, e.X) <= m.b.X and math.max(o.Z, e.Z) >= m.a.Z and math.min(o.Z, e.Z) <= m.b.Z then
+					local r = m.monde:rayon(o, d)
+					if r and (not touche or r.Distance < touche.Distance) then touche = r end
+				end
+			end
 			-- les corps : des boîtes, sauf ceux que le filtre exclut
 			local filtre = params and params.FilterDescendantsInstances or {}
 			local inclure = params and params.FilterType and tostring(params.FilterType):find("Include") ~= nil or false
@@ -428,13 +449,14 @@ function Faux.creer(chemin)
 
 	-- joueurs
 	local joueurs = service("Players")
-	local J = nouveau("Player", nil, "Testeur")
+	local function joueurFactice(nom, numero)
+	local J = nouveau("Player", nil, nom)
 	donnees[J].extra = {
-		UserId = 1, DisplayName = "Testeur",
+		UserId = numero, DisplayName = nom,
 		LoadCharacterAsync = function(j)
 			local vieux = donnees[j].props.Character
 			if vieux then vieux:Destroy() end
-			local m = nouveau("Model", nil, "Testeur")
+			local m = nouveau("Model", nil, nom)
 			local function bout(n, taille, p) local x = nouveau("Part", m, n) x.Size = taille x.CFrame = CF.new(p) return x end
 			local r = bout("HumanoidRootPart", V3.new(2, 2, 1), V0)
 			r.Transparency = 1
@@ -450,11 +472,29 @@ function Faux.creer(chemin)
 		end,
 		GetMouse = function() return {} end,
 	}
+	return J
+	end
+	local J = joueurFactice("Testeur", 1)
 	F.joueur = J
+	-- un autre joueur, vu du serveur seulement : F.dire(j, remote, …) parle à sa place, F.recus garde ce qu'on lui envoie
+	function F.ajouterJoueur(nom)
+		local j = joueurFactice(nom, #joueurs:GetPlayers() + 1)
+		j.Parent = joueurs
+		sig(joueurs, "PlayerAdded"):tirer(j)
+		return j
+	end
+	function F.dire(j, remote, ...)
+		sig(remote, "OnServerEvent"):tirer(j, ...)
+	end
+	function F.retirerJoueur(j)
+		sig(joueurs, "PlayerRemoving"):tirer(j)
+		if donnees[j].props.Character then donnees[j].props.Character:Destroy() end
+		j.Parent = nil
+	end
 	donnees[joueurs].extra = {
 		LocalPlayer = J,
 		GetPlayers = function() local r = {} for _, e in donnees[joueurs].enfants do if donnees[e].classe == "Player" then table.insert(r, e) end end return r end,
-		GetPlayerFromCharacter = function(_, m) return if m ~= nil and donnees[J].props.Character == m then J else nil end,
+		GetPlayerFromCharacter = function(_, m) if m ~= nil then for _, e in donnees[joueurs].enfants do if donnees[e].classe == "Player" and donnees[e].props.Character == m then return e end end end return nil end,
 		CreateHumanoidModelFromDescription = function() error("hors ligne") end,
 		RespawnTime = 5,
 	}
@@ -590,7 +630,12 @@ function Faux.creer(chemin)
 
 	-- avance le temps, image par image
 	-- y a-t-il un mur sur ce trajet ?
-	function F.murs(o, d) return donnees[ws].extra.Raycast(ws, o, d, { FilterDescendantsInstances = { ws.Arene }, FilterType = "Include" }) ~= nil end
+	local function solides()
+		local l = {}
+		for _, n in { "Arene", "Duels", "Entrainement" } do local d = ws:FindFirstChild(n) if d then table.insert(l, d) end end
+		return l
+	end
+	function F.murs(o, d) return donnees[ws].extra.Raycast(ws, o, d, { FilterDescendantsInstances = solides(), FilterType = "Include" }) ~= nil end
 	function F.avancer(duree, dt)
 		dt = dt or 1 / 30
 		local fin = F.horloge + duree
@@ -611,11 +656,11 @@ function Faux.creer(chemin)
 				end
 			end
 			for _, m in ws:GetChildren() do -- les bots marchent (tout droit, posés sur le sol)
-				local h = donnees[m].classe == "Model" and m ~= donnees[J].props.Character and m:FindFirstChildOfClass("Humanoid")
+				local h = donnees[m].classe == "Model" and m:GetAttribute("Bot") ~= nil and m:FindFirstChildOfClass("Humanoid")
 				local r = h and m.PrimaryPart
-				if r and h.Health > 0 then
+				if r and h.Health > 0 and not r.Anchored then
 					-- des bots tombent, marchent sur l'arène et s'arrêtent aux murs (jamais sur les personnages)
-					local filtre = { FilterDescendantsInstances = { ws:FindFirstChild("Arene") }, FilterType = "Include" }
+					local filtre = { FilterDescendantsInstances = solides(), FilterType = "Include" }
 					local d = if donnees[h].but then donnees[h].but - r.Position else donnees[h].dir or V0
 					d = V3.new(d.X, 0, d.Z)
 					local v = donnees[r].props.AssemblyLinearVelocity -- pendant un bond, la vitesse est imposée à chaque image

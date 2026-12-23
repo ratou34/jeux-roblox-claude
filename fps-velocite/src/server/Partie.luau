@@ -1,8 +1,9 @@
 --!strict
--- 🏆 LA PARTIE : deux modes qui alternent (voir shared/Modes.luau), chacun pour soi
+-- 🏆 LA GRANDE ARÈNE : deux modes qui alternent (voir shared/Modes.luau), chacun pour soi
 -- Le premier au score demandé (ou le meilleur à la fin du temps) gagne.
 -- Gère aussi les apparitions, la vie (régénération, soins), le score,
 -- les bots qui complètent la partie, les récompenses, et le vote pour la carte suivante.
+-- Les duels (1V1, 2V2) se jouent à part : voir Duels.luau. Ils passent par ici pour les apparitions et les éliminations.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -15,6 +16,7 @@ local Economie = require(ReplicatedStorage.Shared.Economie)
 local Combat = require(script.Parent.Combat)
 local Arene = require(script.Parent.Arene)
 local Bots = require(script.Parent.Bots)
+local Duels = require(script.Parent.Duels)
 local Entrainement = require(script.Parent.Entrainement)
 local Profil = require(script.Parent.Profil)
 local Surtension = require(script.Parent.Surtension)
@@ -45,7 +47,17 @@ local function bilanDe(joueur: Player): Bilan
 end
 
 local function recompenser(joueur: Player, eclats: number, texte: string)
-	bilanDe(joueur).eclats += Profil.gagner(joueur, eclats, texte)
+	local gagnes = Profil.gagner(joueur, eclats, texte)
+	if Duels.actif(joueur) then
+		Duels.noterGain(joueur, gagnes)
+	else
+		bilanDe(joueur).eclats += gagnes
+	end
+end
+
+-- Joue-t-il dans la grande arène en ce moment ? (ni en duel, ni à l'entraînement, ni au menu)
+local function dansLaPartie(joueur: Player): boolean
+	return enJeu[joueur] == true and joueur.Parent ~= nil and not Entrainement.actif(joueur) and not Duels.actif(joueur)
 end
 
 -- Fait (ré)apparaître un joueur qui a quitté le menu.
@@ -82,7 +94,7 @@ local function choisirApparition(pour: Instance): CFrame
 	local meilleure, meilleurScore = apparitions[1], -math.huge
 	for _, cf in apparitions do
 		local plusProche = 400
-		for _, autre in Combattants.tous() do
+		for _, autre in Combattants.dans("") do
 			local perso = Combattants.personnage(autre)
 			local racine = perso and perso:FindFirstChild("HumanoidRootPart") :: BasePart?
 			if autre ~= pour and racine then
@@ -160,8 +172,10 @@ local function crediter(tueur: Player, victime: Instance, arme: string, tete: bo
 end
 
 local function surMort(victime: Instance)
+	local enDuel = Duels.actif(victime)
+	local compte = Combat.enCours(victime) and Combattants.monde(victime) ~= "Entrainement"
 	local morts = Combattants.valeur(victime, "Morts")
-	if morts and Combat.actif then
+	if morts and compte then
 		morts.Value += 1
 	end
 	if victime:IsA("Player") then
@@ -183,9 +197,11 @@ local function surMort(victime: Instance)
 		serie = (series[tueur] or 0) + 1
 		series[tueur] = serie
 		local elims = Combattants.valeur(tueur, "Élims")
-		if elims and Combat.actif then
+		if elims and compte then
 			elims.Value += 1
-			if Modes.actuel().id == "Surtension" then
+			if enDuel then
+				-- les manches et la victoire : Duels.luau
+			elseif Modes.actuel().id == "Surtension" then
 				marquerPoints(tueur, if Surtension.porteur() == victime then Modes.POINTS_PORTEUR else Modes.POINTS_ELIMINATION)
 				if Surtension.porteur() == victime and tueur:IsA("Player") then
 					recompenser(tueur, Economie.GAINS.PORTEUR, "Porteur éliminé")
@@ -198,7 +214,7 @@ local function surMort(victime: Instance)
 			end
 		end
 	end
-	if Combat.actif then
+	if compte then
 		if tueur and tueur ~= victime and tete then
 			tueur:SetAttribute("Tetes", ((tueur:GetAttribute("Tetes") :: number?) or 0) + 1)
 		end
@@ -211,7 +227,7 @@ local function surMort(victime: Instance)
 	Surtension.lacher(victime)
 	local perso = Combattants.personnage(victime)
 	local racine = perso and perso:FindFirstChild("HumanoidRootPart") :: BasePart?
-	Remotes.Elimination:FireAllClients({
+	Combat.diffuser(Remotes.Elimination, victime, {
 		tueur = tueur,
 		victime = victime,
 		nomTueur = if tueur then Combattants.nom(tueur) else nil,
@@ -236,6 +252,9 @@ local function surPersonnage(joueur: Player, perso: Model)
 	hum.Died:Once(function()
 		surMort(joueur)
 		task.delay(P.DELAI_REAPPARITION, function()
+			if Duels.actif(joueur) then
+				return -- en duel, on revient à la manche suivante
+			end
 			if joueur.Character == perso or joueur.Character == nil then
 				chargerPersonnage(joueur)
 			end
@@ -243,17 +262,23 @@ local function surPersonnage(joueur: Player, perso: Model)
 	end)
 	task.defer(function()
 		if racine.Parent then
-			perso:PivotTo(Entrainement.depart(joueur) or choisirApparition(joueur))
+			perso:PivotTo(Entrainement.depart(joueur) or Duels.depart(joueur) or choisirApparition(joueur))
+			-- le compte à rebours d'une manche : on reste sur place, mais on peut déjà choisir son arme
+			if Duels.fige(joueur) then
+				racine.Anchored = true
+			end
 		end
 	end)
-	local bouclier = Instance.new("ForceField")
-	bouclier.Visible = true
-	bouclier.Parent = perso
-	task.delay(P.PROTECTION, function()
-		if bouclier.Parent then
-			bouclier:Destroy()
-		end
-	end)
+	if not Duels.actif(joueur) then
+		local bouclier = Instance.new("ForceField")
+		bouclier.Visible = true
+		bouclier.Parent = perso
+		task.delay(P.PROTECTION, function()
+			if bouclier.Parent then
+				bouclier:Destroy()
+			end
+		end)
+	end
 	Combat.preparerPersonnage(joueur)
 end
 
@@ -273,16 +298,19 @@ local function boucleVie()
 			local hum = perso and perso:FindFirstChildOfClass("Humanoid")
 			local racine = perso and perso:FindFirstChild("HumanoidRootPart") :: BasePart?
 			if perso and hum and racine and hum.Health > 0 then
-				if racine.Position.Y < Arene.vide then
+				local enDuel = Duels.actif(joueur)
+				if racine.Position.Y < (if enDuel then Duels.vide(joueur) else Arene.vide) then
 					-- On ne meurt jamais d'une chute. Les cartes ont un sol partout et des bords fermés :
 					-- si quelqu'un passe quand même à travers, on le ramène simplement en jeu.
-					perso:PivotTo(choisirApparition(joueur))
+					perso:PivotTo(Duels.depart(joueur) or choisirApparition(joueur))
 					racine.AssemblyLinearVelocity = Vector3.zero
 				elseif hum.Health < hum.MaxHealth then
-					if t - Combat.dernierDegat(joueur) > P.REGEN_DELAI then
+					-- (en duel, la vie ne remonte pas toute seule : se cacher ne sert à rien)
+					if not enDuel and t - Combat.dernierDegat(joueur) > P.REGEN_DELAI then
 						hum.Health = math.min(hum.MaxHealth, hum.Health + P.REGEN_PAR_SECONDE * pas)
 					end
-					for _, soin in soins do
+					local autour: { Model } = if enDuel then Duels.soins(joueur) else soins
+					for _, soin in autour do
 						if soin:GetAttribute("Disponible") and (soin:GetPivot().Position - racine.Position).Magnitude < 5.5 then
 							hum.Health = math.min(hum.MaxHealth, hum.Health + P.SOIN_MONTANT)
 							soin:SetAttribute("Disponible", false)
@@ -301,7 +329,7 @@ local function boucleVie()
 end
 
 local function remettreAZero()
-	for _, c in Combattants.tous() do
+	for _, c in Combattants.classement() do
 		for _, nom in { "Élims", "Morts" } do
 			local v = Combattants.valeur(c, nom)
 			if v then
@@ -376,7 +404,7 @@ end
 local function humainsEnJeu(): number
 	local n = 0
 	for joueur in enJeu do
-		if joueur.Parent and not Entrainement.actif(joueur) then
+		if dansLaPartie(joueur) then
 			n += 1
 		end
 	end
@@ -387,11 +415,24 @@ end
 -- Les bots
 --------------------------------------------------------------------------------
 
+local function botsDeLArene(): { Instance }
+	local liste: { Instance } = {}
+	for _, bot in Combattants.dans("") do
+		if Combattants.estBot(bot) then
+			table.insert(liste, bot)
+		end
+	end
+	return liste
+end
+
 local function ajusterBots()
 	local humains = humainsEnJeu()
 	-- personne n'a encore cliqué sur JOUER : la démonstration tourne derrière le menu
 	local voulus = math.clamp(Config.BOTS.COMBATTANTS_MIN - humains, 0, 11)
-	local bots = Combattants.bots()
+	if humains == 0 and next(enJeu) ~= nil then
+		voulus = 0 -- tout le monde est en duel ou à l'entraînement : inutile de faire courir des bots pour rien
+	end
+	local bots = botsDeLArene()
 	for i = #bots, voulus + 1, -1 do
 		Bots.retirer(bots[i])
 	end
@@ -403,6 +444,9 @@ end
 
 local function surMortBot(bot: Instance)
 	surMort(bot)
+	if Duels.actif(bot) then
+		return
+	end
 	task.delay(P.DELAI_REAPPARITION, function()
 		if bot.Parent then
 			Bots.apparaitre(bot, choisirApparition(bot))
@@ -427,7 +471,7 @@ local function finDePartie()
 	end
 	ReplicatedStorage:SetAttribute("Podium", table.concat(podium, "|"))
 	for i, c in classement do
-		if c:IsA("Player") and enJeu[c] and not Entrainement.actif(c) then
+		if c:IsA("Player") and dansLaPartie(c) then
 			local elims = Combattants.score(c, "Élims")
 			Profil.compter(c, "parties")
 			if i <= 3 and Combattants.points(c) > 0 then
@@ -467,12 +511,12 @@ local function boucleParties()
 		local mode = Modes.actuel()
 		ReplicatedStorage:SetAttribute("ScoreVictoire", mode.but)
 		for _, joueur in Players:GetPlayers() do
-			if not Entrainement.actif(joueur) then
+			if dansLaPartie(joueur) then
 				task.spawn(chargerPersonnage, joueur)
 			end
 		end
 		ajusterBots()
-		for _, bot in Combattants.bots() do
+		for _, bot in botsDeLArene() do
 			task.spawn(Bots.apparaitre, bot, choisirApparition(bot))
 		end
 		ReplicatedStorage:SetAttribute("EtatPartie", "Depart")
@@ -493,7 +537,9 @@ local function boucleParties()
 			if os.clock() >= minute then
 				minute += 60
 				for joueur in enJeu do
-					recompenser(joueur, Economie.GAINS.MINUTE, "Temps de jeu")
+					if not Duels.actif(joueur) then
+						recompenser(joueur, Economie.GAINS.MINUTE, "Temps de jeu")
+					end
 					Profil.compter(joueur, "minutes")
 				end
 			end
@@ -512,6 +558,10 @@ local function boucleParties()
 				chargerCarte(demandee)
 			end
 			continue
+		end
+
+		if humainsEnJeu() == 0 and next(enJeu) ~= nil then
+			continue -- personne dans la grande arène : on recommence sur la même carte, sans rien reconstruire
 		end
 
 		-- ⏸️ Entracte : podium, bilan et vote pour la carte suivante
@@ -602,6 +652,40 @@ function Partie.demarrer()
 		end
 	end)
 	ReplicatedStorage:SetAttribute("Meneur", "")
+
+	-- Les duels : ils prennent des joueurs au menu ou dans la grande arène, et les rendent au menu
+	Duels.demarrer({
+		apparaitre = chargerPersonnage,
+		entrer = function(joueur: Player)
+			Surtension.lacher(joueur)
+			Entrainement.oublier(joueur)
+			series[joueur] = nil
+			enJeu[joueur] = true
+			ajusterBots()
+		end,
+		sortir = function(joueur: Player)
+			enJeu[joueur] = nil
+			series[joueur] = nil
+			for _, nom in { "Élims", "Morts" } do
+				local v = Combattants.valeur(joueur, nom)
+				if v then
+					v.Value = 0
+				end
+			end
+			for _, nom in { "Assists", "Tetes", "Degats", "Points" } do
+				joueur:SetAttribute(nom, 0)
+			end
+			local perso = joueur.Character
+			if perso then
+				joueur.Character = nil
+				perso:Destroy()
+			end
+			ajusterBots()
+		end,
+		recompenser = function(joueur: Player, eclats: number, texte: string): number
+			return Profil.gagner(joueur, eclats, texte)
+		end,
+	})
 
 	-- L'entraînement : le joueur va et vient, la partie continue
 	Entrainement.demarrer(function(joueur: Player)

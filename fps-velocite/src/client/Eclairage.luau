@@ -36,10 +36,12 @@ local ENTRAINEMENT: { [string]: { [string]: any } } = {
 }
 
 local dansStudio = false
+-- la lumière d'une arène de duel : { Lighting = {…}, Couleurs = {…}, Brume = {…}, Ciel = {…} }
+local duel: { [string]: { [string]: any } }? = nil
 local entrainement = false
 
 local function regler(objet: Instance, nom: string)
-	local force = if dansStudio then STUDIO[nom] elseif entrainement then ENTRAINEMENT[nom] else nil
+	local force = if dansStudio then STUDIO[nom] elseif duel then duel[nom] elseif entrainement then ENTRAINEMENT[nom] else nil
 	for attribut, valeur in objet:GetAttributes() do
 		local propriete = string.match(attribut, "^Carte_(.+)$")
 		if propriete then
@@ -59,11 +61,17 @@ end
 
 local function appliquer()
 	regler(Lighting, "Lighting")
-	for nom in STUDIO do
+	for _, nom in { "Halo", "Couleurs", "Brume", "Rayons", "Ciel" } do
 		local e = Lighting:FindFirstChild(nom)
 		if e then
 			regler(e, nom)
 		end
+	end
+	-- les nuages de la grande carte n'ont rien à faire au-dessus d'une arène de duel
+	local terrain = workspace:FindFirstChildOfClass("Terrain")
+	local nuages = terrain and terrain:FindFirstChildOfClass("Clouds")
+	if nuages then
+		(nuages :: any).Enabled = duel == nil
 	end
 end
 
@@ -79,6 +87,18 @@ function Eclairage.entrainement(oui: boolean)
 		entrainement = oui
 		appliquer()
 	end
+end
+
+function Eclairage.duel(config: Instance?)
+	duel = nil
+	if config then
+		local d: { [string]: { [string]: any } } = {}
+		for _, groupe in config:GetChildren() do
+			d[groupe.Name] = groupe:GetAttributes()
+		end
+		duel = d
+	end
+	appliquer()
 end
 
 Reglages.surChangement(appliquer)

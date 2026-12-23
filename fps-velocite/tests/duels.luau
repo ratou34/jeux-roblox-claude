@@ -1,0 +1,144 @@
+-- ⚔️ Les duels de bout en bout : chercher, manches, score, mort subite, victoire, trophées, abandon, défi entre amis, 2V2.
+--   lune run tests/duels.luau build/Velocite.rbxlx [fichier.json des écrans | -] [1v1|2v2|amis]
+local process = require("@lune/process")
+local Faux = require("./faux_roblox")
+local F = Faux.creer(process.args[1])
+local photo, ecrire = require("./photo")(F, if process.args[2] ~= "-" then process.args[2] else nil)
+local rate = 0
+local function verifier(ok, quoi) print((if ok then "  ✅ " else "  ❌ ") .. quoi) if not ok then rate += 1 end end
+local function vu(t) return table.concat(F.textes(), "|"):find(t, 1, true) ~= nil end
+F.demarrerServeur() F.connecter() F.avancer(3)
+local RS, J, ws = F.service("ReplicatedStorage"), F.joueur, F.service("Workspace")
+local serveur = F.service("ServerScriptService").Serveur
+local Combattants = F.requerirServeur(RS.Shared.Combattants)
+local Combat, Profil, Bots, Duels = F.requerirServeur(serveur.Combat), F.requerirServeur(serveur.Profil), F.requerirServeur(serveur.Bots), F.requerirServeur(serveur.Duels)
+local Etat = F.requerirClient(F.client.Etat)
+local function config() local id = J:GetAttribute("Duel") return id and RS.Duels:FindFirstChild(id) end
+local function etat() local c = config() return c and c:GetAttribute("Etat") end
+local function attendre(quoi, limite) local t = F.horloge while etat() ~= quoi and F.horloge - t < limite do F.avancer(0.1) end return etat() == quoi end
+local function ennemis(c) local r = {} for _, x in Combattants.dans(J:GetAttribute("Duel")) do if not Combattants.allies(c, x) then table.insert(r, x) end end return r end
+local function tuer(c, par) Combat.infliger(c, 500, par, "Pulsar") end
+
+local partie = process.args[3] -- « 1v1 », « 2v2 » ou « amis » : une seule partie du test (sinon tout)
+if not partie or partie == "1v1" then
+print("1V1 contre un bot")
+verifier(vu("1V1") and vu("2V2") and vu("Bronze"), "l'accueil met les duels en premier") photo("accueil")
+F.cliquer("Face à face") F.avancer(0.3)
+verifier(vu("Recherche d'un 1V1"), "la recherche s'affiche") photo("recherche")
+F.cliquer("ANNULER") F.avancer(0.3) verifier(not vu("Recherche d'un"), "on peut annuler")
+F.avancer(4) verifier(J:GetAttribute("Duel") == nil, "annulé : pas de duel")
+F.cliquer("Ruelle") F.cliquer("Face à face") F.avancer(3.2)
+verifier(J:GetAttribute("Duel") ~= nil and config():GetAttribute("Carte") == "Ruelle", "le duel démarre dans l'arène choisie")
+F.avancer(1.2) photo("presentation")
+verifier(vu("VS") and vu("RUELLE NÉON") and vu("Testeur"), "la présentation montre les deux camps")
+local place = J.Character.HumanoidRootPart.Position
+verifier(place.Z > 3900, `on est dans l'arène de duel ({place})`)
+verifier(J.Character.HumanoidRootPart.Anchored and Etat.fige, "on ne bouge pas avant le départ")
+local lui = ennemis(J)[1]
+local depart = Combattants.personnage(lui).HumanoidRootPart.Position F.avancer(1)
+verifier((Combattants.personnage(lui).HumanoidRootPart.Position - depart).Magnitude < 0.5 and etat() ~= "EnCours", "l'adversaire attend lui aussi le départ")
+verifier(#ennemis(J) == 1 and lui ~= nil, "un seul adversaire")
+Combat.infliger(lui, 50, J, "Pulsar") verifier(Combattants.personnage(lui).Humanoid.Health == 100, "personne ne prend de dégâts avant le départ")
+verifier(table.find(Combattants.classement(), J) == nil, "on n'est plus au classement de la grande arène")
+verifier(attendre("EnCours", 8), "la manche commence") F.avancer(0.2)
+verifier(not J.Character.HumanoidRootPart.Anchored and not Etat.fige, "on peut bouger") photo("manche")
+verifier(vu("Manche 1") and not vu("Premier à 25"), "l'affichage du duel remplace celui de la mêlée")
+verifier(game == nil and F.service("Lighting"):FindFirstChild("Brume").Density == config():FindFirstChild("Brume"):GetAttribute("Density"), "la lumière de l'arène est appliquée")
+local avant = Profil.donnees(J).stats.elims or 0
+tuer(lui, J) F.avancer(0.3)
+verifier(etat() == "FinManche" and config():GetAttribute("Score1") == 1, "éliminer l'adversaire gagne la manche") verifier(vu("MANCHE GAGNÉE"), "c'est annoncé") photo("manche_gagnee")
+verifier((Profil.donnees(J).stats.elims or 0) == avant + 1, "l'élimination est comptée")
+verifier(attendre("EnCours", 10) and config():GetAttribute("Manche") == 2, "la manche 2 commence")
+F.avancer(0.2) verifier(J.Character.HumanoidRootPart.Position.Z ~= place.Z and math.abs(J.Character.HumanoidRootPart.Position.Z - place.Z) > 40, "on a changé de côté")
+tuer(J, lui) F.avancer(0.4)
+verifier(config():GetAttribute("Score2") == 1 and vu("MANCHE PERDUE"), "être éliminé perd la manche") photo("manche_perdue")
+verifier(attendre("EnCours", 10) and J.Character.Humanoid.Health == 100, "on revient à la manche suivante")
+-- mort subite : personne ne se bat
+local tete = Combattants.personnage(lui)
+for _ = 1, 620 do F.avancer(0.1) if etat() ~= "EnCours" or config():GetAttribute("MortSubite") then break end if J.Character then J.Character.Humanoid.Health = 100 end tete.Humanoid.Health = 100 end
+verifier(config():GetAttribute("MortSubite") == true, "après 60 s : mort subite") F.avancer(0.5) photo("mort_subite")
+verifier(vu("MORT SUBITE"), "c'est affiché")
+for _ = 1, 200 do F.avancer(0.1) if etat() ~= "EnCours" then break end if tete.Humanoid.Health > 0 then tete.Humanoid.Health = math.min(tete.Humanoid.Health, 20) end end
+verifier(etat() ~= "EnCours", `la mort subite finit la manche ({config():GetAttribute("Score1")} – {config():GetAttribute("Score2")})`)
+F.touche("Tab") F.avancer(0.2) photo("tableau") F.touche("Tab", true)
+local gardes = 0
+while etat() ~= "Fin" and gardes < 10 do gardes += 1 if attendre("EnCours", 10) then F.avancer(0.2) tuer(lui, J) F.avancer(0.3) end end
+verifier(etat() == "Fin" and config():GetAttribute("Score1") == 5, "5 manches : le duel est gagné") photo("duel_gagne")
+F.avancer(2.2) photo("resultat_debut") F.avancer(1.6) photo("resultat")
+local s = Profil.donnees(J).stats
+verifier(vu("VICTOIRE") and vu("REJOUER") and vu("Bronze") or vu("BRONZE"), "l'écran de fin s'affiche")
+verifier(s.duels == 1 and s.duels_gagnes == 1 and s.gagnes_1V1 == 1 and (s.trophees or 0) > 0 and s.manches == 5, `trophées : {s.trophees}, manches : {s.manches}`)
+verifier(J:GetAttribute("Trophees") == s.trophees, "les trophées sont visibles des autres")
+F.avancer(3)
+verifier(J:GetAttribute("Duel") == nil and #RS.Duels:GetChildren() == 0 and #ws.Duels:GetChildren() == 0, "l'arène est rangée")
+verifier(Etat.duel == nil and Etat.menuPrincipal, "retour au menu")
+verifier(ws.Gravity == RS:GetAttribute("Gravite"), "la gravité est rendue")
+local n = 0 for _, b in Combattants.bots() do if b:GetAttribute("Duel") then n += 1 end end
+verifier(n == 0, "les bots du duel sont partis")
+
+print("Rejouer, puis abandonner")
+F.cliquer("REJOUER") F.avancer(4) verifier(J:GetAttribute("Duel") ~= nil, "REJOUER relance un duel")
+attendre("EnCours", 10) F.avancer(0.5) F.touche("Semicolon") F.avancer(0.5) photo("menu_duel")
+verifier(vu("QUITTER"), "le menu propose de quitter")
+local t0 = Profil.donnees(J).stats.trophees
+F.cliquer("QUITTER") F.avancer(1)
+verifier(J:GetAttribute("Duel") == nil and Profil.donnees(J).stats.duels == 2 and Profil.donnees(J).stats.trophees <= t0, "quitter compte comme une défaite")
+F.avancer(1) verifier(#ws.Duels:GetChildren() == 0, "l'arène est rangée") verifier(vu("Face à face"), "retour à l'accueil")
+
+end
+if not partie or partie == "2v2" then
+print("2V2")
+F.cliquer("Avec un coéquipier") F.avancer(4.2) photo("presentation_2v2")
+verifier(#Combattants.dans(J:GetAttribute("Duel")) == 4 and #ennemis(J) == 2, "quatre combattants, deux adversaires")
+local ami for _, c in Combattants.dans(J:GetAttribute("Duel")) do if c ~= J and Combattants.allies(J, c) then ami = c end end
+attendre("EnCours", 8) F.avancer(0.3)
+local pv = Combattants.personnage(ami).Humanoid.Health Combat.infliger(ami, 60, J, "Pulsar") verifier(Combattants.personnage(ami).Humanoid.Health == pv, "pas de tir ami")
+local m = ennemis(J)
+tuer(J, m[1]) F.avancer(0.5) verifier(etat() == "EnCours", "un coéquipier vivant : la manche continue") photo("mort_2v2")
+F.avancer(2.6) photo("spectateur")
+if etat() == "EnCours" and Combattants.personnage(ami).Humanoid.Health > 0 then verifier(vu("Tu regardes"), "éliminé, on regarde son coéquipier") end
+for _, e in m do tuer(e, ami) end F.avancer(0.4)
+verifier(etat() == "FinManche", "la manche se termine") attendre("EnCours", 10)
+verifier(J.Character and J.Character.Humanoid.Health == 100, "tout le monde revient")
+F.dire(J, RS.Remotes.Duel, "quitter") F.avancer(2)
+
+end
+if not partie or partie == "amis" then
+print("Défi entre amis")
+local B, D = F.ajouterJoueur("Nova"), F.ajouterJoueur("Zed") F.dire(D, RS.Remotes.Rejoindre) F.avancer(1)
+F.cliquer("JOUEURS") F.avancer(0.2) verifier(vu("DÉFIER EN 1V1") and vu("Nova"), "l'accueil montre l'autre joueur") photo("joueurs")
+F.cliquer("DÉFIER EN 1V1") F.avancer(0.3)
+local recu for _, r in F.recus or {} do if r[1] == B and r[2] == "Duel" and r[3] == "invitation" then recu = r end end
+verifier(recu ~= nil and recu[4] == J, "l'invitation arrive")
+F.dire(B, RS.Remotes.Duel, "repondre", J, true) F.avancer(1)
+verifier(J:GetAttribute("Duel") ~= nil and J:GetAttribute("Duel") == B:GetAttribute("Duel") and not Combattants.allies(J, B), "accepté : l'un contre l'autre")
+verifier(#Combattants.dans(J:GetAttribute("Duel")) == 2, "aucun bot")
+attendre("EnCours", 10) F.avancer(0.2)
+-- Zed est dans la grande arène, avec des bots : aucun des deux mondes ne peut toucher l'autre
+verifier(D.Character ~= nil and #Combattants.classement() > 2, "la grande arène continue sans nous")
+local bouclier = D.Character:FindFirstChildOfClass("ForceField") if bouclier then bouclier:Destroy() end
+tuer(J, D) tuer(D, J) verifier(J.Character.Humanoid.Health == 100 and D.Character.Humanoid.Health == 100, "les deux mondes ne peuvent pas se toucher")
+local gagnes = Profil.donnees(J).stats.duels_gagnes or 0
+F.retirerJoueur(D) F.retirerJoueur(B) F.avancer(3) photo("abandon")
+verifier(vu("VICTOIRE") and vu("quitté"), "l'autre s'en va : on gagne") verifier(Profil.donnees(J).stats.duels_gagnes == gagnes + 1, "la victoire compte")
+F.avancer(3) F.cliquer("MENU") F.avancer(0.3)
+local C = F.ajouterJoueur("Kaly") F.avancer(0.5)
+F.dire(C, RS.Remotes.Duel, "defier", J, "2V2") F.avancer(0.3) photo("invitation") verifier(vu("Kaly t'invite en 2V2"), "on reçoit une invitation")
+F.cliquer("ACCEPTER") F.avancer(1.5)
+verifier(C:GetAttribute("Duel") == J:GetAttribute("Duel") and Combattants.allies(J, C) and #ennemis(J) == 2, "2V2 : dans la même équipe, contre deux bots")
+F.dire(C, RS.Remotes.Duel, "quitter") attendre("EnCours", 10) F.avancer(3.5)
+verifier(J:GetAttribute("Duel") ~= nil, "le coéquipier part : le duel continue")
+F.dire(J, RS.Remotes.Duel, "quitter") F.avancer(1.5)
+-- deux joueurs cherchent en même temps
+F.dire(C, RS.Remotes.Duel, "chercher", "1V1") F.dire(J, RS.Remotes.Duel, "chercher", "1V1") F.avancer(1.5)
+verifier(J:GetAttribute("Duel") ~= nil and C:GetAttribute("Duel") == J:GetAttribute("Duel"), "deux joueurs qui cherchent se trouvent")
+F.dire(J, RS.Remotes.Duel, "quitter") F.avancer(6)
+verifier(#ws.Duels:GetChildren() == 0, "tout est rangé")
+-- la grande arène marche toujours
+F.retirerJoueur(C) F.cliquer("GRANDE ARÈNE :") F.avancer(4)
+verifier(vu("Premier à 25") and J.Character ~= nil and J.Character.HumanoidRootPart.Position.Z < 1000, "on peut rejoindre la grande arène ensuite")
+end
+for i, x in F.erreurs do if type(i) == "number" then print("  💥 " .. x) rate += 1 end end
+ecrire()
+print(if rate == 0 then "OK" else `{rate} problèmes`)
+if rate > 0 then process.exit(1) end

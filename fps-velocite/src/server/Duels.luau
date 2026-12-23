@@ -1,0 +1,751 @@
+--!strict
+-- ⚔️ LES DUELS : 1V1 et 2V2, dans de petites arènes à part.
+-- Plusieurs duels tournent en même temps, chacun dans sa propre copie d'une arène, loin de la grande.
+-- Un duel = une suite de manches : tout le monde réapparaît, 3 secondes figé, puis on se bat jusqu'à
+-- ce qu'une équipe n'ait plus personne. La première équipe au nombre de manches demandé gagne.
+-- L'état d'un duel est écrit dans ReplicatedStorage.Duels.<nom> : l'écran des joueurs le lit là.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local ArenesDuel = require(ReplicatedStorage.Shared.ArenesDuel)
+local Combattants = require(ReplicatedStorage.Shared.Combattants)
+local Config = require(ReplicatedStorage.Shared.Config)
+local Economie = require(ReplicatedStorage.Shared.Economie)
+local Modes = require(ReplicatedStorage.Shared.Modes)
+local Rangs = require(ReplicatedStorage.Shared.Rangs)
+local Remotes = require(ReplicatedStorage.Shared.Reseau)
+local Bots = require(script.Parent.Bots)
+local Chantier = require(script.Parent.ChantierDuel)
+local Combat = require(script.Parent.Combat)
+local Profil = require(script.Parent.Profil)
+
+local D = Config.DUEL
+local P = Config.PARTIE
+
+local Duels = {}
+
+type Combattant = Combattants.Combattant
+type Membre = { c: Combattant, equipe: number, humain: boolean, manches: number, eclats: number }
+type Duel = {
+	id: string,
+	place: number,
+	mode: Modes.ModeDuel,
+	carte: string,
+	config: Configuration,
+	arene: Chantier.Arene,
+	points: { Vector3 },
+	membres: { Membre },
+	partis: { { [string]: any } }, -- ceux qui ont quitté avant la fin
+	score: { number },
+	manche: number,
+	placement: { [Instance]: CFrame }, -- où chacun apparaît pour cette manche
+	niveauBots: number,
+	contreBots: { boolean }, -- pour chaque équipe : ses adversaires sont-ils tous des bots ?
+	fige: boolean,
+}
+
+-- Donnés par Partie.luau
+export type Partie = {
+	apparaitre: (Player) -> (), -- fait (ré)apparaître un joueur
+	entrer: (Player) -> (), -- il quitte la grande arène ou le menu
+	sortir: (Player) -> (), -- il retourne au menu
+	recompenser: (Player, number, string) -> number,
+}
+local partie: Partie
+
+local duels: { [string]: Duel } = {}
+local places: { [number]: boolean } = {}
+local compteur = 0
+local dossierEtats: Folder
+local dossierArenes: Folder
+
+--------------------------------------------------------------------------------
+-- Qui est où
+--------------------------------------------------------------------------------
+
+function Duels.de(c: Combattant): Duel?
+	local id = c:GetAttribute("Duel")
+	return if typeof(id) == "string" then duels[id] else nil
+end
+
+function Duels.actif(c: Combattant): boolean
+	return Duels.de(c) ~= nil
+end
+
+-- Où le combattant doit apparaître (nil s'il n'est pas en duel)
+function Duels.depart(c: Combattant): CFrame?
+	local d = Duels.de(c)
+	return if d then d.placement[c] else nil
+end
+
+-- Pendant le compte à rebours, on reste sur place
+function Duels.fige(c: Combattant): boolean
+	local d = Duels.de(c)
+	return d ~= nil and d.fige
+end
+
+function Duels.soins(c: Combattant): { Model }
+	local d = Duels.de(c)
+	return if d then d.arene.soins else {}
+end
+
+function Duels.vide(c: Combattant): number
+	local d = Duels.de(c)
+	return if d then d.arene.vide else P.HAUTEUR_VIDE
+end
+
+function Duels.nombre(): number
+	local n = 0
+	for _ in duels do
+		n += 1
+	end
+	return n
+end
+
+local function membre(d: Duel, c: Combattant): Membre?
+	for _, m in d.membres do
+		if m.c == c then
+			return m
+		end
+	end
+	return nil
+end
+
+local function enVie(c: Combattant): Humanoid?
+	local perso = Combattants.personnage(c)
+	local hum = perso and perso:FindFirstChildOfClass("Humanoid")
+	return if hum and hum.Health > 0 and (perso :: Model).Parent then hum else nil
+end
+
+local function vivants(d: Duel, equipe: number): number
+	local n = 0
+	for _, m in d.membres do
+		if m.equipe == equipe and enVie(m.c) then
+			n += 1
+		end
+	end
+	return n
+end
+
+local function humains(d: Duel, equipe: number?): { Player }
+	local liste: { Player } = {}
+	for _, m in d.membres do
+		if m.humain and m.c.Parent and (not equipe or m.equipe == equipe) then
+			table.insert(liste, m.c :: Player)
+		end
+	end
+	return liste
+end
+
+local function trophees(c: Combattant): number
+	return (c:GetAttribute("Trophees") :: number?) or 0
+end
+
+--------------------------------------------------------------------------------
+-- Une manche
+--------------------------------------------------------------------------------
+
+local function phase(d: Duel, etat: string, duree: number)
+	d.config:SetAttribute("FinPhase", workspace:GetServerTimeNow() + duree)
+	d.config:SetAttribute("Etat", etat)
+end
+
+local function ancrer(d: Duel, oui: boolean)
+	d.fige = oui
+	for _, m in d.membres do
+		local perso = Combattants.personnage(m.c)
+		local racine = perso and perso:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if racine then
+			racine.Anchored = oui
+			if not oui and not m.humain then
+				pcall(function()
+					(racine :: any):SetNetworkOwner(nil)
+				end)
+			end
+		end
+	end
+end
+
+-- Un coéquipier est parti : un bot prend sa place (seulement s'il reste quelqu'un dans l'équipe)
+local function completer(d: Duel)
+	for equipe = 1, 2 do
+		local n = 0
+		for _, m in d.membres do
+			n += if m.equipe == equipe then 1 else 0
+		end
+		for _ = n + 1, d.mode.equipe do
+			local niveau = math.clamp(d.niveauBots + (math.random() - 0.5) * 0.25, 0.05, 1)
+			local bot = Bots.ajouter({ id = d.id, equipe = equipe, niveau = niveau, points = d.points, trophees = math.floor(niveau * 1100) })
+			table.insert(d.membres, { c = bot, equipe = equipe, humain = false, manches = 0, eclats = 0 })
+		end
+	end
+end
+
+local function placer(d: Duel)
+	-- on change de côté à chaque manche
+	for equipe = 1, 2 do
+		local cote = (equipe + d.manche) % 2 + 1
+		local i = 0
+		for _, m in d.membres do
+			if m.equipe == equipe then
+				i += 1
+				local departs = d.arene.departs[cote]
+				d.placement[m.c] = departs[(i - 1) % #departs + 1]
+			end
+		end
+	end
+end
+
+local function fairePlace(d: Duel)
+	for _, s in d.arene.soins do
+		s:SetAttribute("Disponible", true)
+	end
+	for _, m in d.membres do
+		if m.humain then
+			task.spawn(partie.apparaitre, m.c :: Player)
+		else
+			task.spawn(function()
+				Bots.apparaitre(m.c, d.placement[m.c])
+				-- lui aussi attend la fin du compte à rebours
+				local perso = Combattants.personnage(m.c)
+				local racine = perso and perso:FindFirstChild("HumanoidRootPart") :: BasePart?
+				if racine and d.fige then
+					racine.Anchored = true
+				end
+			end)
+		end
+	end
+end
+
+local function abandon(d: Duel): number?
+	-- une équipe qui avait des joueurs et n'en a plus a perdu
+	for equipe = 1, 2 do
+		if d.contreBots[3 - equipe] == false and #humains(d, equipe) == 0 then
+			return 3 - equipe
+		end
+	end
+	return nil
+end
+
+-- Attend `duree` secondes, sauf si une équipe abandonne
+local function attendre(d: Duel, duree: number)
+	local fin = os.clock() + duree
+	while os.clock() < fin and not abandon(d) do
+		task.wait(0.1)
+	end
+end
+
+-- Joue une manche ; renvoie l'équipe qui la gagne (nil : égalité, on la rejoue)
+local function jouerManche(d: Duel, compte: number): number?
+	completer(d)
+	placer(d)
+	d.fige = true
+	fairePlace(d)
+	d.config:SetAttribute("MortSubite", false)
+	d.config:SetAttribute("Manche", d.manche)
+	phase(d, "Depart", compte)
+	attendre(d, compte)
+	-- un joueur dont le personnage charge encore : on lui laisse un peu de temps
+	local limite = os.clock() + 5
+	while os.clock() < limite and not abandon(d) do
+		local tous = true
+		for _, m in d.membres do
+			tous = tous and enVie(m.c) ~= nil
+		end
+		if tous then
+			break
+		end
+		task.wait(0.1)
+	end
+	ancrer(d, false)
+	Combat.duelsActifs[d.id] = true
+	phase(d, "EnCours", d.mode.duree)
+	local fin = os.clock() + d.mode.duree
+	local avant = os.clock()
+	local gagnant: number? = nil
+	while true do
+		task.wait(0.05)
+		local t = os.clock()
+		local pas = t - avant
+		avant = t
+		gagnant = abandon(d)
+		if gagnant then
+			break
+		end
+		if t > fin then
+			-- ☠️ mort subite : la vie de tout le monde fond, de plus en plus vite
+			if not d.config:GetAttribute("MortSubite") then
+				d.config:SetAttribute("MortSubite", true)
+			end
+			local perte = D.MORT_SUBITE[1] + (D.MORT_SUBITE[2] - D.MORT_SUBITE[1]) * math.clamp((t - fin) / 10, 0, 1)
+			for _, m in d.membres do
+				local hum = enVie(m.c)
+				if hum then
+					hum.Health = math.max(0, hum.Health - perte * pas)
+				end
+			end
+		end
+		local a, b = vivants(d, 1), vivants(d, 2)
+		if a == 0 or b == 0 then
+			gagnant = if a > 0 then 1 elseif b > 0 then 2 else nil
+			break
+		end
+	end
+	Combat.duelsActifs[d.id] = nil
+	return gagnant
+end
+
+--------------------------------------------------------------------------------
+-- Tout le duel
+--------------------------------------------------------------------------------
+
+local function recompenser(d: Duel, m: Membre, eclats: number, texte: string)
+	if m.humain and m.c.Parent then
+		local part = if d.contreBots[m.equipe] then Economie.GAINS.DUEL_BOTS else 1
+		m.eclats += partie.recompenser(m.c :: Player, eclats * part, texte)
+	end
+end
+
+-- Partie.luau vient de payer une élimination : on l'ajoute au total du duel
+function Duels.noterGain(joueur: Player, eclats: number)
+	local d = Duels.de(joueur)
+	local m = d and membre(d, joueur)
+	if m then
+		m.eclats += eclats
+	end
+end
+
+-- Ce qu'un participant a fait, pour l'écran de fin
+local function ligneDe(m: Membre, gain: number): { [string]: any }
+	local c = m.c
+	return {
+		ref = c, nom = Combattants.nom(c), equipe = m.equipe, bot = not m.humain,
+		elims = Combattants.score(c, "Élims"), morts = Combattants.score(c, "Morts"),
+		degats = math.floor(((c:GetAttribute("Degats") :: number?) or 0) + 0.5), trophees = trophees(c) + gain,
+	}
+end
+
+local function resultat(d: Duel, gagnant: number, parAbandon: boolean)
+	local lignes = {}
+	local somme, nombre = { 0, 0 }, { 0, 0 }
+	for _, m in d.membres do
+		somme[m.equipe] += trophees(m.c)
+		nombre[m.equipe] += 1
+	end
+	local variations: { [Membre]: number } = {}
+	for _, m in d.membres do
+		if m.humain and m.c.Parent then
+			local autre = 3 - m.equipe
+			local ecart = somme[autre] / math.max(1, nombre[autre]) - trophees(m.c)
+			variations[m] = Rangs.variation(trophees(m.c), m.equipe == gagnant, ecart, d.contreBots[m.equipe])
+		end
+	end
+	for _, m in d.membres do
+		table.insert(lignes, ligneDe(m, variations[m] or 0))
+	end
+	for _, l in d.partis do
+		table.insert(lignes, l)
+	end
+	for _, m in d.membres do
+		local joueur = m.c
+		if not (m.humain and joueur:IsA("Player") and joueur.Parent) then
+			continue
+		end
+		local victoire = m.equipe == gagnant
+		recompenser(d, m, if victoire then Economie.GAINS.DUEL_VICTOIRE else Economie.GAINS.DUEL_DEFAITE, if victoire then "Duel gagné !" else "Duel terminé")
+		Profil.compter(joueur, "duels")
+		if victoire then
+			Profil.compter(joueur, "duels_gagnes")
+			Profil.compter(joueur, "gagnes_" .. d.mode.id)
+			local serie = 1
+			local donnees = Profil.donnees(joueur)
+			if donnees then
+				serie = (donnees.stats.serie_duels or 0) + 1
+			end
+			Profil.fixer(joueur, "serie_duels", serie)
+			Profil.record(joueur, "meilleure_serie_duels", serie)
+		else
+			Profil.fixer(joueur, "serie_duels", 0)
+		end
+		local avant = trophees(joueur)
+		local apres = avant + variations[m]
+		Profil.fixer(joueur, "trophees", apres)
+		Profil.record(joueur, "record_trophees", apres)
+		Profil.envoyer(joueur)
+		Remotes.Duel:FireClient(joueur, "resultat", {
+			victoire = victoire,
+			abandon = parAbandon,
+			mode = d.mode.id,
+			carte = d.carte,
+			pour = d.score[m.equipe],
+			contre = d.score[3 - m.equipe],
+			equipe = m.equipe,
+			eclats = m.eclats,
+			avant = avant,
+			apres = apres,
+			lignes = lignes,
+		})
+	end
+end
+
+local function demonter(d: Duel)
+	Combat.duelsActifs[d.id] = nil
+	for _, m in table.clone(d.membres) do
+		if m.humain then
+			if m.c.Parent then
+				m.c:SetAttribute("Duel", nil)
+				m.c:SetAttribute("Equipe", nil)
+				partie.sortir(m.c :: Player)
+			end
+		else
+			Bots.retirer(m.c)
+		end
+	end
+	duels[d.id] = nil
+	places[d.place] = nil
+	d.arene.dossier:Destroy()
+	d.config:Destroy()
+end
+
+local function jouer(d: Duel)
+	local but = d.mode.manches
+	local gagnant: number? = nil
+	local parAbandon = false
+	local compte = D.PRESENTATION
+	while true do
+		local equipe = jouerManche(d, compte)
+		compte = D.COMPTE_A_REBOURS
+		if #humains(d) == 0 then
+			return -- plus personne : inutile de continuer
+		end
+		if abandon(d) then
+			gagnant, parAbandon = abandon(d), true
+			break
+		end
+		if equipe then
+			d.score[equipe] += 1
+			d.config:SetAttribute("Score" .. equipe, d.score[equipe])
+			for _, m in d.membres do
+				if m.equipe == equipe and m.humain and m.c.Parent then
+					m.manches += 1
+					Profil.compter(m.c :: Player, "manches")
+					recompenser(d, m, Economie.GAINS.DUEL_MANCHE, "Manche gagnée")
+				end
+			end
+		end
+		d.config:SetAttribute("Gagnant", equipe or 0)
+		if equipe and d.score[equipe] >= but then
+			gagnant = equipe
+			break
+		end
+		phase(d, "FinManche", D.ENTRE_MANCHES)
+		attendre(d, D.ENTRE_MANCHES)
+		d.manche += 1
+	end
+	d.config:SetAttribute("Gagnant", gagnant)
+	phase(d, "Fin", D.FIN)
+	resultat(d, gagnant :: number, parAbandon)
+	attendre(d, D.FIN)
+end
+
+local function choisirCarte(voeux: { string }): string
+	-- au hasard parmi ce que les joueurs ont demandé ; sinon parmi toutes
+	local possibles: { string } = {}
+	for _, v in voeux do
+		if ArenesDuel.liste[v] then
+			table.insert(possibles, v)
+		end
+	end
+	local parmi = if #possibles > 0 then possibles else ArenesDuel.ORDRE
+	return parmi[math.random(#parmi)]
+end
+
+-- Lance un duel entre deux équipes de joueurs (complétées par des bots).
+function Duels.lancer(modeId: string, equipes: { { Player } }, voeux: { string }): boolean
+	local mode = Modes.duel[modeId]
+	local place = 1
+	while places[place] do
+		place += 1
+	end
+	if place > D.MAX then
+		return false
+	end
+	places[place] = true
+	compteur += 1
+	local id = `Duel_{compteur}`
+	local carte = choisirCarte(voeux)
+	local infos = ArenesDuel.liste[carte]
+	local config = Instance.new("Configuration")
+	config.Name = id
+	config:SetAttribute("Mode", modeId)
+	config:SetAttribute("Carte", carte)
+	config:SetAttribute("NomCarte", infos.nom)
+	config:SetAttribute("Manches", mode.manches)
+	config:SetAttribute("Manche", 0)
+	config:SetAttribute("Score1", 0)
+	config:SetAttribute("Score2", 0)
+	config:SetAttribute("Gagnant", 0)
+	config:SetAttribute("Etat", "Construction")
+	Chantier.ecrireLumiere(carte, config)
+	config.Parent = dossierEtats
+
+	local arene = Chantier.construire(carte, place, dossierArenes)
+	local niveau, nb = 0, 0
+	for _, equipe in equipes do
+		for _, j in equipe do
+			niveau += trophees(j)
+			nb += 1
+		end
+	end
+	local d: Duel = {
+		id = id, place = place, mode = mode, carte = carte, config = config, arene = arene,
+		points = Bots.releverArene(arene.centre, arene.demi, arene.haut, arene.vide),
+		membres = {}, partis = {}, score = { 0, 0 }, manche = 1, placement = {},
+		-- les bots s'adaptent au classement des joueurs
+		niveauBots = math.clamp(0.12 + niveau / math.max(1, nb) / 1300, 0.1, 1),
+		contreBots = { #(equipes[2] or {}) == 0, #(equipes[1] or {}) == 0 },
+		fige = true,
+	}
+	duels[id] = d
+	for e, equipe in equipes do
+		for _, j in equipe do
+			table.insert(d.membres, { c = j :: Combattant, equipe = e, humain = true, manches = 0, eclats = 0 })
+			for _, nom in { "Élims", "Morts" } do
+				local v = Combattants.valeur(j, nom)
+				if v then
+					v.Value = 0
+				end
+			end
+			for _, nom in { "Assists", "Tetes", "Degats", "Points" } do
+				j:SetAttribute(nom, 0)
+			end
+			j:SetAttribute("Equipe", e)
+			j:SetAttribute("Duel", id)
+			partie.entrer(j)
+		end
+	end
+	task.spawn(function()
+		local ok, err = pcall(jouer :: any, d)
+		if not ok then
+			warn(`[Velocite] Duel arrêté : {err}`)
+		end
+		demonter(d)
+	end)
+	return true
+end
+
+--------------------------------------------------------------------------------
+-- La file d'attente et les défis entre amis
+--------------------------------------------------------------------------------
+
+type Demande = { mode: string, depuis: number, carte: string? }
+local file: { [Player]: Demande } = {}
+type Invitation = { mode: string, date: number, carte: string? }
+local invitations: { [Player]: { [Player]: Invitation } } = {} -- invité → qui l'invite
+local INVITATION_DUREE = 20
+
+local function annuler(joueur: Player)
+	if file[joueur] then
+		file[joueur] = nil
+		Remotes.Duel:FireClient(joueur, "file", nil)
+	end
+end
+
+local function libre(joueur: Player): boolean
+	return joueur.Parent ~= nil and not Duels.actif(joueur)
+end
+
+local function former(modeId: string, joueurs: { Player }, adversaires: boolean)
+	local mode = Modes.duel[modeId]
+	local equipes: { { Player } } = { {}, {} }
+	local voeux: { string } = {}
+	-- `adversaires` : on se bat les uns contre les autres ; sinon tout le monde est du même côté
+	table.sort(joueurs, function(a, b)
+		return trophees(a) > trophees(b)
+	end)
+	for i, j in joueurs do
+		-- 1er et 4e contre 2e et 3e : des équipes équilibrées
+		local e = if not adversaires then 1 elseif mode.equipe == 1 then i else (if i == 1 or i == 4 then 1 else 2)
+		table.insert(equipes[e], j)
+		local demande = file[j]
+		local v = if demande then demande.carte else nil
+		if v then
+			table.insert(voeux, v)
+		end
+		file[j] = nil
+	end
+	if not Duels.lancer(modeId, equipes, voeux) then
+		for _, j in joueurs do
+			Remotes.Duel:FireClient(j, "file", nil, "Toutes les arènes de duel sont prises. Réessaie dans un instant.")
+		end
+	end
+end
+
+local function apparier()
+	local t = os.clock()
+	for _, modeId in Modes.DUELS do
+		local taille = Modes.duel[modeId].equipe * 2
+		local attente: { Player } = {}
+		for joueur, demande in file do
+			if demande.mode == modeId then
+				if libre(joueur) then
+					table.insert(attente, joueur)
+				else
+					file[joueur] = nil
+				end
+			end
+		end
+		table.sort(attente, function(a, b)
+			return file[a].depuis < file[b].depuis
+		end)
+		while #attente >= taille do
+			local groupe: { Player } = {}
+			for _ = 1, taille do
+				table.insert(groupe, table.remove(attente, 1) :: Player)
+			end
+			former(modeId, groupe, true)
+		end
+		local premier = attente[1]
+		if premier then
+			local patience = if #Players:GetPlayers() == 1 then D.ATTENTE_SEUL else D.ATTENTE_BOTS
+			if t - file[premier].depuis > patience then
+				-- 2V2 : deux joueurs font équipe contre des bots ; à trois, un bot complète
+				former(modeId, attente, #attente > 2)
+			end
+		end
+	end
+end
+
+local function chercher(joueur: Player, modeId: any, carte: any)
+	if typeof(modeId) ~= "string" or not Modes.duel[modeId] or not libre(joueur) then
+		return
+	end
+	local voeu = if typeof(carte) == "string" and ArenesDuel.liste[carte] then carte else nil
+	local deja = file[joueur]
+	file[joueur] = { mode = modeId, depuis = if deja and deja.mode == modeId then deja.depuis else os.clock(), carte = voeu }
+	Remotes.Duel:FireClient(joueur, "file", modeId)
+end
+
+local function unJoueur(v: any): Player?
+	return if typeof(v) == "Instance" and (v :: Instance):IsA("Player") then v :: Player else nil
+end
+
+local function defier(joueur: Player, qui: any, modeId: any, carte: any)
+	local cible = unJoueur(qui)
+	if not cible or cible == joueur or typeof(modeId) ~= "string" or not Modes.duel[modeId] then
+		return
+	end
+	if not libre(joueur) then
+		return
+	end
+	if not libre(cible) then
+		Remotes.Duel:FireClient(joueur, "message", `{cible.DisplayName} est déjà en duel.`)
+		return
+	end
+	local recues: { [Player]: Invitation } = invitations[cible] or {}
+	invitations[cible] = recues
+	local avant = recues[joueur]
+	if avant and os.clock() - avant.date < 5 then
+		return -- pas plus d'un défi toutes les 5 secondes à la même personne
+	end
+	recues[joueur] = { mode = modeId, date = os.clock(), carte = if typeof(carte) == "string" and ArenesDuel.liste[carte] then carte else nil }
+	Remotes.Duel:FireClient(cible, "invitation", joueur, modeId, INVITATION_DUREE)
+	Remotes.Duel:FireClient(joueur, "message", `Défi envoyé à {cible.DisplayName}.`)
+end
+
+local function repondre(joueur: Player, qui: any, oui: any)
+	local de = unJoueur(qui)
+	if not de then
+		return
+	end
+	local recues = invitations[joueur]
+	local i = if recues then recues[de] else nil
+	if not recues or not i or os.clock() - i.date > INVITATION_DUREE + 2 then
+		return
+	end
+	recues[de] = nil
+	if oui ~= true then
+		Remotes.Duel:FireClient(de, "message", `{joueur.DisplayName} a refusé le défi.`)
+		return
+	end
+	if not libre(joueur) or not libre(de) then
+		Remotes.Duel:FireClient(joueur, "message", "Trop tard : ce défi n'est plus disponible.")
+		return
+	end
+	annuler(joueur)
+	annuler(de)
+	-- 1V1 : l'un contre l'autre ; 2V2 : dans la même équipe
+	local seul = Modes.duel[i.mode].equipe == 1
+	if not Duels.lancer(i.mode, if seul then { { de }, { joueur } } else { { de, joueur }, {} }, if i.carte then { i.carte } else {}) then
+		Remotes.Duel:FireClient(joueur, "message", "Toutes les arènes de duel sont prises.")
+	end
+end
+
+local function partir(joueur: Player)
+	annuler(joueur)
+	invitations[joueur] = nil
+	local d = Duels.de(joueur)
+	if d then
+		for i, m in d.membres do
+			if m.c == joueur then
+				local l = ligneDe(m, 0)
+				l.ref = nil
+				table.insert(d.partis, l) -- il reste dans le tableau de fin
+				table.remove(d.membres, i)
+				break
+			end
+		end
+		d.placement[joueur] = nil
+	end
+end
+
+function Duels.demarrer(p: Partie)
+	partie = p
+	dossierEtats = Instance.new("Folder")
+	dossierEtats.Name = "Duels"
+	dossierEtats.Parent = ReplicatedStorage
+	dossierArenes = Instance.new("Folder")
+	dossierArenes.Name = "Duels"
+	dossierArenes.Parent = workspace
+
+	Remotes.Duel.OnServerEvent:Connect(function(joueur: Player, quoi: any, a: any, b: any, c: any)
+		if quoi == "chercher" then
+			chercher(joueur, a, b)
+		elseif quoi == "annuler" then
+			annuler(joueur)
+		elseif quoi == "defier" then
+			defier(joueur, a, b, c)
+		elseif quoi == "repondre" then
+			repondre(joueur, a, b)
+		elseif quoi == "quitter" and Duels.actif(joueur) then
+			-- abandonner : retour au menu tout de suite, ça compte comme une défaite
+			local avant = trophees(joueur)
+			local d = Duels.de(joueur) :: Duel
+			if d.config:GetAttribute("Etat") ~= "Fin" then
+				local m = membre(d, joueur) :: Membre
+				Profil.fixer(joueur, "trophees", avant + Rangs.variation(avant, false, 0, d.contreBots[m.equipe]))
+				Profil.fixer(joueur, "serie_duels", 0)
+				Profil.compter(joueur, "duels")
+			end
+			partir(joueur)
+			joueur:SetAttribute("Duel", nil)
+			joueur:SetAttribute("Equipe", nil)
+			partie.sortir(joueur)
+			Profil.envoyer(joueur)
+		end
+	end)
+	Players.PlayerRemoving:Connect(partir)
+
+	local prochainTri = 0
+	RunService.Heartbeat:Connect(function()
+		local t = os.clock()
+		if t >= prochainTri then
+			prochainTri = t + 0.5
+			apparier()
+		end
+	end)
+end
+
+return Duels

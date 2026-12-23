@@ -11,7 +11,7 @@ local dt = 1 / ips
 local F = Faux.creer(process.args[1])
 local RS, WS = F.service("ReplicatedStorage"), F.service("Workspace")
 F.requerirServeur(RS.Shared.Config).BOTS.DEGATS = 0
-F.demarrerServeur() F.connecter() F.avancer(2) F.cliquer("JOUER") F.avancer(7)
+F.demarrerServeur() F.connecter() F.avancer(2) F.cliquer("GRANDE ARÈNE :") F.avancer(7)
 local Etat = F.requerirClient(F.client.Etat)
 local Armes = F.requerirClient(RS.Shared.Armes)
 local Combattants = F.requerirServeur(RS.Shared.Combattants)

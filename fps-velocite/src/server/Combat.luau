@@ -30,7 +30,8 @@ type EtatJoueur = {
 type Agression = { attaquant: Combattant, arme: string, date: number, tete: boolean }
 
 local Combat = {}
-Combat.actif = true -- false pendant l'entracte entre deux parties
+Combat.actif = true -- grande arène : false pendant l'entracte entre deux parties
+Combat.duelsActifs = {} :: { [string]: boolean } -- duels où l'on peut se battre en ce moment (voir Duels.luau)
 
 local etats: { [Combattant]: EtatJoueur } = {}
 local agressions: { [Combattant]: Agression } = {}
@@ -46,6 +47,26 @@ local function envoyer(remote: RemoteEvent, c: Combattant, ...: any)
 	if c:IsA("Player") then
 		remote:FireClient(c, ...)
 	end
+end
+
+-- N'envoie qu'à ceux qui jouent dans le même monde (sa partie, son duel) : les autres n'ont rien à voir
+local function diffuser(remote: RemoteEvent, source: Combattant, ...: any)
+	local monde = Combattants.monde(source)
+	for _, joueur in Players:GetPlayers() do
+		if Combattants.monde(joueur) == monde then
+			remote:FireClient(joueur, ...)
+		end
+	end
+end
+Combat.diffuser = diffuser
+
+-- Peut-il tirer et être blessé maintenant ?
+function Combat.enCours(c: Combattant): boolean
+	local monde = Combattants.monde(c)
+	if monde == "" then
+		return Combat.actif
+	end
+	return monde == "Entrainement" or Combat.duelsActifs[monde] == true
 end
 
 local function vivant(perso: Model?): (Humanoid?, BasePart?)
@@ -113,11 +134,15 @@ function Combat.dernierDegat(joueur: Combattant): number
 end
 
 function Combat.infliger(victime: Combattant, degats: number, attaquant: Combattant?, nomArme: string, source: Vector3?, tete: boolean?)
-	if not Combat.actif then
+	if not Combat.enCours(victime) then
 		return
 	end
-	-- au centre d'entraînement, personne ne peut se blesser
-	if victime:GetAttribute("Entrainement") or (attaquant and attaquant:GetAttribute("Entrainement")) then
+	-- au centre d'entraînement, personne ne peut se blesser ; et on ne se blesse pas d'un monde à l'autre
+	local monde = Combattants.monde(victime)
+	if monde == "Entrainement" or (attaquant and Combattants.monde(attaquant) ~= monde) then
+		return
+	end
+	if attaquant and attaquant ~= victime and Combattants.allies(attaquant, victime) then
 		return
 	end
 	local perso = Combattants.personnage(victime)
@@ -130,7 +155,7 @@ function Combat.infliger(victime: Combattant, degats: number, attaquant: Combatt
 	end
 	derniersDegats[victime] = maintenant()
 	if attaquant and Combattants.estBot(attaquant) then
-		degats *= if nomArme == "Aiguille" then Config.BOTS.SNIPER_DEGATS else Config.BOTS.DEGATS
+		degats *= if nomArme == "Aiguille" then Config.BOTS.SNIPER_DEGATS else ((attaquant:GetAttribute("Force") :: number?) or Config.BOTS.DEGATS)
 	end
 	if attaquant and attaquant ~= victime then
 		-- pour le tableau des scores : dégâts infligés, et qui a aidé à éliminer qui
@@ -255,7 +280,7 @@ local function tirerBalles(tireur: Combattant, arme: Armes.Arme, origine: Vector
 		local perso, _hum, cible, pos = validerImpact(tireur, origine, impact, arme)
 		if perso and cible and pos then
 			local victime = Combattants.duPersonnage(perso)
-			if victime then
+			if victime and Combattants.monde(victime) == Combattants.monde(tireur) and not Combattants.allies(victime, tireur) then
 				local tete = estTete(perso, cible)
 				local degats = arme.degats * Armes.chute(arme, (pos - origine).Magnitude) * (if tete then arme.multTete else 1)
 				local cumul: { degats: number, tete: boolean } = total[victime] or { degats = 0, tete = false }
@@ -270,7 +295,7 @@ local function tirerBalles(tireur: Combattant, arme: Armes.Arme, origine: Vector
 		local humVictime = vivant(Combattants.personnage(victime))
 		envoyer(Remotes.Touche, tireur, math.floor(cumul.degats + 0.5), cumul.tete, humVictime == nil)
 	end
-	Remotes.EffetTir:FireAllClients(tireur, arme.nom, origine, fins)
+	diffuser(Remotes.EffetTir, tireur, tireur, arme.nom, origine, fins)
 end
 
 --------------------------------------------------------------------------------
@@ -279,9 +304,9 @@ end
 
 local function exploser(tireur: Combattant, arme: Armes.Arme, centre: Vector3, skin: string)
 	local rayon = arme.rayonExplosion or 12
-	Remotes.Explosion:FireAllClients(centre, rayon, skin)
+	diffuser(Remotes.Explosion, tireur, centre, rayon, skin)
 	majFiltreDecor()
-	for _, joueur in Combattants.tous() do
+	for _, joueur in Combattants.autour(tireur) do
 		local persoTouche = Combattants.personnage(joueur)
 		local hum, racine = vivant(persoTouche)
 		if hum and racine then
@@ -295,7 +320,7 @@ local function exploser(tireur: Combattant, arme: Armes.Arme, centre: Vector3, s
 					if joueur == tireur then
 						degats *= arme.degatsSoi or 0.3
 					end
-					local touche = Combat.actif and not (persoTouche :: Model):FindFirstChildOfClass("ForceField")
+					local touche = Combat.enCours(joueur) and not Combattants.allies(joueur, tireur) and not (persoTouche :: Model):FindFirstChildOfClass("ForceField")
 					if degats > 0 then
 						Combat.infliger(joueur, degats, tireur, arme.nom, centre)
 					end
@@ -326,7 +351,7 @@ local function tirerRoquette(tireur: Combattant, arme: Armes.Arme, origine: Vect
 	local skin = Assembleur.skinValide(tireur:GetAttribute("Skin_" .. arme.nom))
 	local modele = Assembleur.construire("Roquette", { ancre = true, collisions = false })
 	modele:SetAttribute("Skin", skin) -- les effets de la roquette et de l'explosion suivent le skin
-	Remotes.EffetTir:FireAllClients(tireur, arme.nom, origine, {})
+	diffuser(Remotes.EffetTir, tireur, tireur, arme.nom, origine, {})
 	local racine = modele.PrimaryPart :: BasePart
 	local a0 = Instance.new("Attachment")
 	a0.Position = Vector3.new(0.15, 0, 0.7)
@@ -387,7 +412,7 @@ end
 
 local function surTir(joueur: Player, nomArme: any, origine: any, donnees: any)
 	local etat = etats[joueur]
-	if not etat or not Combat.actif or typeof(nomArme) ~= "string" or typeof(origine) ~= "Vector3" then
+	if not etat or not Combat.enCours(joueur) or typeof(nomArme) ~= "string" or typeof(origine) ~= "Vector3" then
 		return
 	end
 	local arme = Armes.liste[nomArme]
@@ -468,7 +493,7 @@ end
 function Combat.tirBot(bot: Combattant, origine: Vector3, direction: Vector3, alea: Random): boolean
 	local etat = etats[bot]
 	local perso = Combattants.personnage(bot)
-	if not etat or not perso or not Combat.actif or etat.enRecharge then
+	if not etat or not perso or not Combat.enCours(bot) or etat.enRecharge then
 		return false
 	end
 	local arme = Armes.liste[etat.arme]
@@ -597,6 +622,13 @@ function Combat.demarrer()
 	Remotes.Recharger.OnServerEvent:Connect(surRecharge)
 
 	-- Le grappin des autres joueurs est affiché par chaque client.
+	local function autres(joueur: Player, remote: RemoteEvent, quoi: any)
+		for _, autre in Combattants.autour(joueur) do
+			if autre ~= joueur then
+				envoyer(remote, autre, joueur, quoi)
+			end
+		end
+	end
 	Remotes.Grappin.OnServerEvent:Connect(function(joueur: Player, point: any)
 		if point ~= nil and typeof(point) ~= "Vector3" then
 			return
@@ -604,11 +636,7 @@ function Combat.demarrer()
 		if point ~= nil and vivant(Combattants.personnage(joueur)) then
 			noterMouvement(joueur, "grappin")
 		end
-		for _, autre in Players:GetPlayers() do
-			if autre ~= joueur then
-				Remotes.GrappinAutre:FireClient(autre, joueur, point)
-			end
-		end
+		autres(joueur, Remotes.GrappinAutre, point)
 	end)
 
 	-- Les sauts, dashs, glissades… des autres joueurs : chacun les entend chez lui.
@@ -641,11 +669,7 @@ function Combat.demarrer()
 			return
 		end
 		noterMouvement(joueur, nom)
-		for _, autre in Players:GetPlayers() do
-			if autre ~= joueur then
-				Remotes.MouvementAutre:FireClient(autre, joueur, nom)
-			end
-		end
+		autres(joueur, Remotes.MouvementAutre, nom)
 	end)
 
 	Players.PlayerRemoving:Connect(function(joueur)

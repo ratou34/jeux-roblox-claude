@@ -2,7 +2,9 @@
 -- 🎮 LES MODES DE JEU
 --   Melee      chacun pour soi : une élimination = un point
 --   Surtension un noyau d'énergie à garder : on marque en le portant, et surtout en allant vite
--- Le mode en cours est dans l'attribut « Mode » de ReplicatedStorage (posé par server/Partie.luau).
+--   1V1, 2V2   les duels : des manches rapides dans une petite arène (voir server/Duels.luau).
+--              Plusieurs duels tournent en même temps, à côté de la grande arène.
+-- Le mode en cours dans la grande arène est dans l'attribut « Mode » de ReplicatedStorage (posé par server/Partie.luau).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -16,6 +18,16 @@ Modes.liste = {
 	Melee = { id = "Melee", nom = "MÊLÉE", regle = "Chacun pour soi : élimine tes adversaires.", but = 25, duree = 8 * 60, unite = "éliminations" },
 	Surtension = { id = "Surtension", nom = "SURTENSION", regle = "Porte le noyau et cours : plus tu vas vite, plus tu marques.", but = 100, duree = 7 * 60, unite = "points" },
 } :: { [string]: Mode }
+
+-- Les duels. `equipe` : joueurs par équipe ; `manches` : à gagner ; `duree` : avant la mort subite.
+export type ModeDuel = { id: string, nom: string, regle: string, equipe: number, manches: number, duree: number }
+
+Modes.DUELS = { "1V1", "2V2" }
+
+Modes.duel = {
+	["1V1"] = { id = "1V1", nom = "1V1", regle = "Un contre un. Le premier à 5 manches gagne.", equipe = 1, manches = 5, duree = 60 },
+	["2V2"] = { id = "2V2", nom = "2V2", regle = "Deux contre deux. La première équipe à 5 manches gagne.", equipe = 2, manches = 5, duree = 75 },
+} :: { [string]: ModeDuel }
 
 function Modes.actuel(): Mode
 	local id = ReplicatedStorage:GetAttribute("Mode")

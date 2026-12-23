@@ -115,6 +115,19 @@ Config.PARTIE = {
 	DELAI_CREDIT = 8, -- secondes pendant lesquelles le dernier agresseur est crédité
 }
 
+Config.DUEL = {
+	-- (le nombre de manches et leur durée sont dans shared/Modes.luau)
+	PRESENTATION = 6, -- secondes avant la première manche (on voit qui on affronte)
+	COMPTE_A_REBOURS = 3.2, -- secondes, figé sur place, avant chaque manche
+	ENTRE_MANCHES = 2.6, -- secondes après la fin d'une manche
+	FIN = 4, -- secondes sur place après la dernière manche
+	ATTENTE_BOTS = 9, -- secondes à chercher de vrais joueurs avant de prendre des bots
+	ATTENTE_SEUL = 2.5, -- la même chose quand il n'y a personne d'autre sur le serveur
+	MORT_SUBITE = { 3, 9 }, -- vie perdue par seconde quand la manche dure trop : au début, puis 10 s après
+	FORCE_BOTS = { 0.5, 0.85 }, -- dégâts des bots par rapport à un joueur (débutant, expert)
+	MAX = 12, -- duels en même temps sur un serveur
+}
+
 Config.MODE_DEPART = "Melee" -- Melee ou Surtension ; ensuite les deux alternent
 Config.CARTE_DEPART = "Toits" -- Neon, Toits, Forge, Orbite, Temple ou Glacier ; ensuite les joueurs votent
 
@@ -168,7 +181,8 @@ Config.ARMES_3D = {
 	--   5 = VelociteSkins5.glb (Infernal Wrath)
 	--   6 = VelociteSkins6.glb (Frostbite, Cyber Core, Abyss Galaxy, Golden Sun, Toxic Mutation)
 	--   7 = VelociteSkins7.glb (Steampunk, Stormbreaker, Candy Pop, Jade Serpent, Phantom Reaper)
-	ID_SKINS = { [2] = 76772061929357, [3] = 89293941951365, [4] = 125704890052906, [5] = 78193664100579, [6] = 130301752526858, [7] = 107990179184664 } :: { [number]: number },
+	--   8 = VelociteSkins8.glb (Shogun, Phoenix, Géode, Pixel Arcade, Fenrir) ; 0 = pas encore envoyé sur Roblox
+	ID_SKINS = { [2] = 76772061929357, [3] = 89293941951365, [4] = 125704890052906, [5] = 78193664100579, [6] = 130301752526858, [7] = 107990179184664, [8] = 0 } :: { [number]: number },
 }
 
 Config.DECORS_3D = {

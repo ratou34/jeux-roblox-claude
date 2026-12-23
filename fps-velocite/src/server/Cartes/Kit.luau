@@ -29,6 +29,7 @@ export type Kit = typeof(setmetatable(
 		repere: CFrame,
 		nbParts: number,
 		fantome: boolean, -- les formes simples deviennent invisibles (un modèle 3D est posé dessus)
+		gravite: number, -- pour régler les trampolines
 		couleurs: Decors.Options, -- couleurs par défaut des néons des modèles 3D
 		habits: { [string]: Habit },
 	},
@@ -44,6 +45,7 @@ function Kit.nouveau(dossier: Instance, accent: Color3): Kit
 		repere = CFrame.identity,
 		nbParts = 0,
 		fantome = false,
+		gravite = workspace.Gravity,
 		couleurs = { A = accent, B = accent } :: Decors.Options,
 		habits = {
 			Trampoline = { modele = "Trampoline" },
@@ -466,7 +468,7 @@ end
 -- Trampoline au pied d'un mur, réglé pour déposer le joueur `hauteur` studs plus haut
 -- (`vers` : direction du mur, `recul` : distance entre le trampoline et le mur).
 function Kit.remonter(self: Kit, position: Vector3, vers: Vector3, hauteur: number, recul: number?)
-	local g = workspace.Gravity
+	local g = self.gravite
 	local saut = math.sqrt(2 * g * (hauteur + 14))
 	local montee = (saut - math.sqrt(2 * g * 14)) / g
 	self:trampoline(position, saut, vers, math.clamp(((recul or 11) - 2) / montee, 8, 60))

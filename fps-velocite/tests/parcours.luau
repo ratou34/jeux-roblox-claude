@@ -18,7 +18,7 @@ ctx.cache.Profil = {}
 local Parcours = ctx.charger(place:GetService("ReplicatedStorage").Shared.Parcours)
 local Entrainement = ctx.charger(place:GetService("ServerScriptService").Serveur.Entrainement)
 Entrainement.demarrer(function() end)
-entree:tirer({ SetAttribute = function() end }, "entrer", Parcours.liste[1].id)
+entree:tirer({ SetAttribute = function() end, GetAttribute = function() end }, "entrer", Parcours.liste[1].id)
 
 local lieu = ws:FindFirstChild("Entrainement")
 assert(lieu, "le centre n'est pas construit")

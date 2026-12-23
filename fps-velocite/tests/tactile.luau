@@ -15,7 +15,7 @@ F.donnees[uis].extra.KeyboardEnabled = false
 F.donnees[uis].extra.MouseEnabled = false
 F.taille = roblox.Vector2.new(844, 390)
 F.demarrerServeur() F.connecter() F.avancer(3)
-F.cliquer("JOUER") F.avancer(0.5) pcall(F.cliquer, "JOUER") F.avancer(6)
+F.cliquer("GRANDE ARÈNE :") F.avancer(6)
 local gui = F.joueur.PlayerGui:FindFirstChild("TactileVelocite")
 verifier(gui ~= nil and gui.Enabled, "les boutons tactiles sont affichés")
 photo("tactile")

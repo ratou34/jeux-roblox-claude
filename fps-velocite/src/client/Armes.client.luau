@@ -393,11 +393,11 @@ local function rattraper(a: Armes.Arme, origine: Vector3, direction: Vector3): (
 		return nil, nil
 	end
 	local meilleurePart: BasePart?, meilleurPoint: Vector3?, meilleur = nil, nil, 1
-	for _, autre in Combattants.tous() do
+	for _, autre in Combattants.autour(joueur) do
 		local corps = Combattants.personnage(autre)
 		local h = corps and corps:FindFirstChildOfClass("Humanoid")
 		local r = corps and corps:FindFirstChild("HumanoidRootPart") :: BasePart?
-		if autre ~= joueur and corps and h and r and h.Health > 0 then
+		if autre ~= joueur and corps and h and r and h.Health > 0 and not Combattants.allies(joueur, autre) then
 			for _, hauteur in { 0.6, 1.5, -0.6, -1.8 } do
 				local point = r.Position + Vector3.new(0, hauteur, 0)
 				local vers = point - origine
@@ -540,7 +540,7 @@ local function boucleTir()
 	if tirEnfonce and boutonTir == Enum.UserInputType.MouseButton1 and not UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton1) then
 		tirEnfonce = false
 	end
-	if Etat.menuOuvert or not vivant() or not vue then
+	if Etat.menuOuvert or Etat.fige or not vivant() or not vue then
 		relacherTir()
 		return
 	end

@@ -33,8 +33,8 @@ end
 -- L'adversaire visible le plus proche du viseur
 local function chercher(oeil: Vector3, regard: Vector3): BasePart?
 	local meilleure: BasePart?, meilleur = nil, math.cos(math.rad(C.VISEE_AIR_ANGLE))
-	for _, c in Combattants.tous() do
-		local perso = if c ~= joueur then Combattants.personnage(c) else nil
+	for _, c in Combattants.autour(joueur) do
+		local perso = if c ~= joueur and not Combattants.allies(joueur, c) then Combattants.personnage(c) else nil
 		local hum = perso and perso:FindFirstChildOfClass("Humanoid")
 		local corps = perso and perso:FindFirstChild("HumanoidRootPart") :: BasePart?
 		if hum and hum.Health > 0 and corps then

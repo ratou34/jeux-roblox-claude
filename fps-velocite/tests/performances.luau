@@ -7,7 +7,7 @@ local F = Faux.creer(process.args[1])
 if process.args[3] then F.pieces = serde.decode("json", fs.readFile(process.args[3])) local ids = F.requerirServeur(F.service("ReplicatedStorage").Shared.Config).ARMES_3D.ID_SKINS for k = 2, 7 do if ids[k] then F.pieces[tostring(ids[k])] = F.pieces[tostring(k)] end end end
 local RS, WS = F.service("ReplicatedStorage"), F.service("Workspace")
 F.requerirServeur(RS.Shared.Config).CARTE_DEPART = process.args[2]
-F.demarrerServeur() F.connecter() F.avancer(2) F.cliquer("JOUER") F.avancer(6)
+F.demarrerServeur() F.connecter() F.avancer(2) F.cliquer("GRANDE ARÈNE :") F.avancer(6)
 local n = { parts = 0, ombres = 0, transparentes = 0, neon = 0, lumieres = 0, lumieresOmbre = 0, emetteurs = 0, collisions = 0 }
 for _, d in WS.Arene:GetDescendants() do
 	if d:IsA("BasePart") then

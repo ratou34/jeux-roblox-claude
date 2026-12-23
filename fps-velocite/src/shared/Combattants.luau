@@ -79,9 +79,46 @@ function Combattants.points(c: Combattant): number
 	return Combattants.score(c, "Élims")
 end
 
--- Du meilleur au moins bon
-function Combattants.classement(): { Combattant }
-	local liste = Combattants.tous()
+-- Où joue-t-il ? "" = la grande arène, "Entrainement", ou le nom de son duel (« Duel_3 »).
+-- Tout ce qui se passe dans un monde (tirs, dégâts, scores) reste dans ce monde.
+function Combattants.monde(c: Combattant): string
+	local duel = c:GetAttribute("Duel")
+	if typeof(duel) == "string" then
+		return duel
+	end
+	return if c:GetAttribute("Entrainement") then "Entrainement" else ""
+end
+
+-- Tous ceux qui jouent dans le même monde que lui (lui compris)
+function Combattants.autour(c: Combattant): { Combattant }
+	return Combattants.dans(Combattants.monde(c))
+end
+
+function Combattants.dans(monde: string): { Combattant }
+	local liste: { Combattant } = {}
+	for _, autre in Combattants.tous() do
+		if Combattants.monde(autre) == monde then
+			table.insert(liste, autre)
+		end
+	end
+	return liste
+end
+
+-- Coéquipiers d'un duel
+function Combattants.allies(a: Combattant, b: Combattant): boolean
+	local duel, equipe = a:GetAttribute("Duel"), a:GetAttribute("Equipe")
+	return duel ~= nil and duel == b:GetAttribute("Duel") and equipe ~= nil and equipe == b:GetAttribute("Equipe")
+end
+
+-- Du meilleur au moins bon (dans la grande arène si on ne précise pas)
+function Combattants.classement(monde: string?): { Combattant }
+	local liste: { Combattant } = {}
+	for _, c in Combattants.tous() do
+		-- celui qui s'entraîne garde sa place dans la partie
+		if c:GetAttribute("Duel") == (if monde and monde ~= "" then monde else nil) then
+			table.insert(liste, c)
+		end
+	end
 	table.sort(liste, function(a, b)
 		local pa, pb = Combattants.points(a), Combattants.points(b)
 		if pa ~= pb then

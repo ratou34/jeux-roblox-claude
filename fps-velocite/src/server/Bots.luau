@@ -13,6 +13,7 @@ local Armes3D = require(ReplicatedStorage.Shared.Armes3D)
 local Combattants = require(ReplicatedStorage.Shared.Combattants)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Economie = require(ReplicatedStorage.Shared.Economie)
+local Lieux = require(ReplicatedStorage.Shared.Lieux)
 local Remotes = require(ReplicatedStorage.Shared.Reseau)
 local Combat = require(script.Parent.Combat)
 
@@ -41,6 +42,7 @@ type Cerveau = {
 	pistes: { [string]: AnimationTrack },
 	pisteActive: string,
 	niveau: number, -- 0 (débutant) à 1 (très bon)
+	points: { Vector3 }, -- les endroits où il peut aller
 	cible: Instance?,
 	vueDepuis: number, -- date où la cible est devenue visible
 	visible: boolean,
@@ -59,12 +61,14 @@ type Cerveau = {
 	elanJusqua: number,
 	prochainElan: number,
 	glisseJusqua: number,
+	vuLe: number, -- la dernière fois que la cible était en vue
 }
 
 local cerveaux: { [Instance]: Cerveau } = {}
-local points: { Vector3 } = {}
+local points: { Vector3 } = {} -- la grande arène
 local PAS_MAX = 84 -- un déplacement (course ou bond) fait au plus cette distance
 local alea = Random.new()
+local numero = 0 -- chaque bot a son propre nom d'objet, même si deux duels ont chacun leur « Nova »
 local surMort: (Instance) -> () = function() end
 
 local decor = RaycastParams.new()
@@ -74,10 +78,42 @@ decor.FilterType = Enum.RaycastFilterType.Include
 -- La carte : où peut-on se tenir debout ?
 --------------------------------------------------------------------------------
 
+-- Relève les endroits où l'on tient debout, sur une grille autour de `centre`.
+local function releverPoints(liste: { Vector3 }, centre: Vector3, demi: Vector2, pas: number, haut: number, vide: number, garder: ((number, number) -> boolean)?)
+	for dx = -demi.X, demi.X, pas do
+		for dz = -demi.Y, demi.Y, pas do
+			if not garder or garder(dx, dz) then
+				local x, z = centre.X + dx, centre.Z + dz
+				local y = haut
+				for _ = 1, 4 do
+					local touche = workspace:Raycast(Vector3.new(x, y, z), Vector3.new(0, vide - y, 0), decor)
+					if not touche or touche.Position.Y < vide + 6 then
+						break
+					end
+					local p = touche.Position + Vector3.new(0, 3, 0)
+					if touche.Normal.Y > 0.9 and not workspace:Raycast(p, Vector3.new(0, 5, 0), decor) then
+						-- assez de place autour des pieds : on évite les rebords très fins
+						local appuis = 0
+						for _, d in { Vector3.xAxis, -Vector3.xAxis, Vector3.zAxis, -Vector3.zAxis } do
+							if workspace:Raycast(p + d * 2.2, Vector3.new(0, -4.5, 0), decor) then
+								appuis += 1
+							end
+						end
+						if appuis >= 3 then
+							table.insert(liste, p)
+						end
+					end
+					y = touche.Position.Y - 5
+				end
+			end
+		end
+	end
+end
+
 function Bots.preparerCarte(apparitions: { CFrame }, vide: number)
 	table.clear(points)
 	local arene = workspace:FindFirstChild("Arene")
-	decor.FilterDescendantsInstances = if arene then { arene } else {}
+	decor.FilterDescendantsInstances = Lieux.solides()
 	local rayon, haut = 40, 0
 	for _, cf in apparitions do
 		rayon = math.max(rayon, Vector3.new(cf.X, 0, cf.Z).Magnitude)
@@ -103,34 +139,17 @@ function Bots.preparerCarte(apparitions: { CFrame }, vide: number)
 		end
 		return true
 	end
-	local pas = if rayon > 170 then 13 else 11
-	for x = -rayon, rayon, pas do
-		for z = -rayon, rayon, pas do
-			if x * x + z * z < (rayon + 6) ^ 2 and dedans(x, z) then
-				local y = haut
-				for _ = 1, 4 do
-					local touche = workspace:Raycast(Vector3.new(x, y, z), Vector3.new(0, vide - y, 0), decor)
-					if not touche or touche.Position.Y < vide + 6 then
-						break
-					end
-					local p = touche.Position + Vector3.new(0, 3, 0)
-					if touche.Normal.Y > 0.9 and not workspace:Raycast(p, Vector3.new(0, 5, 0), decor) then
-						-- assez de place autour des pieds : on évite les rebords très fins
-						local appuis = 0
-						for _, d in { Vector3.xAxis, -Vector3.xAxis, Vector3.zAxis, -Vector3.zAxis } do
-							if workspace:Raycast(p + d * 2.2, Vector3.new(0, -4.5, 0), decor) then
-								appuis += 1
-							end
-						end
-						if appuis >= 3 then
-							table.insert(points, p)
-						end
-					end
-					y = touche.Position.Y - 5
-				end
-			end
-		end
-	end
+	releverPoints(points, Vector3.zero, Vector2.new(rayon, rayon), if rayon > 170 then 13 else 11, haut, vide, function(x: number, z: number)
+		return x * x + z * z < (rayon + 6) ^ 2 and dedans(x, z)
+	end)
+end
+
+-- Une arène de duel : `demi` = demi-largeur et demi-longueur autour du centre
+function Bots.releverArene(centre: Vector3, demi: Vector2, haut: number, vide: number): { Vector3 }
+	local liste: { Vector3 } = {}
+	decor.FilterDescendantsInstances = Lieux.solides()
+	releverPoints(liste, centre, demi, 7, haut, vide, nil)
+	return liste
 end
 
 -- Un endroit où l'on tient debout, à moins de `rayon` studs du centre de la carte
@@ -359,11 +378,13 @@ function Bots.apparaitre(bot: Instance, cf: CFrame)
 			end)
 		end
 	end)
-	local bouclier = Instance.new("ForceField")
-	bouclier.Parent = perso
-	task.delay(Config.PARTIE.PROTECTION, function()
-		bouclier:Destroy()
-	end)
+	if not bot:GetAttribute("Duel") then -- en duel, personne ne tire avant la fin du compte à rebours
+		local bouclier = Instance.new("ForceField")
+		bouclier.Parent = perso
+		task.delay(Config.PARTIE.PROTECTION, function()
+			bouclier:Destroy()
+		end)
+	end
 	Combat.preparerPersonnage(bot)
 end
 
@@ -376,7 +397,10 @@ local function skinAuHasard(): string
 	return Armes3D.skins[alea:NextInteger(1, #Armes3D.skins)].id
 end
 
-function Bots.ajouter(): Instance
+-- `duel` : son duel, son équipe, son niveau et les endroits de son arène (sinon : la grande arène)
+export type PourDuel = { id: string, equipe: number, niveau: number, points: { Vector3 }, trophees: number }
+
+function Bots.ajouter(duel: PourDuel?): Instance
 	local dossier = Combattants.dossierBots()
 	if not dossier then
 		local d = Instance.new("Folder")
@@ -386,7 +410,9 @@ function Bots.ajouter(): Instance
 	end
 	local pris: { [string]: boolean } = {}
 	for _, b in Combattants.bots() do
-		pris[Combattants.nom(b)] = true
+		if b:GetAttribute("Duel") == (if duel then duel.id else nil) then
+			pris[Combattants.nom(b)] = true
+		end
 	end
 	local nom = "Bot"
 	local decalage = alea:NextInteger(0, #NOMS - 1)
@@ -398,10 +424,17 @@ function Bots.ajouter(): Instance
 		end
 	end
 	local bot = Instance.new("Configuration")
-	bot.Name = `Bot_{nom}`
+	numero += 1
+	bot.Name = `Bot_{nom}_{numero}`
 	bot:SetAttribute("Nom", nom)
 	bot:SetAttribute("Couleur", COULEURS[alea:NextInteger(1, #COULEURS)])
 	bot:SetAttribute("Niveau", alea:NextInteger(1, 40))
+	if duel then
+		bot:SetAttribute("Duel", duel.id)
+		bot:SetAttribute("Equipe", duel.equipe)
+		bot:SetAttribute("Trophees", duel.trophees)
+		bot:SetAttribute("Force", Config.DUEL.FORCE_BOTS[1] + (Config.DUEL.FORCE_BOTS[2] - Config.DUEL.FORCE_BOTS[1]) * duel.niveau)
+	end
 	for _, arme in Armes.ORDRE do
 		bot:SetAttribute("Skin_" .. arme, skinAuHasard())
 	end
@@ -424,9 +457,9 @@ function Bots.ajouter(): Instance
 	corps.Parent = bot
 	cerveaux[bot] = {
 		bot = bot, perso = nil, hum = nil, racine = nil, tete = nil, orientation = nil, pistes = {}, pisteActive = "",
-		niveau = alea:NextNumber(), cible = nil, vueDepuis = 0, visible = false, reaction = 0.5, objectif = nil, objectifJusqua = 0,
+		niveau = if duel then duel.niveau else alea:NextNumber(), points = if duel then duel.points else points, cible = nil, vueDepuis = 0, visible = false, reaction = 0.5, objectif = nil, objectifJusqua = 0,
 		bond = nil, rafaleJusqua = 0, pauseJusqua = 0, changementArme = 0, prochainePensee = 0, esquive = 1, immobile = 0, dernierePos = Vector3.zero,
-		elan = nil, elanJusqua = 0, prochainElan = 0, glisseJusqua = 0,
+		elan = nil, elanJusqua = 0, prochainElan = 0, glisseJusqua = 0, vuLe = os.clock(),
 	}
 	bot.Parent = dossier
 	return bot
@@ -447,7 +480,7 @@ end
 --------------------------------------------------------------------------------
 
 local function versTousLesEcrans(remote: RemoteEvent, bot: Instance, quoi: any)
-	remote:FireAllClients(bot, quoi)
+	Combat.diffuser(remote, bot, bot, quoi)
 end
 
 local function voit(c: Cerveau, perso: Model): (boolean, Vector3)
@@ -492,9 +525,9 @@ local function choisirCible(c: Cerveau)
 	local agresseur = Combat.dernierAttaquant(c.bot, 3)
 	local ici = (c.racine :: BasePart).Position
 	local porteur = if Bots.porteur then Bots.porteur() else nil
-	for _, autre in Combattants.tous() do
+	for _, autre in Combattants.autour(c.bot) do
 		local perso = Combattants.personnage(autre)
-		if autre ~= c.bot and perso and not autre:GetAttribute("Entrainement") and vivant(perso) and not perso:FindFirstChildOfClass("ForceField") then
+		if autre ~= c.bot and perso and not Combattants.allies(autre, c.bot) and vivant(perso) and not perso:FindFirstChildOfClass("ForceField") then
 			local vu, position = voit(c, perso)
 			local score = (position - ici).Magnitude + (if vu then 0 else 110) - (if autre == agresseur then 60 else 0) - (if autre == c.cible then 25 else 0) + math.min(3, poursuivants(autre, c)) * B.MEUTE - (if autre == porteur then 90 else 0)
 			if score < meilleurScore then
@@ -507,6 +540,9 @@ local function choisirCible(c: Cerveau)
 		c.reaction = B.REACTION[2] + (B.REACTION[1] - B.REACTION[2]) * c.niveau + alea:NextNumber(-0.08, 0.15)
 	end
 	c.cible, c.visible = meilleure, meilleurVu
+	if meilleurVu then
+		c.vuLe = os.clock()
+	end
 end
 
 -- Peut-on y aller en courant ? (du sol sur tout le chemin, et pas de mur)
@@ -594,7 +630,7 @@ local function choisirObjectif(c: Cerveau)
 	local meilleur: Vector3?, meilleurScore = nil, math.huge
 	-- mode Surtension : aller vers le noyau, ou s'enfuir avec
 	local consigne: string?, but: Vector3? = nil, nil
-	if Bots.consigne then
+	if Bots.consigne and not c.bot:GetAttribute("Duel") then
 		consigne, but = Bots.consigne(c.bot)
 	end
 	if consigne == "prendre" and but and c.niveau > 0.25 then
@@ -608,10 +644,22 @@ local function choisirObjectif(c: Cerveau)
 	else
 		but = nil
 	end
+	-- en duel, on ne tourne pas en rond : plus on perd l'ennemi de vue longtemps, plus on va le chercher
+	local perdu = os.clock() - c.vuLe
+	local enDuel = c.bot:GetAttribute("Duel") ~= nil
+	if enDuel then
+		if perdu > 3 then
+			ideale = math.max(6, ideale - (perdu - 3) * 8)
+		end
+	end
 	-- blessé : un soin tout proche, sinon loin de l'ennemi et hors de sa vue
 	local blesse = (c.hum :: Humanoid).Health < B.PEUR
 	if blesse then
-		ideale = 85
+		if enDuel and perdu > 5 then
+			blesse = false -- (deux blessés qui se fuient, ça ne finit jamais)
+		else
+			ideale = 85
+		end
 		for _, soin in CollectionService:GetTagged("Soin") do
 			if soin:IsA("Model") and soin:GetAttribute("Disponible") then
 				local p = soin:GetPivot().Position
@@ -627,7 +675,7 @@ local function choisirObjectif(c: Cerveau)
 	local aPied = alea:NextNumber() < 0.7
 	-- les cartes sont grandes : on tire au sort seulement parmi les endroits du coin
 	local proches: { Vector3 } = {}
-	for _, p in points do
+	for _, p in c.points do
 		local d = (p - ici).Magnitude
 		if d > 10 and d < PAS_MAX then
 			table.insert(proches, p)
@@ -678,8 +726,8 @@ local function choisirArme(c: Cerveau, distance: number)
 	end
 	c.changementArme = t + alea:NextNumber(4, 8)
 	local snipers = 0
-	for _, bot in Combattants.bots() do
-		if bot ~= c.bot and Combat.arme(bot) == "Aiguille" then
+	for _, bot in Combattants.autour(c.bot) do
+		if bot ~= c.bot and Combattants.estBot(bot) and Combat.arme(bot) == "Aiguille" then
 			snipers += 1
 		end
 	end
@@ -843,7 +891,8 @@ function Bots.demarrer(mort: (Instance) -> ())
 	RunService.Heartbeat:Connect(function()
 		local t = os.clock()
 		for _, c in cerveaux do
-			if c.hum and c.racine and c.racine.Parent and c.hum.Health > 0 then
+			-- (figé pendant le compte à rebours d'un duel)
+			if c.hum and c.racine and c.racine.Parent and not c.racine.Anchored and c.hum.Health > 0 then
 				if t >= c.prochainePensee then
 					c.prochainePensee = t + alea:NextNumber(0.13, 0.2)
 					penser(c)

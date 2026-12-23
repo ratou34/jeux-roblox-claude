@@ -24,7 +24,12 @@ verifier(contient("VÉLOCITÉ") and contient("JOUER"), "le menu principal s'affi
 if F.pieces then
 	local nb = 0
 	for _, d in F.service("Workspace"):GetDescendants() do if d:IsA("MeshPart") and string.sub(d.Name, 1, 2) == "D_" then nb += 1 end end
-	verifier(nb > 500 and F.service("ReplicatedStorage"):GetAttribute("MessageDecors") == "", `décors 3D téléchargés avec leur ID : {nb} pièces posées sur la première carte`)
+	-- le seul message permis : un fichier de décors dont l'ID n'est pas encore rempli dans Config
+	local message = F.service("ReplicatedStorage"):GetAttribute("MessageDecors") or ""
+	local envoye = (F.requerirServeur(F.service("ReplicatedStorage").Shared.Config).DECORS_3D.ID_PLUS[2] or 0) > 0
+	local decorsOK = message == "" or (not envoye and not string.find(message, "\n") and string.find(message, "VelociteDecors2.glb", 1, true) ~= nil)
+	if message ~= "" then print("  ℹ️ " .. message) end
+	verifier(nb > 500 and decorsOK, `décors 3D téléchargés avec leur ID : {nb} pièces posées sur la première carte`)
 end
 photo("01_accueil")
 local RS = F.service("ReplicatedStorage")
@@ -76,7 +81,7 @@ Regl.changer("effetsReduits", true) F.avancer(2) Regl.changer("effetsReduits", a
 verifier(D[F.joueur].attributs.Reglage_effetsReduits == false, "réglages enregistrés sur le joueur")
 
 F.cliquer("JOUER") F.avancer(0.5)
-F.cliquer("JOUER") F.avancer(1.5)
+F.cliquer("GRANDE ARÈNE :") F.avancer(1.5)
 verifier(F.joueur.Character ~= nil, "le personnage apparaît")
 photo("12_jeu_debut") F.avancer(5) photo("13_jeu")
 verifier(contient("Premier à") and not contient("COLLECTION"), "l'affichage de jeu est là, le menu est fermé")

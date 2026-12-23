@@ -1,0 +1,610 @@
+--!strict
+-- ⚔️ LE DUEL À L'ÉCRAN : recherche et invitations, présentation des équipes, score des manches,
+-- caméra sur le coéquipier quand on est éliminé, et l'écran de fin (trophées, Éclats, REJOUER).
+-- L'état du duel est écrit par le serveur dans ReplicatedStorage.Duels.<Duel_n> (voir server/Duels.luau).
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+
+local Combattants = require(ReplicatedStorage.Shared.Combattants)
+local Economie = require(ReplicatedStorage.Shared.Economie)
+local Modes = require(ReplicatedStorage.Shared.Modes)
+local Parcours = require(ReplicatedStorage.Shared.Parcours)
+local Rangs = require(ReplicatedStorage.Shared.Rangs)
+local Remotes = require(ReplicatedStorage.Shared.Reseau)
+local Sons = require(ReplicatedStorage.Shared.Sons)
+local Client = script.Parent
+local CartesUI = require(Client.CartesUI)
+local DuelLocal = require(Client.DuelLocal)
+local Eclairage = require(Client.Eclairage)
+local Entrees = require(Client.Entrees)
+local Etat = require(Client.Etat)
+local RangUI = require(Client.RangUI)
+local Scores = require(Client.Scores)
+local UI = require(Client.UI)
+
+local joueur = Players.LocalPlayer
+local camera = workspace.CurrentCamera
+local MILIEU = Vector2.new(0.5, 0.5)
+local CENTRE, DROITE = Enum.TextXAlignment.Center, Enum.TextXAlignment.Right
+local BLEU, ROUGE = UI.ACCENT, Color3.fromRGB(196, 48, 38)
+
+local duel: Configuration? = nil -- le duel en cours
+
+local function lire(nom: string): any
+	return if duel then duel:GetAttribute(nom) else nil
+end
+local function monEquipe(): number
+	return if joueur:GetAttribute("Equipe") == 2 then 2 else 1
+end
+local function score(moi: boolean): number
+	local e = monEquipe()
+	return tonumber(lire("Score" .. (if moi then e else 3 - e))) or 0
+end
+local function trophees(c: Instance): number
+	return tonumber(c:GetAttribute("Trophees")) or 0
+end
+
+-- Les participants : moi d'abord, puis mon équipe ; en face, les autres
+local function equipes(): ({ Instance }, { Instance })
+	local nous: { Instance }, eux: { Instance } = {}, {}
+	if duel then
+		for _, c in Combattants.dans(duel.Name) do
+			table.insert(if c:GetAttribute("Equipe") == monEquipe() then nous else eux, c)
+		end
+	end
+	local function ordre(a: Instance, b: Instance): boolean
+		if a == joueur or b == joueur then
+			return a == joueur
+		end
+		return Combattants.nom(a) < Combattants.nom(b)
+	end
+	table.sort(nous, ordre)
+	table.sort(eux, ordre)
+	return nous, eux
+end
+
+local function enVie(c: Instance): boolean
+	local perso = Combattants.personnage(c)
+	local hum = perso and perso:FindFirstChildOfClass("Humanoid")
+	return hum ~= nil and hum.Health > 0
+end
+
+--------------------------------------------------------------------------------
+-- Pendant le duel : le score des manches, en haut au centre
+--------------------------------------------------------------------------------
+
+local gui, racine = UI.ecran("DuelVelocite", 3)
+gui.Enabled = false
+
+local haut = UI.boite({ Size = UDim2.fromOffset(330, 90), Position = UDim2.new(0.5, 0, 0, 20), AnchorPoint = Vector2.new(0.5, 0) }, racine)
+local milieu = UI.cadre({ Size = UDim2.fromOffset(150, 60), Position = UDim2.fromOffset(90, 0), BackgroundColor3 = UI.FOND, BackgroundTransparency = 0.1 }, haut)
+local chrono = UI.texte({ Size = UDim2.new(1, 0, 0, 38), Position = UDim2.fromOffset(0, 1), TextSize = 32, TextXAlignment = CENTRE }, milieu)
+local mancheTexte = UI.texte({ Size = UDim2.new(1, 0, 0, 18), Position = UDim2.fromOffset(0, 37), TextSize = 16, Font = UI.TEXTE, TextColor3 = UI.GRIS, TextXAlignment = CENTRE }, milieu)
+
+type Camp = { score: TextLabel, pions: { Frame }, portraits: { { boite: Frame, portrait: Scores.Portrait, vie: UI.Jauge } }, couleur: Color3 }
+local MANCHES = 5
+local function camp(gauche: boolean): Camp
+	local couleur = if gauche then BLEU else ROUGE
+	local carre = UI.cadre({ Size = UDim2.fromOffset(90, 60), Position = UDim2.fromOffset(if gauche then 0 else 240, 0), BackgroundColor3 = couleur }, haut)
+	local c: Camp = { score = UI.texte({ Size = UDim2.fromScale(1, 1), Font = UI.TITRE, TextSize = 50, TextXAlignment = CENTRE }, carre), pions = {}, portraits = {}, couleur = couleur }
+	-- une barre par manche à gagner ; elles se remplissent vers le centre
+	for i = 1, MANCHES do
+		local x = if gauche then 90 + 72 - i * 15 else 240 - 72 + 3 + (i - 1) * 15
+		c.pions[i] = UI.cadre({ Size = UDim2.fromOffset(12, 8), Position = UDim2.fromOffset(x, 66), BackgroundColor3 = UI.CLAIR }, haut)
+	end
+	for i = 1, 2 do
+		local x = if gauche then -(i * 68) else 330 + (i - 1) * 68 + 8
+		local boite = UI.boite({ Size = UDim2.fromOffset(60, 72), Position = UDim2.fromOffset(x, 0), Visible = false }, haut)
+		c.portraits[i] = { boite = boite, portrait = Scores.portrait(60, UDim2.new(), boite), vie = UI.jauge(UDim2.fromOffset(60, 5), UDim2.fromOffset(0, 62), boite, if gauche then UI.BLEU else UI.ROUGE) }
+	end
+	return c
+end
+local campNous, campEux = camp(true), camp(false)
+local voile = UI.cadre({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = UI.ROUGE, BackgroundTransparency = 1, ZIndex = 0 }, racine) -- mort subite
+
+local function majCamp(c: Camp, points: number, liste: { Instance })
+	c.score.Text = tostring(points)
+	for i, p in c.pions do
+		p.BackgroundColor3 = if i <= points then c.couleur:Lerp(UI.BLANC, 0.25) else UI.CLAIR
+	end
+	for i, p in c.portraits do
+		local qui: Instance? = liste[i]
+		p.boite.Visible = qui ~= nil
+		if qui then
+			local perso = Combattants.personnage(qui)
+			local hum = perso and perso:FindFirstChildOfClass("Humanoid")
+			p.portrait.montrer(qui, enVie(qui))
+			-- on ne donne pas la vie des adversaires : seulement celle de son camp
+			p.vie:regler(if hum and enVie(qui) then (if c == campNous then hum.Health / math.max(1, hum.MaxHealth) else 1) else 0)
+		end
+	end
+end
+
+--------------------------------------------------------------------------------
+-- La présentation : les deux équipes face à face
+--------------------------------------------------------------------------------
+
+local presentation = UI.boite({ Size = UDim2.fromScale(1, 1), Visible = false, ZIndex = 20 }, racine)
+UI.cadre({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = UI.FOND, BackgroundTransparency = 0.35, ZIndex = 20 }, presentation)
+local titreCarte = UI.texte({ Size = UDim2.new(1, 0, 0, 70), Position = UDim2.fromScale(0, 0.14), Font = UI.TITRE, TextSize = 72, TextXAlignment = CENTRE, ZIndex = 22 }, presentation)
+local titreMode = UI.texte({ Size = UDim2.new(1, 0, 0, 28), Position = UDim2.new(0, 0, 0.14, 76), Font = UI.TEXTE, TextSize = 24, TextXAlignment = CENTRE, ZIndex = 22 }, presentation)
+local bandes: { Frame } = {}
+for i, couleur in { BLEU, ROUGE } do
+	bandes[i] = UI.cadre({ Size = UDim2.new(0.5, 0, 0, 300), Position = UDim2.fromScale(if i == 1 then 0 else 0.5, 0.36), BackgroundColor3 = couleur, BackgroundTransparency = 0.12, ZIndex = 21 }, presentation)
+end
+local versus = UI.cadre({ Size = UDim2.fromOffset(120, 120), Position = UDim2.new(0.5, 0, 0.36, 150), AnchorPoint = MILIEU, Rotation = 45, BackgroundColor3 = UI.FOND, ZIndex = 24 }, presentation)
+UI.texte({ Size = UDim2.fromScale(1, 1), Rotation = -45, Text = "VS", Font = UI.TITRE, TextSize = 62, TextXAlignment = CENTRE, ZIndex = 25 }, versus)
+
+local function carteJoueur(bande: Frame, c: Instance, gauche: boolean, i: number, total: number)
+	local h = if total == 1 then 150 else 116
+	local y = 150 - total * h / 2 + (i - 1) * h
+	local boite = UI.boite({ Size = UDim2.fromOffset(500, h), Position = UDim2.new(if gauche then 1 else 0, if gauche then -110 else 110, 0, y), AnchorPoint = Vector2.new(if gauche then 1 else 0, 0), ZIndex = 22 }, bande)
+	local taille = if total == 1 then 120 else 92
+	local cote = if gauche then 1 else 0
+	local alignement = if gauche then DROITE else Enum.TextXAlignment.Left
+	local p = Scores.portrait(taille, UDim2.new(cote, 0, 0.5, 0), boite)
+	p.cadre.AnchorPoint = Vector2.new(cote, 0.5)
+	for _, d in p.cadre:GetDescendants() do
+		if d:IsA("GuiObject") then
+			d.ZIndex += 22
+		end
+	end
+	p.cadre.ZIndex = 22
+	p.montrer(c, true)
+	local marge = taille + 24
+	UI.texte({ Size = UDim2.new(1, -marge, 0, 48), Position = UDim2.new(0, if gauche then 0 else marge, 0.5, -46), Text = Combattants.nom(c), TextSize = if total == 1 then 46 else 36, TextXAlignment = alignement, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 22 }, boite)
+	local rang = Rangs.de(trophees(c))
+	local blason = RangUI.blason(boite, 40, { Position = UDim2.new(cote, if gauche then -marge + 4 else marge - 4, 0.5, 4), AnchorPoint = Vector2.new(cote, 0), ZIndex = 22 })
+	blason:montrer(trophees(c))
+	UI.texte({ Size = UDim2.new(1, -marge - 46, 0, 26), Position = UDim2.new(0, if gauche then 0 else marge + 46, 0.5, 11), Text = `{rang.nom}  {trophees(c)} trophées`, Font = UI.TEXTE, TextSize = 21, TextXAlignment = alignement, ZIndex = 22 }, boite)
+end
+
+local function presenter()
+	local d = duel
+	if not d then
+		return
+	end
+	local mode = Modes.duel[tostring(lire("Mode"))] or Modes.duel["1V1"]
+	titreCarte.Text = UI.majuscules(tostring(lire("NomCarte")))
+	titreMode.Text = `{mode.nom}, premier à {lire("Manches")} manches`
+	local fin = os.clock() + 2
+	local nous, eux = equipes()
+	while (#nous < mode.equipe or #eux < mode.equipe) and os.clock() < fin and duel == d do
+		task.wait(0.05) -- les bots arrivent juste après
+		nous, eux = equipes()
+	end
+	for i, liste in { nous, eux } do
+		UI.vider(bandes[i])
+		for k, c in liste do
+			carteJoueur(bandes[i], c, i == 1, k, #liste)
+		end
+	end
+	presentation.Visible = true
+	bandes[1].Position, bandes[2].Position = UDim2.fromScale(-0.5, 0.36), UDim2.fromScale(1, 0.36)
+	versus.Size = UDim2.fromOffset(10, 10)
+	UI.anim(bandes[1], 0.4, { Position = UDim2.fromScale(0, 0.36) }, Enum.EasingStyle.Quint)
+	UI.anim(bandes[2], 0.4, { Position = UDim2.fromScale(0.5, 0.36) }, Enum.EasingStyle.Quint)
+	UI.anim(versus, 0.45, { Size = UDim2.fromOffset(120, 120) }, Enum.EasingStyle.Back)
+	Sons.jouer("serie", { groupe = "Interface", volume = 0.8, vitesse = 0.8 })
+end
+
+local function finirPresentation()
+	if presentation.Visible then
+		UI.anim(bandes[1], 0.25, { Position = UDim2.fromScale(-0.5, 0.36) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		UI.anim(bandes[2], 0.25, { Position = UDim2.fromScale(1, 0.36) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		task.wait(0.22)
+		presentation.Visible = false
+	end
+end
+
+--------------------------------------------------------------------------------
+-- Éliminé en 2V2 : on suit son coéquipier, de derrière
+--------------------------------------------------------------------------------
+
+local suivi: Instance? = nil
+local bandeauSuivi = UI.ombre(UI.texte({ Size = UDim2.new(1, 0, 0, 30), Position = UDim2.new(0, 0, 1, -90), TextSize = 24, TextXAlignment = CENTRE, Visible = false }, racine))
+
+local function suivre(c: Instance?)
+	if c == suivi then
+		return
+	end
+	suivi = c
+	bandeauSuivi.Visible = c ~= nil
+	local perso = Combattants.personnage(c or joueur)
+	local hum = perso and perso:FindFirstChildOfClass("Humanoid")
+	if c and hum then
+		bandeauSuivi.Text = `Tu regardes {Combattants.nom(c)}`
+		joueur.CameraMode = Enum.CameraMode.Classic
+		joueur.CameraMaxZoomDistance, joueur.CameraMinZoomDistance = 11, 11
+		camera.CameraSubject = hum
+	else
+		joueur.CameraMinZoomDistance, joueur.CameraMaxZoomDistance = 0.5, 0.5
+		joueur.CameraMode = Enum.CameraMode.LockFirstPerson
+		if hum then
+			camera.CameraSubject = hum
+		end
+	end
+end
+
+--------------------------------------------------------------------------------
+-- La fin du duel
+--------------------------------------------------------------------------------
+
+local ecranFin, racineFin = UI.ecran("ResultatDuel", 20)
+ecranFin.Enabled = false
+UI.creer("TextButton", { Name = "LibereSouris", Size = UDim2.fromOffset(1, 1), BackgroundTransparency = 1, Text = "", Modal = true }, racineFin)
+UI.cadre({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = UI.FOND, BackgroundTransparency = 0.05 }, racineFin)
+local bande = UI.cadre({ Size = UDim2.new(0, 10, 1, 0), BackgroundColor3 = BLEU }, racineFin)
+local finTitre = UI.texte({ Size = UDim2.fromOffset(900, 130), Position = UDim2.fromOffset(80, 70), Font = UI.TITRE, TextSize = 140 }, racineFin)
+local finSous = UI.texte({ Size = UDim2.fromOffset(700, 30), Position = UDim2.fromOffset(86, 204), Font = UI.TEXTE, TextSize = 24, TextColor3 = UI.GRIS }, racineFin)
+local finScore = UI.texte({ Size = UDim2.fromOffset(500, 150), Position = UDim2.new(1, -80, 0, 70), AnchorPoint = Vector2.new(1, 0), Font = UI.TITRE, TextSize = 150, TextXAlignment = DROITE, RichText = true }, racineFin)
+
+-- à gauche : les trophées et les Éclats
+local blocRang = UI.panneau({ Size = UDim2.new(0.42, -80, 0, 330), Position = UDim2.fromOffset(80, 290) }, racineFin)
+local finBlason = RangUI.blason(blocRang, 130, { Position = UDim2.fromOffset(24, 30) })
+local finRang = UI.texte({ Size = UDim2.new(1, -200, 0, 50), Position = UDim2.fromOffset(180, 36), Font = UI.TITRE, TextSize = 52 }, blocRang)
+local finTrophees = UI.texte({ Size = UDim2.new(1, -200, 0, 30), Position = UDim2.fromOffset(180, 90), TextSize = 26, RichText = true }, blocRang)
+local finJauge = UI.jauge(UDim2.new(1, -204, 0, 8), UDim2.fromOffset(180, 132), blocRang, UI.BLANC)
+local finSuivant = UI.texte({ Size = UDim2.new(1, -200, 0, 22), Position = UDim2.fromOffset(180, 148), Font = UI.TEXTE, TextSize = 18, TextColor3 = UI.GRIS }, blocRang)
+UI.filet(UDim2.fromOffset(24, 198), UDim2.new(1, -48, 0, 1), blocRang)
+local finEclats = UI.riche({ Size = UDim2.new(1, -48, 0, 60), Position = UDim2.fromOffset(24, 212), TextSize = 52, TextColor3 = UI.JAUNE }, blocRang)
+local finSerie = UI.texte({ Size = UDim2.new(1, -48, 0, 26), Position = UDim2.fromOffset(24, 282), Font = UI.TEXTE, TextSize = 20, TextColor3 = UI.GRIS }, blocRang)
+
+-- à droite : ce que chacun a fait
+local tableau = UI.boite({ Size = UDim2.new(0.58, -120, 0, 330), Position = UDim2.new(0.42, 40, 0, 290) }, racineFin)
+local COLONNES: { { any } } = { { "Élims", -360 }, { "Morts", -260 }, { "Dégâts", -150 }, { "Trophées", -20 } }
+for _, c in COLONNES do
+	UI.texte({ Size = UDim2.fromOffset(100, 24), Position = UDim2.new(1, c[2], 0, 0), AnchorPoint = Vector2.new(1, 0), Text = c[1], Font = UI.TEXTE, TextSize = 18, TextColor3 = UI.GRIS, TextXAlignment = DROITE }, tableau)
+end
+local lignes = UI.boite({ Size = UDim2.new(1, 0, 1, -34), Position = UDim2.fromOffset(0, 34) }, tableau)
+
+local function fermerFin()
+	Etat.resultatOuvert = false
+	ecranFin.Enabled = false
+	Etat.menuOuvert = Etat.pageOuverte or Etat.bilanOuvert
+end
+local rejouer = UI.bouton("REJOUER", UDim2.fromOffset(340, 80), UDim2.new(0, 80, 1, -150), racineFin, { plein = true, taille = 36, icone = "recharge", clic = function()
+	fermerFin()
+	DuelLocal.chercher(DuelLocal.dernier)
+end })
+UI.bouton("MENU", UDim2.fromOffset(220, 80), UDim2.new(0, 436, 1, -150), racineFin, { taille = 28, icone = "menu", clic = fermerFin })
+
+local function montrerFin(r: any)
+	local victoire = r.victoire == true
+	bande.BackgroundColor3 = if victoire then BLEU else ROUGE
+	finTitre.Text = if victoire then "VICTOIRE" else "DÉFAITE"
+	finTitre.TextColor3 = if victoire then UI.BLANC else UI.ROUGE
+	local mode = Modes.duel[tostring(r.mode)] or Modes.duel["1V1"]
+	finSous.Text = `{mode.nom}, {CartesUI.nom(tostring(r.carte))}` .. (if r.abandon then (if victoire then " : l'adversaire a quitté" else " : abandon") else "")
+	finScore.Text = `{r.pour}<font color="#9EA2A9"> – </font>{r.contre}`
+	rejouer:texte(`REJOUER EN {mode.nom}`)
+	UI.vider(lignes)
+	local ordre: { any } = {}
+	for _, l in r.lignes or {} do
+		table.insert(ordre, l)
+	end
+	table.sort(ordre, function(a: any, b: any)
+		if (a.equipe == r.equipe) ~= (b.equipe == r.equipe) then
+			return a.equipe == r.equipe
+		end
+		return a.elims > b.elims
+	end)
+	for i, l in ordre do
+		local allie = l.equipe == r.equipe
+		local h = 62
+		local ligne = UI.cadre({ Size = UDim2.new(1, 0, 0, h - 6), Position = UDim2.fromOffset(0, (i - 1) * h + (if allie then 0 else 18)), BackgroundColor3 = if l.ref == joueur then UI.ACCENT else UI.PANNEAU }, lignes)
+		UI.cadre({ Size = UDim2.new(0, 5, 1, 0), BackgroundColor3 = if allie then UI.BLEU else UI.ROUGE }, ligne)
+		local blason = RangUI.blason(ligne, 40, { Position = UDim2.new(0, 18, 0.5, 0), AnchorPoint = Vector2.new(0, 0.5) })
+		blason:montrer(tonumber(l.trophees) or 0)
+		UI.texte({ Size = UDim2.new(1, -520, 1, 0), Position = UDim2.fromOffset(72, 0), Text = tostring(l.nom), TextSize = 25, TextTruncate = Enum.TextTruncate.AtEnd }, ligne)
+		for k, v in { l.elims, l.morts, l.degats, l.trophees } do
+			UI.texte({ Size = UDim2.new(0, 100, 1, 0), Position = UDim2.new(1, COLONNES[k][2], 0, 0), AnchorPoint = Vector2.new(1, 0), Text = tostring(v), TextSize = 24, TextXAlignment = DROITE }, ligne)
+		end
+	end
+	local avant, apres = tonumber(r.avant) or 0, tonumber(r.apres) or 0
+	local gagne = apres - avant
+	finSerie.Text = if victoire then `Trophées gagnés : {gagne}` else `Trophées perdus : {-gagne}`
+	Etat.resultatOuvert, Etat.menuOuvert = true, true
+	ecranFin.Enabled = true
+	Sons.jouer(if victoire then "partie_fin" else "vide", { groupe = "Interface" })
+	-- les trophées et les Éclats défilent ; le blason change au passage d'un rang
+	task.spawn(function()
+		local debut = os.clock()
+		local dernier = -1
+		while ecranFin.Enabled do
+			local p = math.clamp((os.clock() - debut - 0.4) / 1.3, 0, 1)
+			local n = math.floor(avant + gagne * p + 0.5)
+			if n ~= dernier then
+				local rang, i, part, suivant = Rangs.de(n)
+				local _, iAvant = Rangs.de(if dernier < 0 then n else dernier)
+				finBlason:montrer(n)
+				finRang.Text, finRang.TextColor3 = UI.majuscules(rang.nom), rang.couleur:Lerp(UI.BLANC, 0.2)
+				finTrophees.Text = `{n} trophées  <font color="{if gagne >= 0 then "#5CC484" else "#EE483C"}">{if gagne >= 0 then "+" else ""}{gagne}</font>`
+				finJauge.barre.BackgroundColor3 = rang.couleur
+				finJauge:regler(part)
+				local prochain = Rangs.liste[i + 1]
+				finSuivant.Text = if suivant and prochain then `Encore {suivant - n} pour {prochain.nom}` else "Tu es au sommet"
+				if i > iAvant then
+					Sons.jouer("serie", { groupe = "Interface" })
+				end
+				dernier = n
+			end
+			finEclats:texte(`+{UI.nombre(math.floor((tonumber(r.eclats) or 0) * p + 0.5))} {Economie.SYMBOLE}`)
+			if p >= 1 then
+				break
+			end
+			RunService.RenderStepped:Wait()
+		end
+	end)
+end
+
+--------------------------------------------------------------------------------
+-- La recherche, les invitations et les messages : visibles partout
+--------------------------------------------------------------------------------
+
+local guiFile, racineFile = UI.ecran("FileDuel", 15)
+local recherche = UI.panneau({ Size = UDim2.fromOffset(470, 60), Position = UDim2.new(0.5, 0, 0, 74), AnchorPoint = Vector2.new(0.5, 0), BackgroundColor3 = UI.ACCENT, BackgroundTransparency = 0, Visible = false }, racineFile)
+local rechercheTexte = UI.texte({ Size = UDim2.new(1, -170, 1, 0), Position = UDim2.fromOffset(20, 0), TextSize = 22 }, recherche)
+UI.bouton("ANNULER", UDim2.fromOffset(126, 40), UDim2.new(1, -136, 0, 10), recherche, { taille = 18, clic = DuelLocal.annuler })
+
+local infos = UI.panneau({ Size = UDim2.fromOffset(520, 44), Position = UDim2.new(0.5, 0, 0, 144), AnchorPoint = Vector2.new(0.5, 0), Visible = false }, racineFile)
+local infosTexte = UI.texte({ Size = UDim2.fromScale(1, 1), TextSize = 19, TextXAlignment = CENTRE }, infos)
+local jetonInfos = 0
+local function informer(t: string)
+	jetonInfos += 1
+	local jeton = jetonInfos
+	infosTexte.Text = t
+	infos.Visible = true
+	task.delay(3.5, function()
+		if jeton == jetonInfos then
+			infos.Visible = false
+		end
+	end)
+end
+
+type Invitation = { de: Player, fin: number }
+local invitation: Invitation? = nil
+local carte = UI.panneau({ Size = UDim2.fromOffset(400, 142), Position = UDim2.new(1, -40, 0, 84), AnchorPoint = Vector2.new(1, 0), BackgroundTransparency = 0, Visible = false }, racineFile)
+UI.cadre({ Size = UDim2.new(0, 6, 1, 0), BackgroundColor3 = UI.ACCENT }, carte)
+local carteTexte = UI.texte({ Size = UDim2.new(1, -40, 0, 30), Position = UDim2.fromOffset(24, 14), TextSize = 23, TextTruncate = Enum.TextTruncate.AtEnd }, carte)
+local carteSous = UI.texte({ Size = UDim2.new(1, -40, 0, 22), Position = UDim2.fromOffset(24, 44), TextSize = 18, Font = UI.TEXTE, TextColor3 = UI.GRIS }, carte)
+local function repondre(oui: boolean)
+	local i = invitation
+	if i then
+		invitation = nil
+		carte.Visible = false
+		Remotes.Duel:FireServer("repondre", i.de, oui)
+	end
+end
+UI.bouton("ACCEPTER", UDim2.fromOffset(176, 46), UDim2.fromOffset(24, 80), carte, { plein = true, taille = 19, icone = "coche", clic = function()
+	repondre(true)
+end })
+UI.bouton("REFUSER", UDim2.fromOffset(164, 46), UDim2.fromOffset(212, 80), carte, { taille = 19, clic = function()
+	repondre(false)
+end })
+UserInputService.InputBegan:Connect(function(e: InputObject, pris: boolean)
+	if invitation and not pris then -- en jeu, la souris vise : on répond au clavier
+		if e.KeyCode == Enum.KeyCode.Y or e.KeyCode == Enum.KeyCode.DPadUp then
+			repondre(true)
+		elseif e.KeyCode == Enum.KeyCode.N then
+			repondre(false)
+		end
+	end
+end)
+
+Remotes.Duel.OnClientEvent:Connect(function(quoi: any, a: any, b: any, c: any)
+	if quoi == "message" or (quoi == "file" and a == nil and b ~= nil) then
+		informer(tostring(if quoi == "message" then a else b))
+	elseif quoi == "invitation" and typeof(a) == "Instance" and (a :: Instance):IsA("Player") then
+		local de = a :: Player
+		invitation = { de = de, fin = os.clock() + (tonumber(c) or 20) }
+		carteTexte.Text = if b == "2V2" then `{de.DisplayName} t'invite en 2V2` else `{de.DisplayName} te défie en 1V1`
+		carte.Visible = true
+		Sons.jouer("serie", { groupe = "Interface" })
+	elseif quoi == "resultat" and typeof(a) == "table" then
+		DuelLocal.dernier = tostring(a.mode)
+		task.delay(1.9, montrerFin, a) -- on laisse voir la dernière action
+	end
+end)
+
+--------------------------------------------------------------------------------
+-- Le déroulement : on suit l'état écrit par le serveur
+--------------------------------------------------------------------------------
+
+local function annoncer(titre: string, sous: string?, couleur: Color3?, duree: number?)
+	if Etat.annoncer then
+		Etat.annoncer(titre, sous, couleur, duree)
+	end
+end
+
+local jetonPhase = 0
+local function surEtat()
+	local etat = lire("Etat")
+	jetonPhase += 1
+	local jeton = jetonPhase
+	Etat.fige = etat == "Construction" or etat == "Depart"
+	if etat == "Depart" then
+		suivre(nil)
+		local premiere = lire("Manche") == 1 and score(true) + score(false) == 0
+		if premiere then
+			task.spawn(presenter)
+		end
+		-- le compte à rebours : 3, 2, 1
+		local dernier = 4
+		while jetonPhase == jeton and duel do
+			local reste = (tonumber(lire("FinPhase")) or 0) - workspace:GetServerTimeNow()
+			if premiere and reste < 3.3 then
+				premiere = false
+				finirPresentation()
+			end
+			local n = math.ceil(reste)
+			if n < dernier and n >= 1 then
+				if dernier == 4 then
+					local but = tonumber(lire("Manches")) or 5
+					local nous, eux = score(true), score(false)
+					annoncer(`MANCHE {lire("Manche")}`, if nous == but - 1 and eux == but - 1 then "La dernière : tout se joue maintenant" elseif nous == but - 1 then "Gagne celle-ci et c'est fini" elseif eux == but - 1 then "Tu n'as plus le droit à l'erreur" else nil, UI.BLANC, 2)
+				end
+				dernier = n
+				if Etat.compter then
+					Etat.compter(tostring(n), UI.BLANC)
+				end
+				Sons.jouer("compte", { groupe = "Interface" })
+			end
+			task.wait(0.05)
+		end
+	elseif etat == "EnCours" then
+		presentation.Visible = false
+		if Etat.compter then
+			Etat.compter("GO !", UI.BLANC)
+		end
+		Sons.jouer("partie_debut", { groupe = "Interface" })
+	elseif etat == "FinManche" or etat == "Fin" then
+		local gagnant = lire("Gagnant")
+		local moi = gagnant == monEquipe()
+		local texte = `{score(true)} – {score(false)}`
+		if etat == "Fin" then
+			annoncer(if moi then "DUEL GAGNÉ" else "DUEL PERDU", texte, if moi then UI.VERT else UI.ROUGE, 1.8)
+		elseif gagnant == 0 then
+			annoncer("ÉGALITÉ", "La manche est rejouée", UI.BLANC, 2)
+		else
+			annoncer(if moi then "MANCHE GAGNÉE" else "MANCHE PERDUE", texte, if moi then UI.VERT else UI.ROUGE, 2)
+			Sons.jouer(if moi then "serie" else "vide", { groupe = "Interface" })
+		end
+	end
+end
+
+local function entrer(id: string)
+	local dossier = ReplicatedStorage:WaitForChild("Duels", 10)
+	local config = dossier and dossier:WaitForChild(id, 10)
+	if not config or not config:IsA("Configuration") or joueur:GetAttribute("Duel") ~= id then
+		return
+	end
+	duel = config
+	Etat.duel = config
+	if Etat.resultatOuvert then
+		fermerFin()
+	end
+	workspace.Gravity = Parcours.GRAVITE
+	Eclairage.duel(config)
+	config:GetAttributeChangedSignal("Etat"):Connect(function()
+		if duel == config then
+			surEtat()
+		end
+	end)
+	config:GetAttributeChangedSignal("MortSubite"):Connect(function()
+		if duel == config and config:GetAttribute("MortSubite") then
+			annoncer("MORT SUBITE", "Ta vie descend : élimine-le avant de tomber !", UI.ROUGE, 2.5)
+			Sons.jouer("compte", { groupe = "Interface", vitesse = 0.7 })
+		end
+	end)
+	task.spawn(surEtat)
+end
+
+local function sortir()
+	duel = nil
+	jetonPhase += 1
+	Etat.duel = nil
+	Etat.fige = false
+	presentation.Visible = false
+	suivre(nil)
+	Eclairage.duel(nil)
+	local g = ReplicatedStorage:GetAttribute("Gravite")
+	if typeof(g) == "number" then
+		workspace.Gravity = g
+	end
+end
+
+local function changer()
+	local id = joueur:GetAttribute("Duel")
+	if typeof(id) == "string" then
+		entrer(id)
+	elseif duel then
+		sortir()
+	end
+end
+joueur:GetAttributeChangedSignal("Duel"):Connect(changer)
+task.spawn(changer)
+-- la grande arène change de carte pendant le duel : ici, la gravité reste la même
+workspace:GetPropertyChangedSignal("Gravity"):Connect(function()
+	if duel and workspace.Gravity ~= Parcours.GRAVITE then
+		workspace.Gravity = Parcours.GRAVITE
+	end
+end)
+
+--------------------------------------------------------------------------------
+
+local prochain, mortDepuis = 0, 0
+local dernierBip = 0
+RunService.RenderStepped:Connect(function()
+	local t = os.clock()
+	guiFile.Enabled = DuelLocal.recherche ~= nil or invitation ~= nil or infos.Visible
+	if DuelLocal.recherche then
+		local s = math.floor(t - DuelLocal.depuis)
+		rechercheTexte.Text = `Recherche d'un {DuelLocal.recherche}…   {UI.duree(s)}`
+	end
+	recherche.Visible = DuelLocal.recherche ~= nil
+	local i = invitation
+	if i then
+		carteSous.Text = (if Etat.menuOuvert then "" elseif Entrees.genre() == "Manette" then "Croix haut : accepter   " elseif Entrees.genre() == "Clavier" then "Y : accepter   N : refuser   " else "") .. `{math.max(0, math.ceil(i.fin - t))} s`
+		if t > i.fin or not i.de.Parent then
+			invitation = nil
+			carte.Visible = false
+		end
+	end
+	if Etat.resultatOuvert then
+		UserInputService.MouseIconEnabled = true
+	end
+
+	local d = duel
+	local visible = d ~= nil and not Etat.pageOuverte and not Etat.resultatOuvert
+	if gui.Enabled ~= visible then
+		gui.Enabled = visible
+	end
+	if not d or not visible then
+		return
+	end
+	local etat = lire("Etat")
+	local reste = math.max(0, (tonumber(lire("FinPhase")) or 0) - workspace:GetServerTimeNow())
+	local subite = etat == "EnCours" and lire("MortSubite") == true
+	if etat == "EnCours" then
+		chrono.Text = if subite then "MORT SUBITE" else UI.duree(reste)
+		chrono.TextSize = if subite then 22 else 32
+		chrono.TextColor3 = if subite or reste < 10 then UI.ROUGE else UI.BLANC
+		if reste < 5 and reste > 0 and math.ceil(reste) ~= dernierBip then
+			dernierBip = math.ceil(reste)
+			Sons.jouer("compte", { groupe = "Interface", volume = 0.6 })
+		end
+	else
+		chrono.Text, chrono.TextSize, chrono.TextColor3 = "–:––", 32, UI.GRIS
+	end
+	voile.BackgroundTransparency = if subite then 0.93 + 0.04 * math.sin(t * 5) else 1
+	if t < prochain then
+		return
+	end
+	prochain = t + 0.1
+	mancheTexte.Text = `Manche {lire("Manche")}`
+	local nous, eux = equipes()
+	majCamp(campNous, score(true), nous)
+	majCamp(campEux, score(false), eux)
+	-- éliminé, avec un coéquipier encore debout : on le regarde jouer
+	if etat == "EnCours" and not enVie(joueur) then
+		mortDepuis = if mortDepuis == 0 then t else mortDepuis
+		if t - mortDepuis > 2.2 and not (suivi and enVie(suivi)) then
+			local vu: Instance? = nil
+			for _, c in nous do
+				if c ~= joueur and enVie(c) then
+					vu = c
+				end
+			end
+			suivre(vu)
+		end
+	else
+		mortDepuis = 0
+		if etat ~= "Depart" and enVie(joueur) then
+			suivre(nil)
+		end
+	end
+end)

@@ -32,5 +32,6 @@ return {
 	Vote = remote("Vote"), -- joueur → serveur : carte choisie pour la prochaine partie
 	Bilan = remote("Bilan"), -- serveur → joueur : résumé de la partie terminée
 	Entrainement = remote("Entrainement"), -- joueur ↔ serveur : entrer, quitter, temps des parcours
+	Duel = remote("Duel"), -- joueur ↔ serveur : chercher un duel, défier, résultat
 	Boutique = dossier:WaitForChild("Boutique") :: RemoteFunction, -- joueur → serveur : acheter, ouvrir, équiper…
 }

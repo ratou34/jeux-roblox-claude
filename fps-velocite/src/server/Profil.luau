@@ -92,6 +92,7 @@ local function publier(joueur: Player)
 	local niveau, dans, pour = Economie.niveau(d.xp)
 	joueur:SetAttribute("Eclats", d.eclats)
 	joueur:SetAttribute("Niveau", niveau)
+	joueur:SetAttribute("Trophees", d.stats.trophees or 0)
 	joueur:SetAttribute("XpDans", dans)
 	joueur:SetAttribute("XpPour", pour)
 	for _, nom in Armes.ORDRE do

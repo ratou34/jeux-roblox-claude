@@ -10,6 +10,7 @@ local Etat = {
 	menuPrincipal = true, -- pas encore entré dans l'arène
 	pageOuverte = true, -- une page du menu est affichée
 	bilanOuvert = false, -- l'écran de fin de partie est affiché
+	resultatOuvert = false, -- l'écran de fin d'un duel est affiché
 	reglagesOuverts = false,
 
 	-- Mouvement
@@ -46,7 +47,10 @@ local Etat = {
 	freinVisee = 1, -- multiplie la sensibilité (plus doux près d'un adversaire, en l'air)
 	tourner = Vector2.zero, -- commandes tactiles : de combien tourner la vue (radians), en tirant du même doigt
 	annoncer = nil :: ((string, string?, Color3?, number?) -> ())?, -- un message au centre de l'écran (HUD)
+	compter = nil :: ((string, Color3) -> ())?, -- un grand chiffre au centre de l'écran (HUD)
 	entrainement = nil :: string?, -- le parcours en cours (centre d'entraînement)
+	duel = nil :: Configuration?, -- le duel en cours : son état, écrit par le serveur (ReplicatedStorage.Duels)
+	fige = false, -- compte à rebours d'une manche : on regarde autour de soi, sans bouger ni tirer
 	replacer = nil :: ((CFrame) -> ())?, -- pose le joueur quelque part, arrêté net (Mouvement)
 	surImpact = nil :: ((Instance) -> ())?, -- appelé quand une de nos balles touche un objet
 	commandes = {} :: { [string]: (boolean) -> () }, -- les actions du jeu, pour les boutons tactiles

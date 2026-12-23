@@ -8,7 +8,7 @@ local function verifier(ok, quoi) print((if ok then "  ✅ " else "  ❌ ") .. q
 local F = Faux.creer(process.args[1])
 local RS, WS = F.service("ReplicatedStorage"), F.service("Workspace")
 F.requerirServeur(RS.Shared.Config).BOTS.DEGATS = 0
-F.demarrerServeur() F.connecter() F.avancer(2) F.cliquer("JOUER") F.avancer(9)
+F.demarrerServeur() F.connecter() F.avancer(2) F.cliquer("GRANDE ARÈNE :") F.avancer(9)
 local Etat = F.requerirClient(F.client.Etat)
 local Reglages = F.requerirClient(F.client.Reglages)
 local Visee = F.requerirClient(F.client.ViseeAir)

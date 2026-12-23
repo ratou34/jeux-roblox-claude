@@ -1,0 +1,82 @@
+--!strict
+-- ⚔️ LES DUELS, CÔTÉ JOUEUR : chercher un adversaire, défier quelqu'un, abandonner.
+-- L'accueil et l'écran de duel s'en servent tous les deux ; le serveur (server/Duels.luau) décide.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Remotes = require(ReplicatedStorage.Shared.Reseau)
+
+local joueur = Players.LocalPlayer
+
+local DuelLocal = {
+	recherche = nil :: string?, -- le mode cherché en ce moment (« 1V1 », « 2V2 »)
+	depuis = 0, -- depuis quand (os.clock)
+	arene = nil :: string?, -- l'arène voulue (nil : au hasard)
+	dernier = "1V1", -- le dernier mode joué, pour REJOUER
+}
+
+local ecouteurs: { () -> () } = {}
+function DuelLocal.surChangement(f: () -> ())
+	table.insert(ecouteurs, f)
+end
+local function prevenir()
+	for _, f in ecouteurs do
+		task.spawn(f)
+	end
+end
+
+function DuelLocal.enDuel(): boolean
+	return joueur:GetAttribute("Duel") ~= nil
+end
+
+function DuelLocal.chercher(mode: string)
+	DuelLocal.recherche, DuelLocal.dernier, DuelLocal.depuis = mode, mode, os.clock()
+	prevenir()
+	-- on sort à peine d'un duel : le serveur range encore l'arène
+	local fin = os.clock() + 8
+	while DuelLocal.enDuel() and os.clock() < fin do
+		task.wait(0.1)
+	end
+	if DuelLocal.recherche == mode then
+		Remotes.Duel:FireServer("chercher", mode, DuelLocal.arene)
+	end
+end
+
+function DuelLocal.annuler()
+	DuelLocal.recherche = nil
+	Remotes.Duel:FireServer("annuler")
+	prevenir()
+end
+
+function DuelLocal.choisirArene(id: string?)
+	DuelLocal.arene = id
+	if DuelLocal.recherche then
+		Remotes.Duel:FireServer("chercher", DuelLocal.recherche, id)
+	end
+	prevenir()
+end
+
+function DuelLocal.defier(cible: Player, mode: string)
+	DuelLocal.dernier = mode
+	Remotes.Duel:FireServer("defier", cible, mode, DuelLocal.arene)
+end
+
+function DuelLocal.abandonner()
+	Remotes.Duel:FireServer("quitter")
+end
+
+Remotes.Duel.OnClientEvent:Connect(function(quoi: any, mode: any)
+	if quoi == "file" and mode ~= DuelLocal.recherche then
+		DuelLocal.recherche = if typeof(mode) == "string" then mode else nil
+		prevenir()
+	end
+end)
+joueur:GetAttributeChangedSignal("Duel"):Connect(function()
+	if DuelLocal.enDuel() then
+		DuelLocal.recherche = nil -- trouvé !
+	end
+	prevenir()
+end)
+
+return DuelLocal

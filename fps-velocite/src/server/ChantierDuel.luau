@@ -1,0 +1,221 @@
+--!strict
+-- 🚧 CONSTRUIRE UNE ARÈNE DE DUEL
+-- Chaque duel a sa propre copie, posée loin de la grande arène. Les plans sont dans CartesDuel/ :
+-- on dessine une moitié, l'autre est la même tournée d'un demi-tour (personne n'est avantagé).
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local ArenesDuel = require(ReplicatedStorage.Shared.ArenesDuel)
+local Decors3D = require(ReplicatedStorage.Shared.Decors3D)
+local Parcours = require(ReplicatedStorage.Shared.Parcours)
+local Kit = require(script.Parent.Cartes.Kit)
+local CartesDuel = script.Parent.CartesDuel
+
+local Chantier = {}
+
+local V = Vector3.new
+
+export type Plan = {
+	demi: Vector2, -- demi-largeur (X) et demi-longueur (Z) de la zone de jeu
+	haut: number, -- hauteur du plafond invisible
+	vide: number, -- plus bas que ça, on est ramené au départ
+	departs: { Vector3 }, -- côté +Z ; l'autre côté s'en déduit
+	construire: (k: Kit.Kit) -> (),
+}
+export type Arene = {
+	dossier: Folder,
+	centre: Vector3,
+	demi: Vector2,
+	haut: number,
+	vide: number,
+	departs: { { CFrame } }, -- pour chaque côté
+	soins: { Model },
+}
+
+--------------------------------------------------------------------------------
+-- Les outils des plans
+--------------------------------------------------------------------------------
+
+local function copier(o: Kit.Options?): Kit.Options
+	return if o then { A = o.A, B = o.B, C = o.C, V = o.V, ombre = o.ombre } else {}
+end
+
+-- Construit f() deux fois : d'un côté, et de l'autre après un demi-tour
+function Chantier.symetrique(k: Kit.Kit, f: (cote: number) -> ())
+	f(1)
+	k:dans(CFrame.Angles(0, math.pi, 0), function()
+		f(2)
+	end)
+end
+
+-- Une boîte solide habillée d'un modèle 3D, étiré pour la remplir exactement.
+-- `cf` : le centre du dessous.
+function Chantier.boite(k: Kit.Kit, modele: string, cf: CFrame, taille: Vector3, style: Kit.Style, options: Kit.Options?)
+	local m = Decors3D[modele]
+	local ech = V(taille.X / m.taille.X, taille.Y / m.taille.Y, taille.Z / m.taille.Z)
+	local o: Kit.Options = copier(options)
+	o.ech = ech
+	k:habiller(modele, cf * CFrame.new(-m.centre.X * ech.X, taille.Y / 2 - m.centre.Y * ech.Y, -m.centre.Z * ech.Z), o, function()
+		k:bloc(taille, cf * CFrame.new(0, taille.Y / 2, 0), style)
+	end)
+end
+
+-- Pareil, sans collision (`taille` nil : la taille d'origine)
+function Chantier.orner(k: Kit.Kit, modele: string, cf: CFrame, ech: Vector3?, options: Kit.Options?): boolean
+	local o: Kit.Options = copier(options)
+	o.ech = ech
+	return k:modele(modele, cf, o)
+end
+
+-- Une rampe qui monte vers +Z (`cf` : centre du dessous)
+function Chantier.rampe(k: Kit.Kit, modele: string, cf: CFrame, taille: Vector3, style: Kit.Style, options: Kit.Options?)
+	local o: Kit.Options = copier(options)
+	o.ech = V(taille.X / 16, taille.Y / 8, taille.Z / 32)
+	local centre = cf * CFrame.new(0, taille.Y / 2, 0)
+	k:habiller(modele, centre, o, function()
+		k:coin(taille, centre, style)
+	end)
+end
+
+export type Mur = { modeles: { string }, cote: Vector2, style: Kit.Style, options: Kit.Options?, neon: Kit.Style?, recul: number? }
+
+-- Un bloc habillé de façades sur ses quatre côtés (un immeuble, un gros pilier). `cf` : centre du dessous.
+function Chantier.immeuble(k: Kit.Kit, cf: CFrame, taille: Vector3, mur: Mur, toit: string?)
+	local ok = k:murer(mur.modeles, cf, taille.X, taille.Y, taille.Z, mur.cote, mur.options)
+	if toit then
+		k:carreler(toit, cf * CFrame.new(0, taille.Y + 0.04, 0), taille.X, taille.Z, 16)
+	else
+		-- un dessus tout simple : vu d'en haut, l'immeuble n'est pas creux
+		k:decor(function()
+			k:bloc(V(taille.X - 0.3, 0.5, taille.Z - 0.3), cf * CFrame.new(0, taille.Y - 0.3, 0), mur.style)
+		end)
+	end
+	k:cacher(ok, function()
+		k:bloc(taille, cf * CFrame.new(0, taille.Y / 2, 0), mur.style)
+	end)
+	local neon = mur.neon
+	if neon then
+		-- une lisière lumineuse : on voit de loin où sont les bords
+		k:decor(function()
+			for i = 0, 3 do
+				local l, d = if i % 2 == 0 then taille.X else taille.Z, (if i % 2 == 0 then taille.Z else taille.X) / 2
+				k:bloc(V(l + 0.5, 0.35, 0.35), cf * CFrame.Angles(0, i * math.pi / 2, 0) * CFrame.new(0, taille.Y - 0.1, d + 0.1), neon)
+			end
+		end)
+	end
+end
+
+-- Les quatre murs qu'on voit autour de l'arène (on peut courir dessus), du sol `bas` jusqu'à `haut`
+function Chantier.enceinte(k: Kit.Kit, demi: Vector2, bas: number, haut: number, mur: Mur)
+	local h = haut - bas
+	for i = 0, 3 do
+		local surX = i % 2 == 1
+		local large, d = if surX then demi.Y * 2 else demi.X * 2, if surX then demi.X else demi.Y
+		k:dans(CFrame.new(0, bas, 0) * CFrame.Angles(0, i * math.pi / 2, 0), function()
+			local ok = k:tapisser(mur.modeles, CFrame.new(0, 0, d + (mur.recul or 0)) * CFrame.Angles(0, math.pi, 0), large, h, mur.cote, mur.options)
+			k:cacher(ok, function()
+				k:bloc(V(large + 8, h, 4), CFrame.new(0, h / 2, d + 2), mur.style)
+			end)
+			-- une doublure sombre derrière les panneaux : pas de jour entre deux modèles
+			k:decor(function()
+				k:bloc(V(large + 6, h - 0.5, 1), CFrame.new(0, h / 2 - 0.25, d + (mur.recul or 0) + 2.6), mur.style)
+			end)
+			local neon = mur.neon
+			if neon then
+				k:decor(function()
+					k:bloc(V(large, 0.5, 0.5), CFrame.new(0, h - 0.2, d - 0.1), neon)
+				end)
+			end
+		end)
+	end
+end
+
+-- Un sol plat (dalle épaisse) carrelé en 3D
+function Chantier.sol(k: Kit.Kit, modele: string, y: number, large: number, long: number, style: Kit.Style, z: number?)
+	local ok = k:carreler(modele, CFrame.new(0, y + 0.04, z or 0), large, long)
+	k:cacher(ok, function()
+		k:bloc(V(large, 6, long), CFrame.new(0, y - 3, z or 0), style)
+	end)
+end
+
+-- Les bords invisibles, très hauts, et le plafond
+local function limites(k: Kit.Kit, plan: Plan)
+	local rien = Kit.style(0, 0, 0, Enum.Material.SmoothPlastic, 1)
+	local h = plan.haut - plan.vide
+	local y = (plan.haut + plan.vide) / 2
+	local murs = {
+		k:bloc(V(8, h, plan.demi.Y * 2 + 16), CFrame.new(plan.demi.X + 4, y, 0), rien),
+		k:bloc(V(8, h, plan.demi.Y * 2 + 16), CFrame.new(-plan.demi.X - 4, y, 0), rien),
+		k:bloc(V(plan.demi.X * 2 + 16, h, 8), CFrame.new(0, y, plan.demi.Y + 4), rien),
+		k:bloc(V(plan.demi.X * 2 + 16, h, 8), CFrame.new(0, y, -plan.demi.Y - 4), rien),
+		k:bloc(V(plan.demi.X * 2 + 16, 8, plan.demi.Y * 2 + 16), CFrame.new(0, plan.haut + 4, 0), rien),
+	}
+	for _, m in murs do
+		m.Name = "Limite"
+		m.CanQuery = false
+	end
+end
+
+--------------------------------------------------------------------------------
+
+function Chantier.plan(id: string): Plan
+	return (require :: any)(CartesDuel:FindFirstChild(id))
+end
+
+-- L'emplacement n° `place` : une grille à l'écart de la grande arène et du centre d'entraînement
+function Chantier.emplacement(place: number): Vector3
+	return V(((place - 1) % 4 - 1.5) * 700, 0, 4000 + ((place - 1) // 4) * 700)
+end
+
+function Chantier.construire(id: string, place: number, parent: Instance): Arene
+	local plan = Chantier.plan(id)
+	local infos = ArenesDuel.liste[id]
+	local centre = Chantier.emplacement(place)
+	local dossier = Instance.new("Folder")
+	dossier.Name = `Arene_{place}`
+	dossier:SetAttribute("Carte", id)
+	local kit = Kit.nouveau(dossier, infos.accent)
+	kit.repere = CFrame.new(centre)
+	kit.gravite = Parcours.GRAVITE
+	plan.construire(kit)
+	limites(kit, plan)
+	local departs: { { CFrame } } = { {}, {} }
+	for cote = 1, 2 do
+		local tour = CFrame.new(centre) * CFrame.Angles(0, (cote - 1) * math.pi, 0)
+		for _, p in plan.departs do
+			kit.repere = tour
+			kit:module("Apparition", CFrame.new(p), infos.accent)
+			local ici = (tour * CFrame.new(p + V(0, 3.5, 0))).Position
+			table.insert(departs[cote], CFrame.lookAt(ici, V(centre.X, ici.Y, centre.Z)))
+		end
+	end
+	dossier.Parent = parent
+	return {
+		dossier = dossier, centre = centre, demi = plan.demi, haut = plan.haut, vide = plan.vide,
+		departs = departs, soins = kit.infos.soins,
+	}
+end
+
+-- La lumière de l'arène, écrite dans l'état du duel : l'écran des joueurs l'applique (client/Eclairage)
+function Chantier.ecrireLumiere(id: string, config: Instance)
+	local l = (require :: any)(script.Parent.Cartes:FindFirstChild(ArenesDuel.liste[id].theme)).lumiere
+	local groupes: { [string]: { [string]: any } } = {
+		Lighting = {
+			ClockTime = l.ClockTime, Brightness = l.Brightness, ExposureCompensation = l.ExposureCompensation,
+			Ambient = l.Ambient, OutdoorAmbient = l.OutdoorAmbient, ColorShift_Top = l.ColorShift_Top, ColorShift_Bottom = l.ColorShift_Bottom,
+		},
+		Couleurs = { TintColor = l.teinte },
+		Brume = l.brume,
+		Ciel = { StarCount = l.etoiles, MoonAngularSize = l.lune or 14, SunAngularSize = l.lune or 14 },
+	}
+	for nom, valeurs in groupes do
+		local g = Instance.new("Configuration")
+		g.Name = nom
+		for cle, v in valeurs do
+			g:SetAttribute(cle, v)
+		end
+		g.Parent = config
+	end
+end
+
+return Chantier

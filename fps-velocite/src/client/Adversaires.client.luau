@@ -1,18 +1,22 @@
 --!strict
 -- 🔴 VOIR SES ADVERSAIRES : un contour lumineux autour d'eux et notre propre barre de vie,
--- à la place du nom et de la barre de Roblox. Rien de tout ça ne se voit à travers les murs.
+-- à la place du nom et de la barre de Roblox. Rien de tout ça ne se voit à travers les murs…
+-- sauf un coéquipier en 2V2 : en bleu, toujours visible, pour savoir où il est.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local ArenesDuel = require(ReplicatedStorage.Shared.ArenesDuel)
 local Combattants = require(ReplicatedStorage.Shared.Combattants)
+local Etat = require(script.Parent.Etat)
 local Reglages = require(script.Parent.Reglages)
 local UI = require(script.Parent.UI)
 
 local joueur: Instance = Players.LocalPlayer
 local camera = workspace.CurrentCamera
 
+local ALLIE = Color3.fromRGB(80, 150, 255)
 local ROUGE = Color3.fromRGB(255, 56, 44)
 -- Le contour prend une couleur qui n'existe pas dans le décor : jamais rouge sur la lave ou les briques.
 local CONTOURS: { [string]: Color3 } = {
@@ -81,8 +85,10 @@ end
 
 local function recenser()
 	local presents: { [Instance]: boolean } = {}
-	local couleur = CHOIX[Reglages.valeurs.couleurContour] or CONTOURS[tostring(ReplicatedStorage:GetAttribute("Carte") or "")] or ROUGE
-	for _, c in Combattants.tous() do
+	local duel = Etat.duel
+	local arene = if duel then ArenesDuel.liste[tostring(duel:GetAttribute("Carte"))] else nil
+	local couleur = CHOIX[Reglages.valeurs.couleurContour] or (if arene then arene.contour else CONTOURS[tostring(ReplicatedStorage:GetAttribute("Carte") or "")]) or ROUGE
+	for _, c in Combattants.autour(joueur) do
 		local perso = if c ~= joueur then Combattants.personnage(c) else nil
 		local hum = perso and perso:FindFirstChildOfClass("Humanoid")
 		local tete = perso and perso:FindFirstChild("Head") :: BasePart?
@@ -94,9 +100,12 @@ local function recenser()
 			end
 			local m = marques[c] or creer(c, perso, hum, tete)
 			marques[c] = m
-			m.contour.OutlineColor = couleur
-			m.pleine.BackgroundColor3 = couleur
-			m.contour.Enabled = Reglages.valeurs.contours
+			local allie = Combattants.allies(joueur, c)
+			m.contour.OutlineColor = if allie then ALLIE else couleur
+			m.contour.DepthMode = if allie then Enum.HighlightDepthMode.AlwaysOnTop else Enum.HighlightDepthMode.Occluded
+			m.pleine.BackgroundColor3 = if allie then ALLIE else couleur
+			m.panneau.AlwaysOnTop = allie
+			m.contour.Enabled = allie or Reglages.valeurs.contours
 		end
 	end
 	for c in marques do

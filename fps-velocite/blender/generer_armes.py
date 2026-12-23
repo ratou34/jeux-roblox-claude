@@ -2223,6 +2223,8 @@ with open(os.path.join(ICI, "infernal.py"), encoding="utf-8") as _f:
     exec(compile(_f.read(), "infernal.py", "exec"))
 with open(os.path.join(ICI, "collection.py"), encoding="utf-8") as _f:
     exec(compile(_f.read(), "collection.py", "exec"))
+with open(os.path.join(ICI, "collection2.py"), encoding="utf-8") as _f:
+    exec(compile(_f.read(), "collection2.py", "exec"))
 CUIRE_ORNEMENTS = next((a.split("=")[1] for a in ARGS if a.startswith("--cuire-ornements=")), None)
 APERCU_ORNEMENTS = next((a.split("=")[1] for a in ARGS if a.startswith("--ornements=")), None)
 PAQUET = next((int(a.split("=")[1]) for a in ARGS if a.startswith("--paquet=")), 1)

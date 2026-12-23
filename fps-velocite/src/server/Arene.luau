@@ -61,9 +61,10 @@ end
 --   VelociteSkins4.glb : les sculptures des skins qui étaient déjà là (tête du Dragon…)
 --   VelociteSkins5.glb : Infernal Wrath, et les lunettes en rectangle
 --   VelociteSkins6.glb et 7 : la collection (Frostbite, Cyber Core… Phantom Reaper)
+--   VelociteSkins8.glb : Shogun, Phoenix, Géode, Pixel Arcade, Fenrir
 local PAQUET_RELIEFS = 4
 local PAQUET_LUNETTES = 5
-local DERNIER_PAQUET = 7
+local DERNIER_PAQUET = 8
 local function piecesDuPaquet(paquet: number): { [string]: boolean }
 	local noms: { [string]: boolean } = {}
 	for nom in Armes3D.armes do
@@ -318,11 +319,11 @@ local function regler(objet: Instance, valeurs: { [string]: any })
 end
 
 function Arene.eclairage(l: Lumiere)
-	Lighting.ClockTime = l.ClockTime
 	Lighting.GeographicLatitude = 30
 	Lighting.GlobalShadows = true
 	Lighting.ShadowSoftness = 0.25
 	regler(Lighting, {
+		ClockTime = l.ClockTime,
 		Brightness = l.Brightness,
 		ExposureCompensation = l.ExposureCompensation,
 		Ambient = l.Ambient,
@@ -334,10 +335,8 @@ function Arene.eclairage(l: Lumiere)
 	})
 
 	local ciel = effet("Sky", "Ciel") :: Sky
-	ciel.StarCount = l.etoiles
 	ciel.CelestialBodiesShown = true
-	ciel.MoonAngularSize = l.lune or 14
-	ciel.SunAngularSize = l.lune or 14
+	regler(ciel, { StarCount = l.etoiles, MoonAngularSize = l.lune or 14, SunAngularSize = l.lune or 14 })
 
 	local terrain = workspace:FindFirstChildOfClass("Terrain")
 	if terrain then

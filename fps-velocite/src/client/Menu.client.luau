@@ -12,6 +12,7 @@ local Economie = require(ReplicatedStorage.Shared.Economie)
 local Remotes = require(ReplicatedStorage.Shared.Reseau)
 local Sons = require(ReplicatedStorage.Shared.Sons)
 local Client = script.Parent
+local DuelLocal = require(Client.DuelLocal)
 local Etat = require(Client.Etat)
 local ProfilLocal = require(Client.ProfilLocal)
 local UI = require(Client.UI)
@@ -183,7 +184,7 @@ aller = function(id: string, arg: any?)
 	local vitrineAvant = Vitrine.active
 	ouverte = if page then id else nil
 	Etat.pageOuverte = page ~= nil
-	Etat.menuOuvert = page ~= nil or Etat.bilanOuvert
+	Etat.menuOuvert = page ~= nil or Etat.bilanOuvert or Etat.resultatOuvert
 	Etat.menuPrincipal = not enPartie
 	Etat.reglagesOuverts = id == "Reglages"
 	barre.Visible = true
@@ -281,6 +282,18 @@ UserInputService.InputBegan:Connect(function(e: InputObject, pris: boolean)
 	Sons.jouer("menu_clic", { groupe = "Interface" })
 	aller(if ouverte == id then "" else id)
 end)
+
+-- Un duel commence : on ferme le menu. Il finit : retour à l'accueil (l'écran de fin est par-dessus).
+local function surDuel()
+	if DuelLocal.enDuel() then
+		enPartie = true
+		aller("")
+	elseif enPartie and not Etat.entrainement then
+		enPartie = false
+		aller("Accueil")
+	end
+end
+joueur:GetAttributeChangedSignal("Duel"):Connect(surDuel)
 
 local angle = 0
 RunService.RenderStepped:Connect(function(dt: number)

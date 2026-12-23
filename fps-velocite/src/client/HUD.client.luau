@@ -467,6 +467,7 @@ local function grand(t: string, couleur: Color3)
 	compteGrand.Text, compteGrand.TextColor3, compteGrand.TextTransparency, compteGrand.TextSize = t, couleur, 0, 170
 	UI.anim(compteGrand, 0.85, { TextSize = 90, TextTransparency = 1 })
 end
+Etat.compter = grand
 
 --------------------------------------------------------------------------------
 -- Écran de mort
@@ -487,7 +488,12 @@ local mortA = -100
 
 local tableau = Scores.tableau(racine)
 local function remplirTableau()
-	tableau:maj(Combattants.classement(), chrono.Text)
+	local duel = Etat.duel
+	if duel then
+		tableau:maj(Combattants.classement(duel.Name), UI.duree((tonumber(duel:GetAttribute("FinPhase")) or 0) - workspace:GetServerTimeNow()), duel)
+	else
+		tableau:maj(Combattants.classement(), chrono.Text)
+	end
 end
 
 --------------------------------------------------------------------------------
@@ -779,7 +785,7 @@ local function majPartie()
 	local reste = (tonumber(ReplicatedStorage:GetAttribute("FinPhase")) or 0) - workspace:GetServerTimeNow()
 	chrono.Text = UI.duree(reste)
 	chrono.TextColor3 = if etat == "EnCours" and reste < 30 then UI.ROUGE else UI.BLANC
-	local visible = gui.Enabled and Etat.entrainement == nil
+	local visible = gui.Enabled and Etat.entrainement == nil and Etat.duel == nil
 	if etat == "Depart" then
 		local n = math.ceil(reste)
 		if n ~= dernierCompte and n >= 1 and n <= 3 and visible then
@@ -793,7 +799,7 @@ local function majPartie()
 	elseif etat == "EnCours" and etatPrecedent == "Depart" and visible then
 		grand("GO !", UI.BLANC)
 		Sons.jouer("partie_debut", { groupe = "Interface" })
-	elseif etat == "Fin" and etatPrecedent ~= "Fin" and etatPrecedent ~= "" and not Etat.menuPrincipal then
+	elseif etat == "Fin" and etatPrecedent ~= "Fin" and etatPrecedent ~= "" and not Etat.menuPrincipal and Etat.duel == nil then
 		Sons.jouer("partie_fin", { groupe = "Interface" })
 	end
 	etatPrecedent = etat
@@ -801,28 +807,32 @@ end
 
 RunService.RenderStepped:Connect(function(dt: number)
 	local t = os.clock()
-	local visible = not Etat.menuPrincipal and not Etat.pageOuverte and not Etat.bilanOuvert
+	local visible = not Etat.menuPrincipal and not Etat.pageOuverte and not Etat.bilanOuvert and not Etat.resultatOuvert
 	if gui.Enabled ~= visible then
 		gui.Enabled = visible
 		tableau.cadre.Visible = false
 		if visible and premiereFois and Etat.entrainement == nil then
 			premiereFois = false
 			montrerAide(14)
-			if Sons.etat() == "ok" or Sons.etat() == "chargement" then
+			if Etat.duel then
+				modeAnnonce = "" -- la présentation du duel est dans Duel.client.luau
+			elseif Sons.etat() == "ok" or Sons.etat() == "chargement" then
 				annoncer("BIENVENUE DANS L'ARÈNE", if Modes.actuel().id == "Melee" then "Cours, glisse, saute sur les murs… et ne t'arrête jamais." else Modes.actuel().regle, UI.BLANC, 3)
 			else
 				annoncer("PAS DE SON", Sons.explication(), UI.JAUNE, 7)
 			end
-			modeAnnonce = Modes.actuel().id
-		elseif visible and Etat.entrainement == nil and modeAnnonce ~= Modes.actuel().id then
+			modeAnnonce = if Etat.duel then "" else Modes.actuel().id
+		elseif visible and Etat.entrainement == nil and Etat.duel == nil and modeAnnonce ~= Modes.actuel().id then
 			modeAnnonce = Modes.actuel().id -- on a changé de mode dans le menu
 			annoncer(Modes.actuel().nom, Modes.actuel().regle, UI.BLANC, 3)
 		end
 	end
 	majPartie()
 	-- à l'entraînement, le score et la carte de la partie ne servent à rien
-	local arene = Etat.entrainement == nil
-	blocHaut.Visible, blocPlan.Visible, fil.Visible = arene, arene, arene
+	-- en duel, le score des manches a son propre affichage (Duel.client.luau)
+	local duel = Etat.duel
+	local arene = Etat.entrainement == nil and duel == nil
+	blocHaut.Visible, blocPlan.Visible, fil.Visible = arene, arene, Etat.entrainement == nil
 	barreScores:montrer(arene)
 
 	local perso = joueur.Character
@@ -932,14 +942,19 @@ RunService.RenderStepped:Connect(function(dt: number)
 
 	-- mort
 	local depuis = t - mortA
-	local mort = not vivant and depuis < Config.PARTIE.DELAI_REAPPARITION + 1.5
+	-- en duel on ne revient qu'à la manche suivante : le bandeau s'efface pour laisser voir la suite
+	local mort = not vivant and depuis < (if duel then 2.4 else Config.PARTIE.DELAI_REAPPARITION + 1.5)
+	local jouable = if duel then vivant else not mort
 	ecranMort.Visible = mort
 	confirmation.Visible = not mort
 	gains.Visible = not mort and Etat.entrainement == nil
-	blocVitesse.Visible = not mort
-	blocVie.Visible = not mort
-	blocArme.Visible = not mort
-	if mort then
+	blocVitesse.Visible = jouable
+	blocVie.Visible = jouable
+	blocArme.Visible = jouable
+	if mort and duel then
+		mortJauge:regler(depuis / 2.4)
+		mortReste.Text = if duel:GetAttribute("Etat") == "EnCours" then "Ton coéquipier se bat encore" else "La manche est finie"
+	elseif mort then
 		local reste = math.max(0, Config.PARTIE.DELAI_REAPPARITION - depuis)
 		mortJauge:regler(depuis / Config.PARTIE.DELAI_REAPPARITION)
 		mortReste.Text = if reste > 0 then `Retour dans l'arène dans {math.ceil(reste)} s` else "Retour dans l'arène…"

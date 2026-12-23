@@ -1,5 +1,5 @@
 --!strict
--- 🎆 LES EFFETS DE TIR DE LA COLLECTION (fichiers VelociteSkins6 et 7)
+-- 🎆 LES EFFETS DE TIR DE LA COLLECTION (fichiers VelociteSkins6, 7 et 8)
 --
 --   Frostbite       flocon géant devant le canon, stalagmites de glace à l'impact
 --   CyberCore       hexagones holographiques, le mur se couvre de tuiles bleues
@@ -11,6 +11,11 @@
 --   CandyPop        bonbons et vermicelles de toutes les couleurs
 --   JadeSerpent     deux serpents de lumière s'enroulent autour de la balle
 --   PhantomReaper   coup de faux, âmes qui s'échappent
+--   Shogun          deux coups de sabre croisés, pétales de cerisier
+--   Phoenix         un oiseau de feu ouvre ses ailes
+--   Geode           gerbes d'améthystes, la roche se fend d'or
+--   PixelArcade     cubes de couleur en damier, cœurs et explosion en gros pixels
+--   Fenrir          trois griffures de loup, runes et givre
 --
 -- Tous suivent la même recette (`style`) ; chaque skin donne ses couleurs, ses particules et ses
 -- figures : `canon` (devant l'arme), `trajet` (le long de la balle), `mur` (à l'impact), `final` (explosion).
@@ -593,6 +598,248 @@ function StylesCollection.creer(o: any): { [string]: any }
 		pouls = function(m) -- une flamme qui vacille
 			return math.clamp(math.noise(m * 1.9, 7.1) + 0.5, 0, 1)
 		end,
+	})
+
+	local LAQUE, FLEUR, LAME = rgb(235, 40, 60), rgb(255, 190, 215), rgb(255, 205, 100)
+	local function sabre(r: Repere, taille: number, duree: number, angle: number, sens: number)
+		-- le fil de la lame traverse l'image en un éclair, la traîne reste un instant
+		for k = 1, 7 do
+			local q = (k - 1) / 6
+			local x = (q - 0.5) * 2
+			ajouter("Bloc", if k == 4 then BLANC elseif k % 2 == 0 then LAME else LAQUE, duree, r, function(_: number, p: number): (CFrame, Vector3, number)
+				local arrive = math.clamp(p * 5 - (if sens > 0 then q else 1 - q) * 0.9, 0, 1)
+				local gros = (1 - x * x * 0.8) * (1 - 0.7 * p) * arrive
+				return CFrame.Angles(0, 0, angle) * CFrame.new(x * taille, taille * 0.22 * (1 - x * x) * sens, 0) * CFrame.Angles(0, 0, -0.44 * x * sens), Vector3.new(taille * 0.36, taille * 0.09 * gros, taille * 0.02), if arrive <= 0 then 1 else 0.05 + 0.95 * p ^ 2.2
+			end)
+		end
+	end
+	local function fleur(r: Repere, couleur: Color3, taille: number, duree: number, tour: number)
+		for k = 1, 5 do
+			local ang = k * PI2 / 5
+			ajouter("Boule", couleur, duree, r, function(_: number, p: number): (CFrame, Vector3, number)
+				local s = sortie(math.min(1, p * 2.2))
+				return CFrame.Angles(0, 0, ang + tour * p) * CFrame.new(taille * 0.6 * s, 0, 0), Vector3.new(taille * 0.75 * s, taille * 0.5 * s, taille * 0.06), 0.15 + 0.85 * p ^ 2.5
+			end, LISSE)
+		end
+		coeur(r, LAME, taille * 0.35, duree * 0.8)
+	end
+	S.Shogun = style({
+		a = LAQUE, b = FLEUR, son = 0.96, particule = "petales", debris = { rgb(150, 22, 30), LAME }, matiere = LISSE,
+		canon = function(r, f)
+			sabre(r, 0.72 * f, 0.22, 0.6, 1)
+			sabre(r, 0.72 * f, 0.26, -0.6, -1)
+		end,
+		trajet = function(a, b, f)
+			spirale(a, b, { FLEUR, rgb(255, 235, 242) }, 0.11 * f, 0.2 * f, 1, 0.55, LISSE)
+		end,
+		mur = function(cf, f) -- la croix des deux sabres, une fleur au milieu
+			sabre(fixe(cf), 1.05 * f, 0.42, 0.75, 1)
+			sabre(fixe(cf), 1.05 * f, 0.46, -0.75, -1)
+			fleur(fixe(cf * CFrame.new(0, 0, -0.06)), FLEUR, 0.36 * f, 0.6, 0.6)
+		end,
+		final = function(_c, haut, rayon)
+			for k = 0, 2 do
+				sabre(fixe(haut * CFrame.new(0, 0, -1 - 0.7 * k)), rayon * 1.25, 0.6 + 0.12 * k, k * PI2 / 6, if k % 2 == 0 then 1 else -1)
+			end
+			fleur(fixe(haut * CFrame.new(0, 0, -0.4)), FLEUR, rayon * 0.75, 1, 0.8)
+		end,
+		mouvement = sec, pouls = doux(1.3),
+	})
+
+	local FLAMME, TISON, OR_VIF = rgb(255, 96, 20), rgb(255, 176, 60), rgb(255, 232, 160)
+	-- Deux ailes de plumes qui s'ouvrent de chaque côté, dans le plan du tir
+	local function ailes(r: Repere, taille: number, duree: number, plumes: number)
+		for cote = -1, 1, 2 do
+			for k = 1, plumes do
+				local q = k / plumes
+				ajouter("Bloc", if k % 3 == 0 then OR_VIF elseif k % 3 == 1 then TISON else FLAMME, duree, r, function(_: number, p: number): (CFrame, Vector3, number)
+					local s = sortie(math.min(1, p * 2.4))
+					local ang = (-0.35 + 1.45 * q) * s + 0.22 * math.sin(p * 9)
+					local long = taille * (0.55 + 0.5 * math.sin(q * math.pi)) * s
+					return CFrame.new(cote * taille * 0.12, 0, 0) * CFrame.Angles(0, 0, if cote == 1 then ang else math.pi - ang) * CFrame.new(long * 0.55, 0, 0), Vector3.new(long, taille * 0.13 * (1 - 0.6 * p), taille * 0.03), 0.08 + 0.92 * p ^ 2.4
+				end)
+			end
+		end
+	end
+	S.Phoenix = style({
+		a = FLAMME, b = OR_VIF, son = 0.93, particule = "feu", debris = { FLAMME, TISON, OR_VIF }, matiere = Enum.Material.Neon,
+		canon = function(r, f)
+			ailes(r, 0.8 * f, 0.26, 5)
+		end,
+		trajet = function(a, b, f)
+			spirale(a, b, { TISON, FLAMME, OR_VIF }, 0.14 * f, 0.13 * f, 2, 0.35)
+		end,
+		mur = function(cf, f) -- une marque de flammes, deux petites ailes
+			ailes(fixe(cf), 0.95 * f, 0.5, 5)
+			piques(cf, { TISON, FLAMME }, 5, 0.7 * f, 0.1 * f, 0.4, 0.9, Enum.Material.Neon)
+		end,
+		final = function(c, haut, rayon) -- le phénix s'élève
+			local debout = CFrame.new(c) * CFrame.Angles(0, hasard(0, PI2), 0)
+			local debut = os.clock()
+			ailes(function(): CFrame?
+				return debout * CFrame.new(0, 1 + (os.clock() - debut) * 7, 0)
+			end, rayon * 1.25, 1.1, 8)
+			ajouter("Boule", OR_VIF, 1, fixe(debout), function(t: number, p: number): (CFrame, Vector3, number)
+				return CFrame.new(0, 1 + t * 7, 0), Vector3.new(0.22, 0.5, 0.22) * rayon * (1 - 0.5 * p), 0.1 + 0.9 * p ^ 3
+			end)
+			anneau(fixe(haut), TISON, rayon * 0.4, rayon * 1.35, 0.4, 0.7, 24)
+		end,
+		mouvement = souple,
+		pouls = function(m) -- des braises qui respirent
+			return math.clamp(0.5 + 0.3 * math.sin(m * 1.8) + 0.35 * math.noise(m * 3, 2.7), 0, 1)
+		end,
+	})
+
+	local AMETHYSTE, QUARTZ, VEINE = rgb(175, 80, 255), rgb(236, 205, 255), rgb(255, 200, 90)
+	local ROCHE = rgb(62, 58, 72)
+	S.Geode = style({
+		a = AMETHYSTE, b = QUARTZ, son = 1.14, particule = "etoiles", debris = { ROCHE, AMETHYSTE, VEINE }, matiere = VERRE,
+		canon = function(r, f) -- une couronne de cristaux
+			for k = 1, 6 do
+				local ang = k * PI2 / 6
+				ajouter("Bloc", if k % 2 == 0 then QUARTZ else AMETHYSTE, 0.24, r, function(_: number, p: number): (CFrame, Vector3, number)
+					local s = sortie(math.min(1, p * 2.4))
+					return CFrame.Angles(0, 0, ang + 0.3 * p) * CFrame.new(0.34 * f * s, 0, -0.2 * f * s) * CFrame.Angles(0, 0.7, 0) * CFrame.Angles(math.pi / 4, 0, 0), Vector3.new(0.46 * s, 0.1, 0.1) * f, 0.1 + 0.9 * p ^ 2.5
+				end)
+			end
+		end,
+		trajet = function(a, b, f)
+			spirale(a, b, { QUARTZ, AMETHYSTE }, 0.1 * f, 0.12 * f, 1, 0.4)
+		end,
+		mur = function(cf, f) -- le mur se fend d'or et des cristaux poussent dedans
+			for k = 1, 5 do
+				local ang = k * PI2 / 5 + hasard(-0.3, 0.3)
+				local pli = ang + hasard(-0.7, 0.7)
+				local x, y = math.cos(ang) * 0.34 * f, math.sin(ang) * 0.34 * f
+				trait(fixe(cf), VEINE, x * 0.5, y * 0.5, 0.34 * f, ang, 0.035, 0.8, 0)
+				trait(fixe(cf), VEINE, x + math.cos(pli) * 0.15 * f, y + math.sin(pli) * 0.15 * f, 0.3 * f, pli, 0.028, 0.9, 0)
+			end
+			piques(cf, { AMETHYSTE, QUARTZ, rgb(120, 50, 210) }, 6, 0.75 * f, 0.17 * f, 0.9, 0.8)
+		end,
+		final = function(_c, haut, rayon)
+			piques(haut, { AMETHYSTE, QUARTZ, rgb(120, 50, 210) }, 14, rayon * 0.95, 1.1, 1.4, 1.1)
+			eclats(haut, { ROCHE }, 8, 0.9, 24, 1.1, 0.9, { materiau = Enum.Material.Slate })
+			anneau(fixe(haut), VEINE, rayon * 0.3, rayon * 1.2, 0.25, 0.8, 24)
+		end,
+		mouvement = sec, pouls = doux(1.1),
+	})
+
+	local VERT, CIEL, FANTOME, PIECE = rgb(70, 255, 150), rgb(70, 220, 255), rgb(255, 70, 160), rgb(255, 210, 70)
+	local ARCADE = { VERT, CIEL, FANTOME, PIECE }
+	local COEUR = { ".##.##.", "#######", "#######", ".#####.", "..###..", "...#..." }
+	-- Un dessin en gros pixels, qui s'allume case par case (`pas` : la taille d'un pixel)
+	local function dessin(r: Repere, lignes: { string }, couleur: Color3, clair: Color3, pas: number, duree: number, monte: number)
+		local large, haut = #lignes[1], #lignes
+		for y, ligne in lignes do
+			for x = 1, large do
+				if string.sub(ligne, x, x) == "#" then
+					local px, py = (x - (large + 1) / 2) * pas, ((haut + 1) / 2 - y) * pas
+					local retard = hasard(0, 0.12)
+					ajouter("Bloc", if y == 2 and x <= 3 then clair else couleur, duree, r, function(_: number, p: number): (CFrame, Vector3, number)
+						local la = p >= retard and p < 1 - retard
+						return CFrame.new(px, py + math.floor(p * 6) / 6 * monte, 0), Vector3.one * pas * 0.94, if la then 0.05 else 1
+					end)
+				end
+			end
+		end
+	end
+	-- Des cubes qui sautent de case en case : tout bouge par à-coups, comme sur une vieille borne
+	local function cubes(r: Repere, taille: number, portee: number, nombre: number, duree: number)
+		for k = 1, nombre do
+			local ang = k * PI2 / nombre + hasard(-0.2, 0.2)
+			ajouter("Bloc", ARCADE[k % #ARCADE + 1], duree, r, function(_: number, p: number): (CFrame, Vector3, number)
+				local cran = math.floor(p * 6) / 5
+				local d = portee * (0.25 + 0.75 * cran)
+				local x = math.floor(math.cos(ang) * d / taille + 0.5) * taille
+				local y = math.floor(math.sin(ang) * d / taille + 0.5) * taille
+				return CFrame.new(x, y, 0), Vector3.one * taille * (1 - 0.6 * cran), 0.05
+			end)
+		end
+	end
+	S.PixelArcade = style({
+		a = VERT, b = rgb(200, 255, 225), son = 1.2, particule = "electrique", debris = ARCADE, matiere = Enum.Material.Neon,
+		canon = function(r, f)
+			cubes(r, 0.11 * f, 0.62 * f, 10, 0.24)
+		end,
+		trajet = function(a, b, f) -- des pastilles alignées le long du tir
+			local d = (b - a).Magnitude
+			for k = 1, math.min(7, math.floor(d / 5)) do
+				local point = CFrame.lookAt(a:Lerp(b, k / 8), b)
+				ajouter("Bloc", if k % 2 == 0 then PIECE else CIEL, 0.16 + 0.05 * k, fixe(point), function(_: number, p: number): (CFrame, Vector3, number)
+					return CFrame.identity, Vector3.one * 0.12 * f, if p > 0.92 then 1 else 0.05
+				end)
+			end
+		end,
+		mur = function(cf, f)
+			cubes(fixe(cf), 0.16 * f, 0.9 * f, 12, 0.42)
+			dessin(fixe(cf * CFrame.new(0, 0, -0.12)), COEUR, FANTOME, rgb(255, 215, 235), 0.09 * f, 0.6, 0.5 * f)
+		end,
+		final = function(c, haut, rayon)
+			for k = 0, 2 do
+				cubes(fixe(haut * CFrame.new(0, 0, -1.4 * k)), 1.1 - 0.2 * k, rayon * (1.25 - 0.25 * k), 16, 0.65 + 0.12 * k)
+			end
+			local debout = CFrame.new(c + Vector3.new(0, rayon * 0.35, 0)) * CFrame.Angles(0, hasard(0, PI2), 0)
+			dessin(fixe(debout), COEUR, FANTOME, rgb(255, 215, 235), rayon * 0.12, 1.1, rayon * 0.5)
+		end,
+		mouvement = ressort,
+		pouls = function(m) -- clignote par crans
+			return math.floor((m * 1.6 % 1) * 4) / 3
+		end,
+	})
+
+	local RUNE, GIVRE, FER = rgb(130, 195, 255), rgb(228, 243, 255), rgb(120, 128, 142)
+	-- Trois coups de griffe parallèles, un peu courbés
+	local function griffes(r: Repere, taille: number, duree: number, angle: number)
+		for g = -1, 1 do
+			for k = 1, 5 do
+				local q = (k - 1) / 4
+				local x = (q - 0.5) * 2
+				ajouter("Bloc", if g == 0 then GIVRE else RUNE, duree, r, function(_: number, p: number): (CFrame, Vector3, number)
+					local arrive = math.clamp(p * 6 - q * 1.2 - math.abs(g) * 0.4, 0, 1)
+					local gros = (1.05 - x * x) * arrive * (1 - 0.6 * p)
+					local long = taille * (if g == 0 then 0.5 else 0.42)
+					return CFrame.Angles(0, 0, angle) * CFrame.new(x * taille * (if g == 0 then 1 else 0.84), g * taille * 0.32 + taille * 0.14 * (1 - x * x), 0) * CFrame.Angles(0, 0, -0.28 * x), Vector3.new(long, taille * 0.11 * gros, taille * 0.03), if arrive <= 0 then 1 else 0.05 + 0.95 * p ^ 2.4
+				end)
+			end
+		end
+	end
+	-- Une rune : un fût et une ou deux branches
+	local function rune(r: Repere, x: number, y: number, taille: number, duree: number, sorte: number)
+		trait(r, GIVRE, x, y, taille, math.pi / 2, taille * 0.1, duree, 0)
+		if sorte % 3 == 0 then
+			trait(r, RUNE, x - taille * 0.14, y + taille * 0.36, taille * 0.4, 0.8, taille * 0.09, duree, 0)
+			trait(r, RUNE, x + taille * 0.14, y + taille * 0.36, taille * 0.4, -0.8, taille * 0.09, duree, 0)
+		elseif sorte % 3 == 1 then
+			trait(r, RUNE, x + taille * 0.16, y + taille * 0.3, taille * 0.45, -0.7, taille * 0.09, duree, 0)
+			trait(r, RUNE, x + taille * 0.16, y + taille * 0.02, taille * 0.45, -0.7, taille * 0.09, duree, 0)
+		else
+			trait(r, RUNE, x, y, taille * 0.6, 0.6, taille * 0.09, duree, 0)
+		end
+	end
+	S.Fenrir = style({
+		a = RUNE, b = GIVRE, son = 0.86, particule = "neige", debris = { FER, rgb(78, 54, 40), GIVRE }, matiere = METAL,
+		canon = function(r, f)
+			griffes(r, 0.55 * f, 0.26, -0.7)
+		end,
+		trajet = function(a, b, f)
+			local d = (b - a).Magnitude
+			for k = 1, math.min(3, math.floor(d / 10)) do
+				rune(fixe(CFrame.lookAt(a:Lerp(b, k / 4), b)), 0, 0, 0.42 * f, 0.4 + 0.08 * k, k)
+			end
+		end,
+		mur = function(cf, f)
+			griffes(fixe(cf), 0.95 * f, 0.6, -0.75)
+			piques(cf, { GIVRE, RUNE }, 4, 0.5 * f, 0.1 * f, 0.6, 1)
+		end,
+		final = function(_c, haut, rayon) -- un cercle de runes, et la griffure du loup au milieu
+			for k = 1, 6 do
+				rune(fixe(haut * CFrame.new(0, 0, -0.5) * CFrame.Angles(0, 0, k * PI2 / 6)), 0, rayon * 0.95, rayon * 0.4, 1.1, k)
+			end
+			anneau(fixe(haut), RUNE, rayon * 0.5, rayon * 1.25, 0.22, 0.9, 28, 0, 0.4)
+			griffes(fixe(haut * CFrame.new(0, 0, -1.2)), rayon * 1.05, 0.8, -0.7)
+			eclats(haut, { FER }, 8, 0.45, 26, 1, 0.9, { materiau = METAL })
+		end,
+		mouvement = nerveux, pouls = doux(0.9),
 	})
 
 	return S

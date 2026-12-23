@@ -4,12 +4,14 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local ArenesDuel = require(ReplicatedStorage.Shared.ArenesDuel)
 local Plans = require(ReplicatedStorage.Shared.PlansCartes)
 local UI = require(script.Parent.UI)
 
 local CartesUI = {}
 
 CartesUI.DEMI = 262 -- le plan montre la carte de -262 à +262 studs
+CartesUI.DEMI_DUEL = 60 -- pareil pour une arène de duel
 
 export type Tuile = { cadre: Frame, marquer: (self: Tuile, active: boolean, texte: string) -> () }
 
@@ -21,23 +23,26 @@ function CartesUI.liste(): { string }
 end
 
 function CartesUI.nom(id: string): string
-	return tostring(ReplicatedStorage:GetAttribute("CarteNom_" .. id) or id)
+	local duel = ArenesDuel.liste[id]
+	return if duel then duel.nom else tostring(ReplicatedStorage:GetAttribute("CarteNom_" .. id) or id)
 end
 
 function CartesUI.couleur(id: string): Color3
-	local c = ReplicatedStorage:GetAttribute("CarteCouleur_" .. id)
+	local duel = ArenesDuel.liste[id]
+	local c = if duel then duel.accent else ReplicatedStorage:GetAttribute("CarteCouleur_" .. id)
 	return if typeof(c) == "Color3" then c else UI.ACCENT
 end
 
 -- Dessine le plan dans un carré de `cote` unités, entre deux teintes (sol → toits)
 function CartesUI.plan(parent: Instance, id: string, cote: number, bas: Color3, haut: Color3, transparence: number?): Frame
 	local toile = UI.boite({ Name = "Plan", Size = UDim2.fromOffset(cote, cote) }, parent)
-	local e = cote / (CartesUI.DEMI * 2)
+	local demi = if ArenesDuel.liste[id] then CartesUI.DEMI_DUEL else CartesUI.DEMI
+	local e = cote / (demi * 2)
 	local formes: { { number } } = Plans[id] or {}
 	for _, f in formes do
 		local p = UI.cadre({
 			Size = UDim2.fromOffset(f[3] * e, f[4] * e),
-			Position = UDim2.fromOffset((f[1] + CartesUI.DEMI) * e, (f[2] + CartesUI.DEMI) * e),
+			Position = UDim2.fromOffset((f[1] + demi) * e, (f[2] + demi) * e),
 			AnchorPoint = milieu,
 			Rotation = -f[5],
 			BackgroundColor3 = bas:Lerp(haut, f[6]),
@@ -58,7 +63,7 @@ function CartesUI.tuile(parent: Instance, id: string, taille: UDim2, ordre: numb
 	local plan = CartesUI.plan(c, id, cote, UI.CLAIR, accent:Lerp(UI.BLANC, 0.35))
 	plan.Position = UDim2.fromOffset(8, 8)
 	local bas = UI.cadre({ Size = UDim2.new(1, 0, 0, 40), Position = UDim2.fromScale(0, 1), AnchorPoint = Vector2.new(0, 1), BackgroundColor3 = UI.PANNEAU, ZIndex = 2 }, c)
-	local nom = UI.texte({ Size = UDim2.new(1, -24, 1, 0), Position = UDim2.fromOffset(12, 0), Text = CartesUI.nom(id), TextSize = 19, ZIndex = 3 }, bas)
+	local nom = UI.texte({ Size = UDim2.new(1, -24, 1, 0), Position = UDim2.fromOffset(12, 0), Text = CartesUI.nom(id), TextSize = if taille.X.Offset < 160 then 17 else 19, ZIndex = 3 }, bas)
 	local etiquette = UI.texte({ Size = UDim2.fromOffset(104, 28), TextSize = 17, TextColor3 = UI.BLANC, BackgroundColor3 = UI.ACCENT, TextXAlignment = Enum.TextXAlignment.Center, Visible = false, ZIndex = 4 }, c)
 	local active = false
 	local function peindre(survol: boolean)

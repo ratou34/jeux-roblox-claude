@@ -15,10 +15,10 @@ local serveur = F.service("ServerScriptService").Serveur
 local Combattants, Modes = F.requerirServeur(RS.Shared.Combattants), F.requerirServeur(RS.Shared.Modes)
 local Combat, Profil, Bots, Surtension = F.requerirServeur(serveur.Combat), F.requerirServeur(serveur.Profil), F.requerirServeur(serveur.Bots), F.requerirServeur(serveur.Surtension)
 verifier(Modes.actuel().id == "Melee", "la première partie est en mêlée")
-F.avancer(3) verifier(vu("SURTENSION"), "le menu propose le mode") photo("menu")
-F.cliquer("SURTENSION") F.avancer(1)
+F.avancer(3) F.cliquer("GRANDES ARÈNES") F.avancer(0.1) verifier(vu("SURTENSION"), "le menu propose le mode") photo("menu")
+F.cliquer("GRANDES ARÈNES") F.avancer(0.1) F.cliquer("SURTENSION") F.avancer(1)
 verifier(Modes.actuel().id == "Surtension", "seul, on change de mode depuis le menu")
-F.cliquer("JOUER") F.avancer(0.5) pcall(F.cliquer, "JOUER") F.avancer(1) photo("annonce")
+F.cliquer("GRANDE ARÈNE :") F.avancer(1) photo("annonce")
 verifier(vu("Porte le noyau et cours"), "la règle est annoncée") F.avancer(4)
 local function racine() return J.Character.HumanoidRootPart end
 local function points(c) return c:GetAttribute("Points") or 0 end

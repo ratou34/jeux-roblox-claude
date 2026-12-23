@@ -37,9 +37,9 @@ end
 -- Le portrait : la photo Roblox du joueur, ou une tête de robot sur la couleur du bot
 --------------------------------------------------------------------------------
 
-type Portrait = { cadre: Frame, montrer: (c: Instance?, vivant: boolean) -> () }
+export type Portrait = { cadre: Frame, montrer: (c: Instance?, vivant: boolean) -> () }
 
-local function portrait(taille: number, position: UDim2, parent: Instance): Portrait
+function Scores.portrait(taille: number, position: UDim2, parent: Instance): Portrait
 	local cadre = UI.cadre({ Size = UDim2.fromOffset(taille, taille), Position = position, BackgroundColor3 = UI.CLAIR, ClipsDescendants = true }, parent)
 	local lettre = UI.texte({ Size = UDim2.fromScale(1, 1), Font = UI.TITRE, TextSize = math.floor(taille * 0.56), TextXAlignment = CENTRE }, cadre)
 	local robot = Icones.creer(cadre, "robot", math.floor(taille * 0.74), UI.BLANC, { Position = UDim2.fromScale(0.5, 0.48), AnchorPoint = MILIEU, Visible = false })
@@ -96,7 +96,7 @@ function Scores.barre(parent: Instance): Barre
 		local boite = UI.boite({ Name = "Portrait", Size = UDim2.fromOffset(TAILLE, 74), Position = UDim2.new(0.5, x, 0, 20), Visible = false }, zone)
 		cases[i] = {
 			boite = boite,
-			portrait = portrait(TAILLE, UDim2.new(), boite),
+			portrait = Scores.portrait(TAILLE, UDim2.new(), boite),
 			trait = UI.cadre({ Size = UDim2.new(1, 0, 0, 3), Position = UDim2.fromOffset(0, TAILLE), BackgroundColor3 = UI.ACCENT }, boite),
 			score = UI.ombre(UI.texte({ Size = UDim2.new(1, 0, 0, 20), Position = UDim2.fromOffset(0, TAILLE + 5), TextSize = 18, TextXAlignment = CENTRE }, boite)),
 		}
@@ -125,7 +125,7 @@ end
 -- Le grand tableau (Tab)
 --------------------------------------------------------------------------------
 
-export type Tableau = { cadre: Frame, maj: (self: Tableau, classement: { Instance }, chrono: string) -> () }
+export type Tableau = { cadre: Frame, maj: (self: Tableau, classement: { Instance }, chrono: string, duel: Instance?) -> () }
 
 local LIGNES, HAUT = 12, 43
 -- { titre, position, largeur, alignement }
@@ -171,22 +171,26 @@ function Scores.tableau(parent: Instance): Tableau
 			fond = fond,
 			trait = UI.cadre({ Size = UDim2.new(0, 4, 1, 0), BackgroundColor3 = UI.BLANC, Visible = false }, fond),
 			rang = UI.texte({ Size = UDim2.new(0, 30, 1, 0), Position = UDim2.fromOffset(64, 0), Font = UI.TITRE, TextSize = 22, TextXAlignment = CENTRE }, fond),
-			portrait = portrait(HAUT - 7, UDim2.fromOffset(102, 2), fond),
+			portrait = Scores.portrait(HAUT - 7, UDim2.fromOffset(102, 2), fond),
 			cellules = cellules,
 		}
 	end
 
 	return {
 		cadre = cadre,
-		maj = function(_: Tableau, classement: { Instance }, chrono: string)
-			titre.Text = UI.majuscules(tostring(ReplicatedStorage:GetAttribute("NomCarte") or "SCORES"))
+		maj = function(_: Tableau, classement: { Instance }, chrono: string, duel: Instance?)
+			titre.Text = UI.majuscules(tostring((duel or ReplicatedStorage):GetAttribute("NomCarte") or "SCORES"))
 			local vivants = 0
 			for _, c in classement do
 				vivants += if enVie(c) then 1 else 0
 			end
 			sousTitre.Text = `{Modes.actuel().nom}, premier à {but()} {Modes.actuel().unite}.  {vivants} en vie sur {#classement}`
+			if duel then
+				local e = if joueur:GetAttribute("Equipe") == 2 then 2 else 1
+				sousTitre.Text = `{duel:GetAttribute("Mode")}, manche {duel:GetAttribute("Manche")}, premier à {duel:GetAttribute("Manches")}.  Score : {duel:GetAttribute("Score" .. e)} – {duel:GetAttribute("Score" .. (3 - e))}`
+			end
 			temps.Text = chrono
-			local surtension = Modes.actuel().id == "Surtension"
+			local surtension = duel == nil and Modes.actuel().id == "Surtension"
 			titreScore.Text = if surtension then "POINTS" else "ÉLIMS"
 			local monRang = table.find(classement, joueur) or 1
 			for i, l in lignes do
@@ -201,7 +205,8 @@ function Scores.tableau(parent: Instance): Tableau
 				local elims, morts = Combattants.score(c, "Élims"), Combattants.score(c, "Morts")
 				l.fond.BackgroundColor3 = if moi then UI.ACCENT else UI.CLAIR
 				l.fond.BackgroundTransparency = if moi then 0.25 elseif i % 2 == 0 then 0.72 else 0.5
-				l.trait.Visible = moi
+				l.trait.Visible = moi or duel ~= nil
+				l.trait.BackgroundColor3 = if moi then UI.BLANC elseif Combattants.allies(joueur, c) then UI.BLEU else UI.ROUGE
 				l.rang.Text = tostring(rang)
 				l.rang.TextColor3 = if rang == 1 then UI.JAUNE elseif rang == 2 then ARGENT elseif rang == 3 then BRONZE else UI.GRIS
 				l.portrait.montrer(c, vivant)

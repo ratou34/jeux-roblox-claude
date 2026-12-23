@@ -306,6 +306,10 @@ Economie.GAINS = {
 	NOYAU = 10, -- tous les 10 points marqués avec le noyau
 	VICTOIRE = 180,
 	PODIUM = { 0, 110, 70 }, -- 2e et 3e
+	DUEL_MANCHE = 14, -- par manche gagnée
+	DUEL_VICTOIRE = 120,
+	DUEL_DEFAITE = 45, -- pour avoir joué jusqu'au bout
+	DUEL_BOTS = 0.6, -- part gagnée quand on affronte des bots
 	MINUTE = 12, -- par minute de partie jouée
 	NIVEAU = 120, -- à chaque niveau gagné
 	COFFRE_TOUS_LES = 5, -- un coffre de la forge offert tous les 5 niveaux
@@ -360,14 +364,19 @@ local DEFIS_MOUVEMENT: { Defi } = {
 	{ id = "enchainements", texte = "Réussis 5 enchaînements de 6 mouvements", mesure = "enchainements", but = 5, gain = 280 },
 }
 
+-- et toujours un défi de duel
+local DEFIS_DUEL: { Defi } = {
+	{ id = "duels", texte = "Joue 3 duels", mesure = "duels", but = 3, gain = 220 },
+	{ id = "duels_gagnes", texte = "Gagne 2 duels", mesure = "duels_gagnes", but = 2, gain = 300 },
+	{ id = "manches", texte = "Gagne 12 manches de duel", mesure = "manches", but = 12, gain = 280 },
+}
+
 function Economie.defis(jour: number): { Defi }
 	local alea = Random.new(jour * 104729 + 5)
-	local restants = table.clone(DEFIS)
 	local liste: { Defi } = {}
 	table.insert(liste, DEFIS_MOUVEMENT[alea:NextInteger(1, #DEFIS_MOUVEMENT)])
-	for _ = 1, 2 do
-		table.insert(liste, table.remove(restants, alea:NextInteger(1, #restants)) :: Defi)
-	end
+	table.insert(liste, DEFIS_DUEL[alea:NextInteger(1, #DEFIS_DUEL)])
+	table.insert(liste, DEFIS[alea:NextInteger(1, #DEFIS)])
 	return liste
 end
 

@@ -367,6 +367,12 @@ function Entrainement.actif(joueur: Player): boolean
 	return courses[joueur] ~= nil
 end
 
+-- Il part jouer ailleurs (un duel) : on l'oublie, sans le faire réapparaître
+function Entrainement.oublier(joueur: Player)
+	courses[joueur] = nil
+	joueur:SetAttribute("Entrainement", nil)
+end
+
 -- Où le joueur doit apparaître (nil s'il n'est pas à l'entraînement)
 function Entrainement.depart(joueur: Player): CFrame?
 	local c = courses[joueur]
@@ -478,7 +484,7 @@ function Entrainement.demarrer(replacer: (Player) -> ())
 		end
 		if quoi == "entrer" then
 			local def = Parcours.def(valeur)
-			if not def or (c and c.id == def.id) then
+			if not def or (c and c.id == def.id) or joueur:GetAttribute("Duel") then
 				return
 			end
 			construire()

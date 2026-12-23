@@ -1047,7 +1047,7 @@ def separer_mobile(ob, nom, suffixe):
     return res
 
 
-DERNIER_PAQUET = 7
+DERNIER_PAQUET = 8
 PAQUET_RELIEFS = 4  # les reliefs des skins du premier fichier (VelociteArmes.glb, déjà importé)
 
 

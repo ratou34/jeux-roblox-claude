@@ -104,7 +104,7 @@ local dernier: Instance? = nil
 local premierNoyau = true
 local function surPorteur()
 	local p = valeur.Value
-	local dedans = not Etat.menuPrincipal and Etat.entrainement == nil and Modes.actuel().id == "Surtension"
+	local dedans = not Etat.menuPrincipal and Etat.entrainement == nil and Etat.duel == nil and Modes.actuel().id == "Surtension"
 	teinter(if p == moi then BLEU elseif p then ROUGE else OR)
 	if dedans and Etat.annoncer then
 		if p == moi then
@@ -136,10 +136,10 @@ RunService.RenderStepped:Connect(function(dt: number)
 			ou = pose
 		end
 	end
-	local visible = ou ~= nil and Etat.entrainement == nil
+	local visible = ou ~= nil and Etat.entrainement == nil and Etat.duel == nil
 	noyau.Parent = if visible then workspace else nil
 	repere.Enabled = visible and porteur ~= moi and not Etat.menuOuvert
-	gui.Enabled = enMode and not Etat.menuPrincipal and not Etat.menuOuvert and Etat.entrainement == nil
+	gui.Enabled = enMode and not Etat.menuPrincipal and not Etat.menuOuvert and Etat.entrainement == nil and Etat.duel == nil
 	if not ou or not visible then
 		texte.Text = "Le noyau arrive…"
 		return
