@@ -5,7 +5,7 @@ local process = require("@lune/process")
 local serde = require("@lune/serde")
 local Faux = require("./faux_roblox")
 local F = Faux.creer(process.args[1])
-if process.args[3] then F.pieces = serde.decode("json", fs.readFile(process.args[3])) local ids = F.requerirServeur(F.service("ReplicatedStorage").Shared.Config).ARMES_3D.ID_SKINS for k = 2, 7 do if ids[k] then F.pieces[tostring(ids[k])] = F.pieces[tostring(k)] end end end
+if process.args[3] then F.pieces = serde.decode("json", fs.readFile(process.args[3])) local ids = F.requerirServeur(F.service("ReplicatedStorage").Shared.Config).ARMES_3D.ID_SKINS for k = 2, 8 do if ids[k] then F.pieces[tostring(ids[k])] = F.pieces[tostring(k)] end end end
 local D = F.donnees
 
 local photo, ecrire = require("./photo")(F, process.args[2])

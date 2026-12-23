@@ -70,14 +70,9 @@ regardé les écrans et les arènes en images. Résultat de la dernière suite c
 - Un vrai duel entre deux joueurs, avec du vrai délai internet.
 - Le classement mondial : il ne se remplit que dans le jeu **publié**, jamais dans Studio.
 
-## Ce que toi, tu dois faire
+## Les fichiers à importer
 
-Deux fichiers attendent d'être envoyés sur Roblox. Sans eux le jeu marche, mais ces objets restent en formes simples :
-
-1. `VelociteDecors2.glb` : les décors de la Base boréale.
-2. `VelociteSkins8.glb` : les 5 nouveaux skins.
-
-Pour chacun : dans Studio, **Importer 3D**, puis clic droit sur le modèle, **Enregistrer sur Roblox**, et envoie-moi le numéro.
+Plus rien à importer : tous les skins et tous les décors sont sur Roblox, et leurs numéros sont dans le jeu.
 
 ## Essayer en 5 minutes
 

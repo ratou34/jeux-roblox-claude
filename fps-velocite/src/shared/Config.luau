@@ -190,16 +190,16 @@ Config.ARMES_3D = {
 	--   5 = VelociteSkins5.glb (Infernal Wrath)
 	--   6 = VelociteSkins6.glb (Frostbite, Cyber Core, Abyss Galaxy, Golden Sun, Toxic Mutation)
 	--   7 = VelociteSkins7.glb (Steampunk, Stormbreaker, Candy Pop, Jade Serpent, Phantom Reaper)
-	--   8 = VelociteSkins8.glb (Shogun, Phoenix, Géode, Pixel Arcade, Fenrir) ; 0 = pas encore envoyé sur Roblox
-	ID_SKINS = { [2] = 76772061929357, [3] = 89293941951365, [4] = 125704890052906, [5] = 78193664100579, [6] = 130301752526858, [7] = 107990179184664, [8] = 0 } :: { [number]: number },
+	--   8 = VelociteSkins8.glb (Shogun, Phoenix, Géode, Pixel Arcade, Fenrir)
+	ID_SKINS = { [2] = 76772061929357, [3] = 89293941951365, [4] = 125704890052906, [5] = 78193664100579, [6] = 130301752526858, [7] = 107990179184664, [8] = 131997475455045 } :: { [number]: number },
 }
 
 Config.DECORS_3D = {
 	-- Les décors 3D des cartes (fichier blender/export/VelociteDecors.glb).
 	-- Même méthode que les armes : Importer 3D, puis clic droit > Enregistrer sur Roblox, et l'ID ici.
 	ID_MODELE = 101567248128422,
-	-- Les fichiers en plus : 2 = VelociteDecors2.glb (la Base boréale). 0 = pas encore envoyé sur Roblox.
-	ID_PLUS = { [2] = 0 } :: { [number]: number },
+	-- Les fichiers en plus : 2 = VelociteDecors2.glb (la Base boréale).
+	ID_PLUS = { [2] = 113820136195327 } :: { [number]: number },
 	ATTENTE = 15, -- secondes d'attente au maximum avant de construire la première carte sans eux
 }
 

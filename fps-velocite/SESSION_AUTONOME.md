@@ -50,13 +50,13 @@
 | 5 | Centre d'entraînement : tutoriel et 2 parcours chronométrés | ✅ |
 | 6 | Bots : cible partagée, fuite, soins, dash, glissade, niveau qui s'adapte | ✅ |
 | 7 | Mode **Surtension** (le noyau : plus on va vite, plus on marque) | ✅ |
-| 8 | Nouvelle carte **Base boréale** (canyon de glace, brise-glace, luge) | ✅ avec 34 modèles Blender (`VelociteDecors2.glb`, à importer) |
+| 8 | Nouvelle carte **Base boréale** (canyon de glace, brise-glace, luge) | ✅ avec 34 modèles Blender (`VelociteDecors2.glb`) |
 | 9 | 15 nouveaux cosmétiques : 6 éliminations, 5 traînées, 4 cordes | ✅ |
 | 10 | README à jour ; bilan | en cours |
 | 11 | Toutes les icônes refaites (45 dessins, scènes 3D, pièce d'or) | ✅ |
 | 12 | **Duels 1V1 et 2V2 au cœur du jeu** : recherche, manches, mort subite, rangs, défis entre amis | ✅ |
 | 13 | **6 arènes de duel** symétriques | ✅ |
-| 14 | 5 nouveaux skins : Shogun, Phoenix, Géode, Pixel Arcade, Fenrir | ✅ (`VelociteSkins8.glb`, à importer) |
+| 14 | 5 nouveaux skins : Shogun, Phoenix, Géode, Pixel Arcade, Fenrir | ✅ (`VelociteSkins8.glb`) |
 | 15 | Bots en duel : ils cherchent l'adversaire par un vrai chemin et le gardent en vue | ✅ |
 
 ## Journal
@@ -197,6 +197,8 @@
   Suite complète : 62/63 ; l'échec (`tactile`) venait du test (un bot pouvait éliminer le joueur juste avant le dash : reproduit),
   corrigé puis 8/8.
 - **12 h 09** : le propriétaire a demandé d'arrêter. Réveil automatique de chaque heure supprimé.
+- **Après la session** : le propriétaire a importé `VelociteSkins8.glb` et `VelociteDecors2.glb`, ID mis dans `Config.luau`. Dans le simulateur :
+  les 5 skins et les 155 décors sont tous disponibles, 8 tests liés OK. À confirmer dans Studio.
 - **Poids des cartes** : compté sur les vrais modèles (Temple 1,55 million de triangles, Toits 1,5). Presque tout vient
   des façades répétées. Pas touché : il faudrait réimporter des modèles, et le gain ne se mesure que dans Studio.
 
@@ -206,5 +208,4 @@
 
 ## Prochaine action
 
-1. Le propriétaire importe `VelociteDecors2.glb` et `VelociteSkins8.glb`, puis les ID vont dans `Config.luau`.
-2. Session terminée à la demande du propriétaire : attendre ses retours d'essai dans Studio.
+1. Session terminée à la demande du propriétaire : attendre ses retours d'essai dans Studio.
