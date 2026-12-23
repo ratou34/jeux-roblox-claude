@@ -58,11 +58,17 @@ local TRICHES = {
 	["tout NaN"] = function(_, r) F.dire(J, R.Tirer, "Pulsar", nan3, { { d = nan3, p = r, x = nan3 } }) end,
 	["impact infini"] = function(o, r) F.dire(J, R.Tirer, "Pulsar", o, { { d = V.new(0, 1, 0), p = r, x = V.new(INF, INF, INF) } }) end,
 	["départ collé à la cible"] = function(_, r) F.dire(J, R.Tirer, "Pulsar", r.Position - V.new(0, 2, 0), { { d = V.new(0, 1, 0), p = r, x = r.Position } }) end,
+	["départ loin, en annonçant une vitesse énorme"] = function(_, r)
+		local corps = J.Character.HumanoidRootPart
+		corps.AssemblyLinearVelocity = V.new(9000, 0, 0)
+		F.dire(J, R.Tirer, "Pulsar", r.Position - V.new(0, 2, 0), { { d = V.new(0, 1, 0), p = r, x = r.Position } })
+		corps.AssemblyLinearVelocity = V.zero
+	end,
 	["tir dans le dos"] = function(o, r) F.dire(J, R.Tirer, "Pulsar", o, { { d = -(r.Position - o).Unit, p = r, x = r.Position } }) end,
 	["arme qu'on ne tient pas"] = function(o, r) F.dire(J, R.Tirer, "Aiguille", o, { { d = (r.Position - o).Unit, p = r, x = r.Position } }) end,
 	["n'importe quoi"] = function(o, r) for _, x in { 1, "x", true, {}, { 1 }, { { d = 1, p = 2, x = 3 } }, { { p = r } } } do F.dire(J, R.Tirer, "Pulsar", o, x) F.dire(J, R.Tirer, x, x, x) end end,
 }
-for nom, f in TRICHES do verifier(essai(f) == 0, nom .. " : aucun dégât") end
+for nom, f in TRICHES do verifier(essai(f, V.new(0, 45, 0)) == 0, nom .. " : aucun dégât") end
 local dix = essai(function(o, r)
 	local x = { d = (r.Position - o).Unit, p = r, x = r.Position }
 	F.dire(J, R.Tirer, "Pulsar", o, { x, x, x, x, x, x, x, x, x, x })

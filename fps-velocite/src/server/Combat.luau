@@ -219,6 +219,14 @@ local function vecteur(v: any): boolean
 	return typeof(v) == "Vector3" and (v :: Vector3).Magnitude < 1e5
 end
 
+-- De combien une position annoncée peut s'écarter de celle que connaît le serveur, à cause du délai d'internet.
+-- La vitesse vient de l'ordinateur du joueur : sans plafond, un tricheur en annoncerait une énorme pour tirer
+-- de n'importe où.
+local function retard(racine: BasePart?): number
+	local v = if racine then racine.AssemblyLinearVelocity.Magnitude else 0
+	return if v < Config.MOUVEMENT.VITESSE_MAX then v * 0.16 else Config.MOUVEMENT.VITESSE_MAX * 0.16
+end
+
 local function validerImpact(tireur: Combattant, origine: Vector3, impact: any, arme: Armes.Arme): (Model?, Humanoid?, BasePart?, Vector3?)
 	local RIEN = nil :: any
 	if typeof(impact) ~= "table" then
@@ -245,8 +253,7 @@ local function validerImpact(tireur: Combattant, origine: Vector3, impact: any, 
 	end
 	-- La position touchée doit être proche de la pièce (on tolère la latence).
 	local racineCible = perso:FindFirstChild("HumanoidRootPart") :: BasePart?
-	local vitesseCible = if racineCible then racineCible.AssemblyLinearVelocity.Magnitude else 0
-	local tolerance = cible.Size.Magnitude / 2 + 4 + vitesseCible * 0.3
+	local tolerance = cible.Size.Magnitude / 2 + 5 + retard(racineCible)
 	if (pos - cible.Position).Magnitude > tolerance then
 		return RIEN
 	end
@@ -442,7 +449,7 @@ local function surTir(joueur: Player, nomArme: any, origine: any, donnees: any)
 	-- Le tir doit partir de la tête du joueur (marge selon sa vitesse)
 	local tete = perso:FindFirstChild("Head") :: BasePart?
 	local reference = if tete then tete.Position else racine.Position
-	if (origine - reference).Magnitude > 8 + racine.AssemblyLinearVelocity.Magnitude * 0.3 then
+	if (origine - reference).Magnitude > 8 + retard(racine) then
 		return
 	end
 	etat.dernierTir = t
