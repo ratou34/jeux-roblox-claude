@@ -9,6 +9,9 @@ local Armes3D = require(script.Parent.Armes3D)
 
 local Economie = {}
 
+-- Un duel gardé dans l'historique du profil
+export type DuelJoue = { mode: string, carte: string, arme: string?, victoire: boolean, pour: number, contre: number, trophees: number, date: number, bots: boolean }
+
 export type Rarete = { ordre: number, couleur: Color3, prix: number, doublon: number }
 export type Objet = {
 	id: string, -- « skin:Pulsar:Infernal », « elim:Pixels », « trainee:Flammes », « corde:Laser »
@@ -331,6 +334,8 @@ function Economie.niveau(xp: number): (number, number, number)
 end
 
 -- Cadeau de connexion : un jour de suite de plus = un plus gros cadeau, coffre le 7e jour
+Economie.HISTORIQUE = 8 -- duels gardés dans le profil
+
 Economie.CADEAUX = {
 	{ eclats = 150 },
 	{ eclats = 200 },

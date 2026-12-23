@@ -23,6 +23,7 @@ export type Donnees = {
 	defis: { [string]: number },
 	defisPris: { [string]: boolean },
 	reglages: { [string]: any },
+	historique: { Economie.DuelJoue },
 	sauvegarde: boolean,
 }
 export type Reponse = { ok: boolean, message: string?, objet: string?, doublon: number?, garanti: boolean? }
@@ -31,7 +32,7 @@ local ProfilLocal = {}
 
 ProfilLocal.donnees = {
 	objets = {}, coffres = {}, equipe = {}, stats = {}, garantie = {},
-	cadeauDispo = false, cadeauSerie = 0, defis = {}, defisPris = {}, reglages = {}, sauvegarde = false,
+	cadeauDispo = false, cadeauSerie = 0, defis = {}, defisPris = {}, reglages = {}, historique = {}, sauvegarde = false,
 } :: Donnees
 ProfilLocal.recu = false
 

@@ -33,6 +33,7 @@ export type Donnees = {
 	defis: { [string]: number }, -- avancement des mesures du jour
 	defisPris: { [string]: boolean },
 	reglages: { [string]: any },
+	historique: { Economie.DuelJoue }, -- les derniers duels, le plus récent en premier
 	bonusStudio: boolean?,
 }
 
@@ -74,6 +75,7 @@ local function neuf(): Donnees
 		defis = {},
 		defisPris = {},
 		reglages = {},
+		historique = {},
 	}
 end
 
@@ -120,6 +122,7 @@ local function envoyer(joueur: Player)
 			defis = if d.defisJour == jour() then d.defis else {},
 			defisPris = if d.defisJour == jour() then d.defisPris else {},
 			reglages = d.reglages,
+			historique = d.historique,
 			sauvegarde = sauvegardable[joueur] == true,
 		})
 	end
@@ -362,6 +365,18 @@ function Profil.fixer(joueur: Player, mesure: string, valeur: number)
 	local d = profils[joueur]
 	if d then
 		d.stats[mesure] = valeur
+		modifies[joueur] = true
+	end
+end
+
+-- Ajoute un duel à l'historique (on ne garde que les derniers, et jamais le nom des autres joueurs)
+function Profil.noterDuel(joueur: Player, duel: Economie.DuelJoue)
+	local d = profils[joueur]
+	if d then
+		table.insert(d.historique, 1, duel)
+		while #d.historique > Economie.HISTORIQUE do
+			table.remove(d.historique)
+		end
 		modifies[joueur] = true
 	end
 end

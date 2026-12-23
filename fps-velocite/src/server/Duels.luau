@@ -387,6 +387,14 @@ local function ligneDe(m: Membre, gain: number): { [string]: any }
 	}
 end
 
+local function noterDuel(d: Duel, m: Membre, victoire: boolean, variation: number)
+	Profil.noterDuel(m.c :: Player, {
+		mode = d.mode.id, carte = d.carte, arme = d.arme, victoire = victoire,
+		pour = d.score[m.equipe], contre = d.score[3 - m.equipe], trophees = variation,
+		date = os.time(), bots = d.contreBots[m.equipe],
+	})
+end
+
 local function resultat(d: Duel, gagnant: number, parAbandon: boolean)
 	local lignes = {}
 	local somme, nombre = { 0, 0 }, { 0, 0 }
@@ -434,6 +442,7 @@ local function resultat(d: Duel, gagnant: number, parAbandon: boolean)
 		local apres = avant + variations[m]
 		Profil.fixer(joueur, "trophees", apres)
 		Profil.record(joueur, "record_trophees", apres)
+		noterDuel(d, m, victoire, variations[m])
 		local nouveauxRangs = Profil.recompenserRangs(joueur)
 		Profil.envoyer(joueur)
 		Remotes.Duel:FireClient(joueur, "resultat", {
@@ -854,7 +863,9 @@ function Duels.demarrer(p: Partie)
 			local d = Duels.de(joueur) :: Duel
 			if d.config:GetAttribute("Etat") ~= "Fin" then
 				local m = membre(d, joueur) :: Membre
-				Profil.fixer(joueur, "trophees", avant + Rangs.variation(avant, false, 0, d.contreBots[m.equipe]))
+				local variation = Rangs.variation(avant, false, 0, d.contreBots[m.equipe])
+				Profil.fixer(joueur, "trophees", avant + variation)
+				noterDuel(d, m, false, variation)
 				Profil.fixer(joueur, "serie_duels", 0)
 				Profil.compter(joueur, "duels")
 			end

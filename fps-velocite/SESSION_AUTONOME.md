@@ -97,7 +97,9 @@
   à pied, se croyait arrivé et ne bougeait plus (une manche de 89 s sur 6 parties). Il saute maintenant.
   Et quand il reste moins de 30 s, les bots blessés ne fuient plus. Vérifié sur 24 manches dans les 6 arènes : 9 à 48 s chacune,
   aucune en mort subite (avant : jusqu'à 89 s).
-- **Suite complète (2 h 25)**, sur la version d'avant l'arme imposée : 44 tests réussis, 1 raté (ces bots bloqués, corrigés depuis).
+- **Suite complète (2 h 25)**, sur la version d'avant l'arme imposée : 43 tests réussis, 1 raté (ces bots bloqués, corrigés depuis).
+- **2 h 35** : profil : le rang, et l'historique des 8 derniers duels (sauvegardé, sans le nom des autres joueurs). Les anciennes
+  sauvegardes marchent toujours (`tests/economie.luau`).
 - **Poids des cartes** : compté sur les vrais modèles (Temple 1,55 million de triangles, Toits 1,5). Presque tout vient
   des façades répétées. Pas touché : il faudrait réimporter des modèles, et le gain ne se mesure que dans Studio.
 

@@ -4,11 +4,14 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local ArenesDuel = require(ReplicatedStorage.Shared.ArenesDuel)
 local Armes = require(ReplicatedStorage.Shared.Armes)
 local Assembleur = require(ReplicatedStorage.Shared.Assembleur)
 local Economie = require(ReplicatedStorage.Shared.Economie)
+local Rangs = require(ReplicatedStorage.Shared.Rangs)
 local ProfilLocal = require(script.Parent.Parent.ProfilLocal)
 local Icones = require(script.Parent.Parent.Icones)
+local RangUI = require(script.Parent.Parent.RangUI)
 local UI = require(script.Parent.Parent.UI)
 local Vignettes = require(script.Parent.Parent.Vignettes)
 
@@ -28,9 +31,63 @@ function Profil.creer(parent: Frame, aller: (string, any?) -> ())
 	local eclats = UI.riche({ Size = UDim2.fromOffset(300, 50), Position = UDim2.new(1, 0, 0, 12), AnchorPoint = Vector2.new(1, 0), TextSize = 42, TextColor3 = UI.JAUNE, TextXAlignment = Enum.TextXAlignment.Right }, haut)
 	local sauvegarde = UI.texte({ Size = UDim2.fromOffset(400, 20), Position = UDim2.new(1, 0, 0, 66), AnchorPoint = Vector2.new(1, 0), Font = UI.TEXTE, TextSize = 17, TextColor3 = UI.GRIS, TextXAlignment = Enum.TextXAlignment.Right }, haut)
 
+	-- le rang en duel
+	local blason = RangUI.blason(haut, 84, { Position = UDim2.new(0.5, 24, 0, 14) })
+	local rangNom = UI.texte({ Size = UDim2.fromOffset(300, 44), Position = UDim2.new(0.5, 124, 0, 14), TextSize = 36 }, haut)
+	local rangTexte = UI.texte({ Size = UDim2.fromOffset(300, 22), Position = UDim2.new(0.5, 124, 0, 60), Font = UI.TEXTE, TextSize = 19, TextColor3 = UI.GRIS }, haut)
+	local rangJauge = UI.jauge(UDim2.fromOffset(260, 6), UDim2.new(0.5, 124, 0, 94), haut, UI.BLANC)
+
 	-- statistiques
 	local stats = UI.boite({ Size = UDim2.new(0.5, -88, 1, -304), Position = UDim2.fromOffset(64, 256) }, cadre)
-	UI.section("STATISTIQUES", UDim2.fromOffset(0, 0), stats)
+	-- deux vues : les derniers duels, ou toutes les statistiques
+	local vues: { [string]: Frame } = {}
+	local onglets: { [string]: UI.Bouton } = {}
+	local function montrer(id: string)
+		for nom, v in vues do
+			v.Visible = nom == id
+			onglets[nom]:couleur(if nom == id then UI.ACCENT else UI.CLAIR)
+		end
+	end
+	for i, v in { { "Duels", "DERNIERS DUELS" }, { "Stats", "STATISTIQUES" } } do
+		vues[v[1]] = UI.boite({ Name = v[1], Size = UDim2.new(1, 0, 1, -42), Position = UDim2.fromOffset(0, 42), Visible = false }, stats)
+		onglets[v[1]] = UI.bouton(v[2], UDim2.fromOffset(190, 34), UDim2.fromOffset((i - 1) * 198, -6), stats, { taille = 17, plein = true, couleur = UI.CLAIR, clic = function()
+			montrer(v[1])
+		end })
+	end
+	montrer("Duels")
+
+	-- les derniers duels, une ligne chacun
+	local rienEncore = UI.texte({ Size = UDim2.new(1, 0, 0, 60), Position = UDim2.fromOffset(0, 16), Text = "Tes duels apparaîtront ici. Lance un 1V1 depuis l'accueil !", Font = UI.TEXTE, TextSize = 20, TextColor3 = UI.GRIS, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top }, vues.Duels)
+	local listeDuels = UI.boite({ Size = UDim2.fromScale(1, 1) }, vues.Duels)
+	local function ilYA(date: number): string
+		local s = math.max(0, os.time() - date)
+		if s < 90 then
+			return "à l'instant"
+		elseif s < 3600 then
+			return `il y a {s // 60} min`
+		elseif s < 86400 then
+			return `il y a {s // 3600} h`
+		end
+		return `il y a {s // 86400} j`
+	end
+	local function majDuels()
+		UI.vider(listeDuels)
+		rienEncore.Visible = #d.historique == 0
+		for i, h in d.historique do
+			local arene = ArenesDuel.liste[h.carte]
+			local arme = if h.arme then Armes.liste[h.arme] else nil
+			local couleur = if h.victoire then UI.VERT else UI.ROUGE
+			local l = UI.cadre({ Size = UDim2.new(1, -14, 1 / Economie.HISTORIQUE, -8), Position = UDim2.fromScale(0, (i - 1) / Economie.HISTORIQUE), BackgroundColor3 = UI.PANNEAU }, listeDuels)
+			UI.arrondi(l)
+			UI.cadre({ Size = UDim2.new(0, 5, 1, 0), BackgroundColor3 = couleur }, l)
+			UI.texte({ Size = UDim2.new(0, 90, 1, 0), Position = UDim2.fromOffset(22, 0), Text = `{h.pour} – {h.contre}`, Font = UI.TITRE, TextSize = 34 }, l)
+			UI.texte({ Size = UDim2.new(1, -310, 0, 24), Position = UDim2.new(0, 124, 0.5, -24), Text = `{h.mode}  {if arene then arene.nom else h.carte}`, TextSize = 20, TextTruncate = Enum.TextTruncate.AtEnd }, l)
+			UI.texte({ Size = UDim2.new(1, -310, 0, 20), Position = UDim2.new(0, 124, 0.5, 2), Text = (if h.bots then "Contre des bots" else "Contre des joueurs") .. (if arme then `, {arme.affichage} seulement` else ""), Font = UI.TEXTE, TextSize = 16, TextColor3 = UI.GRIS, TextTruncate = Enum.TextTruncate.AtEnd }, l)
+			UI.texte({ Size = UDim2.fromOffset(160, 24), Position = UDim2.new(1, -18, 0.5, -24), AnchorPoint = Vector2.new(1, 0), Text = `{if h.trophees >= 0 then "+" else ""}{h.trophees} trophées`, TextSize = 19, TextColor3 = couleur, TextXAlignment = Enum.TextXAlignment.Right }, l)
+			UI.texte({ Size = UDim2.fromOffset(160, 20), Position = UDim2.new(1, -18, 0.5, 2), AnchorPoint = Vector2.new(1, 0), Text = ilYA(h.date), Font = UI.TEXTE, TextSize = 16, TextColor3 = UI.GRIS, TextXAlignment = Enum.TextXAlignment.Right }, l)
+		end
+	end
+
 	type Stat = { nom: string, icone: string, lire: () -> string }
 	local function brut(cle: string): () -> string
 		return function()
@@ -70,7 +127,7 @@ function Profil.creer(parent: Frame, aller: (string, any?) -> ())
 			return meilleure
 		end },
 	}
-	local grille = UI.boite({ Size = UDim2.new(1, 0, 1, -42), Position = UDim2.fromOffset(0, 42) }, stats)
+	local grille = UI.boite({ Size = UDim2.fromScale(1, 1) }, vues.Stats)
 	UI.creer("UIGridLayout", { CellSize = UDim2.new(1 / 3, -14, 1 / 6, 0), CellPadding = UDim2.fromOffset(20, 0), SortOrder = Enum.SortOrder.LayoutOrder }, grille)
 	local valeurs: { TextLabel } = {}
 	for i, s in STATS do
@@ -105,6 +162,14 @@ function Profil.creer(parent: Frame, aller: (string, any?) -> ())
 		jaugeXp:regler(dans / math.max(1, pour), 0.4)
 		eclats:texte(`{UI.nombre(ProfilLocal.eclats())} {Economie.SYMBOLE}`)
 		sauvegarde.Text = if d.sauvegarde then "Profil sauvegardé" else "Profil non sauvegardé (jeu pas encore publié)"
+		local trophees = d.stats.trophees or 0
+		local rang, _, part, suivant = Rangs.de(trophees)
+		blason:montrer(trophees)
+		rangNom.Text, rangNom.TextColor3 = rang.nom, rang.couleur:Lerp(UI.BLANC, 0.25)
+		rangTexte.Text = if suivant then `{trophees} / {suivant} trophées` else `{trophees} trophées`
+		rangJauge.barre.BackgroundColor3 = rang.couleur
+		rangJauge:regler(part, 0.4)
+		majDuels()
 		for i, s in STATS do
 			valeurs[i].Text = s.lire()
 		end

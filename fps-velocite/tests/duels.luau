@@ -91,6 +91,13 @@ local t0 = Profil.donnees(J).stats.trophees
 F.cliquer("QUITTER") F.avancer(1)
 verifier(J:GetAttribute("Duel") == nil and Profil.donnees(J).stats.duels == 2 and Profil.donnees(J).stats.trophees <= t0, "quitter compte comme une défaite")
 F.avancer(1) verifier(#ws.Duels:GetChildren() == 0, "l'arène est rangée") verifier(vu("Face à face"), "retour à l'accueil")
+-- l'historique du profil : la défaite par abandon, puis la victoire
+local h = Profil.donnees(J).historique
+verifier(#h == 2 and h[1].victoire == false and h[1].trophees <= 0 and h[2].victoire and h[2].pour == 5 and h[2].carte == "Ruelle" and h[2].bots, "les deux duels sont dans l'historique")
+F.cliquer("PROFIL") F.avancer(0.6) photo("profil") verifier(vu("DERNIERS DUELS") and vu("1V1  Ruelle néon") and vu("Contre des bots") and vu("à l'instant"), "ils se lisent dans le profil")
+F.cliquer("STATISTIQUES") F.avancer(0.3) photo("profil_stats")
+for i = 1, 12 do Profil.noterDuel(J, { mode = "1V1", carte = "Sas", victoire = i % 3 > 0, pour = i % 3 > 0 and 5 or i % 5, contre = i % 3 > 0 and i % 5 or 5, trophees = i % 3 > 0 and 16 or -4, date = os.time() - i * i * 1500, bots = i % 2 == 0, arme = i % 4 == 0 and "Aiguille" or nil }) end
+Profil.envoyer(J) F.cliquer("DERNIERS DUELS") F.avancer(0.3) photo("profil_plein") verifier(#Profil.donnees(J).historique == 8, "on ne garde que les 8 derniers")
 
 end
 if not partie or partie == "2v2" then

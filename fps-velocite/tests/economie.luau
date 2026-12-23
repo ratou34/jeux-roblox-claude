@@ -73,6 +73,7 @@ verifier(max < E.GARANTIE, `garantie : jamais plus de {max} coffres sans Légend
 demande(F, "acheter", "skin:Pulsar:Infernal") demande(F, "equiper", "Pulsar", "Infernal")
 demande(F, "reglages", { sensibilite = 1.7, viseur = "Cercle", pirate = {}, fov = 1e9 })
 verifier(d.reglages.pirate == nil and d.reglages.fov ~= 1e9, "réglages : seules les bonnes valeurs passent")
+P.noterDuel(J, { mode = "1V1", carte = "Sas", victoire = true, pour = 5, contre = 2, trophees = 16, date = os.time(), bots = true })
 local eclats, nb = d.eclats, 0 for _ in d.objets do nb += 1 end
 -- le joueur part, puis revient
 J.Parent = nil F.signalDe(F.service("Players"), "PlayerRemoving"):tirer(J) F.avancer(1)
@@ -81,6 +82,7 @@ local F2 = demarrer(false)
 local d2 = F2.requerirServeur(F2.service("ServerScriptService"):FindFirstChild("Profil", true)).donnees(F2.joueur)
 local nb2 = 0 for _ in d2.objets do nb2 += 1 end
 verifier(d2.eclats == eclats and nb2 == nb and F2.joueur:GetAttribute("Skin_Pulsar") == "Infernal", `au retour : {d2.eclats} éclats, {nb2} objets, skin équipé`)
+verifier(#d2.historique == 1 and d2.historique[1].carte == "Sas" and d2.historique[1].contre == 2, "l'historique des duels revient")
 local R2 = F2.requerirClient(F2.client.Reglages)
 verifier(R2.valeurs.sensibilite == 1.7 and R2.valeurs.viseur == "Cercle", "les réglages reviennent aussi")
 -- changement de serveur rapide : l'ancien serveur n'écrase pas les gains du nouveau
@@ -108,6 +110,7 @@ end
 F2.joueur.Parent = nil F2.signalDe(F2.service("Players"), "PlayerRemoving"):tirer(F2.joueur) F2.avancer(1)
 for _, brut in magasin do
 	if type(brut) == "table" and brut.objets then
+		brut.historique = nil -- une sauvegarde d'avant l'historique
 		brut.objets["skin:Pulsar:Infernal"] = nil brut.objets["skin:Pulsar:Demon"] = true brut.equipe.Pulsar = "Demon"
 	end
 end

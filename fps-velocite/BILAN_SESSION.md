@@ -11,6 +11,7 @@ date du 23 décembre, 2 h 15 (UTC), soit environ 4 heures de travail.
 - On peut défier un ami, demander une **revanche**, et montrer un ennemi à son coéquipier (touche F).
 - On peut imposer **une arme à tout le monde** : duel au sniper, au fusil à pompe…
 - À la fin, on revoit **l'action finale au ralenti**.
+- Le profil montre ton rang et tes **8 derniers duels**.
 - S'il n'y a personne, un bot de ton niveau prend la place.
 
 **La grande arène**
