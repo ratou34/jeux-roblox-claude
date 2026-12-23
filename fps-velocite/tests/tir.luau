@@ -20,7 +20,11 @@ F.cameraLibre = true
 -- plus aucun bot ne bouge ni ne tire : ce sont des cibles
 local perso = F.joueur.Character
 local function deg(a, b) return math.deg(math.acos(math.clamp(a:Dot(b), -1, 1))) end
-local function mesurer(code, nom, vise)
+-- une roquette de bot qui explose tout près secoue l'écran, c'est voulu : on refait alors la mesure
+local explosion = -99
+RS.Remotes.Explosion.OnClientEvent:Connect(function(centre, rayon) if (cam.CFrame.Position - centre).Magnitude < rayon * 5 then explosion = F.horloge end end)
+local function mesurer(code, nom, vise, essai)
+	local debut = F.horloge
 	F.action("VelociteArme", true, code) F.avancer(0.6)
 	perso.Humanoid.Health = 100
 	F.action("VelociteVisee", vise) F.avancer(0.5, dt)
@@ -36,6 +40,7 @@ local function mesurer(code, nom, vise)
 	F.avancer(1, dt)
 	local reste = deg(avant, cam.CFrame.LookVector)
 	F.action("VelociteVisee", false) F.avancer(2.5)
+	if nom ~= "Comete" and explosion > debut and (essai or 1) < 5 then return mesurer(code, nom, vise, (essai or 1) + 1) end
 	verifier(reste < 0.25 and pire < 3.2, string.format("%s %s à %d images/s : écart maximum %.2f°, une seconde après %.2f°", nom, if vise then "en visant" else "à la hanche", ips, pire, reste))
 end
 local partie = process.args[3]

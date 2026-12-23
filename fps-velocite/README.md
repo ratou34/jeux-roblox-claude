@@ -157,6 +157,9 @@ Plusieurs duels peuvent se jouer en même temps ; chaque écran n'affiche que le
 - **Séries** : double / triple élimination, « inarrêtable » à 5 éliminations sans mourir…
 - Résultats et classement à la fin, puis **vote** entre 3 cartes. Seul sur le serveur, tu changes de carte depuis le menu.
 - **Bots** : ils complètent la partie jusqu'à 10 combattants (`Config.BOTS`) et rapportent moitié moins.
+- **Déplacement des bots** : chaque carte devient un réseau de chemins (`src/server/NavBots.luau`), calculé en quelques
+  secondes au chargement. Ils y trouvent la route la plus rapide, gardent leur élan, glissent, courent sur les murs,
+  enchaînent doubles sauts et grappins, et font des pas de côté en combat. Plus un bot est fort, mieux il bouge.
   Au sniper ils sont faibles exprès : un seul à la fois, lents, peu précis (`SNIPER_…`).
 - **Mode sangsue** : éliminer quelqu'un te rend 40 points de vie (`Config.PARTIE.SANGSUE`, 0 pour le couper).
 - **Adversaires** : contour lumineux (le contour seulement) et barre de vie maison (`src/client/Adversaires.client.luau`),
@@ -601,7 +604,8 @@ fps-velocite/
     │   ├── Arene.luau           charge une carte et son éclairage
     │   ├── Cartes/              les 6 cartes, et Kit.luau (les briques communes)
     │   ├── Decors.luau          range les décors 3D importés et les pose sur les cartes
-    │   ├── Bots.luau            les bots : chemins, combat
+    │   ├── Bots.luau            les bots : mouvement, combat
+    │   ├── NavBots.luau         les chemins des bots (courir, sauter, longer un mur, grappin)
     │   ├── Duels.luau           les duels : recherche, invitations, manches, trophées
     │   ├── Signaux.luau         montrer un ennemi à son équipe
     │   ├── Classement.luau      le classement mondial des trophées

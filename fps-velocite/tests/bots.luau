@@ -9,20 +9,23 @@ local ctx = Sim.serveur(place)
 local ws = place:GetService("Workspace")
 local serveur = place:GetService("ServerScriptService").Serveur
 local Arene = ctx.charger(serveur.Arene)
-local monde
+local monde, nav
+local rayons = 0
 local env = table.clone(ctx.commun)
-env.workspace = setmetatable({ Raycast = function(_, o, d) return monde:rayon(o, d) end }, { __index = function(_, k) if k == "FindFirstChild" then return function(_, n) return ws:FindFirstChild(n) end end return ws[k] end })
+env.workspace = setmetatable({ Raycast = function(_, o, d) rayons += 1 return monde:rayon(o, d) end }, { __index = function(_, k) if k == "FindFirstChild" then return function(_, n) return ws:FindFirstChild(n) end end return ws[k] end })
 env.RaycastParams = { new = function() return {} end }
 local rien = setmetatable({}, { __index = function() return { FireAllClients = function() end } end })
 local vrais = { Config = true, Economie = true, Armes = true, Armes3D = true, Combattants = true, Lieux = true }
 env.game = { GetService = function(_, n) return if n == "RunService" then {} else place:GetService(n) end }
 env.require = function(m)
 	if vrais[m.Name] then return ctx.charger(m) end
+	if m.Name == "NavBots" then return nav end
 	if m.Name == "Combat" then return { arme = function() return "Pulsar" end, diffuser = function() end } end
 	return rien
 end
 env.script = serveur.Bots
-local source = string.gsub(serveur.Bots.Source, "return Bots%s*$", "return { Bots = Bots, points = points, direct = cheminDirect, bond = calculerBond }")
+env.task = { spawn = function(f, ...) f(...) end, wait = function() end } -- (ici, le réseau se calcule d'un coup)
+local source = string.gsub(serveur.Bots.Source, "return Bots%s*$", "return { Bots = Bots, reseau = function() return grandeArene end }")
 local soucis = 0
 for _, id in Arene.ordre do
 	if process.args[2] and process.args[2] ~= id then continue end
@@ -32,31 +35,50 @@ for _, id in Arene.ordre do
 		if d:IsA("BasePart") and d.CanCollide and d.CanQuery then table.insert(solides, d) end
 	end
 	monde = Sim.monde(solides)
+	rayons = 0
+	local Nav = luau.load(luau.compile(serveur.NavBots.Source), { debugName = "NavBots", environment = setmetatable(env, { __index = getfenv() }) })()
+	nav = Nav
 	local M = luau.load(luau.compile(source), { debugName = "Bots", environment = setmetatable(env, { __index = getfenv() }) })()
+	local t0 = os.clock()
 	M.Bots.preparerCarte(infos.apparitions, Arene.vide)
-	local pts = M.points
+	local r = M.reseau()
+	local calcul, marches, vols, seuls, genres = os.clock() - t0, 0, 0, 0, {}
+	local cout = rayons
+	for i, l in r.liens do
+		if #l == 0 then seuls += 1 end
+		for _, x in l do if x.vol then vols += 1 else marches += 1 end end
+	end
+	-- des trajets au hasard à travers toute la carte : y a-t-il un chemin, et combien de temps prend-il ?
 	local alea = env.Random.new(7)
-	-- depuis chaque apparition, on se promène comme un bot : combien d'endroits atteint-on ?
-	local ici, vus, nbVus, bonds, marches, echecs = pts[1], {}, 0, 0, 0, 0
-	for _ = 1, 160 do
-		local fait = false
-		local proches = {}
-		for _, p in pts do local d = (p - ici).Magnitude if d > 10 and d < 84 then table.insert(proches, p) end end
-		for _ = 1, 16 do
-			local p = proches[alea:NextInteger(1, math.max(1, #proches))]
-			if p then
-				if M.direct(ici, p) then marches += 1 fait = true
-				elseif M.bond(ici, p) then bonds += 1 fait = true end
-				if fait then
-					ici = p
-					if not vus[p] then vus[p] = true nbVus += 1 end
-					break
+	local trouves, temps, etapes, envol, tRoute = 0, 0, 0, 0, os.clock()
+	for k = 1, 60 do
+		local a, b = r.points[alea:NextInteger(1, #r.points)], r.points[alea:NextInteger(1, #r.points)]
+		local route = Nav.route(r, a, b, 1.2, k)
+		if route then
+			trouves += 1
+			for _, e in route do
+				etapes += 1
+				if e.lien then temps += e.lien.cout end
+				if e.vol then
+					envol += 1
+					local v = Nav.voler(e.depart, e.p, ws.Gravity)
+					if v then for _, s in v.segments do genres[s.genre] = (genres[s.genre] or 0) + 1 end end
 				end
 			end
 		end
-		if not fait then echecs += 1 end
 	end
-	print(`{id}: {#pts} points, {marches} marches, {bonds} bonds, {echecs} blocages, {nbVus} endroits visités`)
-	if #pts < 40 or echecs > 40 or nbVus < 30 then soucis += 1 print("   ⚠️ les bots circulent mal ici") end
+	tRoute = os.clock() - tRoute
+	-- des murs à longer sur une ligne droite ?
+	local murs = 0
+	for _ = 1, 400 do
+		local a = r.points[alea:NextInteger(1, #r.points)]
+		local pres = Nav.autour(r, a, 45)
+		if Nav.mur(a, r.points[pres[alea:NextInteger(1, #pres)]], ws.Gravity) then murs += 1 end
+	end
+	local g = "" for nom, n in genres do g ..= ` {nom} {n}` end
+	print(string.format("%s: %d points (%d isolés), %d liens en courant, %d en volant, %d rayons (%.1f s)", id, #r.points, seuls, marches, vols, cout, calcul))
+	print(string.format("   %d trajets trouvés sur 60, %.1f s et %.0f étapes en moyenne dont %.1f vols (%s ), %.1f ms par recherche, murs %d/400", trouves, temps / math.max(1, trouves), etapes / math.max(1, trouves), envol / math.max(1, trouves), g, tRoute / 60 * 1000, murs))
+	if #r.points < 40 or trouves < 54 then soucis += 1 print("   ❌ les bots circulent mal ici") end
 end
 print(if soucis == 0 then "OK" else `{soucis} cartes à revoir`)
+process.exit(if soucis == 0 then 0 else 1)

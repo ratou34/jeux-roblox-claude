@@ -19,6 +19,7 @@ local Modes = require(ReplicatedStorage.Shared.Modes)
 local Rangs = require(ReplicatedStorage.Shared.Rangs)
 local Remotes = require(ReplicatedStorage.Shared.Reseau)
 local Bots = require(script.Parent.Bots)
+local NavBots = require(script.Parent.NavBots)
 local Chantier = require(script.Parent.ChantierDuel)
 local Combat = require(script.Parent.Combat)
 local Profil = require(script.Parent.Profil)
@@ -39,8 +40,7 @@ type Duel = {
 	surprise: { string }?, -- arme surprise : une différente à chaque manche (celles qui restent à tirer)
 	config: Configuration,
 	arene: Chantier.Arene,
-	points: { Vector3 }, -- où les bots peuvent aller, et comment passer de l'un à l'autre
-	chemins: { { number } },
+	reseau: NavBots.Reseau, -- où les bots peuvent aller, et comment passer de l'un à l'autre
 	membres: { Membre },
 	partis: { { [string]: any } }, -- ceux qui ont quitté avant la fin
 	score: { number },
@@ -187,7 +187,7 @@ local function completer(d: Duel)
 		end
 		for _ = n + 1, d.mode.equipe do
 			local niveau = math.clamp(d.niveauBots + (if d.coupe then 0 else (math.random() - 0.5) * 0.25), 0.05, 1)
-			local bot = Bots.ajouter({ id = d.id, equipe = equipe, niveau = niveau, points = d.points, chemins = d.chemins, trophees = math.floor(niveau * 1100) })
+			local bot = Bots.ajouter({ id = d.id, equipe = equipe, niveau = niveau, reseau = d.reseau, trophees = math.floor(niveau * 1100) })
 			bot:SetAttribute("ArmeImposee", d.arme)
 			if d.coupe == #Modes.COUPE.TOURS and equipe == 2 then
 				bot:SetAttribute("Titre", "champion") -- en finale : le tenant du titre
@@ -635,6 +635,7 @@ local function demonter(d: Duel)
 			Bots.retirer(m.c)
 		end
 	end
+	d.reseau.annule = true
 	duels[d.id] = nil
 	places[d.place] = nil
 	d.arene.dossier:Destroy()
@@ -753,10 +754,10 @@ function Duels.lancer(modeId: string, equipes: { { Player } }, voeux: { string }
 			nb += 1
 		end
 	end
-	local points = Bots.releverArene(arene.centre, arene.demi, arene.haut, arene.vide)
+	local reseau = Bots.releverArene(arene.centre, arene.demi, arene.haut, arene.vide)
 	local d: Duel = {
 		id = id, place = place, mode = mode, carte = carte, arme = arme, surprise = if surprise then table.clone(Armes.ORDRE) else nil, config = config, arene = arene,
-		points = points, chemins = Bots.relier(points),
+		reseau = reseau,
 		membres = {}, partis = {}, score = { 0, 0 }, manche = 1, placement = {},
 		-- les bots s'adaptent au classement des joueurs
 		niveauBots = math.clamp(0.12 + niveau / math.max(1, nb) / 1300 + (if coupe then Modes.COUPE.TOURS[coupe].niveau else 0), 0.1, 1),

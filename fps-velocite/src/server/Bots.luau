@@ -1,7 +1,8 @@
 --!strict
 -- 🤖 LES BOTS : ils complètent la partie quand il n'y a pas assez de joueurs.
--- Ils courent, bondissent de toit en toit (avec leur grappin), choisissent leur arme selon la
--- distance et visent… plus ou moins bien. Tout passe par le même combat que les joueurs.
+-- Ils se déplacent comme un joueur : élan, glissades, doubles sauts, courses sur les murs, grappin, et des
+-- pas de côté en combat (leurs chemins : NavBots). Ils choisissent leur arme selon la distance et visent…
+-- plus ou moins bien. Tout passe par le même combat que les joueurs.
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -16,9 +17,9 @@ local Folies = require(ReplicatedStorage.Shared.Folies)
 local Economie = require(ReplicatedStorage.Shared.Economie)
 local StylesBots = require(ReplicatedStorage.Shared.StylesBots)
 local Titres = require(ReplicatedStorage.Shared.Titres)
-local Lieux = require(ReplicatedStorage.Shared.Lieux)
 local Remotes = require(ReplicatedStorage.Shared.Reseau)
 local Combat = require(script.Parent.Combat)
+local Nav = require(script.Parent.NavBots)
 
 local B = Config.BOTS
 
@@ -34,7 +35,6 @@ local COULEURS = {
 	Color3.fromRGB(60, 240, 140), Color3.fromRGB(255, 90, 50),
 }
 
-type Bond = { depart: Vector3, vitesse: Vector3, debut: number, duree: number, corde: boolean }
 type Cerveau = {
 	bot: Instance,
 	perso: Model?,
@@ -46,15 +46,37 @@ type Cerveau = {
 	pisteActive: string,
 	niveau: number, -- 0 (débutant) à 1 (très bon)
 	style: StylesBots.Style?, -- en duel : sa façon de jouer
-	points: { Vector3 }, -- les endroits où il peut aller
-	chemins: { { number } }?, -- en duel : de chaque endroit, ceux qu'on atteint directement
+	reseau: Nav.Reseau?, -- en duel : les chemins de son arène (sinon : ceux de la grande arène)
 	cible: Instance?,
 	vueDepuis: number, -- date où la cible est devenue visible
 	visible: boolean,
 	reaction: number,
-	objectif: Vector3?,
-	objectifJusqua: number,
-	bond: Bond?,
+	-- où il va
+	route: { Nav.Etape }?,
+	etape: number,
+	routeLe: number, -- quand il a choisi cette route, et vers où
+	routeVers: Vector3,
+	urgent: boolean, -- un soin, le noyau, un abri : il ne s'arrête pas pour se battre
+	replaceJusqua: number, -- il change de position en plein combat
+	prochainReplacement: number,
+	prochainRaccourci: number,
+	graine: number, -- ses habitudes : chacun a ses chemins préférés
+	-- comment il bouge
+	elanSol: Vector3, -- sa vitesse au sol (elle garde l'élan, comme celle des joueurs)
+	danse: Vector3, -- en combat : la direction de son pas de côté
+	pasJusqua: number,
+	vol: Nav.Vol?,
+	corde: boolean,
+	prochaineGlisse: number,
+	prochaineFigure: number,
+	enLAirDepuis: number,
+	hanches: number?,
+	detour: Vector3?, -- il contourne un coin de mur, jusqu'à quand
+	detourJusqua: number,
+	etapeVue: Nav.Etape?, -- l'étape en cours, et quand il devrait l'avoir atteinte
+	etapeLimite: number,
+	rates: number, -- étapes ratées d'affilée
+	aRefaire: boolean, -- une figure l'a emmené ailleurs : il refait son chemin
 	rafaleJusqua: number,
 	pauseJusqua: number,
 	changementArme: number,
@@ -72,14 +94,13 @@ type Cerveau = {
 }
 
 local cerveaux: { [Instance]: Cerveau } = {}
-local points: { Vector3 } = {} -- la grande arène
-local PAS_MAX = 84 -- un déplacement (course ou bond) fait au plus cette distance
+local grandeArene: Nav.Reseau? = nil
+local PAS_MAX = 84 -- quand il se déplace sans but précis, il va au plus à cette distance
 local alea = Random.new()
 local numero = 0 -- chaque bot a son propre nom d'objet, même si deux duels ont chacun leur « Nova »
 local surMort: (Instance) -> () = function() end
 
-local decor = RaycastParams.new()
-decor.FilterType = Enum.RaycastFilterType.Include
+local decor = Nav.decor
 
 --------------------------------------------------------------------------------
 -- La carte : où peut-on se tenir debout ?
@@ -117,10 +138,22 @@ local function releverPoints(liste: { Vector3 }, centre: Vector3, demi: Vector2,
 	end
 end
 
+-- Les chemins se calculent en quelques secondes, petit à petit ; en attendant, les bots courent au plus simple.
+local function calculerReseau(points: { Vector3 }, pas: number): Nav.Reseau
+	local reseau = Nav.creer(points, pas)
+	task.spawn(Nav.relier, reseau, workspace.Gravity, function()
+		task.wait()
+	end)
+	return reseau
+end
+
 function Bots.preparerCarte(apparitions: { CFrame }, vide: number)
-	table.clear(points)
+	if grandeArene then
+		grandeArene.annule = true
+	end
+	local points: { Vector3 } = {}
 	local arene = workspace:FindFirstChild("Arene")
-	decor.FilterDescendantsInstances = Lieux.solides()
+	Nav.actualiser()
 	local rayon, haut = 40, 0
 	for _, cf in apparitions do
 		rayon = math.max(rayon, Vector3.new(cf.X, 0, cf.Z).Magnitude)
@@ -146,21 +179,24 @@ function Bots.preparerCarte(apparitions: { CFrame }, vide: number)
 		end
 		return true
 	end
-	releverPoints(points, Vector3.zero, Vector2.new(rayon, rayon), if rayon > 170 then 13 else 11, haut, vide, function(x: number, z: number)
+	local pas = if rayon > 170 then 13 else 11
+	releverPoints(points, Vector3.zero, Vector2.new(rayon, rayon), pas, haut, vide, function(x: number, z: number)
 		return x * x + z * z < (rayon + 6) ^ 2 and dedans(x, z)
 	end)
+	grandeArene = calculerReseau(points, pas)
 end
 
 -- Une arène de duel : `demi` = demi-largeur et demi-longueur autour du centre
-function Bots.releverArene(centre: Vector3, demi: Vector2, haut: number, vide: number): { Vector3 }
+function Bots.releverArene(centre: Vector3, demi: Vector2, haut: number, vide: number): Nav.Reseau
 	local liste: { Vector3 } = {}
-	decor.FilterDescendantsInstances = Lieux.solides()
+	Nav.actualiser()
 	releverPoints(liste, centre, demi, 7, haut, vide, nil)
-	return liste
+	return calculerReseau(liste, 7)
 end
 
 -- Un endroit où l'on tient debout, à moins de `rayon` studs du centre de la carte
 function Bots.endroit(rayon: number): Vector3
+	local points = if grandeArene then grandeArene.points else {}
 	for _ = 1, 60 do
 		local p = points[alea:NextInteger(1, math.max(1, #points))]
 		if p and Vector3.new(p.X, 0, p.Z).Magnitude < rayon then
@@ -177,7 +213,7 @@ function Bots.solSous(p: Vector3): Vector3?
 end
 
 function Bots.nombreDePoints(): number
-	return #points
+	return if grandeArene then #grandeArene.points else 0
 end
 
 --------------------------------------------------------------------------------
@@ -190,6 +226,7 @@ local ANIMATIONS = {
 	Saut = "rbxassetid://507765000",
 	Chute = "rbxassetid://507767968",
 	Arme = "rbxassetid://507768375",
+	Glisse = "rbxassetid://2506281703",
 }
 
 -- Si Roblox ne peut pas fabriquer un avatar (hors ligne), un corps simple en blocs
@@ -323,7 +360,7 @@ function Bots.apparaitre(bot: Instance, cf: CFrame)
 	hum.DisplayName = Combattants.nom(bot)
 	hum.MaxHealth = Config.PARTIE.VIE_MAX
 	hum.Health = Config.PARTIE.VIE_MAX
-	hum.WalkSpeed = B.VITESSE
+	hum.WalkSpeed = B.VITESSE[1]
 	hum.UseJumpPower = false
 	hum.JumpHeight = Config.MOUVEMENT.HAUTEUR_SAUT
 	hum.AutoRotate = false
@@ -362,8 +399,11 @@ function Bots.apparaitre(bot: Instance, cf: CFrame)
 	c.perso, c.hum, c.racine, c.orientation = perso, hum, racine, orientation
 	c.tete = (perso:FindFirstChild("Head") or racine) :: BasePart
 	c.cible = nil
-	c.bond = nil
-	c.objectif = nil
+	c.vol, c.corde = nil, false
+	c.route, c.urgent = nil, false
+	c.elanSol, c.danse = Vector3.zero, Vector3.zero
+	c.replaceJusqua, c.enLAirDepuis = 0, 0
+	c.hanches = if hum.RigType == Enum.HumanoidRigType.R15 then hum.HipHeight else nil
 	c.visible = false
 	c.immobile, c.dernierePos = 0, cf.Position
 	c.elan, c.glisseJusqua = nil, 0
@@ -418,7 +458,7 @@ local function skinAuHasard(): string
 end
 
 -- `duel` : son duel, son équipe, son niveau et les endroits de son arène (sinon : la grande arène)
-export type PourDuel = { id: string, equipe: number, niveau: number, points: { Vector3 }, chemins: { { number } }, trophees: number }
+export type PourDuel = { id: string, equipe: number, niveau: number, reseau: Nav.Reseau, trophees: number }
 
 function Bots.ajouter(duel: PourDuel?): Instance
 	local dossier = Combattants.dossierBots()
@@ -492,8 +532,10 @@ function Bots.ajouter(duel: PourDuel?): Instance
 	corps.Parent = bot
 	cerveaux[bot] = {
 		bot = bot, perso = nil, hum = nil, racine = nil, tete = nil, orientation = nil, pistes = {}, pisteActive = "",
-		niveau = if duel then duel.niveau else alea:NextNumber(), style = style, points = if duel then duel.points else points, signale = nil, signaleJusqua = 0, chemins = if duel then duel.chemins else nil, cible = nil, vueDepuis = 0, visible = false, reaction = 0.5, objectif = nil, objectifJusqua = 0,
-		bond = nil, rafaleJusqua = 0, pauseJusqua = 0, changementArme = 0, prochainePensee = 0, esquive = 1, immobile = 0, dernierePos = Vector3.zero,
+		niveau = if duel then duel.niveau else alea:NextNumber(), style = style, reseau = if duel then duel.reseau else nil, signale = nil, signaleJusqua = 0, cible = nil, vueDepuis = 0, visible = false, reaction = 0.5,
+		route = nil, etape = 1, routeLe = 0, routeVers = Vector3.zero, urgent = false, replaceJusqua = 0, prochainReplacement = 0, prochainRaccourci = 0, graine = alea:NextNumber(0, 100),
+		elanSol = Vector3.zero, danse = Vector3.zero, pasJusqua = 0, vol = nil, corde = false, prochaineGlisse = 0, prochaineFigure = 0, enLAirDepuis = 0, hanches = nil, detour = nil, detourJusqua = 0, aRefaire = false, etapeVue = nil, etapeLimite = 0, rates = 0,
+		rafaleJusqua = 0, pauseJusqua = 0, changementArme = 0, prochainePensee = 0, esquive = 1, immobile = 0, dernierePos = Vector3.zero,
 		elan = nil, elanJusqua = 0, prochainElan = 0, glisseJusqua = 0, vuLe = os.clock(),
 	}
 	bot.Parent = dossier
@@ -588,163 +630,134 @@ function Bots.signaler(bot: Instance, cible: Instance)
 	end
 end
 
--- Peut-on y aller en courant ? (du sol sur tout le chemin, et pas de mur)
-local function cheminDirect(a: Vector3, b: Vector3): boolean
-	local vers = b - a
-	if math.abs(vers.Y) > 14 then
-		return false
-	end
-	if workspace:Raycast(a, vers, decor) then
-		return false
-	end
-	local n = math.ceil(vers.Magnitude / 5)
-	for i = 1, n - 1 do
-		if not workspace:Raycast(a + vers * (i / n) + Vector3.new(0, 1, 0), Vector3.new(0, -9, 0), decor) then
-			return false
-		end
-	end
-	return true
+--------------------------------------------------------------------------------
+-- Se déplacer
+--------------------------------------------------------------------------------
+
+local function aPlat(v: Vector3): Vector3
+	return Vector3.new(v.X, 0, v.Z)
 end
 
--- Peut-on vraiment y aller en marchant ? Un endroit presque au-dessus de nous ne s'atteint que d'un bond
--- (sinon le bot se croit arrivé dès qu'il est dessous, et n'en bouge plus)
-local function aPied(a: Vector3, b: Vector3): boolean
-	local vers = b - a
-	local plat = Vector3.new(vers.X, 0, vers.Z).Magnitude
-	return plat > 4 and vers.Y < math.max(2.5, plat * 0.8) and cheminDirect(a, b)
+local function reseauDe(c: Cerveau): Nav.Reseau?
+	return c.reseau or grandeArene
 end
 
--- La part de gravité que subit ce bot (1 : normale)
+-- La gravité que subit ce bot (la Folie du jour peut l'alléger)
 local function gravite(c: Cerveau): number
 	local folie = Folies.de(c.bot)
-	return if folie then folie.gravite or 1 else 1
+	return workspace.Gravity * (if folie then folie.gravite or 1 else 1)
 end
 
--- Un bond en cloche qui arrive pile sur b, sans rien toucher en route
--- (`part` : la part de gravité qui reste, avec la Folie du jour ; on vole alors plus lentement, au même endroit)
-local function calculerBond(a: Vector3, b: Vector3, part: number?): Bond?
-	local g = workspace.Gravity * (part or 1)
-	local lenteur = 1 / math.sqrt(part or 1)
-	local d = (b - a).Magnitude
-	for _, base in { 0.55 + d / 75, 0.85 + d / 65, 1.3 + d / 60 } do
-		local duree = base * lenteur
-		local v = (b - a) / duree + Vector3.new(0, g * duree / 2, 0)
-		if v.Magnitude < 150 then
-			local libre = true
-			local avant = a
-			for i = 1, 8 do
-				local t = duree * i / 8.4
-				local p = a + v * t - Vector3.new(0, g * t * t / 2, 0)
-				if workspace:Raycast(avant, p - avant, decor) then
-					libre = false
-					break
-				end
-				avant = p
-			end
-			if libre then
-				return { depart = a, vitesse = v, debut = os.clock(), duree = duree, corde = d > 34 }
-			end
-		end
-	end
-	return nil
+-- Sa vitesse de course : les meilleurs courent presque aussi vite qu'un joueur
+local function vitesseDe(c: Cerveau): number
+	return B.VITESSE[1] + (B.VITESSE[2] - B.VITESSE[1]) * c.niveau
 end
 
--- Relie les endroits d'une petite arène entre eux (en courant, ou d'un bond pour monter et descendre)
-function Bots.relier(liste: { Vector3 }): { { number } }
-	local chemins: { { number } } = {}
-	for i, a in liste do
-		local voisins: { number } = {}
-		for j, b in liste do
-			local d = b - a
-			local plat = Vector3.new(d.X, 0, d.Z).Magnitude
-			if i ~= j and plat < 15 and (cheminDirect(a, b) or (math.abs(d.Y) > 3 and math.abs(d.Y) < 40 and calculerBond(a, b) ~= nil)) then
-				table.insert(voisins, j)
-			end
-		end
-		chemins[i] = voisins
+local function lacherCorde(c: Cerveau)
+	if c.corde then
+		c.corde = false
+		versTousLesEcrans(Remotes.GrappinAutre, c.bot, nil)
 	end
-	return chemins
 end
 
--- Les endroits à traverser pour aller de `a` à `b` (nil : pas de chemin connu)
-local function trouverChemin(c: Cerveau, a: Vector3, b: Vector3): { Vector3 }?
-	local chemins = c.chemins
-	if not chemins then
-		return nil
-	end
-	local depart, arrivee, da, db = 0, 0, math.huge, math.huge
-	for i, p in c.points do
-		-- (un endroit à une autre hauteur est « plus loin » qu'il n'y paraît)
-		local ea, eb = p - a, p - b
-		local la, lb = ea.Magnitude + math.abs(ea.Y) * 2, eb.Magnitude + math.abs(eb.Y) * 2
-		if la < da and #chemins[i] > 0 then
-			depart, da = i, la
-		end
-		if lb < db then
-			arrivee, db = i, lb
-		end
-	end
-	if depart == 0 or arrivee == 0 then
-		return nil
-	end
-	-- en partant de l'arrivée ou du départ, c'est pareil : on avance en vagues jusqu'à la trouver
-	local avant: { [number]: number } = { [depart] = depart }
-	local file = { depart }
-	local tete = 1
-	while file[tete] and not avant[arrivee] do
-		local i = file[tete]
-		tete += 1
-		for _, j in chemins[i] do
-			if not avant[j] then
-				avant[j] = i
-				table.insert(file, j)
+-- Un nouveau morceau de vol commence : les joueurs le voient et l'entendent
+local function annoncerSegment(c: Cerveau, s: Nav.Segment)
+	lacherCorde(c)
+	if s.genre == "grappin" then
+		-- accroché à un vrai point : en hauteur s'il y en a un par là, sinon là où il va retomber
+		local arrivee = s.depart + s.vitesse * s.duree - Vector3.new(0, s.g * s.duree * s.duree / 2, 0)
+		local vers = arrivee - s.depart
+		local avant = if aPlat(vers).Magnitude > 1 then aPlat(vers).Unit else Vector3.xAxis
+		local cote = Vector3.new(-avant.Z, 0, avant.X)
+		local milieu = s.depart + vers * 0.7
+		for _, but in { milieu + Vector3.new(0, 38, 0), milieu + cote * 16 + Vector3.new(0, 24, 0), milieu - cote * 16 + Vector3.new(0, 24, 0), arrivee + avant * 25 + Vector3.new(0, 16, 0), arrivee - Vector3.new(0, 4, 0) } do
+			local touche = workspace:Raycast(s.depart, but - s.depart, decor)
+			if touche and (touche.Position - s.depart).Magnitude > 12 then
+				c.corde = true
+				versTousLesEcrans(Remotes.GrappinAutre, c.bot, touche.Position)
+				return
 			end
 		end
+		versTousLesEcrans(Remotes.MouvementAutre, c.bot, "dash")
+	elseif s.genre ~= "saut" then
+		versTousLesEcrans(Remotes.MouvementAutre, c.bot, s.genre) -- double_saut, mur, saut_mural
 	end
-	if not avant[arrivee] then
-		return nil
-	end
-	local route: { Vector3 } = {}
-	local i = arrivee
-	while i ~= depart do
-		table.insert(route, 1, c.points[i])
-		i = avant[i]
-	end
-	table.insert(route, 1, c.points[depart])
-	return route
 end
 
-local function bondir(c: Cerveau, bond: Bond)
-	c.bond = bond
-	if bond.corde then
-		-- le grappin : accroché à un vrai point s'il y en a un par là, sinon juste un grand saut
-		local milieu = bond.depart + bond.vitesse * bond.duree * 0.6
-		local accroche: Vector3? = nil
-		for _, essai in { Vector3.new(0, 40, 0), Vector3.new(14, 26, 0), Vector3.new(-14, 26, 0), Vector3.new(0, 20, 16), Vector3.new(0, 20, -16) } do
-			local touche = workspace:Raycast(bond.depart, (milieu + essai) - bond.depart, decor)
-			if touche and (touche.Position - bond.depart).Magnitude > 12 then
-				accroche = touche.Position
-				break
-			end
-		end
-		if accroche then
-			versTousLesEcrans(Remotes.GrappinAutre, c.bot, accroche)
-		else
-			versTousLesEcrans(Remotes.MouvementAutre, c.bot, "dash")
-		end
-	else
-		versTousLesEcrans(Remotes.MouvementAutre, c.bot, "double_saut")
-	end
+local function decoller(c: Cerveau, vol: Nav.Vol)
+	c.vol = vol
+	vol.debut = os.clock()
+	c.elan, c.glisseJusqua = nil, 0
+	annoncerSegment(c, vol.segments[1])
 	if c.hum then
 		c.hum:ChangeState(Enum.HumanoidStateType.Freefall)
 	end
 end
 
-local function finirBond(c: Cerveau)
-	if c.bond and c.bond.corde then
-		versTousLesEcrans(Remotes.GrappinAutre, c.bot, nil)
+local function oublierRoute(c: Cerveau)
+	c.route, c.urgent, c.replaceJusqua = nil, false, 0
+end
+
+-- L'étape suivante se fait en volant : on décolle si on est au bon endroit
+local function essayerDecollage(c: Cerveau)
+	local e = c.route and c.route[c.etape]
+	if not e or not e.vol or c.vol then
+		return
 	end
-	c.bond = nil
+	local ici = (c.racine :: BasePart).Position
+	local reste = aPlat(e.depart - ici).Magnitude
+	if reste > 7 then
+		return
+	end
+	local vol = Nav.voler(ici, e.p, gravite(c))
+	if vol then
+		decoller(c, vol)
+	elseif reste < 2 then
+		-- impossible d'ici : ce passage coûtera plus cher la prochaine fois
+		if e.lien then
+			e.lien.cout += 3
+		end
+		oublierRoute(c)
+	end
+end
+
+local calculs = 2 -- chemins qu'on peut encore calculer pendant cette image (tous les bots ensemble)
+
+-- Prend la route vers `but` (`exact` : jusqu'au point précis, et pas seulement à côté)
+local function aller(c: Cerveau, but: Vector3, exact: boolean?): boolean
+	local ici = (c.racine :: BasePart).Position
+	local route: { Nav.Etape }? = nil
+	if aPlat(but - ici).Magnitude < 45 and Nav.courir(ici, but) then
+		route = { { p = but, vol = false, depart = ici } :: Nav.Etape }
+	else
+		local reseau = reseauDe(c)
+		if reseau and reseau.pret then
+			if calculs <= 0 then
+				return false -- (à la prochaine pensée)
+			end
+			calculs -= 1
+			-- un acrobate prend les airs dès qu'il peut, un tireur préfère courir
+			local trouvee = Nav.route(reseau, ici, but, 0.35 + (if c.style then c.style.courir else 0.8) * 1.5, c.graine)
+			if trouvee and exact then
+				table.insert(trouvee, { p = but, vol = false, depart = trouvee[#trouvee].p } :: Nav.Etape)
+			end
+			route = trouvee
+		end
+		if not route and not (reseau and reseau.pret) then
+			return false -- (les chemins sont encore en calcul : il court au plus simple)
+		elseif not route then
+			local vol = if aPlat(but - ici).Magnitude < 70 then Nav.voler(ici, but, gravite(c)) else nil
+			if vol then
+				c.route = nil
+				decoller(c, vol)
+				return true
+			end
+			return false
+		end
+	end
+	c.route, c.etape, c.routeLe, c.routeVers = route, 1, os.clock(), but
+	c.prochainRaccourci = 0
+	return true
 end
 
 -- En duel, il reste moins de 30 secondes à la manche (ou c'est déjà la mort subite) : plus question de fuir
@@ -755,38 +768,68 @@ local function finProche(bot: Instance): boolean
 	return typeof(fin) == "number" and fin - workspace:GetServerTimeNow() < 30
 end
 
-local function choisirObjectif(c: Cerveau)
+-- La distance où il aime se battre
+local function distanceIdeale(c: Cerveau): number
+	local arme = Combat.arme(c.bot)
+	local ideale = if arme == "Eventail" then 14 elseif arme == "Aiguille" then 75 else 38
+	if c.bot:GetAttribute("Duel") then
+		ideale = if c.style then c.style.distance else math.min(ideale, 26) -- (les arènes sont petites)
+		-- on ne tourne pas en rond : plus on perd l'ennemi de vue longtemps, plus on va le chercher
+		local perdu = os.clock() - c.vuLe
+		if perdu > 3 then
+			ideale = math.max(6, ideale - (perdu - 3) * 8)
+		end
+	elseif Bots.porteur and c.cible == Bots.porteur() then
+		ideale = math.min(ideale, 22)
+	end
+	return ideale
+end
+
+-- Pas de chemin connu : il va simplement quelque part par là, en courant ou d'un bond, et réfléchira de là-bas
+local function sEchapper(c: Cerveau, reseau: Nav.Reseau)
+	local ici = (c.racine :: BasePart).Position
+	local proches = Nav.autour(reseau, ici, 40)
+	for essai = 1, math.min(12, #proches) do
+		local p = reseau.points[proches[alea:NextInteger(1, #proches)]]
+		if aPlat(p - ici).Magnitude > 9 then
+			if essai <= 8 then
+				if Nav.courir(ici, p) then
+					c.route, c.etape, c.routeLe, c.routeVers, c.urgent = { { p = p, vol = false, depart = ici } :: Nav.Etape }, 1, os.clock(), p, true
+					return
+				end
+				continue
+			end
+			local vol = Nav.voler(ici, p, gravite(c))
+			if vol then
+				decoller(c, vol)
+				return
+			end
+		end
+	end
+end
+
+local function choisirRoute(c: Cerveau)
 	local ici = (c.racine :: BasePart).Position
 	local persoCible = Combattants.personnage(c.cible)
 	local racineCible = persoCible and persoCible:FindFirstChild("HumanoidRootPart") :: BasePart?
-	local ideale = if Combat.arme(c.bot) == "Eventail" then 14 elseif Combat.arme(c.bot) == "Aiguille" then 75 else 38
-	local meilleur: Vector3?, meilleurScore = nil, math.huge
+	local reseau = reseauDe(c)
+	local ideale = distanceIdeale(c)
 	-- mode Surtension : aller vers le noyau, ou s'enfuir avec
 	local consigne: string?, but: Vector3? = nil, nil
 	if Bots.consigne and not c.bot:GetAttribute("Duel") then
 		consigne, but = Bots.consigne(c.bot)
 	end
 	if consigne == "prendre" and but and c.niveau > 0.25 then
-		if (but - ici).Magnitude < PAS_MAX and cheminDirect(ici, but) then
-			c.objectif = but
-			c.objectifJusqua = os.clock() + (but - ici).Magnitude / B.VITESSE + 1
+		if aller(c, but, true) then
+			c.urgent = true
 			return
 		end
-	elseif consigne == "chasser" and Bots.porteur and c.cible == Bots.porteur() then
-		ideale = math.min(ideale, 22)
 	else
 		but = nil
 	end
-	-- en duel, on ne tourne pas en rond : plus on perd l'ennemi de vue longtemps, plus on va le chercher
+	-- blessé : un soin, sinon loin de l'ennemi et hors de sa vue
 	local perdu = os.clock() - c.vuLe
 	local enDuel = c.bot:GetAttribute("Duel") ~= nil
-	if enDuel then
-		ideale = if c.style then c.style.distance else math.min(ideale, 26) -- (les arènes sont petites)
-		if perdu > 3 then
-			ideale = math.max(6, ideale - (perdu - 3) * 8)
-		end
-	end
-	-- blessé : un soin tout proche, sinon loin de l'ennemi et hors de sa vue
 	local blesse = (c.hum :: Humanoid).Health < (if c.style then c.style.peur else B.PEUR)
 	if blesse then
 		if enDuel and (perdu > 5 or finProche(c.bot)) then
@@ -794,88 +837,118 @@ local function choisirObjectif(c: Cerveau)
 		else
 			ideale = 85
 		end
+		local soinProche: Vector3?, distance = nil, 75
 		for _, soin in CollectionService:GetTagged("Soin") do
 			if soin:IsA("Model") and soin:GetAttribute("Disponible") then
 				local p = soin:GetPivot().Position
-				if (p - ici).Magnitude < 60 and cheminDirect(ici, p) then
-					c.objectif = p
-					c.objectifJusqua = os.clock() + (p - ici).Magnitude / B.VITESSE + 1
-					return
+				if (p - ici).Magnitude < distance then
+					soinProche, distance = p, (p - ici).Magnitude
 				end
 			end
 		end
-	end
-	-- l'ennemi se cache depuis un moment : on va le chercher, par le vrai chemin
-	if enDuel and not blesse and racineCible and perdu > (if c.style then c.style.patience else 2) + (1 - c.niveau) * 2 then
-		local route = trouverChemin(c, ici, racineCible.Position)
-		if route then
-			-- le point le plus loin sur la route où l'on peut courir tout droit
-			for k = math.min(#route, 6), 1, -1 do
-				local p = route[k]
-				if aPied(ici, p) then
-					c.objectif = p
-					c.objectifJusqua = os.clock() + (p - ici).Magnitude / B.VITESSE + 0.6
-					return
-				end
-			end
-			for k = math.min(#route, 3), 1, -1 do
-				local bond = if (route[k] - ici).Magnitude > 4 then calculerBond(ici, route[k], gravite(c)) else nil
-				if bond then
-					c.objectif = nil
-					bondir(c, bond)
-					return
-				end
-			end
+		if soinProche and aller(c, soinProche, true) then
+			c.urgent = true
+			return
 		end
 	end
-	-- le plus souvent, ils courent : un bot qui vole tout le temps est impossible à viser
-	local enCourant = alea:NextNumber() < (if c.style then c.style.courir else 0.7)
-	-- les cartes sont grandes : on tire au sort seulement parmi les endroits du coin
-	local proches: { Vector3 } = {}
-	for _, p in c.points do
+	if not reseau then
+		return
+	end
+	-- l'ennemi s'est caché : on va le chercher, si possible là où on le verra sans lui foncer dessus
+	local patience = (if enDuel then (if c.style then c.style.patience else 2) else 0.5) + (1 - c.niveau) * 2
+	if racineCible and not c.visible and not blesse and consigne ~= "fuir" and perdu > patience then
+		local la = racineCible.Position
+		local dest, meilleur = la, math.huge
+		local autour = Nav.autour(reseau, la, math.clamp(ideale, 16, 45))
+		for _ = 1, math.min(7, #autour) do
+			local p = reseau.points[autour[alea:NextInteger(1, #autour)]]
+			local score = (p - ici).Magnitude + alea:NextNumber(0, 30)
+			if score < meilleur and (p - la).Magnitude > 9 and not workspace:Raycast(la, p - la, decor) then
+				dest, meilleur = p, score
+			end
+		end
+		if perdu > patience + 6 then
+			dest = la
+		end
+		if not aller(c, dest) and calculs > 0 then
+			sEchapper(c, reseau)
+		end
+		return
+	end
+	-- sinon : un bon endroit dans le coin
+	local meilleur: Vector3?, meilleurScore = nil, math.huge
+	local proches = Nav.autour(reseau, ici, PAS_MAX)
+	for _ = 1, math.min(14, #proches) do
+		local p = reseau.points[proches[alea:NextInteger(1, #proches)]]
 		local d = (p - ici).Magnitude
-		if d > 10 and d < PAS_MAX then
-			table.insert(proches, p)
-		end
-	end
-	for _ = 1, math.min(16, #proches) do
-		local p = proches[alea:NextInteger(1, #proches)]
-		local score = alea:NextNumber(0, if c.style then 16 else 34) + (p - ici).Magnitude * 0.1
-		if but then
+		local score = alea:NextNumber(0, if c.style then 16 else 30) + d * 0.1
+		if d < 10 then
+			continue
+		elseif but then
 			score += (p - but).Magnitude * 0.7
 		elseif consigne == "fuir" then
-			score -= (p - ici).Magnitude * 0.9 -- loin, donc vite
+			score -= d * 0.9 -- loin, donc vite
 		end
 		if racineCible and not but then
 			score += math.abs((p - racineCible.Position).Magnitude - ideale) * (if c.style then 1.1 else 0.6)
-			if blesse and not workspace:Raycast(racineCible.Position, p - racineCible.Position, decor) then
+			local cache = workspace:Raycast(racineCible.Position, p - racineCible.Position, decor) ~= nil
+			if blesse and not cache then
 				score += 60 -- à découvert
-			elseif enDuel and not blesse and workspace:Raycast(racineCible.Position, p - racineCible.Position, decor) then
-				score += 30 -- on garde l'ennemi en vue
+			elseif not blesse and cache then
+				score += if enDuel then 30 else 14 -- on garde l'ennemi en vue
 			end
 		end
-		if score < meilleurScore and (not enCourant or cheminDirect(ici, p)) then
+		if score < meilleurScore then
 			meilleur, meilleurScore = p, score
 		end
 	end
-	if not meilleur then
-		return
+	if meilleur and aller(c, meilleur) then
+		c.urgent = blesse or consigne == "fuir"
+	elseif calculs > 0 then
+		sEchapper(c, reseau)
 	end
-	if cheminDirect(ici, meilleur) then
-		c.objectif = meilleur
-		c.objectifJusqua = os.clock() + (meilleur - ici).Magnitude / B.VITESSE + 1
-		-- personne en vue et de la place devant : il glisse, comme un joueur
-		if (not c.visible or consigne == "fuir") and (meilleur - ici).Magnitude > 26 and alea:NextNumber() < 0.6 then
-			c.glisseJusqua = os.clock() + 0.7
-			versTousLesEcrans(Remotes.MouvementAutre, c.bot, "glisse")
-		end
-	else
-		local bond = calculerBond(ici, meilleur, gravite(c))
-		if bond then
-			c.objectif = nil
-			bondir(c, bond)
+end
+
+-- En combat : des pas de côté, à la bonne distance, sans foncer dans un mur ni tomber d'un toit
+local function choisirPas(c: Cerveau, position: Vector3)
+	local ici = (c.racine :: BasePart).Position
+	local vers = aPlat(position - ici)
+	if vers.Magnitude < 1 then
+		vers = Vector3.xAxis
+	end
+	local avant = vers.Unit
+	local cote = Vector3.new(-avant.Z, 0, avant.X) * c.esquive
+	local radial = math.clamp((vers.Magnitude - distanceIdeale(c)) / 14, -1, 1)
+	-- les alliés et les autres trop proches : on s'écarte, pour ne pas se battre en tas
+	local ecart = Vector3.zero
+	for _, autre in cerveaux do
+		if autre ~= c and autre.racine and autre.bot:GetAttribute("Duel") == c.bot:GetAttribute("Duel") then
+			local e = aPlat(ici - autre.racine.Position)
+			if e.Magnitude > 0.1 and e.Magnitude < 8 then
+				ecart += e.Unit * (1 - e.Magnitude / 8)
+			end
 		end
 	end
+	local voulu = cote * (1.15 - math.abs(radial) * 0.6) + avant * radial + ecart
+	if voulu.Magnitude < 0.05 then
+		voulu = cote
+	end
+	voulu = voulu.Unit
+	-- la direction libre la plus proche de celle qu'on veut
+	for _, angle in { 0, 0.6, -0.6, 1.2, -1.2, 2.2, -2.2, math.pi } do
+		local d = CFrame.Angles(0, angle, 0):VectorToWorldSpace(voulu)
+		if Nav.libre(ici, d, 6.5) then
+			if math.abs(angle) > 1.5 then
+				c.esquive = -c.esquive -- un mur ou le vide : il repart de l'autre côté
+			end
+			-- un joueur qui perd a des adversaires moins remuants
+			local vivacite = (0.8 + 0.2 * c.niveau) * (1 - math.max(0, adaptation(c.cible) - 1) * 0.3)
+			c.danse = d * vivacite
+			return
+		end
+	end
+	c.danse = Vector3.zero
+	c.prochainReplacement = 0 -- coincé sur un petit rebord : il va se battre ailleurs
 end
 
 local function choisirArme(c: Cerveau, distance: number)
@@ -912,40 +985,208 @@ local function penser(c: Cerveau)
 	if racineCible then
 		choisirArme(c, (racineCible.Position - racine.Position).Magnitude)
 	end
-	if c.bond then
+	local t = os.clock()
+	local ici = racine.Position
+	if c.vol then
+		c.dernierePos, c.immobile = ici, 0
 		return
 	end
-	-- coincé ? on change d'idée
-	if (racine.Position - c.dernierePos).Magnitude < 1.2 then
+	local auSol = hum.FloorMaterial ~= Enum.Material.Air
+	if auSol then
+		c.enLAirDepuis = 0
+	elseif c.enLAirDepuis == 0 then
+		c.enLAirDepuis = t
+	end
+
+	-- coincé ? il saute, puis change d'idée
+	if c.elanSol.Magnitude > 8 and (ici - c.dernierePos).Magnitude < 1 then
 		c.immobile += 1
+		local bloquee = c.route and c.route[c.etape]
+		if c.immobile == 1 and bloquee then
+			-- sûrement un coin de mur : un pas de côté suffit
+			local dir = aPlat((if bloquee.vol then bloquee.depart else bloquee.p) - ici)
+			if dir.Magnitude > 1 then
+				for _, angle in { 0.9 * c.esquive, -0.9 * c.esquive, 1.6 * c.esquive, -1.6 * c.esquive } do
+					local d = CFrame.Angles(0, angle, 0):VectorToWorldSpace(dir.Unit)
+					if Nav.libre(ici, d, 4) then
+						c.detour, c.detourJusqua = d, t + 0.28
+						break
+					end
+				end
+			end
+		elseif c.immobile == 2 and bloquee and not Nav.courir(ici, if bloquee.vol then bloquee.depart else bloquee.p) then
+			-- un coin de mur : il refait son chemin d'ici
+			local urgent = c.urgent
+			if aller(c, c.routeVers) then
+				c.urgent = urgent
+			end
+		elseif c.immobile == 3 then
+			hum.Jump = true
+		elseif c.immobile >= 6 then
+			c.immobile = 0
+			local e = c.route and c.route[c.etape]
+			if e and e.lien then
+				e.lien.cout += 3
+			end
+			oublierRoute(c)
+			c.esquive, c.elanSol = -c.esquive, Vector3.zero
+			local reseau = reseauDe(c)
+			if reseau and auSol then
+				sEchapper(c, reseau)
+			end
+		end
 	else
 		c.immobile = 0
 	end
-	c.dernierePos = racine.Position
-	if c.immobile >= 6 then
-		c.immobile = 0
-		c.objectif = nil
-		hum.Jump = true
-	end
-	local objectif = c.objectif
-	if not objectif or os.clock() > c.objectifJusqua or Vector3.new(objectif.X - racine.Position.X, 0, objectif.Z - racine.Position.Z).Magnitude < 4 then
-		if hum.FloorMaterial ~= Enum.Material.Air then
-			c.objectif = nil
-			choisirObjectif(c)
+	c.dernierePos = ici
+
+	-- il tombe (une explosion, un rebord) : il se rattrape en l'air, comme un joueur
+	if c.enLAirDepuis > 0 and t - c.enLAirDepuis > 0.45 and racine.AssemblyLinearVelocity.Y < -20 then
+		c.enLAirDepuis = t
+		local reseau = reseauDe(c)
+		if reseau and alea:NextNumber() < 0.3 + 0.7 * c.niveau then
+			local proches = Nav.autour(reseau, ici, 32)
+			for _ = 1, math.min(5, #proches) do
+				local p = reseau.points[proches[alea:NextInteger(1, #proches)]]
+				local vol = if p.Y > ici.Y - 6 then Nav.voler(ici, p, gravite(c)) else nil
+				if vol then
+					oublierRoute(c)
+					decoller(c, vol)
+					return
+				end
+			end
 		end
 	end
+
+	-- où aller ? en combat il danse autour de l'ennemi, et change de position de temps en temps
+	local position = if racineCible then racineCible.Position else nil
+	-- il tourne autour d'un point sans l'atteindre (un coin de mur) : ce passage coûtera plus cher, il en prend un autre
+	local enCours = c.route and c.route[c.etape]
+	if enCours ~= c.etapeVue then
+		c.etapeVue = enCours
+		c.etapeLimite = if enCours then t + 1.8 + aPlat((if enCours.vol then enCours.depart else enCours.p) - ici).Magnitude / 18 else math.huge
+	elseif enCours and t > c.etapeLimite and auSol then
+		c.etapeVue = nil
+		c.rates += 1
+		if enCours.lien then
+			enCours.lien.cout += 4
+		end
+		local urgent = c.urgent
+		if c.rates % 2 == 1 and aller(c, c.routeVers) then
+			c.urgent = urgent
+		else
+			oublierRoute(c)
+			local reseau = reseauDe(c)
+			if reseau then
+				sEchapper(c, reseau)
+			end
+		end
+	end
+
+	-- il est tombé juste en dessous du point à rejoindre : il cherche comment y remonter
+	local prochaine = c.route and c.route[c.etape]
+	if prochaine and auSol then
+		local ecart = (if prochaine.vol then prochaine.depart else prochaine.p) - ici
+		if aPlat(ecart).Magnitude < 5 and math.abs(ecart.Y) > 6 then
+			local dejaEssaye = #(c.route :: { Nav.Etape }) == 1
+			c.aRefaire = not dejaEssaye
+			if dejaEssaye and not aller(c, c.routeVers) then
+				oublierRoute(c)
+			end
+		end
+	end
+	if c.aRefaire and auSol then
+		c.aRefaire = false
+		local urgent = c.urgent
+		if c.route and aller(c, c.routeVers) then
+			c.urgent = urgent
+		end
+	end
+	local enCombat = c.visible and position ~= nil and not c.urgent
+	if auSol then
+		local blesse = hum.Health < (if c.style then c.style.peur else B.PEUR)
+		if not c.route then
+			if not enCombat or blesse then
+				choisirRoute(c)
+			elseif t > c.prochainReplacement then
+				c.prochainReplacement = t + (if c.style then alea:NextNumber(1.6, 3.8) else alea:NextNumber(2.5, 5)) / math.max(0.6, if c.style then c.style.sauts else 1)
+				choisirRoute(c)
+				c.replaceJusqua = t + 2.2
+			end
+		elseif not c.urgent and position and not c.visible and t - c.routeLe > 1.5 and (position - c.routeVers).Magnitude > 55 then
+			choisirRoute(c) -- l'ennemi a filé ailleurs
+		elseif t - c.routeLe > 14 then
+			oublierRoute(c)
+		elseif enCombat and t > c.replaceJusqua then
+			oublierRoute(c) -- il vient de tomber sur quelqu'un : il se bat
+		end
+	end
+	if c.vol then
+		return
+	end
+
+	-- couper au plus court : inutile de passer par chaque point du chemin
+	local route = c.route
+	if route and auSol and t > c.prochainRaccourci then
+		c.prochainRaccourci = t + 0.4
+		for _, k in { math.min(#route, c.etape + 4), math.min(#route, c.etape + 2) } do
+			if k > c.etape and Nav.courir(ici, route[k].p) then
+				c.etape = k
+				break
+			end
+		end
+	end
+
+	-- une belle figure quand il a de la place : un mur, un double saut, une glissade
+	local e = route and route[c.etape]
+	if e and not e.vol and auSol and t > c.prochaineFigure then
+		c.prochaineFigure = t + 0.7
+		local distance = aPlat(e.p - ici).Magnitude
+		local sauts = if c.style then c.style.sauts else 1
+		-- un long trajet : un coup de grappin par-dessus plusieurs étapes
+		if route and not c.visible and #route > c.etape + 2 and alea:NextNumber() < 0.28 * sauts * (0.5 + c.niveau) then
+			for k = math.min(#route, c.etape + 6), c.etape + 2, -2 do
+				local d = aPlat(route[k].p - ici).Magnitude
+				local vol = if d > 38 and d < 80 then Nav.grappin(ici, route[k].p, gravite(c)) else nil
+				if vol then
+					c.etape, c.prochaineFigure = k, t + alea:NextNumber(2, 4)
+					decoller(c, vol)
+					return
+				end
+			end
+		end
+		if distance > 20 and alea:NextNumber() < 0.35 + 0.5 * c.niveau then
+			local vol = Nav.mur(ici, e.p, gravite(c))
+			if not vol and distance < 44 and alea:NextNumber() < 0.22 * sauts * (0.5 + c.niveau) then
+				vol = Nav.sauter(ici, e.p, gravite(c))
+			end
+			if not vol then
+				vol = Nav.longer(ici, aPlat(e.p - ici).Unit, gravite(c))
+				c.aRefaire = vol ~= nil
+			end
+			if vol then
+				c.prochaineFigure = t + alea:NextNumber(2, 4.5) / math.max(0.7, sauts)
+				decoller(c, vol)
+				return
+			end
+		end
+		if distance > 30 and t > c.prochainElan and not c.visible and alea:NextNumber() < 0.25 + 0.3 * c.niveau then
+			c.elan, c.elanJusqua, c.prochainElan = aPlat(e.p - ici).Unit, t + 0.13, t + alea:NextNumber(4, 7)
+			versTousLesEcrans(Remotes.MouvementAutre, c.bot, "dash")
+		end
+	end
+
 	-- touché : les bons bots s'écartent d'un dash (seulement s'il y a du sol de ce côté)
-	local t = os.clock()
-	if t >= c.prochainElan and t - Combat.dernierDegat(c.bot) < 0.25 and racineCible and hum.FloorMaterial ~= Enum.Material.Air then
+	if t >= c.prochainElan and t - Combat.dernierDegat(c.bot) < 0.25 and position and auSol then
 		c.prochainElan = t + 1
 		if alea:NextNumber() < B.ESQUIVE * (0.3 + 0.7 * c.niveau) * (if c.style then c.style.esquive else 1) then
-			local vers = racineCible.Position - racine.Position
-			local cote = Vector3.new(-vers.Z, 0, vers.X)
-			if cote.Magnitude > 1 then
+			local vers = aPlat(position - ici)
+			if vers.Magnitude > 1 then
 				for _, sens in { c.esquive, -c.esquive } do
-					local d = cote.Unit * sens
-					if cheminDirect(racine.Position, racine.Position + d * 14) then
-						c.elan, c.elanJusqua, c.prochainElan = d, t + 0.16, t + 3.5
+					local d = Vector3.new(-vers.Z, 0, vers.X).Unit * sens
+					if Nav.libre(ici, d, 13) then
+						c.esquive = sens
+						c.elan, c.elanJusqua, c.prochainElan = d, t + 0.14, t + 3.5
 						versTousLesEcrans(Remotes.MouvementAutre, c.bot, "dash")
 						break
 					end
@@ -953,61 +1194,188 @@ local function penser(c: Cerveau)
 			end
 		end
 	end
-	if c.visible and alea:NextNumber() < 0.12 * math.max(1, if c.style then c.style.sauts * 0.7 else 1) then
-		c.esquive = -c.esquive
-		if alea:NextNumber() < 0.5 * (if c.style then c.style.sauts else 1) and hum.FloorMaterial ~= Enum.Material.Air then
-			hum.Jump = true
+
+	if enCombat and not c.route and position then
+		if t > c.pasJusqua then
+			c.esquive = -c.esquive
+			c.pasJusqua = t + alea:NextNumber(0.45, 1.3) * (1.25 - 0.4 * c.niveau)
+			local sauts = if c.style then c.style.sauts else 1
+			if auSol and alea:NextNumber() < 0.28 * sauts then
+				hum.Jump = true
+			end
+			-- de temps en temps il passe au-dessus ou sur le côté, en volant
+			local reseau = reseauDe(c)
+			if auSol and reseau and alea:NextNumber() < 0.09 * sauts * (0.5 + c.niveau) then
+				local proches = Nav.autour(reseau, ici, 34)
+				local ideale = distanceIdeale(c)
+				for _ = 1, math.min(6, #proches) do
+					local p = reseau.points[proches[alea:NextInteger(1, #proches)]]
+					if aPlat(p - ici).Magnitude > 12 and math.abs((p - position).Magnitude - ideale) < 16 and not workspace:Raycast(position, p - position, decor) then
+						local vol = Nav.sauter(ici, p, gravite(c)) or Nav.mur(ici, p, gravite(c))
+						if vol then
+							decoller(c, vol)
+							return
+						end
+					end
+				end
+			end
 		end
+		choisirPas(c, position)
+	else
+		c.danse = Vector3.zero
 	end
 end
 
-local function agir(c: Cerveau)
+-- Tourne une vitesse vers une direction (radians au plus)
+local function tournerVers(v: Vector3, dir: Vector3, angle: number): Vector3
+	local ecart = math.atan2(v.Z * dir.X - v.X * dir.Z, v.X * dir.X + v.Z * dir.Z)
+	local tourne: Vector3 = CFrame.Angles(0, math.clamp(ecart, -angle, angle), 0):VectorToWorldSpace(v)
+	return tourne
+end
+
+-- Le même élan que celui des joueurs : on accélère vite, on tourne sans tout perdre, on ralentit doucement
+local function pousserElan(v: Vector3, voulue: Vector3, dt: number, enLAir: boolean): Vector3
+	local M = Config.MOUVEMENT
+	local vitesse, cible = v.Magnitude, voulue.Magnitude
+	if vitesse > cible + 1 and cible > 1 and v:Dot(voulue) > 0 then
+		local perte = if enLAir then 4 else M.PERTE_ELAN_SOL
+		return tournerVers(v, voulue.Unit, (if enLAir then M.CONTROLE_AIR else M.TOURNER_SOL) * dt).Unit * math.max(cible, vitesse - perte * dt)
+	end
+	local reste = voulue - v
+	local pas = (if enLAir then M.ACCEL_AIR elseif cible < 1 then M.FREIN_SOL else M.ACCEL_SOL) * dt
+	return if reste.Magnitude <= pas then voulue else v + reste.Unit * pas
+end
+
+-- L'étape est atteinte : la suivante, sans s'arrêter
+local function avancerRoute(c: Cerveau)
+	local route = c.route
+	if not route then
+		return
+	end
+	c.etape += 1
+	if c.etape > #route then
+		oublierRoute(c)
+		c.prochainePensee = 0 -- il choisit tout de suite la suite : pas de temps mort
+	else
+		c.prochainRaccourci = 0
+		essayerDecollage(c)
+	end
+end
+
+local function agir(c: Cerveau, dt: number)
 	local hum, racine, tete = c.hum :: Humanoid, c.racine :: BasePart, c.tete :: BasePart
 	local t = os.clock()
-	local bond = c.bond
-	if bond then
-		local ecoule = t - bond.debut
-		local g = workspace.Gravity * gravite(c)
-		if ecoule >= bond.duree then
-			racine.AssemblyLinearVelocity = Vector3.new(bond.vitesse.X * 0.35, -8, bond.vitesse.Z * 0.35)
-			finirBond(c)
+	local enLAir = hum.FloorMaterial == Enum.Material.Air
+	local vol = c.vol
+	if vol then
+		local s, voulue, vitesse, nouveau = Nav.suivre(vol, t)
+		local ecart = voulue - racine.Position
+		if not s then
+			-- atterri : il garde son élan si la suite est devant lui, et enchaîne
+			c.vol = nil
+			lacherCorde(c)
+			local route = c.route
+			local e = route and route[c.etape]
+			if e and aPlat(e.p - racine.Position).Magnitude < 6 then
+				avancerRoute(c)
+			elseif e and e.vol then
+				c.etape = math.max(1, c.etape)
+			end
+			if not c.vol then
+				local suite = c.route and c.route[c.etape]
+				local plat = aPlat(vitesse)
+				local devant = suite ~= nil and plat.Magnitude > 1 and aPlat(suite.p - racine.Position):Dot(plat) > 0.4 * plat.Magnitude * aPlat(suite.p - racine.Position).Magnitude
+				c.elanSol = plat * math.min(1, (if devant then 44 else 14) / math.max(1, plat.Magnitude))
+				racine.AssemblyLinearVelocity = Vector3.new(c.elanSol.X, -8, c.elanSol.Z)
+				c.dernierePos, c.immobile = racine.Position, 0
+			end
+		elseif ecart.Magnitude > 9 then
+			-- il a cogné quelque chose, ou une explosion l'a poussé
+			c.vol = nil
+			lacherCorde(c)
+			c.elanSol = aPlat(vitesse) * 0.4
+			c.enLAirDepuis = t - 0.3
 		else
-			local voulue = bond.depart + bond.vitesse * ecoule - Vector3.new(0, g * ecoule * ecoule / 2, 0)
-			local ecart = voulue - racine.Position
-			if ecart.Magnitude > 9 then
-				finirBond(c) -- on a cogné quelque chose (ou une explosion nous a poussés)
-			else
-				racine.AssemblyLinearVelocity = bond.vitesse - Vector3.new(0, g * ecoule, 0) + ecart * 7
-				if bond.corde and ecoule > bond.duree * 0.55 then
-					bond.corde = false
-					versTousLesEcrans(Remotes.GrappinAutre, c.bot, nil)
-				end
+			racine.AssemblyLinearVelocity = vitesse + ecart * 7
+			if nouveau then
+				annoncerSegment(c, s)
+			elseif c.corde and t - vol.debut > s.duree * 0.55 then
+				lacherCorde(c)
 			end
 		end
 	end
 
-	-- Marcher : vers l'objectif, avec des pas de côté quand on voit l'ennemi
-	local direction = Vector3.zero
-	if not c.bond and c.objectif then
-		local vers = c.objectif - racine.Position
-		vers = Vector3.new(vers.X, 0, vers.Z)
-		if vers.Magnitude > 1 then
-			direction = vers.Unit
+	-- Au sol : suivre la route, ou les pas de côté du combat
+	local voulue = Vector3.zero
+	if not c.vol then
+		local allureMax = vitesseDe(c)
+		local e = c.route and c.route[c.etape]
+		if e then
+			local but = if e.vol then e.depart else e.p
+			local vers = aPlat(but - racine.Position)
+			-- (plus il va vite, plus il prend le virage tôt)
+			if vers.Magnitude < 2 + c.elanSol.Magnitude * 0.05 and math.abs(but.Y - racine.Position.Y) < 6 then
+				if e.vol then
+					if not enLAir then
+						essayerDecollage(c)
+					end
+				else
+					avancerRoute(c)
+				end
+			end
+			if c.detour and t < c.detourJusqua then
+				voulue = c.detour * allureMax
+			elseif vers.Magnitude > 0.5 then
+				voulue = vers.Unit * allureMax
+			end
+			-- une ligne droite : il glisse, puis repart d'un saut sans perdre son élan
+			local cible = c.visible and not c.urgent
+			if not c.vol and not enLAir and vers.Magnitude > 17 and t > c.prochaineGlisse and c.elanSol.Magnitude > allureMax * 0.9 then
+				c.prochaineGlisse = t + alea:NextNumber(1.4, 3.6) * (1.3 - 0.5 * c.niveau) * (if cible then 1.6 else 1)
+				c.glisseJusqua = t + 0.65
+				c.elanSol = c.elanSol.Unit * math.min(B.VITESSE_GLISSE, c.elanSol.Magnitude + Config.MOUVEMENT.GLISSADE_BONUS)
+				versTousLesEcrans(Remotes.MouvementAutre, c.bot, "glisse")
+			end
+		else
+			voulue = c.danse * allureMax
 		end
 	end
-	hum.WalkSpeed = if t < c.glisseJusqua then B.VITESSE_GLISSE else B.VITESSE
-	hum:Move(direction, false)
+	if c.vol then
+		c.elanSol = Vector3.zero
+	else
+		local glisse = t < c.glisseJusqua
+		if glisse and t + dt >= c.glisseJusqua and alea:NextNumber() < 0.35 + 0.35 * c.niveau then
+			hum.Jump = true
+		end
+		c.elanSol = pousserElan(c.elanSol, if glisse and c.elanSol.Magnitude > 1 and voulue.Magnitude < 1 then c.elanSol else voulue, if glisse then dt * 0.35 else dt, enLAir)
+	end
+	local allure = c.elanSol
+	-- (arrondi : la vitesse est envoyée à tous les joueurs à chaque changement)
+	local marche = math.max(2, math.round(allure.Magnitude / 2) * 2)
+	if hum.WalkSpeed ~= marche then
+		hum.WalkSpeed = marche
+	end
+	hum:Move(if allure.Magnitude > 0.5 then allure.Unit else Vector3.zero, false)
+	if c.hanches then
+		local h = c.hanches - (if t < c.glisseJusqua and not enLAir then 1 else 0)
+		if hum.HipHeight ~= h then
+			hum.HipHeight = h
+		end
+	end
 	local elan = c.elan
 	if elan then
-		if t >= c.elanJusqua or c.bond then
+		if t >= c.elanJusqua or c.vol then
 			c.elan = nil
+			if not c.vol then
+				c.elanSol = elan * Config.MOUVEMENT.DASH_SORTIE * 0.85
+			end
 		else
-			racine.AssemblyLinearVelocity = Vector3.new(elan.X * 72, racine.AssemblyLinearVelocity.Y, elan.Z * 72)
+			racine.AssemblyLinearVelocity = Vector3.new(elan.X * 78, racine.AssemblyLinearVelocity.Y, elan.Z * 78)
 		end
 	end
 
 	-- Regarder et tirer
-	local regard = if direction.Magnitude > 0.1 then direction else nil
+	local regard = if allure.Magnitude > 3 then allure elseif c.vol then aPlat(racine.AssemblyLinearVelocity) else nil
 	local persoCible = Combattants.personnage(c.cible)
 	local racineCible = persoCible and persoCible:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if c.visible and racineCible and persoCible and vivant(persoCible) then
@@ -1044,23 +1412,37 @@ local function agir(c: Cerveau)
 		end
 	end
 	if c.orientation and regard and regard.Magnitude > 0.1 then
-		c.orientation.CFrame = CFrame.lookAt(Vector3.zero, regard)
+		-- (penché contre le mur quand il court dessus)
+		local segment = c.vol and c.vol.segments[c.vol.i]
+		c.orientation.CFrame = CFrame.lookAt(Vector3.zero, regard) * CFrame.Angles(0, 0, if segment then segment.cote * 0.26 else 0)
 	end
 
-	if c.bond then
+	local segment = c.vol and c.vol.segments[c.vol.i]
+	if segment and segment.genre == "mur" then
+		jouer(c, "Course")
+	elseif c.vol then
 		jouer(c, if racine.AssemblyLinearVelocity.Y > 0 then "Saut" else "Chute")
-	elseif hum.FloorMaterial == Enum.Material.Air then
+	elseif enLAir then
 		jouer(c, "Chute")
+	elseif t < c.glisseJusqua then
+		jouer(c, "Glisse")
 	else
-		jouer(c, if direction.Magnitude > 0.1 then "Course" else "Repos")
+		jouer(c, if allure.Magnitude > 2 then "Course" else "Repos")
+	end
+	-- les jambes vont à la vitesse des pieds, et à l'envers quand il recule
+	local course = c.pistes.Course
+	if course and c.pisteActive == "Course" then
+		local recule = regard ~= nil and allure.Magnitude > 2 and allure:Dot(regard) < -0.3 * allure.Magnitude * regard.Magnitude
+		course:AdjustSpeed(math.clamp(allure.Magnitude / 22, 0.7, 1.8) * (if recule then -1 else 1))
 	end
 end
 
 -- `mort` est appelé quand un bot est éliminé.
 function Bots.demarrer(mort: (Instance) -> ())
 	surMort = mort
-	RunService.Heartbeat:Connect(function()
+	RunService.Heartbeat:Connect(function(dt: number)
 		local t = os.clock()
+		calculs = 2
 		for _, c in cerveaux do
 			-- (figé pendant le compte à rebours d'un duel)
 			if c.hum and c.racine and c.racine.Parent and not c.racine.Anchored and c.hum.Health > 0 then
@@ -1068,7 +1450,7 @@ function Bots.demarrer(mort: (Instance) -> ())
 					c.prochainePensee = t + alea:NextNumber(0.13, 0.2)
 					penser(c)
 				end
-				agir(c)
+				agir(c, math.min(dt, 0.1))
 			end
 		end
 	end)

@@ -428,7 +428,7 @@ function Faux.creer(chemin)
 	-- un « monde » par lieu : la carte, chaque arène de duel, le centre d'entraînement
 	local mondes = {}
 	local function mondeDe(lieu)
-		local m, n = mondes[lieu], #lieu:GetChildren()
+		local m, n = mondes[lieu], #donnees[lieu].enfants
 		if not m or m.n ~= n then
 			local l, a, b = {}, V3.new(1e6, 1e6, 1e6), V3.new(-1e6, -1e6, -1e6)
 			for _, p in lieu:GetDescendants() do
@@ -453,9 +453,11 @@ function Faux.creer(chemin)
 		Raycast = function(_, o, d, params)
 			assert(typeof(o) == "Vector3" and typeof(d) == "Vector3", "Raycast : mauvais arguments")
 			local lieux = {}
-			for _, nom in { "Arene", "Entrainement" } do local x = ws:FindFirstChild(nom) if x then table.insert(lieux, x) end end
-			local duels = ws:FindFirstChild("Duels")
-			if duels then for _, x in duels:GetChildren() do table.insert(lieux, x) end end
+			for _, x in donnees[ws].enfants do
+				local nom = donnees[x].nom
+				if nom == "Arene" or nom == "Entrainement" then table.insert(lieux, x)
+				elseif nom == "Duels" then for _, y in donnees[x].enfants do table.insert(lieux, y) end end
+			end
 			F.rayons = (F.rayons or 0) + 1
 			local touche
 			local e = o + d
@@ -470,7 +472,9 @@ function Faux.creer(chemin)
 			local filtre = params and params.FilterDescendantsInstances or {}
 			local inclure = params and params.FilterType and tostring(params.FilterType):find("Include") ~= nil or false
 			local u = d.Unit
-			for _, m in ws:GetChildren() do
+			local personne = inclure -- (seulement la carte dans le filtre : inutile de regarder les corps)
+			if inclure then for _, f in filtre do if f == ws or donnees[f].classe == "Model" then personne = false end end end
+			for _, m in if personne then {} else donnees[ws].enfants do
 				local c = m.PrimaryPart and donnees[m].classe == "Model" and m:FindFirstChildOfClass("Humanoid") and m
 				if c then
 					local dedans = false
@@ -727,7 +731,12 @@ function Faux.creer(chemin)
 						donnees[h].chute = 0
 					elseif d.Magnitude > 0.3 then
 						local pas = d.Unit * math.min(d.Magnitude, h.WalkSpeed * dt)
-						if not donnees[ws].extra.Raycast(ws, p, pas + d.Unit * 1.2, filtre) then p += pas end
+						local mur = donnees[ws].extra.Raycast(ws, p, pas + d.Unit * 1.2, filtre)
+						if mur then -- comme dans Roblox : on glisse le long du mur au lieu de s'y coller
+							local n = V3.new(mur.Normal.X, 0, mur.Normal.Z)
+							pas = if n.Magnitude > 0.1 then pas - n.Unit * pas:Dot(n.Unit) else V0
+							if pas.Magnitude > 0.01 and not donnees[ws].extra.Raycast(ws, p, pas + pas.Unit * 1.2, filtre) then p += pas end
+						else p += pas end
 					end
 					local sol = donnees[ws].extra.Raycast(ws, p + V3.new(0, 1, 0), V3.new(0, -60, 0), filtre)
 					local haut = sol and sol.Position.Y + 3

@@ -37,7 +37,9 @@ end
 for _ = 1, 40 do if chercher() then break end F.avancer(0.25) end
 assert(recul, "aucun endroit dégagé autour d'une cible")
 local function derive(mode, vise, aide)
-	F.avancer(0.2) -- (le jeu tourne aussi : on ne le laisse pas avancer pendant la mesure)
+	-- (le jeu tourne aussi : on ne le laisse pas avancer pendant la mesure, ni chercher sa propre cible juste avant)
+	Reglages.valeurs.aideAir = false
+	F.avancer(0.2)
 	for _ = 1, 40 do if chercher() then break end F.avancer(0.25) end
 	Etat.mode, Etat.zoomFov = mode, if vise then 55 else nil
 	Reglages.valeurs.aideAir = aide
@@ -92,6 +94,7 @@ for _ = 1, 40 do
 end
 local function att(x, n) return x:GetAttribute(n) or 0 end
 local a0, d0, t0 = att(J, "Assists"), att(J, "Degats"), att(autre, "Tetes")
+Combattants.personnage(victime).Humanoid.Health = 100 -- (un autre bot a pu la blesser entre-temps)
 Combat.infliger(victime, 60, J, "Pulsar", nil, false)
 Combat.infliger(victime, 500, autre, "Pulsar", nil, true)
 F.avancer(0.3)
