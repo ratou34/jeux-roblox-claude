@@ -169,22 +169,22 @@ Config.ECONOMIE = {
 	BONUS_STUDIO = 60000, -- Éclats offerts une fois quand on teste dans Studio
 }
 
--- LES VENTES EN ROBUX (facultatif). Rien n'est en vente tant que les numéros sont à 0.
+-- LES VENTES EN ROBUX. Un numéro remis à 0 retire ce produit de la vente.
 -- Les numéros se créent sur create.roblox.com > ton jeu > Monétisation. Mode d'emploi dans le README, « Vendre en Robux ».
 Config.ROBUX = {
 	-- un skin à l'unité : un « produit développeur » par rareté, il sert pour tous les objets de cette rareté
 	OBJETS = {
-		Commun = 0,
-		Rare = 0,
-		["Épique"] = 0,
-		["Légendaire"] = 0,
-		Mythique = 0,
-		Ultime = 0,
+		Commun = 3750947236,
+		Rare = 3750948023,
+		["Épique"] = 3750948767,
+		["Légendaire"] = 3750949440,
+		Mythique = 3750949955,
+		Ultime = 3750950327,
 	} :: { [string]: number },
 	-- un « produit développeur » par coffre (leurs chances : Economie.luau)
 	COFFRES = {
-		Prisme = 0,
-		Astral = 0,
+		Prisme = 3750945803,
+		Astral = 3750946571,
 	} :: { [string]: number },
 }
 

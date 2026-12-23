@@ -12,9 +12,12 @@ local function demarrer(o)
 	F.magasin, F.studio, F.hasardInterdit, F.politiquePanne = if o.sansMagasin then nil else magasin, o.studio == true, o.interdit, o.panne
 	F.prixRobux = { [102] = 149, [106] = 1499, [201] = 39, [202] = 99 }
 	local RS = F.service("ReplicatedStorage")
-	if o.produits ~= false then
+	if o.produits ~= "vrais" then
 		for _, C in { F.requerirServeur(RS.Shared.Config), F.requerirClient(RS.Shared.Config) } do
 			C.ROBUX.OBJETS, C.ROBUX.COFFRES = table.clone(PRODUITS), table.clone(COFFRES)
+			if o.produits == false then
+				for _, t in { C.ROBUX.OBJETS, C.ROBUX.COFFRES } do for k in t do t[k] = 0 end end
+			end
 		end
 	end
 	F.demarrerServeur() F.connecter() F.avancer(2)
@@ -124,6 +127,32 @@ do -- 5. dans Studio : visible, mais on ne peut pas payer
 	F.cliquer("COFFRES") F.avancer(1)
 	F.cliquer("DÉTAILS") F.avancer(0.5)
 	verifier(vu(F, "Chance de chaque objet") and vu(F, "arrondies"), "la chance de chaque objet est affichée")
+	for i, e in F.erreurs do if type(i) == "number" then print("💥", e) rate += 1 end end
+end
+do -- 6. les vrais numéros du jeu : chacun ouvre sa fenêtre et livre la bonne chose
+	magasin = {}
+	local F, demande, d, E = demarrer({ produits = "vrais" })
+	local R, vus, n = F.requerirServeur(F.service("ReplicatedStorage").Shared.Config).ROBUX, {}, 0
+	local V = F.requerirServeur(F.service("ReplicatedStorage").Shared.VentesRobux)
+	for _, rarete in E.ORDRE_RARETES do
+		local id, produit = nil, R.OBJETS[rarete]
+		for _, s in F.requerirServeur(F.service("ReplicatedStorage").Shared.Armes3D).skins do
+			local o = E.objet(`skin:Pulsar:{s.id}`)
+			if o and o.rarete == rarete and V.vendable(o) and not d.objets[o.id] then id = o.id break end
+		end
+		local ouvert = id and demande("robux", id).ok and F.fenetres[#F.fenetres][2] == produit
+		local rep = F.payer(F.joueur, produit, "vrai-" .. rarete) F.avancer(1)
+		verifier(ouvert and produit > 0 and not vus[produit] and rep() == "PurchaseGranted" and d.objets[id] == true, `{rarete} : le produit {produit} livre {id}`)
+		vus[produit] = true n += 1
+	end
+	for _, coffre in { "Prisme", "Astral" } do
+		local produit, avant = R.COFFRES[coffre], d.coffres[coffre] or 0
+		local ouvert = demande("coffreRobux", coffre).ok and F.fenetres[#F.fenetres][2] == produit
+		local rep = F.payer(F.joueur, produit, "vrai-" .. coffre) F.avancer(1)
+		verifier(ouvert and produit > 0 and not vus[produit] and rep() == "PurchaseGranted" and d.coffres[coffre] == avant + 1, `{coffre} : le produit {produit} livre un coffre`)
+		vus[produit] = true n += 1
+	end
+	verifier(n == 8, "les 8 produits sont en vente")
 	for i, e in F.erreurs do if type(i) == "number" then print("💥", e) rate += 1 end end
 end
 print(if rate == 0 then "OK" else `{rate} problèmes`)

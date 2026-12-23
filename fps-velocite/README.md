@@ -280,10 +280,10 @@ Dans Studio, tu reçois une fois 60 000 Éclats et 3 coffres de chaque pour tout
 
 ## Vendre en Robux
 
-Rien n'est en vente tant que les numéros de `Config.ROBUX` (`src/shared/Config.luau`) sont à 0. Dans Studio, tout s'affiche
-quand même (« À CRÉER ») pour voir le résultat. Pour ouvrir les ventes, une fois le jeu publié :
+Les 8 produits existent et leurs numéros sont dans `Config.ROBUX` (`src/shared/Config.luau`). Un numéro remis à 0 retire le
+produit de la vente (dans Studio, il s'affiche alors « À CRÉER »). Pour refaire un produit :
 
-1. [create.roblox.com](https://create.roblox.com) > ton jeu > **Monétisation** > **Produits développeur** > créer ces 8 produits :
+1. [create.roblox.com](https://create.roblox.com) > ton jeu > **Monétisation** > **Produits développeur** > les 8 produits :
 
 | Produit          | Prix conseillé | Ligne dans `Config.ROBUX` |
 | ---------------- | -------------- | ------------------------- |
