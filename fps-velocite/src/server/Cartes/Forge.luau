@@ -484,7 +484,7 @@ function Forge.construire(k: K)
 		local h = 74 + (i * 29 % 40)
 		local pied = CFrame.Angles(0, a, 0) * CFrame.new(259 + (i % 3) * 3, -12, 0)
 		k:habiller("ForgeFalaise", pied * CFrame.Angles(0, -math.pi / 2, 0), { ech = V(0.98, h / 80, 1), ombre = false }, function()
-			k:bloc(V(20, h, 22), pied * CFrame.new(0, h / 2, 0) * CFrame.Angles(0, (i % 4) * 0.2, 0), if i % 3 == 0 then ROCHE else BASALTE_2)
+			k:bloc(V(20, h, 24), pied * CFrame.new(5.3, h / 2, 0), if i % 3 == 0 then ROCHE else BASALTE_2)
 		end)
 	end
 	for i = 0, 3 do

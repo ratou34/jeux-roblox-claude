@@ -52,7 +52,6 @@ end
 -- Ici, la part que ce corps occupe vraiment, en largeur et en épaisseur (mesurée sur les modèles). Sans ça, les
 -- balles s'arrêteraient dans le vide à côté d'une colonne.
 local PLEIN: { [string]: { number } } = {
-	ForgeStele = { 1, 0.55 },
 	ForgeOrgue = { 0.8, 0.8 },
 	GlacierBlocA = { 0.67, 0.67 },
 	GlacierLame = { 1, 0.55 },
@@ -67,6 +66,29 @@ local PLEIN: { [string]: { number } } = {
 	ToitsCiterne = { 0.75, 0.75 },
 }
 
+-- Les modèles à la silhouette trop découpée pour une seule boîte. Chaque ligne : le centre puis la taille d'un
+-- morceau (x, y, z), en parts de la boîte complète (0 à 1, y depuis le bas), relevés sur des coupes du modèle.
+local FORMES: { [string]: { { number } } } = {
+	ForgeEnclume = {
+		-- (la pointe reste traversable : sans elle, le bloc est le même vu des deux côtés)
+		{ 0.37, 0.09, 0.5, 0.46, 0.18, 0.84 },
+		{ 0.37, 0.36, 0.5, 0.36, 0.38, 0.64 },
+		{ 0.37, 0.7, 0.5, 0.72, 0.3, 0.84 },
+	},
+	TempleSerpent = {
+		{ 0.5, 0.36, 0.42, 0.32, 0.72, 0.7 },
+		{ 0.5, 0.25, 0.06, 0.92, 0.5, 0.12 },
+	},
+	ToitsVoiture = {
+		{ 0.5, 0.25, 0.5, 0.88, 0.5, 1 },
+		{ 0.5, 0.66, 0.58, 0.74, 0.34, 0.56 },
+	},
+	NeonVoiture = {
+		{ 0.5, 0.27, 0.5, 0.88, 0.54, 1 },
+		{ 0.5, 0.76, 0.56, 0.7, 0.45, 0.48 },
+	},
+}
+
 -- Une boîte solide habillée d'un modèle 3D, étiré pour la remplir.
 -- `cf` : le centre du dessous.
 function Chantier.boite(k: Kit.Kit, modele: string, cf: CFrame, taille: Vector3, style: Kit.Style, options: Kit.Options?)
@@ -79,6 +101,13 @@ function Chantier.boite(k: Kit.Kit, modele: string, cf: CFrame, taille: Vector3,
 	local o: Kit.Options = copier(options)
 	o.ech = ech
 	k:habiller(modele, cf * CFrame.new(-m.centre.X * ech.X, taille.Y / 2 - m.centre.Y * ech.Y, -m.centre.Z * ech.Z), o, function()
+		local formes = FORMES[modele]
+		if formes then
+			for _, f in formes do
+				k:bloc(V(taille.X * f[4], taille.Y * f[5], taille.Z * f[6]), cf * CFrame.new(taille.X * (f[1] - 0.5), taille.Y * f[2], taille.Z * (f[3] - 0.5)), style)
+			end
+			return
+		end
 		k:bloc(solide, cf * CFrame.new(0, taille.Y / 2, 0), style)
 	end)
 end

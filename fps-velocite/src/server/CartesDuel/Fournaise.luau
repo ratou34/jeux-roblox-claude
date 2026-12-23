@@ -31,9 +31,10 @@ return {
 		})
 		-- le socle rond et l'enclume ; le soin est de l'autre côté de l'enclume, quel que soit ton côté
 		k:habiller("ForgeDisque", CFrame.identity, { ech = V(0.55, 0.6, 0.55) }, function()
-			k:cylindre(15, 4.6, CFrame.new(0, 2.3, 0), OBSIDIENNE)
+			k:cylindre(15, 2.98, CFrame.new(0, 1.49, 0), OBSIDIENNE)
+			k:cylindre(6.4, 1.8, CFrame.new(0, 3.88, 0), OBSIDIENNE)
 		end)
-		Chantier.boite(k, "ForgeEnclume", CFrame.new(0, 4.6, 0), V(15, 7, 5.4), FER)
+		Chantier.boite(k, "ForgeEnclume", CFrame.new(17 * 0.13, 4.8, 0), V(17, 8, 6.4), FER)
 		k:soin(V(0, 11.6, 0))
 		k:modele("ForgeMarteau", CFrame.new(0, 34, 0), { ech = V(0.62, 0.62, 0.62) })
 		k:grappin(V(0, 32, 0))
@@ -44,7 +45,12 @@ return {
 				Chantier.boite(k, "ForgeOrgue", CFrame.new(sx * 14, 0, 20), V(7.6, if sx == 1 then 24 else 17, 7.6), BASALTE)
 			end
 			-- la stèle : un long mur entre le centre et le couloir
-			Chantier.boite(k, "ForgeStele", CFrame.new(23.5, 0, 6) * CFrame.Angles(0, -math.pi / 2, 0), V(26, 17, 5), PIERRE, { A = LAVE.couleur, B = LAVE_CLAIRE.couleur })
+			-- (ses pieds sont sous le sol)
+			local stele = CFrame.new(23.5, 8.5, 6) * CFrame.Angles(0, -math.pi / 2, 0)
+			k:habiller("ForgeStele", stele, { ech = V(26 / 40, 17 / 18, 1.3) }, function()
+				k:bloc(V(26, 17, 3.2), stele, PIERRE)
+				k:bloc(V(27, 1.9, 5.4), stele * CFrame.new(0, -8.5, 0), PIERRE)
+			end)
 			-- la corniche : contre le mur, en hauteur
 			Chantier.immeuble(k, CFrame.new(-31, 0, 26), V(14, 13, 24), {
 				modeles = { "ForgeMur" }, cote = Vector2.new(20, 13), style = PIERRE, neon = LAVE, options = { A = LAVE.couleur, B = LAVE_CLAIRE.couleur },

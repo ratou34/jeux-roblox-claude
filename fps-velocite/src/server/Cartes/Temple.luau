@@ -578,7 +578,7 @@ function Temple.construire(k: K)
 					then k:modele("TempleFalaise", CFrame.new(q * 21, -5, 266) * CFrame.Angles(0, math.pi, 0), { ech = V(1.86, (h + 8) / 70, 1.1), ombre = false })
 					else k:modele("TempleFalaise", CFrame.new(q * 21, -8, 271) * CFrame.Angles(0, math.pi, 0), { ech = V(1.1, (h + 16) / 70, 1), ombre = false })
 				k:cacher(roche, function()
-					k:bloc(V(24, h, 26), CFrame.new(q * 21, h / 2 - 5, 265 + (q % 2) * 5) * CFrame.Angles(0, (q % 3) * 0.12, 0), FALAISE)
+					k:bloc(V(if q % 2 == 0 then 42 else 24, h, 26), CFrame.new(q * 21, h / 2 - 5, if q % 2 == 0 then 271.5 else 277.5), FALAISE)
 				end)
 				k:decor(function()
 					if roche then

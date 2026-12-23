@@ -690,6 +690,7 @@ lune run tests/effets_skins.luau build/Velocite.rbxlx     # tous les effets de t
 | `arme_imposee.luau`       | duel à arme imposée ou surprise : menu, triche refusée, bots, défi, retour à son arme |
 | `classement.luau`         | le classement mondial : lecture, tri, envoi des trophées                          |
 | `arenes_duel.luau`        | arènes équitables, départs cachés, trampolines dégagés                            |
+| `solides.py`              | compare ce qui arrête les balles et ce qu'on voit (des milliers de rayons, avec bpy) |
 | `bots_duel.luau`          | des bots se battent dans une arène : ils se trouvent et finissent les manches     |
 | `surtension.luau`         | le mode Surtension : prise, points selon la vitesse, victoire                     |
 | `entrainement.luau`, `parcours.luau` | le tutoriel, le chronomètre et un parcours couru en entier             |

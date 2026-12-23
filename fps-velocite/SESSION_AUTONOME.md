@@ -183,6 +183,9 @@
 - **10 h 24** : boîtes invisibles des arènes de duel corrigées : 13 modèles (colonnes, stèles, ruines, citernes, lames de glace…) étaient
   bien plus fins que leur collision, les tirs pouvaient s'arrêter dans le vide à côté. Mesuré sur les modèles 3D, corrigé dans
   `ChantierDuel.boite`. Suite complète : 62/62.
+- **11 h 02** : suite des boîtes invisibles, avec un nouvel outil (`tests/solides.py`) qui lance 40 000 rayons par carte et compare la collision
+  au décor visible. Tirs arrêtés dans le vide : Fournaise 10 % → 1,8 %, Forge 14 % → 4,9 %, Temple 12 % → 4,2 %, Sanctuaire 4,1 % → 2,7 %.
+  Falaises, stèle, enclume, serpents et voitures refaits en plusieurs morceaux. Suite complète : 62/62.
 - **Poids des cartes** : compté sur les vrais modèles (Temple 1,55 million de triangles, Toits 1,5). Presque tout vient
   des façades répétées. Pas touché : il faudrait réimporter des modèles, et le gain ne se mesure que dans Studio.
 
