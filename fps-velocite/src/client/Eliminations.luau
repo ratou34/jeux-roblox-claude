@@ -679,6 +679,64 @@ function EFFETS.Sacre(perso, centre, pieds)
 	end)
 end
 
+function EFFETS.Eclipse(perso, centre, pieds)
+	local OR, CLAIR, NUIT = rgb(255, 160, 50), rgb(255, 236, 196), rgb(6, 6, 14)
+	local DUREE, ALIGNE, FIN = 2, 0.8, 1.55 -- la lune est devant le soleil, puis tout s'éteint
+	local morceaux: { Morceau } = if perso then copier(perso, matiere(NUIT, Enum.Material.SmoothPlastic, 0)) else {}
+	-- le soleil est derrière lui, vu par celui qui regarde
+	local camera = workspace.CurrentCamera
+	local vers = if camera then (camera.CFrame.Position - centre) * Vector3.new(1, 0, 1) else Vector3.zAxis
+	local face = CFrame.lookAt(centre + Vector3.new(0, 1.2, 0), centre + Vector3.new(0, 1.2, 0) + (if vers.Magnitude > 0.1 then vers else Vector3.zAxis))
+	local ciel = o.fixe(face)
+	local function eteint(t: number): number
+		return math.clamp((t - FIN) / 0.25, 0, 1)
+	end
+	o.ajouter("Boule", OR, DUREE, ciel, function(t: number, _: number): (CFrame, Vector3, number)
+		local s = 4.6 * o.sortie(math.min(1, t / 0.35)) * (1 - eteint(t))
+		return CFrame.new(0, 0, 4.4), Vector3.one * s, 0.05
+	end)
+	o.ajouter("Boule", NUIT, DUREE, ciel, function(t: number, _: number): (CFrame, Vector3, number)
+		local q = o.sortie(math.clamp((t - 0.15) / (ALIGNE - 0.15), 0, 1))
+		local s = 4.7 * (1 - eteint(t) ^ 2)
+		return CFrame.new(7 * (1 - q), 1.4 * (1 - q), 1.5), Vector3.one * s, if t < 0.15 then 1 else 0.6 * (1 - q)
+	end)
+	-- la couronne : des rayons inégaux qui ondulent autour du disque noir
+	for k = 1, 30 do
+		local ang = k / 30 * 2 * math.pi
+		local long = if k % 5 == 0 then 3.4 elseif k % 2 == 0 then 1.9 else 1.1
+		o.ajouter("Bloc", if k % 2 == 0 then CLAIR else OR, DUREE, ciel, function(t: number, _: number): (CFrame, Vector3, number)
+			local q = o.sortie(math.clamp((t - ALIGNE + 0.1) / 0.25, 0, 1)) * (1 - eteint(t))
+			local l = long * q * (1 + 0.25 * math.sin(t * 9 + k * 1.7))
+			return CFrame.Angles(0, 0, ang + t * 0.15) * CFrame.new(0, 2.35 + l / 2, 2), Vector3.new(0.22, math.max(l, 0.05), 0.1), if q <= 0 then 1 else 0.1
+		end)
+	end
+	o.anneau(o.fixe(haut(pieds + Vector3.new(0, 0.1, 0))), OR, 0.6, 5, 0.16, 0.6, 24)
+	o.flash(centre, OR, 26, 6)
+	local aligne, fini = false, false
+	scene(DUREE, morceaux, function(t: number, _: number, m: { Morceau })
+		if t > ALIGNE and not aligne then
+			aligne = true
+			o.flash(centre, CLAIR, 30, 5)
+		end
+		if t > FIN and not fini then -- le dernier rayon, comme un diamant
+			fini = true
+			o.etoile(o.fixe(face * CFrame.new(-1.6, 1.7, 0)), CLAIR, 4, 13, 0.4, 0.35, 0.16)
+			o.emettre("lumiere", haut(centre + Vector3.new(0, 1.2, 0)), 24, true)
+			o.flash(centre, CLAIR, 36, 9)
+		end
+		-- il flotte, puis la lune l'aspire
+		local monte = 1.2 * o.sortie(math.min(1, t / 0.5))
+		local q = math.clamp((t - ALIGNE) / 0.5, 0, 1) ^ 2
+		local lune = (face * CFrame.new(0, 0, 1.5)).Position
+		for i, x in m do
+			local ici = CFrame.new(0, monte, 0) * x.cf
+			x.part.CFrame = CFrame.new(ici.Position:Lerp(lune, q)) * CFrame.Angles(0, q * (i % 3 - 1) * 2, q * (i % 5 - 2)) * ici.Rotation
+			x.part.Size = x.taille * (1 - 0.92 * q)
+			x.part.Transparency = if q >= 1 then 1 else 0
+		end
+	end)
+end
+
 -- Affiche l'effet. `perso` peut manquer (déjà supprimé) : on joue quand même les lumières.
 function Eliminations.jouer(effet: any, skin: string?, perso: Model?, position: Vector3)
 	local racine = perso and perso:FindFirstChild("HumanoidRootPart") :: BasePart?

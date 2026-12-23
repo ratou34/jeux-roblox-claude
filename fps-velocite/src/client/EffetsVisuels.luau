@@ -135,6 +135,14 @@ function EffetsVisuels.corde(style: any, depart: Attachment, bout: Attachment): 
 		for k = 1, MAX_MAILLONS do -- les feuilles, deux par deux
 			table.insert(maillons, maillon(if k % 4 < 2 then c1 else c1:Lerp(c2, 0.55), Vector3.new(0.17, 0.05, 0.5), Enum.Material.Neon))
 		end
+	elseif cle == "Constellation" then
+		for k = 1, 24 do -- une étoile, puis le trait qui la relie à la suivante
+			if k % 2 == 1 then
+				table.insert(maillons, maillon(if k % 3 == 0 then c1 else c2, Vector3.one * (if k % 4 == 1 then 0.34 else 0.2), Enum.Material.Neon, Enum.PartType.Ball))
+			else
+				table.insert(maillons, maillon(c1, Vector3.new(0.045, 0.045, 1), Enum.Material.Neon))
+			end
+		end
 	else
 		faisceaux = { faisceau(depart, bout, 0.18, c1, c1) }
 	end
@@ -199,6 +207,30 @@ RunService.RenderStepped:Connect(function()
 				m.Size = Vector3.new(0.07, 0.07, math.max(d, 0.05))
 				m.CFrame = if d > 0.01 then CFrame.lookAt((point + precedent) / 2, point) else LOIN
 				precedent = point
+			end
+			continue
+		end
+		if a.style == "Constellation" then
+			local nb = n // 2
+			local ecart = math.min(0.62, distance * 0.05)
+			local function etoile(i: number): Vector3 -- les étoiles ne sont pas en ligne : toujours au même endroit
+				if i > nb then
+					return q
+				end
+				local x = math.sin((i - 0.5) / nb * math.pi) * mou * 0.7
+				return (cf * CFrame.new(math.sin(i * 2.4) * ecart, math.cos(i * 1.7) * ecart + x, -distance * (i - 0.5) / nb)).Position
+			end
+			for k, m in a.maillons do
+				local i = (k + 1) // 2
+				local point = etoile(i)
+				if k % 2 == 1 then
+					m.CFrame = CFrame.new(point)
+					m.Transparency = 0.25 + 0.25 * math.sin(t * 5 + i * 1.9)
+				else
+					local d = etoile(i + 1) - point
+					m.Size = Vector3.new(0.045, 0.045, math.max(d.Magnitude, 0.05))
+					m.CFrame = if d.Magnitude > 0.01 then CFrame.lookAt(point + d / 2, point + d) else LOIN
+				end
 			end
 			continue
 		end
@@ -434,6 +466,48 @@ function EffetsVisuels.trainee(cle: any, racine: BasePart): Trainee?
 					* CFrame.Angles(0, 0, ang + (if x.cote > 0 then 0 else math.pi))
 					* CFrame.Angles(0, 0, -x.cote * dehors * (0.55 + math.sin(t * 3 + noeud) * 0.06))
 					* CFrame.new(0, 0.4 * taille, dehors * 0.04)
+			end
+		end
+	elseif def.cle == "Couronne" then
+		-- un disque noir, un cercle de feu et des rayons inégaux qui ondulent
+		local RAYONS, R = 22, 1.35
+		local disque = maillon(Color3.fromRGB(6, 6, 14), Vector3.new(0.1, R * 2, R * 2), Enum.Material.SmoothPlastic, Enum.PartType.Cylinder)
+		local feu = maillon(c1, Vector3.new(0.06, R * 2.2, R * 2.2), Enum.Material.Neon, Enum.PartType.Cylinder)
+		disque.Transparency, feu.Transparency = 1, 1
+		table.insert(objets, disque)
+		table.insert(objets, feu)
+		local rayons: { BasePart } = {}
+		for k = 1, RAYONS do
+			local p = maillon(if k % 2 == 0 then c2 else c1, Vector3.new(0.12, 0.8, 0.05), Enum.Material.Neon)
+			p.Transparency = 1
+			table.insert(objets, p)
+			table.insert(rayons, p)
+		end
+		ruban(0.5, 0.75, -0.7, sequence(c2, c1), 0.5, 0.4)
+		ruban(0.5, 0.75, 0.7, sequence(c2, c1), 0.5, 0.4)
+		souffle(ETINCELLE, sequence(BLANC, c2, c1), 0.4, 0.9, 26, 3, 1, 0.6)
+		local ouvert = 0
+		animer = function(force: number)
+			ouvert += (math.clamp(force * 1.5, 0, 1) - ouvert) * 0.12
+			local t = os.clock()
+			local base = racine.CFrame * CFrame.new(0, 0.75, 1)
+			if ouvert < 0.03 then
+				disque.CFrame, feu.CFrame = LOIN, LOIN
+				for _, p in rayons do
+					p.CFrame = LOIN
+				end
+				return
+			end
+			local r = R * ouvert
+			disque.Size, feu.Size = Vector3.new(0.1, r * 2, r * 2), Vector3.new(0.06, r * 2.2, r * 2.2)
+			disque.Transparency, feu.Transparency = 1 - ouvert, 1 - ouvert * 0.95
+			disque.CFrame = base * CFrame.Angles(0, math.pi / 2, 0)
+			feu.CFrame = disque.CFrame -- (plus fin et plus large : il ne dépasse que sur le bord)
+			for k, p in rayons do
+				local long = (if k % 5 == 0 then 1.5 elseif k % 2 == 0 then 0.9 else 0.5) * ouvert * (1 + 0.3 * math.sin(t * 7 + k * 1.7))
+				p.Size = Vector3.new(0.12, long, 0.05)
+				p.Transparency = 0.05 + 0.95 * (1 - ouvert)
+				p.CFrame = base * CFrame.Angles(0, 0, k / RAYONS * 2 * math.pi + t * 0.25) * CFrame.new(0, r * 1.12 + long / 2, 0)
 			end
 		end
 	elseif def.cle == "Echos" then

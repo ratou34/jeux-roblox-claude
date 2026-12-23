@@ -23,6 +23,7 @@ export type Objet = {
 	cle: string, -- id du skin ou du cosmétique
 	couleur: Color3,
 	couleur2: Color3,
+	collection: number?, -- objets de saison : quelle collection (les saisons en changent à tour de rôle, voir Saisons.luau)
 	saison: number?, -- ne s'achète pas : se gagne en finissant une saison à ce rang (numéro dans Rangs.liste) ou mieux
 }
 export type Coffre = { id: string, nom: string, prix: number, description: string, couleur: Color3, couleur2: Color3, chances: { [string]: number } }
@@ -56,7 +57,7 @@ end
 -- Cosmétiques (en plus des skins d'armes)
 --------------------------------------------------------------------------------
 
-type Cosmetique = { cle: string, nom: string, rarete: string, description: string, couleur: Color3, couleur2: Color3, saison: number? }
+type Cosmetique = { cle: string, nom: string, rarete: string, description: string, couleur: Color3, couleur2: Color3, saison: number?, collection: number? }
 
 local COSMETIQUES: { [string]: { Cosmetique } } = {
 	-- ce qui arrive aux adversaires que tu élimines
@@ -76,7 +77,8 @@ local COSMETIQUES: { [string]: { Cosmetique } } = {
 		{ cle = "Serpent", nom = "Serpent de lumière", rarete = "Mythique", description = "Un grand serpent d'étoiles l'encercle et l'avale.", couleur = rgb(60, 255, 190), couleur2 = rgb(255, 225, 120) },
 		{ cle = "Rituel", nom = "Sacrifice", rarete = "Ultime", description = "Un cercle rituel s'ouvre sous lui et l'aspire.", couleur = rgb(255, 20, 10), couleur2 = rgb(255, 130, 50) },
 		{ cle = "Horloge", nom = "Fin des temps", rarete = "Ultime", description = "Une horloge s'ouvre sous lui et arrête son temps.", couleur = rgb(255, 205, 110), couleur2 = rgb(120, 235, 255) },
-		{ cle = "Sacre", nom = "Sacre", rarete = "Légendaire", description = "Changé en statue de marbre, couronné de lauriers… puis brisé.", couleur = rgb(255, 200, 70), couleur2 = rgb(238, 236, 228), saison = 3 },
+		{ cle = "Sacre", nom = "Sacre", rarete = "Légendaire", description = "Changé en statue de marbre, couronné de lauriers… puis brisé.", couleur = rgb(255, 200, 70), couleur2 = rgb(238, 236, 228), saison = 3, collection = 1 },
+		{ cle = "Eclipse", nom = "Éclipse", rarete = "Légendaire", description = "La lune passe devant le soleil… et l'emporte avec elle.", couleur = rgb(255, 160, 50), couleur2 = rgb(255, 236, 196), saison = 3, collection = 2 },
 	},
 	-- la traînée derrière toi quand tu vas vite (vue par les autres)
 	trainee = {
@@ -92,7 +94,8 @@ local COSMETIQUES: { [string]: { Cosmetique } } = {
 		{ cle = "Ailes", nom = "Ailes de lumière", rarete = "Mythique", description = "Des ailes s'ouvrent dans ton dos quand tu vas vite.", couleur = rgb(255, 225, 130), couleur2 = rgb(120, 220, 255) },
 		{ cle = "Ombres", nom = "Ombres vivantes", rarete = "Ultime", description = "Des ombres rouges et noires te poursuivent.", couleur = rgb(160, 0, 20), couleur2 = rgb(12, 4, 8) },
 		{ cle = "Echos", nom = "Échos du temps", rarete = "Ultime", description = "Des copies de toi te suivent, un instant en retard.", couleur = rgb(80, 210, 255), couleur2 = rgb(255, 90, 210) },
-		{ cle = "Lauriers", nom = "Lauriers", rarete = "Ultime", description = "Une couronne de lauriers d'or s'ouvre dans ton dos.", couleur = rgb(255, 200, 70), couleur2 = rgb(255, 244, 200), saison = 5 },
+		{ cle = "Lauriers", nom = "Lauriers", rarete = "Ultime", description = "Une couronne de lauriers d'or s'ouvre dans ton dos.", couleur = rgb(255, 200, 70), couleur2 = rgb(255, 244, 200), saison = 5, collection = 1 },
+		{ cle = "Couronne", nom = "Couronne solaire", rarete = "Ultime", description = "Un soleil noir brûle dans ton dos.", couleur = rgb(255, 150, 40), couleur2 = rgb(255, 236, 196), saison = 5, collection = 2 },
 	},
 	-- la corde de ton grappin
 	corde = {
@@ -108,7 +111,8 @@ local COSMETIQUES: { [string]: { Cosmetique } } = {
 		{ cle = "Eclair", nom = "Éclair", rarete = "Mythique", description = "La foudre, tenue en laisse.", couleur = rgb(110, 170, 255), couleur2 = rgb(255, 255, 255) },
 		{ cle = "Comete", nom = "Pluie d'étoiles", rarete = "Mythique", description = "Des étoiles filent sans arrêt le long de la corde.", couleur = rgb(255, 220, 120), couleur2 = rgb(150, 120, 255) },
 		{ cle = "Infernal", nom = "Chaîne infernale", rarete = "Ultime", description = "Une chaîne brûlante, forgée tout en bas.", couleur = rgb(255, 30, 10), couleur2 = rgb(255, 150, 60) },
-		{ cle = "Branche", nom = "Branche d'or", rarete = "Mythique", description = "Une branche de laurier en or, feuille après feuille.", couleur = rgb(255, 200, 70), couleur2 = rgb(255, 244, 200), saison = 4 },
+		{ cle = "Branche", nom = "Branche d'or", rarete = "Mythique", description = "Une branche de laurier en or, feuille après feuille.", couleur = rgb(255, 200, 70), couleur2 = rgb(255, 244, 200), saison = 4, collection = 1 },
+		{ cle = "Constellation", nom = "Constellation", rarete = "Mythique", description = "Des étoiles reliées par un trait, comme sur une carte du ciel.", couleur = rgb(120, 165, 255), couleur2 = rgb(255, 240, 205), saison = 4, collection = 2 },
 	},
 }
 Economie.NOMS_TYPES = { skin = "Skin d'arme", elim = "Élimination", trainee = "Traînée", corde = "Grappin" } :: { [string]: string }
@@ -155,6 +159,7 @@ for _, genre in Economie.TYPES_COSMETIQUES do
 			couleur = c.couleur,
 			couleur2 = c.couleur2,
 			saison = c.saison,
+			collection = c.collection,
 		})
 	end
 end

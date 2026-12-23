@@ -9,7 +9,8 @@ date du 23 décembre, 5 h 15 (UTC), soit environ 7 heures de travail.
 - Modes **1V1** et **2V2**, en 5 manches gagnantes, avec **8 petites arènes** faites exprès.
 - Des **rangs** et des trophées, des cadeaux quand on monte de rang, et un **classement mondial**.
 - Des **saisons** d'un mois : à la fin, un cadeau selon ton meilleur rang, puis tu repars avec la moitié de tes trophées.
-- **3 objets de saison** qui ne s'achètent pas : l'élimination Sacre (rang Or), la corde Branche d'or (Platine) et la traînée Lauriers (Diamant).
+- **6 objets de saison** qui ne s'achètent pas, 3 par saison, à gagner aux rangs Or, Platine et Diamant. Une saison c'est
+  Sacre, Branche d'or et Lauriers ; la suivante Éclipse, Constellation et Couronne solaire.
 - On peut défier un ami, demander une **revanche**, et montrer un ennemi à son coéquipier (touche F).
 - On peut imposer **une arme à tout le monde** : duel au sniper, au fusil à pompe…
 - Ou une **arme surprise** : elle change à chaque manche, la même pour tous.
@@ -84,5 +85,5 @@ Pour chacun : dans Studio, **Importer 3D**, puis clic droit sur le modèle, **En
 
 ## Idées pour la suite
 
-- De nouveaux objets de saison, différents à chaque saison.
+- Une troisième collection d'objets de saison.
 - Alléger les façades des plus grandes cartes si ça rame sur téléphone.

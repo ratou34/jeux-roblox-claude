@@ -109,8 +109,9 @@ qui rapportent des Éclats la première fois). Les temps sont dans `src/shared/P
 - Une **manche** se gagne en éliminant l'équipe d'en face : pas de réapparition, pas de protection. On change de côté à
   chaque manche. Au bout d'une minute (1 min 15 en 2V2), c'est la **mort subite** : la vie de tout le monde descend.
 - **Premier à 5 manches** : la victoire donne des **trophées**, la défaite en retire. Les rangs sont dans `src/shared/Rangs.luau`.
-- **Objets de saison** : Sacre (rang Or), Branche d'or (Platine), Lauriers (Diamant). Ils ne s'achètent pas : on les reçoit en
-  finissant une saison à ce rang ou mieux (`saison = …` dans `src/shared/Economie.luau`).
+- **Objets de saison** : deux collections, à tour de rôle. Saisons impaires : Sacre (rang Or), Branche d'or (Platine), Lauriers
+  (Diamant). Saisons paires : Éclipse, Constellation, Couronne solaire. Ils ne s'achètent pas : on les reçoit en
+  finissant une saison à ce rang ou mieux (`saison = …`, `collection = …` dans `src/shared/Economie.luau`).
 - **Classement mondial** : menu, onglet CLASSEMENT, les 15 meilleurs joueurs (`src/server/Classement.luau`). Il se remplit
   quand le jeu est publié ; dans Studio, il montre seulement les joueurs présents.
 - **Revanche** : après un duel contre un vrai joueur, bouton REVANCHE. Si tout le monde dit oui (30 s), les mêmes équipes repartent.

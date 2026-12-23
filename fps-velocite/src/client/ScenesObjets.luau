@@ -302,6 +302,23 @@ function elim.Sacre(c, c2)
 	end
 end
 
+-- un soleil noir : le disque, son cercle de feu et des rayons inégaux (`cf` : face à la caméra)
+local function eclipse(cf: CFrame, r: number, c: Color3, c2: Color3)
+	P(TUBE, V(0.2, r * 2.24, r * 2.24), cf * CF(0, 0, 0.2) * A(0, math.pi / 2, 0), c2, true)
+	P(TUBE, V(0.3, r * 2, r * 2), cf * A(0, math.pi / 2, 0), rgb(8, 8, 18))
+	for k = 1, 30 do
+		local l = r * (if k % 5 == 0 then 0.85 elseif k % 2 == 0 then 0.5 else 0.3)
+		P(BLOC, V(r * 0.085, l, 0.1), cf * A(0, 0, k / 30 * 2 * math.pi) * CF(0, r * 1.15 + l / 2, 0.2), if k % 2 == 0 then c2 else c, true)
+	end
+end
+
+function elim.Eclipse(c, c2)
+	eclipse(CF(0, 0.1, 1.6), 2.15, c, c2)
+	personnage(CF(0, -0.2, 0) * A(0.1, 0.35, -0.08), 0.35, { peau = rgb(44, 42, 66), armure = rgb(26, 24, 44), visiere = c2 })
+	P(TUBE, V(0.12, 4.4, 4.4), CF(0, SOL - 0.1, 0) * A(0, 0, math.pi / 2), rgb(20, 18, 34))
+	anneau(CF(0, SOL, 0), 2.3, 0.14, c, 26, true)
+end
+
 function elim.Portail(c, c2)
 	local function portail(cf: CFrame, k: Color3)
 		P(TUBE, V(0.1, 5.2, 5.2), cf * A(0, 0, math.pi / 2), rgb(14, 16, 26))
@@ -533,6 +550,12 @@ function trainee.Lauriers(c, c2)
 	local cf = CF(0, -0.35, 0) * A(-0.15, math.pi + 0.35, 0)
 	personnage(cf, 0.5)
 	lauriers(cf * CF(0, 0.55, 1.1) * A(0, math.pi, 0), 2.6, 1.35, 9, c, c2)
+end
+
+function trainee.Couronne(c, c2)
+	local cf = CF(0, -0.35, 0) * A(-0.15, math.pi + 0.35, 0)
+	personnage(cf, 0.5)
+	eclipse(cf * CF(0, 0.75, 1.1), 1.75, c, c2)
 end
 
 function trainee.Ombres(c, c2)
@@ -769,6 +792,25 @@ function corde.Branche(c, c2)
 	crochet(c, c2, c)
 end
 
+function corde.Constellation(c, c2)
+	local points: { Vector3 } = {}
+	for i = 0, 8 do
+		local cf = sur(i / 8.4)
+		local e = if i == 0 then 0 else 1
+		table.insert(points, (cf * CF(0, math.cos(i * 1.7) * 0.75 * e, 0)).Position)
+	end
+	ligne(points, 0.1, c, true)
+	for i, p in points do
+		if i > 1 then
+			etoile(CF(p + V(0, 0, 0.3)) * A(0, 0, i * 0.35), if i % 3 == 0 then 0.75 elseif i % 2 == 0 then 0.52 else 0.36, if i % 3 == 0 then c2 else BLANC)
+		end
+	end
+	for i = 1, 9 do -- le ciel autour
+		P(BOULE, V(0.13, 0.13, 0.13), CF(-6 + i * 1.05, (if i % 2 == 0 then 2.1 else -2.4) + (i * 5 % 3) * 0.3, -0.5), if i % 3 == 0 then c2 else c, true)
+	end
+	crochet(c, c2)
+end
+
 function corde.Infernal(c, c2)
 	chaine(9, 1.72, 0.36, rgb(44, 24, 26), rgb(66, 30, 28), false, 0.5)
 	fil(0.3, c, true, 0.5)
@@ -809,7 +851,7 @@ function ScenesObjets.creer(sorte: string, cle: string, c: Color3, c2: Color3): 
 	if sorte == "elim" then
 		local recul = if cle == "Foudre" then 17.4 elseif cle == "Fusee" or cle == "Portail" then 16.8 else 15.6
 		cam = CFrame.lookAt(V(-1.6, 3.2, -recul), V(0, if cle == "Foudre" then 0.7 else 0, 0))
-	elseif sorte == "trainee" and (cle == "Ailes" or cle == "Lauriers") then
+	elseif sorte == "trainee" and (cle == "Ailes" or cle == "Lauriers" or cle == "Couronne") then
 		cam = CFrame.lookAt(V(0, 1.6, 15), V(0, 0.15, 0))
 	elseif sorte == "trainee" then
 		cam = CFrame.lookAt(V(-0.6, 1.6, 15), V(-1.1, -0.2, 0))

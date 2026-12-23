@@ -30,12 +30,23 @@ function Saisons.cadeau(trophees: number): Rangs.Cadeau
 	return CADEAUX[rang]
 end
 
--- Les objets réservés aux saisons (Economie.luau, `saison`) que ce record de trophées fait gagner
-function Saisons.objets(trophees: number): { string }
+-- Les objets de saison changent d'une saison à l'autre : deux collections, à tour de rôle
+local COLLECTIONS = 2
+function Saisons.collection(numero: number): number
+	return (numero - 1) % COLLECTIONS + 1
+end
+
+-- La prochaine saison (celle-ci comprise) où l'on peut gagner les objets de cette collection
+function Saisons.prochaine(collection: number, numero: number): number
+	return numero + (collection - Saisons.collection(numero)) % COLLECTIONS
+end
+
+-- Les objets réservés aux saisons (Economie.luau, `saison`) que ce record de trophées fait gagner à la fin de cette saison
+function Saisons.objets(trophees: number, numero: number): { string }
 	local _, rang = Rangs.de(trophees)
 	local liste: { string } = {}
 	for _, o in Economie.objets() do
-		if o.saison and rang >= o.saison then
+		if o.saison and rang >= o.saison and o.collection == Saisons.collection(numero) then
 			table.insert(liste, o.id)
 		end
 	end

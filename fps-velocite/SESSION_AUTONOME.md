@@ -139,6 +139,9 @@
   du test : direction vers la tête mais position sur le torse, un tir incohérent que le serveur refuse avec raison quand le bot est tout
   près. Test corrigé, puis 8 passages sur 8. Nouveau : quatre **phrases toutes faites** à l'écran de fin de duel (« Bien joué ! »…),
   affichées sous le nom chez tout le monde ; le client n'envoie qu'un numéro, vérifié et limité par le serveur ; les bots répondent.
+- **5 h 21** : deuxième collection d'objets de saison : élimination **Éclipse** (Or), corde **Constellation** (Platine), traînée **Couronne
+  solaire** (Diamant). Les collections alternent d'une saison à l'autre (`Saisons.collection`) ; l'arsenal et la fiche disent à quelle
+  saison chaque objet se gagne. Scènes et vignettes regardées en 3D, deux vignettes corrigées. Saisons, cosmétiques, économie : OK.
 - **Poids des cartes** : compté sur les vrais modèles (Temple 1,55 million de triangles, Toits 1,5). Presque tout vient
   des façades répétées. Pas touché : il faudrait réimporter des modèles, et le gain ne se mesure que dans Studio.
 

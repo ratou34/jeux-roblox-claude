@@ -203,7 +203,7 @@ local function verifierSaison(joueur: Player, d: Donnees): boolean
 		if cadeau.coffre then
 			d.coffres[cadeau.coffre] = (d.coffres[cadeau.coffre] or 0) + 1
 		end
-		for _, id in Saisons.objets(meilleur) do
+		for _, id in Saisons.objets(meilleur, fin.numero) do
 			if not possede(d, id) then
 				d.objets[id] = true
 				table.insert(fin.objets, id)

@@ -8,6 +8,7 @@ local Armes = require(ReplicatedStorage.Shared.Armes)
 local Assembleur = require(ReplicatedStorage.Shared.Assembleur)
 local Economie = require(ReplicatedStorage.Shared.Economie)
 local Rangs = require(ReplicatedStorage.Shared.Rangs)
+local Saisons = require(ReplicatedStorage.Shared.Saisons)
 local Sons = require(ReplicatedStorage.Shared.Sons)
 local ProfilLocal = require(script.Parent.ProfilLocal)
 local UI = require(script.Parent.UI)
@@ -137,7 +138,9 @@ function Fiche.creer(parent: Instance, position: UDim2, taille: UDim2, message: 
 				local rang = Rangs.liste[ob.saison].nom
 				principal:actif(false)
 				principal:texte(`RANG {UI.majuscules(rang)}`)
-				avis.Text = `Ne s'achète pas : finis une saison de duels au rang {rang} ou mieux.`
+				local actuelle = Saisons.numero(os.time())
+				local quand = Saisons.prochaine(ob.collection or 1, actuelle)
+				avis.Text = `Ne s'achète pas : finis {if quand == actuelle then "cette saison" else `la saison {quand}`} de duels au rang {rang} ou mieux.`
 			else
 				local prix, remise = ProfilLocal.prix(ob)
 				principal:actif(true)
