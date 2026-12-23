@@ -195,13 +195,19 @@ local function verifierSaison(joueur: Player, d: Donnees): boolean
 	end
 	local meilleur = math.max(stats.saison_max or 0, avant)
 	local duels = stats.saison_duels or 0
-	local fin: Saisons.Fin = { numero = stats.saison, meilleur = meilleur, avant = avant, apres = Saisons.repart(avant), eclats = 0 }
+	local fin: Saisons.Fin = { numero = stats.saison, meilleur = meilleur, avant = avant, apres = Saisons.repart(avant), eclats = 0, objets = {} }
 	if duels >= Saisons.DUELS_MINI then
 		local cadeau = Saisons.cadeau(meilleur)
 		fin.eclats, fin.coffre = cadeau.eclats, cadeau.coffre
 		d.eclats += cadeau.eclats
 		if cadeau.coffre then
 			d.coffres[cadeau.coffre] = (d.coffres[cadeau.coffre] or 0) + 1
+		end
+		for _, id in Saisons.objets(meilleur) do
+			if not possede(d, id) then
+				d.objets[id] = true
+				table.insert(fin.objets, id)
+			end
 		end
 	end
 	stats.saison, stats.trophees, stats.saison_max, stats.saison_duels = maintenant, fin.apres, fin.apres, 0
@@ -464,6 +470,8 @@ function ACTIONS.acheter(joueur, d, id)
 		return refus("Objet inconnu.")
 	elseif possede(d, o.id) then
 		return refus("Tu l'as déjà.")
+	elseif o.saison then
+		return refus("Il ne s'achète pas : il se gagne en fin de saison.")
 	end
 	local prix = Economie.prix(o)
 	for _, offre in Economie.offres(jour()) do

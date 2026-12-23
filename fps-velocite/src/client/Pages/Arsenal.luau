@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Armes = require(ReplicatedStorage.Shared.Armes)
 local Assembleur = require(ReplicatedStorage.Shared.Assembleur)
 local Economie = require(ReplicatedStorage.Shared.Economie)
+local Rangs = require(ReplicatedStorage.Shared.Rangs)
 local Fiche = require(script.Parent.Parent.Fiche)
 local ProfilLocal = require(script.Parent.Parent.ProfilLocal)
 local Icones = require(script.Parent.Parent.Icones)
@@ -83,6 +84,8 @@ function Arsenal.creer(parent: Frame, message: (string, Color3?) -> ())
 				elseif ProfilLocal.possede(ob.id) then
 					carte:etat("Possédé", UI.BLANC)
 					eus += 1
+				elseif ob.saison then
+					carte:etat(`Saison : {Rangs.liste[ob.saison].nom}`, UI.JAUNE)
 				else
 					carte:etat(`{UI.nombre((ProfilLocal.prix(ob)))} {Economie.SYMBOLE}`, UI.GRIS)
 				end

@@ -19,7 +19,7 @@ for _, c in E.coffres() do
 	for _, v in c.chances do somme += v end
 	verifier(math.abs(somme - 100) < 1e-6, `{c.nom} : les chances font {somme} %`)
 	local n, compte = 40000, {}
-	for _ = 1, n do local o = E.tirer(c, false, math.random) compte[o.rarete] = (compte[o.rarete] or 0) + 1 end
+	for _ = 1, n do local o = E.tirer(c, false, math.random) assert(not o.saison, "un objet de saison dans un coffre") compte[o.rarete] = (compte[o.rarete] or 0) + 1 end
 	local bon, texte = true, ""
 	for r, v in c.chances do
 		local vu = (compte[r] or 0) / n * 100
@@ -37,7 +37,7 @@ for j = 1, 60 do
 	local offres = E.offres(j)
 	assert(#offres == 6, #offres .. " offres")
 	local dedans = {}
-	for _, o in offres do assert(not dedans[o.objet.id], "offre en double") dedans[o.objet.id] = true vues[o.objet.id] = true assert(o.prix < E.prix(o.objet)) end
+	for _, o in offres do assert(not dedans[o.objet.id], "offre en double") dedans[o.objet.id] = true assert(not o.objet.saison, "un objet de saison en vente") vues[o.objet.id] = true assert(o.prix < E.prix(o.objet)) end
 	local d = E.defis(j) assert(#d == 3) assert(d[1].id ~= d[2].id and d[2].id ~= d[3].id and d[1].id ~= d[3].id) for _, x in d do defis[x.id] = true end
 end
 local nv, nd = 0, 0 for _ in vues do nv += 1 end for _ in defis do nd += 1 end

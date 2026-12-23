@@ -626,6 +626,59 @@ function EFFETS.Horloge(perso, centre, pieds)
 	end)
 end
 
+function EFFETS.Sacre(perso, centre, pieds)
+	local OR, CLAIR, MARBRE = rgb(255, 200, 70), rgb(255, 244, 200), rgb(238, 236, 228)
+	local DUREE, BRISE = 1.9, 1.35
+	local morceaux: { Morceau } = if perso then copier(perso, matiere(MARBRE, Enum.Material.Marble, 0)) else {}
+	-- deux branches de laurier poussent autour de lui, tournées vers celui qui regarde
+	local camera = workspace.CurrentCamera
+	local vers = if camera then (camera.CFrame.Position - centre) * Vector3.new(1, 0, 1) else Vector3.zAxis
+	local face = CFrame.lookAt(centre, centre + (if vers.Magnitude > 0.1 then vers else Vector3.zAxis))
+	for _, cote in { -1, 1 } do
+		for k = 0, 21 do
+			local noeud, dehors = k // 2, if k % 2 == 0 then 1 else -1
+			local ang = math.rad(-90 + cote * (10 + noeud * 14.5))
+			local eclat = Vector3.new(math.cos(ang), math.sin(ang), 0) * o.hasard(4, 9)
+			local base = CFrame.new(math.cos(ang) * 3.5, math.sin(ang) * 3.5 + 0.2, 0.4) * CFrame.Angles(0, 0, ang + (if cote > 0 then 0 else math.pi)) * CFrame.Angles(0, 0, -cote * dehors * 0.6)
+			o.ajouter("Bloc", if dehors > 0 then OR else CLAIR, DUREE, o.fixe(face), function(t: number, _: number): (CFrame, Vector3, number)
+				local pousse = o.sortie(math.clamp((t - 0.1 - noeud * 0.05) / 0.25, 0, 1))
+				local vole = math.max(0, t - BRISE)
+				return CFrame.new(eclat * vole + Vector3.new(0, -7 * vole * vole, 0)) * base * CFrame.Angles(0, vole * 9, 0) * CFrame.new(0, 0.6 * pousse, 0), Vector3.new(0.5, 1.4, 0.12) * pousse, if pousse <= 0 then 1 else math.clamp(vole / (DUREE - BRISE), 0, 1)
+			end)
+		end
+	end
+	-- la couronne descend et se pose sur sa tête
+	local tete = centre + Vector3.new(0, 2.35, 0)
+	for k = 1, 10 do
+		local ang = k / 10 * 2 * math.pi
+		local pointe = k % 2 == 0
+		o.ajouter("Bloc", if pointe then CLAIR else OR, DUREE, o.fixe(CFrame.new(tete)), function(t: number, _: number): (CFrame, Vector3, number)
+			local q = o.sortie(math.clamp((t - 0.35) / 0.4, 0, 1))
+			local vole = math.max(0, t - BRISE)
+			return CFrame.new(0, 4 * (1 - q) + 5 * vole, 0) * CFrame.Angles(0, ang + (1 - q) * 4 + vole * 5, 0) * CFrame.new(0, if pointe then 0.18 else 0, 0.8), Vector3.new(0.54, if pointe then 0.85 else 0.42, 0.12), if t < 0.3 then 1 else math.clamp(vole / (DUREE - BRISE), 0, 1)
+		end)
+	end
+	o.anneau(o.fixe(haut(pieds + Vector3.new(0, 0.1, 0))), OR, 0.6, 4.2, 0.16, 0.6, 24)
+	o.flash(centre, OR, 26, 6)
+	local brise = false
+	scene(DUREE, morceaux, function(t: number, _: number, m: { Morceau })
+		if t > BRISE and not brise then
+			brise = true
+			o.etoile(o.fixe(face), CLAIR, 5, 12, 0.4, 0.4, 0.16)
+			o.anneau(o.fixe(haut(pieds + Vector3.new(0, 0.3, 0))), CLAIR, 0.8, 8, 0.2, 0.45, 26)
+			o.emettre("paillettes", haut(centre), 40, true)
+			o.flash(centre, CLAIR, 34, 8)
+		end
+		local q = math.max(0, t - BRISE)
+		for i, x in m do
+			local dehors = (x.cf.Position - centre) * Vector3.new(1, 0.4, 1) * 6
+			local y = math.max(pieds.Y + 0.3 - x.cf.Position.Y, dehors.Y * q + 5 * q - 34 * q * q)
+			x.part.CFrame = CFrame.new(dehors.X * q, y, dehors.Z * q) * x.cf * CFrame.Angles(q * (i % 5 - 2) * 3, 0, q * (i % 3 - 1) * 4)
+			x.part.Transparency = math.clamp((q - 0.25) / 0.3, 0, 1)
+		end
+	end)
+end
+
 -- Affiche l'effet. `perso` peut manquer (déjà supprimé) : on joue quand même les lumières.
 function Eliminations.jouer(effet: any, skin: string?, perso: Model?, position: Vector3)
 	local racine = perso and perso:FindFirstChild("HumanoidRootPart") :: BasePart?

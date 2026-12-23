@@ -441,10 +441,19 @@ function Bots.ajouter(duel: PourDuel?): Instance
 	for _, arme in Armes.ORDRE do
 		bot:SetAttribute("Skin_" .. arme, skinAuHasard())
 	end
-	local elims = Economie.cosmetiques("elim")
+	local function courants(genre: string) -- (jamais ceux des saisons : il faut les avoir gagnés)
+		local liste = {}
+		for _, c in Economie.cosmetiques(genre) do
+			if not c.saison then
+				table.insert(liste, c)
+			end
+		end
+		return liste
+	end
+	local elims = courants("elim")
 	bot:SetAttribute("Cosmetique_elim", if #elims > 0 and alea:NextNumber() < 0.6 then elims[alea:NextInteger(1, #elims)].cle else "")
 	for _, genre in { "trainee", "corde" } do
-		local liste = Economie.cosmetiques(genre)
+		local liste = courants(genre)
 		bot:SetAttribute("Cosmetique_" .. genre, if #liste > 0 and alea:NextNumber() < 0.45 then liste[alea:NextInteger(1, #liste)].cle else "")
 	end
 	local stats = Instance.new("Folder")

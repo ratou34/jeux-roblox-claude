@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Armes = require(ReplicatedStorage.Shared.Armes)
 local Assembleur = require(ReplicatedStorage.Shared.Assembleur)
 local Economie = require(ReplicatedStorage.Shared.Economie)
+local Rangs = require(ReplicatedStorage.Shared.Rangs)
 local Sons = require(ReplicatedStorage.Shared.Sons)
 local ProfilLocal = require(script.Parent.ProfilLocal)
 local UI = require(script.Parent.UI)
@@ -57,7 +58,9 @@ function Fiche.creer(parent: Instance, position: UDim2, taille: UDim2, message: 
 			end
 			local ob = objet
 			local possede = ob == nil or ProfilLocal.possede(ob.id)
-			if ob and not possede then
+			if ob and ob.saison and not possede then
+				return
+			elseif ob and not possede then
 				local prix = ProfilLocal.prix(ob)
 				if ProfilLocal.eclats() < prix then
 					Sons.jouer("vide", { groupe = "Interface" })
@@ -130,6 +133,11 @@ function Fiche.creer(parent: Instance, position: UDim2, taille: UDim2, message: 
 				principal:actif(true)
 				principal:couleur(UI.BLANC)
 				principal:texte("ÉQUIPER")
+			elseif ob.saison then
+				local rang = Rangs.liste[ob.saison].nom
+				principal:actif(false)
+				principal:texte(`RANG {UI.majuscules(rang)}`)
+				avis.Text = `Ne s'achète pas : finis une saison de duels au rang {rang} ou mieux.`
 			else
 				local prix, remise = ProfilLocal.prix(ob)
 				principal:actif(true)

@@ -130,6 +130,11 @@ function EffetsVisuels.corde(style: any, depart: Attachment, bout: Attachment): 
 		for k = 1, 16 do
 			table.insert(maillons, maillon(if k % 2 == 0 then c1 else BLANC, Vector3.new(0.16, 0.16, if k % 2 == 0 then 0.9 else 0.16), Enum.Material.Neon))
 		end
+	elseif cle == "Branche" then
+		faisceaux = { faisceau(depart, bout, 0.09, c1, c2) }
+		for k = 1, MAX_MAILLONS do -- les feuilles, deux par deux
+			table.insert(maillons, maillon(if k % 4 < 2 then c1 else c1:Lerp(c2, 0.55), Vector3.new(0.17, 0.05, 0.5), Enum.Material.Neon))
+		end
 	else
 		faisceaux = { faisceau(depart, bout, 0.18, c1, c1) }
 	end
@@ -214,7 +219,13 @@ RunService.RenderStepped:Connect(function()
 			end
 			local x = math.sin(d / distance * math.pi) * mou * 0.7
 			local pose = cf * CFrame.new(0, x, -d)
-			if a.style == "Vertebres" then
+			if a.style == "Branche" then
+				-- une paire de feuilles, une de chaque côté, qui pointent vers le crochet
+				local cote = if k % 2 == 0 then 1 else -1
+				local loin = ((k + 1) // 2 * 2 - 1.5) * pas
+				local tige = cf * CFrame.new(0, math.sin(loin / distance * math.pi) * mou * 0.7, -loin)
+				m.CFrame = tige * CFrame.Angles(0, 0, 0.5 + math.sin(t * 3 + k // 2) * 0.12) * CFrame.Angles(0, -cote * 0.62, 0) * CFrame.new(0, 0, -0.26)
+			elseif a.style == "Vertebres" then
 				m.CFrame = pose * CFrame.Angles(0, 0, math.sin(t * 2 + k * 0.35) * 0.35)
 			elseif a.style == "Adn" then
 				local tour = CFrame.Angles(0, 0, d * 0.9 + t * 2.5)
@@ -384,6 +395,45 @@ function EffetsVisuels.trainee(cle: any, racine: BasePart): Trainee?
 					* CFrame.Angles(0, 0, -x.cote * (math.rad(48) - eventail))
 					* CFrame.Angles(0, x.cote * math.rad(90 - 22 * ouvert), 0)
 					* CFrame.new(0, x.k * -0.05, x.p.Size.Z / 2 + 0.15)
+			end
+		end
+	elseif def.cle == "Lauriers" then
+		-- deux branches de feuilles partent du bas et se rejoignent presque en haut, comme sur une médaille
+		local feuilles: { { p: BasePart, cote: number, k: number } } = {}
+		for _, cote in { -1, 1 } do
+			for k = 0, 17 do -- à chaque nœud : une feuille dehors, une feuille dedans
+				local p = maillon(if k % 2 == 0 then c1 else c1:Lerp(c2, 0.6), Vector3.new(0.3, 0.9, 0.06), Enum.Material.Neon)
+				p.Transparency = 1
+				table.insert(objets, p)
+				table.insert(feuilles, { p = p, cote = cote, k = k })
+			end
+		end
+		ruban(0.5, 0.75, -0.7, sequence(c2, c1), 0.5, 0.4)
+		ruban(0.5, 0.75, 0.7, sequence(c2, c1), 0.5, 0.4)
+		souffle(ETINCELLE, sequence(BLANC, c2, c1), 0.35, 1, 24, -3, 1, 0.4)
+		local ouvert = 0
+		animer = function(force: number)
+			ouvert += (math.clamp(force * 1.5, 0, 1) - ouvert) * 0.12
+			local t = os.clock()
+			for _, x in feuilles do
+				local noeud = x.k // 2
+				-- les feuilles poussent l'une après l'autre, du bas vers le haut
+				local pousse = math.clamp(ouvert * 2.2 - noeud * 0.13, 0, 1)
+				if pousse < 0.03 then
+					x.p.CFrame = LOIN
+					continue
+				end
+				local ang = math.rad(-90 + x.cote * (12 + noeud * 17.5))
+				local dehors = if x.k % 2 == 0 then 1 else -1
+				local taille = (1 - noeud * 0.045) * pousse
+				x.p.Size = Vector3.new(0.3 * taille, 0.92 * taille, 0.06)
+				x.p.Transparency = 0.08 + 0.92 * (1 - pousse)
+				x.p.CFrame = racine.CFrame
+					* CFrame.new(0, 0.55, 0.95)
+					* CFrame.new(math.cos(ang) * 1.85, math.sin(ang) * 1.85, 0)
+					* CFrame.Angles(0, 0, ang + (if x.cote > 0 then 0 else math.pi))
+					* CFrame.Angles(0, 0, -x.cote * dehors * (0.55 + math.sin(t * 3 + noeud) * 0.06))
+					* CFrame.new(0, 0.4 * taille, dehors * 0.04)
 			end
 		end
 	elseif def.cle == "Echos" then

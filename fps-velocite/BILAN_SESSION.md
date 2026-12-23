@@ -1,7 +1,7 @@
 # Bilan de la session — VÉLOCITÉ
 
 Travail commencé le 22 décembre à 22 h 16 (UTC). Ce bilan est mis à jour au fur et à mesure ; la dernière mise à jour
-date du 23 décembre, 2 h 15 (UTC), soit environ 4 heures de travail.
+date du 23 décembre, 4 h 08 (UTC), soit environ 6 heures de travail.
 
 ## Ce qui est nouveau dans le jeu
 
@@ -9,6 +9,7 @@ date du 23 décembre, 2 h 15 (UTC), soit environ 4 heures de travail.
 - Modes **1V1** et **2V2**, en 5 manches gagnantes, avec **8 petites arènes** faites exprès.
 - Des **rangs** et des trophées, des cadeaux quand on monte de rang, et un **classement mondial**.
 - Des **saisons** d'un mois : à la fin, un cadeau selon ton meilleur rang, puis tu repars avec la moitié de tes trophées.
+- **3 objets de saison** qui ne s'achètent pas : l'élimination Sacre (rang Or), la corde Branche d'or (Platine) et la traînée Lauriers (Diamant).
 - On peut défier un ami, demander une **revanche**, et montrer un ennemi à son coéquipier (touche F).
 - On peut imposer **une arme à tout le monde** : duel au sniper, au fusil à pompe…
 - À la fin, on revoit **l'action finale au ralenti**.
@@ -34,7 +35,7 @@ date du 23 décembre, 2 h 15 (UTC), soit environ 4 heures de travail.
 - Le jeu se joue au **téléphone** et à la **manette**, même dans les menus.
 - La qualité baisse toute seule si le jeu rame.
 - La sauvegarde réessaie si elle échoue.
-- Une **faille de triche** est fermée : on pouvait toucher n'importe qui à travers les murs avec un faux message.
+- Deux **failles de triche** sont fermées : avec un faux message, on pouvait toucher n'importe qui, même à travers les murs.
 - En 2V2, la touche F montre bien l'ennemi visé, même de tout près (avant : parfois le mur derrière lui).
 - L'Éventail élimine enfin d'un seul tir quand on est collé à l'ennemi (avant, il lui laissait 1 point de vie).
 
@@ -77,5 +78,5 @@ Pour chacun : dans Studio, **Importer 3D**, puis clic droit sur le modèle, **En
 
 ## Idées pour la suite
 
-- Un skin réservé aux meilleurs de chaque saison.
+- De nouveaux objets de saison, différents à chaque saison.
 - Alléger les façades des plus grandes cartes si ça rame sur téléphone.

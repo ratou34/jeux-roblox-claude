@@ -3,6 +3,7 @@
 -- on repart avec la moitié de ses trophées. Le classement mondial recommence de zéro.
 -- Les cadeaux de rang déjà reçus, les skins et les Éclats ne bougent jamais.
 
+local Economie = require(script.Parent.Economie)
 local Rangs = require(script.Parent.Rangs)
 
 local Saisons = {}
@@ -11,7 +12,7 @@ Saisons.DUELS_MINI = 3 -- il faut avoir joué au moins ce nombre de duels pour r
 local PREMIERE = 2026 * 12 + 12 -- décembre 2026 : saison 1
 
 -- Ce que montre l'écran de fin de saison
-export type Fin = { numero: number, meilleur: number, avant: number, apres: number, eclats: number, coffre: string? }
+export type Fin = { numero: number, meilleur: number, avant: number, apres: number, eclats: number, coffre: string?, objets: { string } }
 
 -- un par rang, dans l'ordre de Rangs.liste
 local CADEAUX: { Rangs.Cadeau } = {
@@ -27,6 +28,18 @@ local CADEAUX: { Rangs.Cadeau } = {
 function Saisons.cadeau(trophees: number): Rangs.Cadeau
 	local _, rang = Rangs.de(trophees)
 	return CADEAUX[rang]
+end
+
+-- Les objets réservés aux saisons (Economie.luau, `saison`) que ce record de trophées fait gagner
+function Saisons.objets(trophees: number): { string }
+	local _, rang = Rangs.de(trophees)
+	local liste: { string } = {}
+	for _, o in Economie.objets() do
+		if o.saison and rang >= o.saison then
+			table.insert(liste, o.id)
+		end
+	end
+	return liste
 end
 
 -- Le numéro de la saison à cette date (os.time), au calendrier universel : la même pour tout le monde

@@ -120,6 +120,9 @@
 - **3 h 41** : le faux Roblox signale maintenant ce que le vrai ne saurait ni envoyer ni sauvegarder (tables mélangées, objets
   dans une sauvegarde…) : rien de tel trouvé dans les 9 tests relancés. Le test 2V2 ratait parfois, car le bot coéquipier se faisait
   éliminer pendant l'attente : test corrigé et rendu plus strict, 12 fois sur 12.
+- **4 h 08** : trois objets réservés aux saisons (Sacre, Branche d'or, Lauriers) : ni en vente, ni dans les coffres, ni sur les bots ;
+  donnés en fin de saison selon le meilleur rang. Un test ne peut plus s'arrêter au milieu sans erreur (`F.demander`).
+  Suite complète juste avant : 51 sur 51. Après : 9 tests relancés, tous réussis (partie complète comprise).
 - **Poids des cartes** : compté sur les vrais modèles (Temple 1,55 million de triangles, Toits 1,5). Presque tout vient
   des façades répétées. Pas touché : il faudrait réimporter des modèles, et le gain ne se mesure que dans Studio.
 

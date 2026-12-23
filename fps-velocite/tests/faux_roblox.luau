@@ -367,7 +367,16 @@ function Faux.creer(chemin)
 	function M.FireServer(r, ...) local a = envoi(r.Name, ...) task.defer(function() F.messages = (F.messages or 0) + 1 sig(r, "OnServerEvent"):tirer(F.joueur, table.unpack(a, 1, a.n)) end) end
 	function M.FireClient(r, j, ...) assert(donnees[j].classe == "Player") if j ~= F.joueur then local l = F.recus or {} F.recus = l table.insert(l, { j, r.Name, table.unpack(envoi(r.Name, ...)) }) return end local a = envoi(r.Name, ...) task.defer(function() sig(r, "OnClientEvent"):tirer(table.unpack(a, 1, a.n)) end) end
 	function M.FireAllClients(r, ...) local a = envoi(r.Name, ...) task.defer(function() sig(r, "OnClientEvent"):tirer(table.unpack(a, 1, a.n)) end) end
-	function M.InvokeServer(r, ...) local a = envoi(r.Name, ...) task.wait(0.05) return table.unpack(envoi(r.Name .. " (réponse)", donnees[r].props.OnServerInvoke(F.joueur, table.unpack(a, 1, a.n)))) end
+	-- (un test qui se mettrait lui-même en pause s'arrêterait là, sans erreur : il passe par F.demander)
+	local filDuTest = coroutine.running()
+	function F.demander(r, ...)
+		local a, rep = table.pack(...), nil
+		task.spawn(function() rep = table.pack(r:InvokeServer(table.unpack(a, 1, a.n))) end)
+		F.avancer(0.2)
+		assert(rep, `{r.Name} : pas de réponse`)
+		return table.unpack(rep, 1, rep.n)
+	end
+	function M.InvokeServer(r, ...) if coroutine.running() == filDuTest then error("dans un test : F.demander(remote, …), pas InvokeServer", 2) end local a = envoi(r.Name, ...) task.wait(0.05) return table.unpack(envoi(r.Name .. " (réponse)", donnees[r].props.OnServerInvoke(F.joueur, table.unpack(a, 1, a.n)))) end
 
 	----------------------------------------------------------------------------
 	-- Le jeu, chargé depuis le vrai fichier

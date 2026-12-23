@@ -269,6 +269,39 @@ function elim.StatueOr(c, c2)
 	etoile(CF(2, 0.8, -1), 0.5, c2)
 end
 
+-- une couronne de laurier dans le plan XY : deux branches ouvertes en haut, une feuille dehors et une dedans
+local function lauriers(cf: CFrame, r: number, l: number, noeuds: number, c: Color3, c2: Color3)
+	for _, cote in { -1, 1 } do
+		for k = 0, noeuds * 2 - 1 do
+			local noeud, dehors = k // 2, if k % 2 == 0 then 1 else -1
+			local ang = math.rad(-90 + cote * (10 + noeud * 150 / noeuds))
+			local f = cf * CF(math.cos(ang) * r, math.sin(ang) * r, 0) * A(0, 0, ang + (if cote > 0 then 0 else math.pi)) * A(0, 0, -cote * dehors * 0.6) * CF(0, l * 0.42, dehors * 0.05)
+			P(BLOC, V(l * 0.3, l * 0.7, 0.14), f, if dehors > 0 then c else c2, true)
+			P(BLOC, V(l * 0.21, l * 0.21, 0.13), f * CF(0, l * 0.35, 0) * A(0, 0, math.pi / 4), if dehors > 0 then c else c2, true)
+		end
+	end
+end
+
+local function couronne(cf: CFrame, r: number, c: Color3, c2: Color3)
+	anneau(cf, r, 0.34, c, 14)
+	for k = 1, 7 do
+		local f = cf * A(0, k / 7 * 2 * math.pi, 0) * CF(0, 0.42, r)
+		P(BLOC, V(0.36, 0.6, 0.2), f, c)
+		P(BOULE, V(0.24, 0.24, 0.24), f * CF(0, 0.4, 0), c2, true)
+	end
+end
+
+function elim.Sacre(c, c2)
+	lauriers(CF(0, -0.1, 0.6), 3.15, 1.35, 9, c, rgb(255, 236, 170))
+	personnage(CF(0, -0.25, 0) * A(0, 0.3, 0), 0.25, { peau = c2, armure = rgb(208, 205, 196), visiere = c })
+	P(TUBE, V(0.5, 3.4, 3.4), CF(0, SOL - 0.2, 0) * A(0, 0, math.pi / 2), rgb(150, 148, 142))
+	couronne(CF(0, 2.15, 0) * A(-0.12, 0.3, 0), 0.62, c, rgb(255, 244, 200))
+	for i, e in { { 0.75, 0.9 }, { -0.6, 0.2 }, { 0.3, -0.7 } } do -- les fissures
+		barre(V(e[1], e[2], -0.75), V(e[1] - 0.45, e[2] - 0.55, -0.78), 0.09, rgb(120, 116, 108))
+		barre(V(e[1] - 0.45, e[2] - 0.55, -0.78), V(e[1] - 0.2 * i, e[2] - 1, -0.76), 0.07, rgb(120, 116, 108))
+	end
+end
+
 function elim.Portail(c, c2)
 	local function portail(cf: CFrame, k: Color3)
 		P(TUBE, V(0.1, 5.2, 5.2), cf * A(0, 0, math.pi / 2), rgb(14, 16, 26))
@@ -496,6 +529,12 @@ function trainee.Ailes(c, c2)
 	end
 end
 
+function trainee.Lauriers(c, c2)
+	local cf = CF(0, -0.35, 0) * A(-0.15, math.pi + 0.35, 0)
+	personnage(cf, 0.5)
+	lauriers(cf * CF(0, 0.55, 1.1) * A(0, math.pi, 0), 2.6, 1.35, 9, c, c2)
+end
+
 function trainee.Ombres(c, c2)
 	coureur({ peau = rgb(196, 200, 212), visiere = rgb(255, 40, 40) })
 	for i = 1, 3 do
@@ -718,6 +757,18 @@ function corde.Comete(c, c2)
 	crochet(c, c2)
 end
 
+function corde.Branche(c, c2)
+	fil(0.2, rgb(214, 150, 40), false, 0.6)
+	for i = 0, 25 do
+		local cote = if i % 2 == 0 then 1 else -1
+		local f = sur((i // 2 + 0.6) / 13.4, 0.6) * A(0, 0, cote * 0.72) * CF(0.6, 0, cote * 0.06)
+		local couleur = if i % 4 < 2 then c else c2
+		P(BLOC, V(0.95, 0.4, 0.14), f, couleur, true)
+		P(BLOC, V(0.29, 0.29, 0.13), f * CF(0.47, 0, 0) * A(0, 0, math.pi / 4), couleur, true)
+	end
+	crochet(c, c2, c)
+end
+
 function corde.Infernal(c, c2)
 	chaine(9, 1.72, 0.36, rgb(44, 24, 26), rgb(66, 30, 28), false, 0.5)
 	fil(0.3, c, true, 0.5)
@@ -758,7 +809,7 @@ function ScenesObjets.creer(sorte: string, cle: string, c: Color3, c2: Color3): 
 	if sorte == "elim" then
 		local recul = if cle == "Foudre" then 17.4 elseif cle == "Fusee" or cle == "Portail" then 16.8 else 15.6
 		cam = CFrame.lookAt(V(-1.6, 3.2, -recul), V(0, if cle == "Foudre" then 0.7 else 0, 0))
-	elseif sorte == "trainee" and cle == "Ailes" then
+	elseif sorte == "trainee" and (cle == "Ailes" or cle == "Lauriers") then
 		cam = CFrame.lookAt(V(0, 1.6, 15), V(0, 0.15, 0))
 	elseif sorte == "trainee" then
 		cam = CFrame.lookAt(V(-0.6, 1.6, 15), V(-1.1, -0.2, 0))

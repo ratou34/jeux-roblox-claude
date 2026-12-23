@@ -33,6 +33,7 @@ do
 	local avant, bon = 0, true
 	for _, r in R.liste do local c = S.cadeau(r.mini) bon = bon and c ~= nil and c.eclats > avant avant = c.eclats end
 	verifier(bon, "un cadeau par rang, de plus en plus gros")
+	verifier(#S.objets(299) == 0 and table.concat(S.objets(300), " ") == "elim:Sacre" and #S.objets(540) == 2 and #S.objets(5000) == 3, "les objets de saison : Or, Platine, Diamant")
 end
 
 print("Une sauvegarde d'avant les saisons")
@@ -40,17 +41,28 @@ local F, P = demarrer(le(2026, 12, 23))
 P.fixer(F.joueur, "trophees", 700) P.fixer(F.joueur, "rang_recompense", 4) P.envoyer(F.joueur) partir(F)
 local cle = next(magasin)
 magasin[cle].stats.saison = nil magasin[cle].stats.saison_max = nil magasin[cle].stats.saison_duels = nil
-F, P = demarrer(le(2026, 12, 24))
+local photoAvant, ecrireAvant
+F, P, photoAvant, ecrireAvant = demarrer(le(2026, 12, 24), if process.args[2] and process.args[2] ~= "-" then (process.args[2]:gsub("%.json$", "_avant.json")) else nil)
 local d = P.donnees(F.joueur)
 verifier(d.stats.trophees == 700 and d.stats.saison == 1 and d.stats.saison_max == 700 and not vu(F, "TERMINÉE"), "elle garde ses trophées et entre dans la saison en cours")
 F.cliquer("CLASSEMENT") F.avancer(0.3)
 verifier(vu(F, "Saison 1 : encore 8 jours") and vu(F, "+500"), "le classement dit quand la saison finit, et le cadeau prévu")
 
+print("Les objets de saison avant de les gagner")
+local boutique = F.service("ReplicatedStorage").Remotes.Boutique
+d.eclats += 50000
+local r = F.demander(boutique, "acheter", "trainee:Lauriers")
+verifier(not r.ok and not d.objets["trainee:Lauriers"] and d.eclats > 50000, "ils ne s'achètent pas : " .. r.message)
+r = F.demander(boutique, "equiper", "trainee", "Lauriers") verifier(not r.ok, "ni ne s'équipent sans les avoir")
+F.cliquer("ARSENAL") F.avancer(0.5) F.cliquer("TRAÎNÉE") F.avancer(0.3) verifier(vu(F, "Saison : Diamant"), "l'arsenal dit comment les gagner")
+F.cliquer("Lauriers") F.avancer(0.3) verifier(vu(F, "RANG DIAMANT") and vu(F, "Ne s'achète pas"), "la fiche aussi, sans bouton ACHETER")
+if photoAvant then photoAvant("arsenal_saison") end
+
 print("Fin de saison")
 P.fixer(F.joueur, "trophees", 860) P.fixer(F.joueur, "trophees", 820) -- monté en Diamant, redescendu en Platine
 for _ = 1, 3 do P.compter(F.joueur, "duels") end
 local eclats, forge = d.eclats, d.coffres.Forge or 0
-partir(F)
+partir(F) ecrireAvant()
 local photo, ecrire
 F, P, photo, ecrire = demarrer(le(2027, 1, 4), if process.args[2] ~= "-" then process.args[2] else nil)
 d = P.donnees(F.joueur)
@@ -58,6 +70,8 @@ verifier(d.stats.trophees == 410 and d.stats.saison == 2 and d.stats.saison_max 
 verifier(d.eclats == eclats + 750 and (d.coffres.Forge or 0) == forge + 1, "le cadeau suit le meilleur rang de la saison (Diamant), même redescendu")
 verifier(d.stats.rang_recompense == 4, "les cadeaux de rang déjà reçus ne se redonnent pas")
 verifier(vu(F, "SAISON 1 TERMINÉE") and vu(F, "Diamant") and vu(F, "+750") and vu(F, "410 trophées"), "l'écran de fin de saison raconte tout") photo("saison")
+verifier(d.objets["elim:Sacre"] and d.objets["corde:Branche"] and d.objets["trainee:Lauriers"] and vu(F, "Élimination Sacre") and vu(F, "Traînée Lauriers"), "les trois objets de saison sont gagnés et annoncés")
+verifier(F.demander(F.service("ReplicatedStorage").Remotes.Boutique, "equiper", "trainee", "Lauriers").ok, "et on peut les équiper")
 verifier(F.classementOuvert == "VelociteTrophees2", "le classement mondial repart de zéro")
 F.cliquer("CONTINUER") F.avancer(0.5) verifier(not vu(F, "SAISON 1 TERMINÉE"), "on le ferme")
 P.envoyer(F.joueur) F.avancer(0.5) verifier(not vu(F, "SAISON 1 TERMINÉE"), "il ne revient pas")
@@ -65,6 +79,7 @@ F.cliquer("CLASSEMENT") F.avancer(0.3) verifier(vu(F, "Testeur") and not vu(F, "
 eclats = d.eclats partir(F) ecrire()
 F, P = demarrer(le(2027, 1, 5)) d = P.donnees(F.joueur)
 verifier(d.eclats == eclats and d.stats.trophees == 410 and not vu(F, "TERMINÉE"), "en revenant : pas de deuxième cadeau, rien de perdu en plus")
+verifier(d.objets["trainee:Lauriers"] and d.equipe.trainee == "Lauriers", "les objets gagnés sont gardés, et restent équipés")
 partir(F)
 
 print("Longue absence, sans jouer")
