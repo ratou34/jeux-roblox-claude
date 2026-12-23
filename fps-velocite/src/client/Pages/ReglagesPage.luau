@@ -137,10 +137,12 @@ function ReglagesPage.creer(parent: Frame)
 		return string.format("%.2f", v)
 	end
 	section("COMMANDES")
-	curseur("Sensibilité de la souris", 0.2, 3, 0.05, "sensibilite", decimal)
+	curseur("Sensibilité", 0.2, 3, 0.05, "sensibilite", decimal)
 	curseur("Sensibilité en visant", 0.3, 1.5, 0.05, "sensibiliteVisee", decimal)
 	interrupteur("Sprint automatique", "Sans ça, il faut tenir Maj pour courir", "sprintAuto")
 	interrupteur("Aide à la visée en l'air", "Garde le viseur posé sur l'adversaire pendant un saut", "aideAir")
+	interrupteur("Aide à la visée au sol", "Seulement à la manette et au téléphone", "aideManette")
+	interrupteur("Vibrations de la manette", nil, "vibrations")
 	section("IMAGE")
 	curseur("Champ de vision", 70, 110, 1, "fov", function(v)
 		return `{math.floor(v + 0.5)}°`

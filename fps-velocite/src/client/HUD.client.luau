@@ -25,6 +25,7 @@ local Reglages = require(script.Parent.Reglages)
 local Scores = require(script.Parent.Scores)
 local Icones = require(script.Parent.Icones)
 local UI = require(script.Parent.UI)
+local Vibrations = require(script.Parent.Vibrations)
 local Viseur = require(script.Parent.Viseur)
 
 local joueur = Players.LocalPlayer
@@ -603,6 +604,9 @@ Remotes.Touche.OnClientEvent:Connect(function(degats: number, tete: boolean, eli
 	end
 	local t = os.clock()
 	toucheA, toucheForte = t, elimine
+	if elimine then
+		Vibrations.choc(0.55, 0.9, 0.2)
+	end
 	Sons.jouer(if elimine then "elimination" elseif tete then "touche_tete" else "touche", { groupe = "Interface", variation = if elimine then 0 else 0.05 })
 	cumulDegats = if t - cumulA < 0.9 then cumulDegats + degats else degats
 	cumulA = t
@@ -618,6 +622,7 @@ Remotes.Degats.OnClientEvent:Connect(function(source: Vector3, degats: number)
 	if Reglages.valeurs.secousses then
 		Etat.secousse += Vector2.new(intensite * 0.7, (math.random() - 0.5) * intensite * 1.2)
 	end
+	Vibrations.choc(intensite, intensite * 0.6, 0.16)
 	voileDegats.force = math.min(1, voileDegats.force + intensite)
 	for _, a in arcs do -- le même tireur : on ravive son arc
 		if (a.source - source).Magnitude < 12 then

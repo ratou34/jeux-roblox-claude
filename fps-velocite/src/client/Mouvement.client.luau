@@ -28,8 +28,10 @@ local Sons = require(ReplicatedStorage.Shared.Sons)
 local Remotes = require(ReplicatedStorage.Shared.Reseau)
 local Style = require(ReplicatedStorage.Shared.Style)
 local EffetsVisuels = require(script.Parent.EffetsVisuels)
+local Entrees = require(script.Parent.Entrees)
 local Etat = require(script.Parent.Etat)
 local Reglages = require(script.Parent.Reglages)
+local Vibrations = require(script.Parent.Vibrations)
 local ViseeAir = require(script.Parent.ViseeAir)
 
 local C = Config.MOUVEMENT
@@ -685,6 +687,7 @@ local function tenterDash(souhait: Vector3)
 	end
 	Etat.chargesDash -= 1
 	Etat.dernierDash = t
+	Vibrations.choc(0, 0.35, 0.09)
 	finDash = t + C.DASH_DUREE
 	plongeon = false
 	mode = "Dash"
@@ -1273,6 +1276,28 @@ end
 --------------------------------------------------------------------------------
 
 local cameraVraie: CFrame? = nil
+local cameraRendue: CFrame? = nil -- ce qu'on vient de rendre à la caméra de Roblox (la différence : le stick ou le doigt)
+local tourneAvant = 0 -- de combien la vue a tourné à la dernière image (radians)
+
+local function lacetTangage(l: Vector3): (number, number)
+	return math.atan2(-l.X, -l.Z), math.asin(math.clamp(l.Y, -1, 1))
+end
+
+-- À la souris, Roblox règle la sensibilité tout seul (Armes.client.luau). Au stick et au doigt, non : on refait
+-- donc le mouvement de la vue, plus doux quand on vise et tout près d'un adversaire.
+local function adoucir(vraie: CFrame, rendue: CFrame): CFrame
+	local l0, t0 = lacetTangage(rendue.LookVector)
+	local l1, t1 = lacetTangage(vraie.LookVector)
+	local dl, dt = (l1 - l0 + math.pi) % (2 * math.pi) - math.pi, t1 - t0
+	tourneAvant = math.abs(dl) + math.abs(dt)
+	if tourneAvant < 1e-5 or Entrees.genre() == "Clavier" then
+		return vraie
+	end
+	local reglages = Reglages.valeurs
+	local zoom = if Etat.zoomFov then math.tan(math.rad(camera.FieldOfView / 2)) / math.tan(math.rad(reglages.fov / 2)) * reglages.sensibiliteVisee else 1
+	local k = reglages.sensibilite * zoom * Etat.freinVisee
+	return CFrame.new(vraie.Position) * CFrame.Angles(0, l0 + dl * k, 0) * CFrame.Angles(math.clamp(t0 + dt * k, -1.38, 1.38), 0, 0)
+end
 
 -- Juste avant la caméra de Roblox : on lui rend la vraie visée, sans recul ni tremblement.
 local function rendreVisee(dt: number)
@@ -1283,10 +1308,13 @@ local function rendreVisee(dt: number)
 		if tourne ~= Vector2.zero then -- le doigt posé sur TIR ou VISER tourne aussi la vue
 			local l = vraie.LookVector
 			vraie = CFrame.new(vraie.Position)
-				* CFrame.Angles(0, math.atan2(-l.X, -l.Z) + tourne.X, 0)
-				* CFrame.Angles(math.clamp(math.asin(math.clamp(l.Y, -1, 1)) + tourne.Y, -1.38, 1.38), 0, 0)
+				* CFrame.Angles(0, math.atan2(-l.X, -l.Z) + tourne.X * Etat.freinVisee, 0)
+				* CFrame.Angles(math.clamp(math.asin(math.clamp(l.Y, -1, 1)) + tourne.Y * Etat.freinVisee, -1.38, 1.38), 0, 0)
 		end
-		camera.CFrame = if r then ViseeAir.corriger(vraie, r.Position + Vector3.new(0, 1.5, 0), dt) else vraie
+		local actif = Etat.vitesse > 4 or tourneAvant > 1e-3 or tourne ~= Vector2.zero
+		local rendue = if r then ViseeAir.corriger(vraie, r.Position + Vector3.new(0, 1.5, 0), dt, actif) else vraie
+		camera.CFrame = rendue
+		cameraRendue = rendue
 	end
 	cameraVraie = nil
 	Etat.tourner = Vector2.zero
@@ -1327,7 +1355,9 @@ local function majCamera(dt: number)
 
 	-- La caméra de Roblox repart de l'image précédente : tout ce qu'on lui ajoute s'accumulerait et
 	-- déplacerait la visée pour de bon. On garde donc la vraie visée de côté (voir rendreVisee).
-	local vraie = camera.CFrame
+	local rendue = cameraRendue
+	cameraRendue = nil
+	local vraie = if rendue then adoucir(camera.CFrame, rendue) else camera.CFrame
 	cameraVraie = vraie
 	local vise = Etat.zoomFov ~= nil
 	local recul = Etat.recul

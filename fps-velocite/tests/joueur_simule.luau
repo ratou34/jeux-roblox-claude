@@ -56,6 +56,8 @@ local function joueurNeuf(depart, regard)
 	cache.Sons = { jouer = function(n) table.insert(sons, n) end, boucle = function() return boucle end, etat = function() return "ok" end, volumeGroupe = function() end }
 	cache.Reseau = bus
 	cache.EffetsVisuels = { corde = function() return { mou = 0, detruire = function() end } end }
+	cache.Entrees = { genre = function() return "Clavier" end } -- (les touches affichées à l'écran)
+	cache.Vibrations = { choc = function() end }
 	cache.Reglages = { valeurs = { sprintAuto = true, secousses = true, balancement = true, fov = 80, sensibilite = 1 } }
 	local Etat = charger(client.Etat)
 	Etat.menuOuvert = false

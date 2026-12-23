@@ -687,6 +687,7 @@ lune run tests/effets_skins.luau build/Velocite.rbxlx     # tous les effets de t
 | `tactile.luau`            | tous les boutons du téléphone                                                     |
 | `cosmetiques.luau`        | joue chaque élimination, traînée et corde                                         |
 | `performances.luau`       | nombre d'objets par carte et travail à chaque image                               |
+| `manette.luau`                 | la manette : stick, aide à la visée au sol, vibrations                        |
 | `ecrans.js`, `rendu_scene.py` | dessinent les écrans et les scènes 3D de la partie simulée                    |
 
 Ils ne remplacent pas un essai dans Roblox : la physique, les lumières et le réseau y sont imités.

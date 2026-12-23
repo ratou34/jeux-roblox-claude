@@ -23,6 +23,7 @@ local Auras = require(script.Parent.Auras)
 local EffetsSkins = require(script.Parent.EffetsSkins)
 local Etat = require(script.Parent.Etat)
 local Reglages = require(script.Parent.Reglages)
+local Vibrations = require(script.Parent.Vibrations)
 
 local Remotes = require(ReplicatedStorage.Shared.Reseau)
 local joueur = Players.LocalPlayer
@@ -438,6 +439,8 @@ local function tirer()
 	local t = os.clock()
 	Etat.dernierTir = t
 	tirAnime = t
+	local coup = EffetsSkins.force(a.nom)
+	Vibrations.choc(if a.cadence < 3 then 0.4 * coup else 0, 0.28 * coup, if a.cadence < 3 then 0.12 else 0.05)
 	pretA = t + 1 / a.cadence
 	Etat.munitions[a.nom] -= 1
 

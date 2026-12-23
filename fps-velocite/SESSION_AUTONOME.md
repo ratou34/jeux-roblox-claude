@@ -127,6 +127,11 @@
   serveur, tir par tir. 8 tests relancés, tous réussis. Ensuite : les petits textes sur téléphone.
 - **4 h 36** : sur téléphone, les petits textes sont agrandis d'un quart (`UI.lisible`) dans tout le jeu. Vérifié écran par écran
   avec `ECRAN=844x390` devant n'importe quel test : aucun débordement nouveau. Suite complète lancée ensuite.
+- **4 h 48** : manette. Le stick (et le doigt) suit maintenant les réglages de sensibilité et devient plus doux en visant ;
+  avant, seule la souris le faisait. Aide à la visée au sol pour la manette et le téléphone (`VISEE_SOL_*`) : elle suit l'adversaire déjà
+  visé, seulement si l'on bouge, et n'attire jamais la visée. Mesuré : écart moyen de 3,8° au lieu de 6,2° (un cône de 5° ne servait
+  presque à rien, 8° gardé). Vibrations au tir, aux dégâts, à l'élimination et au dash (`Vibrations.luau`). Trois réglages liés.
+  Nouveau test `tests/manette.luau` ; mouvement 10/10 et trois parcours OK. À sentir avec une vraie manette.
 - **Poids des cartes** : compté sur les vrais modèles (Temple 1,55 million de triangles, Toits 1,5). Presque tout vient
   des façades répétées. Pas touché : il faudrait réimporter des modèles, et le gain ne se mesure que dans Studio.
 

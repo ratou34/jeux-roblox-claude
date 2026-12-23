@@ -27,6 +27,8 @@ export type Valeurs = {
 	couleurContour: string, -- Auto (selon la carte), Rouge, Cyan, Vert, Jaune, Rose
 	tailleViseur: number, -- 1 = taille normale
 	aideAir: boolean, -- aide à la visée en l'air
+	aideManette: boolean, -- aide à la visée au sol, à la manette et au doigt
+	vibrations: boolean, -- vibrations de la manette
 	effetsReduits: boolean, -- moins de particules, pour les petits ordinateurs
 	qualiteAuto: boolean, -- réduit les effets tout seul si le jeu rame
 	inclinaison: boolean, -- la caméra penche (course murale, virages)
@@ -53,6 +55,8 @@ Reglages.valeurs = {
 	couleurContour = "Auto",
 	tailleViseur = 1,
 	aideAir = true,
+	aideManette = true,
+	vibrations = true,
 	effetsReduits = false,
 	qualiteAuto = true,
 	inclinaison = true,

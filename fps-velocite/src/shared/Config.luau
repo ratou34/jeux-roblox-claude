@@ -90,6 +90,14 @@ Config.MOUVEMENT = {
 	VISEE_AIR_RECUL = 0.7, -- le recul est plus léger en l'air
 	VISEE_AIR_BALLES = 1.5, -- les balles qui frôlent un adversaire le touchent plus facilement
 
+	-- Au sol, à la manette et au doigt seulement (viser y est plus dur qu'à la souris). Pareil : ça suit
+	-- l'adversaire déjà visé, et seulement si l'on bouge ; ça n'attire jamais la visée.
+	VISEE_SOL_ANGLE = 8, -- degrés autour du viseur
+	VISEE_SOL_PORTEE = 170,
+	VISEE_SOL_SUIVI = 0.5,
+	VISEE_SOL_SUIVI_HANCHE = 0.3,
+	VISEE_SOL_FREIN = 0.6,
+
 	-- Caméra
 	FOV_BASE = 80,
 	FOV_BONUS_MAX = 20,
