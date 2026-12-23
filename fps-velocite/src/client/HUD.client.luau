@@ -537,7 +537,7 @@ local function placerSelonEntree()
 	local tactile = Entrees.genre() == "Tactile"
 	blocVie.Position = if tactile then UDim2.new(0.5, -240, 1, -36) else UDim2.new(0, 40, 1, -36)
 	blocVie.AnchorPoint = if tactile then Vector2.new(1, 1) else Vector2.new(0, 1)
-	blocArme.Position = if tactile then UDim2.new(0.5, 400, 1, -36) else UDim2.new(1, -40, 1, -36)
+	blocArme.Position = if tactile then UDim2.new(0.5, 362, 1, -36) else UDim2.new(1, -40, 1, -36)
 	fil.Position = if tactile then UDim2.new(1, -40, 0, 150) else UDim2.new(1, -40, 0, 104)
 	-- duel à arme imposée : une seule ligne, juste au-dessus des munitions
 	local imposee = joueur:GetAttribute("ArmeImposee")
