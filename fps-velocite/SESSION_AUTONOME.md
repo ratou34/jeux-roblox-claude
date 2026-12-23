@@ -173,6 +173,8 @@
   comme « quitter », juste avant la sauvegarde (rien si c'est le serveur qui s'arrête). Nouveau test `depart` : échoue sur l'ancienne version,
   passe sur la nouvelle. À la fin du compte à rebours, le serveur rend tout de suite le contrôle du personnage au joueur (à sentir dans Studio).
   9 tests liés : OK.
+- **9 h 05** : se blesser soi-même (saut à la Comète) n'annule plus une manche parfaite ; le classement mondial suit la défaite de celui
+  qui ferme le jeu. Suite complète sur la version envoyée à 8 h 40 : 56/56.
 - **Poids des cartes** : compté sur les vrais modèles (Temple 1,55 million de triangles, Toits 1,5). Presque tout vient
   des façades répétées. Pas touché : il faudrait réimporter des modèles, et le gain ne se mesure que dans Studio.
 

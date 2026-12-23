@@ -329,10 +329,10 @@ local function jouerManche(d: Duel, compte: number): number?
 		local a, b = vivants(d, 1), vivants(d, 2)
 		if a == 0 or b == 0 then
 			gagnant = if a > 0 then 1 elseif b > 0 then 2 else nil
-			-- manche parfaite : toute l'équipe est debout, et personne n'a pris le moindre dégât
+			-- manche parfaite : toute l'équipe est debout, et l'adversaire n'a touché personne
 			local parfaite = gagnant ~= nil and t <= fin
 			for _, m in d.membres do
-				if m.equipe == gagnant and (not enVie(m.c) or Combat.dernierDegat(m.c) >= debut) then
+				if m.equipe == gagnant and (not enVie(m.c) or Combat.derniereAttaque(m.c) >= debut) then
 					parfaite = false
 				end
 			end

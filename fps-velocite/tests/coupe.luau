@@ -27,6 +27,7 @@ local function finir(gagner)
 			-- une manche sur deux : touché avant, donc pas parfaite
 			parfaites[vu("MANCHE PARFAITE")] += 1
 			attendre(function() return c:GetAttribute("Etat") == "EnCours" end, 14) F.avancer(0.2)
+			if parfaites[false] == 0 then Combat.infliger(J, 10, J, "Comete") Combat.infliger(bot(), 500, J, "Pulsar") F.avancer(0.3) verifier(vu("MANCHE PARFAITE"), "se blesser soi-même en sautant avec la Comète ne compte pas") parfaites[false] += 1 parfaites[true] += 1 continue end
 			Combat.infliger(J, 10, bot(), "Pulsar") Combat.infliger(bot(), 500, J, "Pulsar") F.avancer(0.3)
 			if c:GetAttribute("Etat") == "FinManche" then parfaites[vu("MANCHE PARFAITE")] += 1 verifier(vu("MANCHE GAGNÉE"), "touché : manche gagnée, mais pas parfaite") end
 		end

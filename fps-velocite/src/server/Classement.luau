@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Saisons = require(ReplicatedStorage.Shared.Saisons)
+local Profil = require(script.Parent.Profil)
 
 local Classement = {}
 
@@ -139,8 +140,13 @@ function Classement.demarrer()
 	for _, joueur in Players:GetPlayers() do
 		suivre(joueur)
 	end
-	Players.PlayerRemoving:Connect(function(joueur)
-		envoyer(joueur.UserId)
+	Profil.avantDepart(function(joueur: Player)
+		-- (partir en plein duel vient de lui retirer des trophées : on lit son profil, pas l'attribut)
+		local d = Profil.donnees(joueur)
+		if ecrire and joueur.UserId > 0 and d and trophees(joueur) > 0 then
+			aEcrire[joueur.UserId] = d.stats.trophees or 0
+		end
+		task.spawn(envoyer, joueur.UserId)
 		task.defer(publier)
 	end)
 	publier()

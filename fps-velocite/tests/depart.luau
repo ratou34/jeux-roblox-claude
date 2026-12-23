@@ -8,7 +8,7 @@ local function verifier(ok, quoi) print((if ok then "  ✅ " else "  ❌ ") .. q
 -- joue un duel jusqu'à la phase voulue, fait partir le joueur, et renvoie ce qui est dans la sauvegarde
 local function essai(etat, fermeture)
 	local F = Faux.creer(process.args[1])
-	F.magasin, F.studio = {}, false
+	F.magasin, F.studio, F.trophees = {}, false, {}
 	F.demarrerServeur() F.connecter() F.avancer(3)
 	local J, RS = F.joueur, F.service("ReplicatedStorage")
 	local serveur = F.service("ServerScriptService").Serveur
@@ -30,12 +30,13 @@ local function essai(etat, fermeture)
 	for i, e in F.erreurs do if type(i) == "number" then print("  💥 " .. e) rate += 1 end end
 	local _, garde = next(F.magasin)
 	verifier(RS.Duels:FindFirstChild(c.Name) == nil, `{etat} : le duel est rangé`)
-	return avant, garde.stats, garde
+	return avant, garde.stats, garde, F.trophees["j" .. J.UserId]
 end
 
-local avant, s, garde = essai("EnCours")
+local avant, s, garde, mondial = essai("EnCours")
 verifier(s.trophees < avant and s.trophees >= avant - 60, `jeu fermé en plein duel : {avant} -> {s.trophees} trophées, sauvegardé`)
 verifier(s.serie_duels == 0 and s.duels == 1 and #garde.historique == 1 and garde.historique[1].victoire == false, "série arrêtée, défaite dans l'historique")
+verifier(mondial == s.trophees, `le classement mondial a le même score ({mondial})`)
 avant, s, garde = essai("Fin")
 verifier(s.trophees == avant and s.serie_duels == 5 and s.duels == 1 and garde.historique[1].victoire, "jeu fermé après la victoire : rien de perdu")
 avant, s, garde = essai("EnCours", true)

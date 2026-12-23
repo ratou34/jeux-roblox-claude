@@ -133,6 +133,12 @@ function Combat.dernierDegat(joueur: Combattant): number
 	return derniersDegats[joueur] or 0
 end
 
+-- Quand un adversaire l'a touché pour la dernière fois (se blesser soi-même avec une explosion ne compte pas)
+function Combat.derniereAttaque(joueur: Combattant): number
+	local a = agressions[joueur]
+	return if a then a.date else 0
+end
+
 function Combat.infliger(victime: Combattant, degats: number, attaquant: Combattant?, nomArme: string, source: Vector3?, tete: boolean?)
 	if not Combat.enCours(victime) then
 		return
