@@ -11,6 +11,7 @@ local Etat = {
 	pageOuverte = true, -- une page du menu est affichée
 	bilanOuvert = false, -- l'écran de fin de partie est affiché
 	resultatOuvert = false, -- l'écran de fin d'un duel est affiché
+	ralenti = false, -- on revoit l'action finale d'un duel
 	reglagesOuverts = false,
 
 	-- Mouvement

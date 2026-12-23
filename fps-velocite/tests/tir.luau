@@ -56,7 +56,7 @@ F.cameraLibre = false
 local function cibler(code, nom, decalage)
 	F.action("VelociteArme", true, code) F.avancer(0.6)
 	F.action("VelociteVisee", true) F.avancer(0.4)
-	local tirs, touches, loin, autres = 0, 0, 0, 0
+	local tirs, touches, loin, autres, tournes = 0, 0, 0, 0, 0
 	local M = F.requerirClient(F.client.Etat)
 	for _ = 1, 40 do
 		perso.Humanoid.Health = 100
@@ -103,8 +103,29 @@ local function cibler(code, nom, decalage)
 			local vies = {}
 			for _, b in Combattants.bots() do local p = Combattants.personnage(b) if p then vies[b.Name] = p.Humanoid.Health end end
 			local m = M.munitions[nom]
-			F.souris = true F.action("VelociteTir", true) F.avancer(dt * 2, dt) F.action("VelociteTir", false) F.souris = false
-			if M.munitions[nom] < m then
+			F.souris = true F.action("VelociteTir", true)
+			-- à quelle distance du milieu du corps la balle est-elle vraiment passée ? (le bot peut avoir tourné entre-temps)
+			local ecart, cache = 0, false
+			for _ = 1, 2 do
+				local x0 = but.HumanoidRootPart.Position
+				local avantTir = M.munitions[nom]
+				F.avancer(dt, dt)
+				if M.munitions[nom] < avantTir then
+					local rayon = M.regard or cam.CFrame
+					for _, x in { x0, but.HumanoidRootPart.Position } do
+						local w = x - rayon.Position
+						local visible = false -- caché derrière un mur, il ne doit justement pas être touché
+						for _, h in { 0.6, 1.5, -0.6, -1.8 } do visible = visible or not F.murs(rayon.Position, w + V.new(0, h, 0)) end
+						cache = cache or not visible
+						ecart = math.max(ecart, (w - rayon.LookVector * w:Dot(rayon.LookVector)).Magnitude)
+					end
+				end
+			end
+			F.action("VelociteTir", false) F.souris = false
+			if M.munitions[nom] < m and decalage < 5 and (cache or ecart > decalage + 0.15) then
+				tournes += 1 -- ce tir ne dit rien sur le rattrapage
+				but.Humanoid.Health = 100
+			elseif M.munitions[nom] < m then
 				tirs += 1 loin += d
 				if but.Humanoid.Health < vie then
 					touches += 1
@@ -112,7 +133,7 @@ local function cibler(code, nom, decalage)
 					local autre, mur = nil, WS:Raycast(cam.CFrame.Position, vers)
 					for _, b in Combattants.bots() do local p = Combattants.personnage(b) if p and p ~= but and p.Humanoid.Health < (vies[b.Name] or 0) then autre = p.Name end end
 					if autre then touches += 1 autres += 1 end
-					if decalage < 5 and not autre then print("    raté : cible", but.Name, but.Humanoid.Health, "distance", d, "bouclier", but:FindFirstChildOfClass("ForceField") ~= nil, "sur la ligne", mur and mur.Instance:GetFullName(), mur and mur.Distance) end
+					if decalage < 5 and not autre then print(string.format("    raté à %.2f stud : cible", ecart), but.Name, but.Humanoid.Health, "distance", d, "bouclier", but:FindFirstChildOfClass("ForceField") ~= nil, "sur la ligne", mur and mur.Instance:GetFullName(), mur and mur.Distance) end
 				end
 				but.Humanoid.Health = 100
 			end
@@ -121,11 +142,11 @@ local function cibler(code, nom, decalage)
 		if M.munitions[nom] <= 1 then F.action("VelociteRecharge", true) F.avancer(2.6) end
 	end
 	F.action("VelociteVisee", false)
-	return touches / math.max(1, tirs), string.format("%s, visée à %.1f stud du milieu du corps : %d touches sur %d tirs (dont %d sur un autre bot ; distance moyenne %.0f)", nom, decalage, touches, tirs, autres, loin / math.max(1, tirs))
+	-- quand on vise loin de la cible, une balle prise par un autre bot n'est pas un rattrapage
+	return if tirs < 8 then (if decalage < 5 then 0 else 1) else (if decalage < 5 then touches else touches - autres) / tirs, string.format("%s, visée à %.1f stud du milieu du corps : %d touches sur %d tirs (dont %d sur un autre bot ; %d tirs écartés : mal visés ou ennemi caché ; distance moyenne %.0f)", nom, decalage, touches, tirs, autres, tournes, loin / math.max(1, tirs))
 end
--- Les bots se déplacent au hasard : d'un essai à l'autre, on touche 68 à 97 % des tirs (85 % sur 220 tirs, pareil avec
--- l'ancienne version du jeu). Le seuil est donc à 65 % : sans le rattrapage des balles, on tombe bien plus bas.
-for k, e in { { "One", "Pulsar", 1.7, 0.65 }, { "Four", "Aiguille", 1.5, 0.65 }, { "One", "Pulsar", 6, -0.1 } } do
+-- Les bots tournent au hasard : on ne compte que les tirs passés aussi près que prévu. Ceux-là doivent toucher.
+for k, e in { { "One", "Pulsar", 1.7, 0.9 }, { "Four", "Aiguille", 1.5, 0.9 }, { "One", "Pulsar", 6, -0.1 } } do
 	if partie and partie ~= "cible" and partie ~= `cible{k}` then continue end
 	local part, texte = cibler(e[1], e[2], e[3])
 	verifier(if e[4] < 0 then part < 0.1 else part >= e[4], texte)

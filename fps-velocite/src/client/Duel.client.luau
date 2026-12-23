@@ -17,6 +17,7 @@ local Remotes = require(ReplicatedStorage.Shared.Reseau)
 local Sons = require(ReplicatedStorage.Shared.Sons)
 local Client = script.Parent
 local CartesUI = require(Client.CartesUI)
+local ActionFinale = require(Client.ActionFinale)
 local DuelLocal = require(Client.DuelLocal)
 local Eclairage = require(Client.Eclairage)
 local Entrees = require(Client.Entrees)
@@ -466,7 +467,16 @@ Remotes.Duel.OnClientEvent:Connect(function(quoi: any, a: any, b: any, c: any)
 		end
 	elseif quoi == "resultat" and typeof(a) == "table" then
 		DuelLocal.dernier = tostring(a.mode)
-		task.delay(1.9, montrerFin, a) -- on laisse voir la dernière action
+		task.spawn(function()
+			-- la dernière action : en vrai, puis au ralenti
+			task.wait(1.1)
+			if ActionFinale.possible() then
+				ActionFinale.jouer()
+			else
+				task.wait(0.8)
+			end
+			montrerFin(a)
+		end)
 	end
 end)
 
@@ -542,6 +552,7 @@ local function entrer(id: string)
 	if not config or not config:IsA("Configuration") or joueur:GetAttribute("Duel") ~= id then
 		return
 	end
+	ActionFinale.oublier()
 	duel = config
 	Etat.duel = config
 	if Etat.resultatOuvert then

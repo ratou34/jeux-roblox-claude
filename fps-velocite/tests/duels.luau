@@ -66,9 +66,12 @@ for _ = 1, 200 do F.avancer(0.1) if etat() ~= "EnCours" then break end if tete.H
 verifier(etat() ~= "EnCours", `la mort subite finit la manche ({config():GetAttribute("Score1")} – {config():GetAttribute("Score2")})`)
 F.touche("Tab") F.avancer(0.2) photo("tableau") F.touche("Tab", true)
 local gardes = 0
-while etat() ~= "Fin" and gardes < 10 do gardes += 1 if attendre("EnCours", 10) then F.avancer(0.2) tuer(lui, J) F.avancer(0.3) end end
+local function jouerUnPeu() for _ = 1, 6 do F.avancer(0.2) if J.Character and etat() == "EnCours" then J.Character.Humanoid.Health = 100 end end end
+while etat() ~= "Fin" and gardes < 10 do gardes += 1 if attendre("EnCours", 10) then jouerUnPeu() tuer(lui, J) F.avancer(0.3) end end
 verifier(etat() == "Fin" and config():GetAttribute("Score1") == 5, "5 manches : le duel est gagné") photo("duel_gagne")
-F.avancer(2.2) photo("resultat_debut") F.avancer(1.6) photo("resultat")
+F.avancer(1.4) verifier(Etat.ralenti and vu("ACTION FINALE") and vu("Testeur  élimine") and ws:FindFirstChild("ActionFinale") ~= nil and not vu("VICTOIRE"), "on revoit l'action finale")
+verifier(#ws.ActionFinale.Tueur:GetChildren() > 5 and #ws.ActionFinale.Victime:GetChildren() > 5, `les deux corps sont là ({#ws.ActionFinale.Tueur:GetChildren()} et {#ws.ActionFinale.Victime:GetChildren()} morceaux)`) photo("action_finale")
+F.avancer(1) photo("action_finale_2") F.avancer(0.9) photo("action_finale_3") F.avancer(1.6) photo("resultat_debut") verifier(not Etat.ralenti and ws:FindFirstChild("ActionFinale") == nil, "elle se termine") F.avancer(1.2) photo("resultat")
 local s = Profil.donnees(J).stats
 verifier(vu("VICTOIRE") and vu("REJOUER") and vu("Bronze") or vu("BRONZE"), "l'écran de fin s'affiche")
 verifier(s.duels == 1 and s.duels_gagnes == 1 and s.gagnes_1V1 == 1 and (s.trophees or 0) > 0 and s.manches == 5, `trophées : {s.trophees}, manches : {s.manches}`)
@@ -131,18 +134,19 @@ F.dire(B, RS.Remotes.Duel, "repondre", J, true) F.avancer(1)
 -- un duel entier contre Nova, puis la revanche
 attendre("EnCours", 10) F.avancer(0.2) J.Character.Humanoid.Health = 100 B.Character.Humanoid.Health = 23 tuer(J, B) F.avancer(0.4)
 verifier(vu("Vie restante : 23"), "éliminé : on voit la vie qui restait à l'adversaire") photo("vie_restante")
-local g = 0 while etat() ~= "Fin" and g < 12 do g += 1 if attendre("EnCours", 10) then F.avancer(0.2) tuer(B, J) F.avancer(0.3) end end
-F.avancer(3.8) verifier(vu("REVANCHE") and vu("AUTRE DUEL"), "contre un vrai joueur, on propose la revanche") photo("revanche")
+local g = 0 while etat() ~= "Fin" and g < 12 do g += 1 if attendre("EnCours", 10) then F.avancer(1) tuer(B, J) F.avancer(0.3) end end
+F.avancer(1.6) F.touche("Space") F.avancer(0.2) verifier(not Etat.ralenti and vu("VICTOIRE"), "Espace passe l'action finale")
+F.avancer(2) verifier(vu("REVANCHE") and vu("AUTRE DUEL"), "contre un vrai joueur, on propose la revanche") photo("revanche")
 local ancien = J:GetAttribute("Duel") F.dire(B, RS.Remotes.Duel, "revanche") F.avancer(0.2)
 verifier(vu("Nova veut une revanche"), "on voit que l'autre la veut") photo("revanche_voulue")
-F.avancer(3) verifier(J:GetAttribute("Duel") == nil, "elle ne part pas sans nous")
+F.avancer(4) verifier(J:GetAttribute("Duel") == nil, "elle ne part pas sans nous")
 F.cliquer("REVANCHE") F.avancer(1.2)
 verifier(J:GetAttribute("Duel") ~= nil and J:GetAttribute("Duel") ~= ancien and J:GetAttribute("Duel") == B:GetAttribute("Duel"), "les deux ont dit oui : c'est reparti")
 verifier(not vu("VICTOIRE") and not Combattants.allies(J, B), "l'écran de fin se ferme, l'un contre l'autre")
 Profil.fixer(J, "trophees", 290) -- tout près du rang Or : Argent et Or n'ont jamais été récompensés
 local coffresAvant = Profil.donnees(J).coffres.Arene or 0
 g = 0 while etat() ~= "Fin" and g < 12 do g += 1 if attendre("EnCours", 10) then F.avancer(0.2) tuer(B, J) F.avancer(0.3) end end
-F.avancer(5) photo("nouveau_rang")
+F.avancer(7) photo("nouveau_rang")
 verifier(vu("Rang Or : +700") and Profil.donnees(J).coffres.Arene == coffresAvant + 1 and Profil.donnees(J).stats.rang_recompense == 3, "rangs Argent et Or atteints : 700 Éclats et un coffre")
 verifier(#Profil.recompenserRangs(J) == 0, "le cadeau d'un rang n'est donné qu'une fois")
 F.dire(B, RS.Remotes.Duel, "revanche", false) F.avancer(0.3)

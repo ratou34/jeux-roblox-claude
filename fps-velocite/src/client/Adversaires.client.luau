@@ -132,6 +132,10 @@ RunService.RenderStepped:Connect(function(dt: number)
 			continue
 		end
 		local d = (racine.CFrame.Position - oeil).Magnitude
+		if Etat.ralenti then -- les vrais corps sont cachés (recenser() rallume les contours ensuite)
+			m.panneau.Enabled, m.contour.Enabled = false, false
+			continue
+		end
 		m.panneau.Enabled = d < PORTEE_BARRE
 		if d < PORTEE_BARRE then
 			-- la barre rétrécit avec la distance, sans jamais devenir illisible

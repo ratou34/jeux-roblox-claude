@@ -571,7 +571,7 @@ local function animer(dt: number)
 		return
 	end
 	-- dans les menus, l'arme en main n'a rien à faire à l'écran
-	if Etat.pageOuverte or Etat.bilanOuvert then
+	if Etat.pageOuverte or Etat.bilanOuvert or Etat.ralenti then
 		if v.modele.Parent then
 			v.modele.Parent = nil
 			if v.aura then

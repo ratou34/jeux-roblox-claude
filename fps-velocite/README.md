@@ -97,7 +97,7 @@ qui rapportent des Éclats la première fois). Les temps sont dans `src/shared/P
 | Arme           | Type                         | Particularité                                      |
 | -------------- | ---------------------------- | -------------------------------------------------- |
 | 1. **Pulsar**   | fusil automatique            | précis, 30 balles                                  |
-| 2. **Éventail** | fusil à pompe                | 9 plombs, dévastateur de près                      |
+| 2. **Éventail** | fusil à pompe                | 9 plombs : un seul tir suffit au contact           |
 | 3. **Comète**   | lance-roquettes              | explosion, souffle qui projette (rocket jump !)    |
 | 4. **Aiguille** | fusil de précision (railgun) | 80 dégâts, tir dans la tête = élimination          |
 
@@ -619,6 +619,7 @@ fps-velocite/
     │   ├── Stand.client.luau    le stand de tir : cibles, score, précision
     │   ├── Signaux.client.luau  2V2 : montrer un ennemi à son coéquipier
     │   ├── Duel.client.luau        le duel à l'écran : présentation, score, résultat, invitations
+    │   ├── ActionFinale.luau       fin de duel : la dernière élimination revue au ralenti
     │   ├── DuelLocal.luau          lancer une recherche, défier un ami
     │   ├── RangUI.luau             les blasons des rangs
     │   ├── Mondes.client.luau      range les arènes où l'on n'est pas

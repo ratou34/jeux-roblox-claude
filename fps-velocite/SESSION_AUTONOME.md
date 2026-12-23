@@ -80,13 +80,17 @@
 - **1 h 00** : au Sanctuaire, les manches entre bots duraient 80 s, ils ne se trouvaient pas. Avec un vrai chemin et une
   distance de combat plus courte : 9 à 17 s.
 - **1 h 10** : pendant un duel, l'écran ne garde que son arène (`Mondes.client.luau`). Suite complète relancée avec les duels.
-- **Test de tir** : son résultat change au hasard d'un essai à l'autre (68 à 97 % de touches), aussi avec l'ancienne version du
-  jeu. Ce n'est donc pas un défaut des duels. J'ai baissé son seuil de 90 % (Pulsar) et 80 % (Aiguille) à 65 %.
+- **Test de tir** : son résultat changeait au hasard d'un essai à l'autre (68 à 97 %) et j'avais baissé son seuil à 65 %.
+  Cause trouvée ensuite (3 h 50) : il comptait comme ratés des tirs où le bot avait tourné ou était passé derrière un mur.
+  Il mesure maintenant l'écart réel au moment du tir ; seuil remis à 90 %.
 - **1 h 20** : classement mondial des trophées (onglet CLASSEMENT). Il ne s'écrit que dans le jeu publié.
 - **1 h 30** : revanche contre un vrai joueur, vie restante de l'adversaire quand on est éliminé, liste des touches
   adaptée à la manette et au téléphone, lumières lointaines éteintes sur les grandes cartes.
 - **1 h 40** : cadeaux de rang, et touche F pour montrer un ennemi à son coéquipier en 2V2.
 - **1 h 50** : stand de tir (4e entraînement) : 45 secondes, trois cibles, médailles. Vu en 3D dans Blender.
+- **3 h 50** : action finale au ralenti à la fin d'un duel (Espace ou clic pour passer), vue dans Blender : cadrage, arme et
+  lumière corrigés. Éventail : ses 9 plombs au contact faisaient 99 dégâts sur 100 ; maintenant ils éliminent à moins de 8 studs,
+  et il en faut toujours deux plus loin (calculé sur 3 000 tirs simulés par distance).
 - **Poids des cartes** : compté sur les vrais modèles (Temple 1,55 million de triangles, Toits 1,5). Presque tout vient
   des façades répétées. Pas touché : il faudrait réimporter des modèles, et le gain ne se mesure que dans Studio.
 
