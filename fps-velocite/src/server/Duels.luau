@@ -425,16 +425,13 @@ local function resultat(d: Duel, gagnant: number, parAbandon: boolean)
 		local victoire = m.equipe == gagnant
 		recompenser(d, m, if victoire then Economie.GAINS.DUEL_VICTOIRE else Economie.GAINS.DUEL_DEFAITE, if victoire then "Duel gagné !" else "Duel terminé")
 		Profil.compter(joueur, "duels")
+		local stats = (Profil.donnees(joueur) or { stats = {} } :: any).stats
+		local serieAvant: number = stats.serie_duels or 0
 		if victoire then
 			Profil.compter(joueur, "duels_gagnes")
 			Profil.compter(joueur, "gagnes_" .. d.mode.id)
-			local serie = 1
-			local donnees = Profil.donnees(joueur)
-			if donnees then
-				serie = (donnees.stats.serie_duels or 0) + 1
-			end
-			Profil.fixer(joueur, "serie_duels", serie)
-			Profil.record(joueur, "meilleure_serie_duels", serie)
+			Profil.fixer(joueur, "serie_duels", serieAvant + 1)
+			Profil.record(joueur, "meilleure_serie_duels", serieAvant + 1)
 		else
 			Profil.fixer(joueur, "serie_duels", 0)
 		end
@@ -456,6 +453,8 @@ local function resultat(d: Duel, gagnant: number, parAbandon: boolean)
 			eclats = m.eclats,
 			avant = avant,
 			apres = apres,
+			serie = if victoire then serieAvant + 1 else serieAvant, -- (perdu : la série qui vient de s'arrêter)
+			serieRecord = stats.meilleure_serie_duels or 0,
 			lignes = lignes,
 			revanche = revanche,
 			rangs = nouveauxRangs,

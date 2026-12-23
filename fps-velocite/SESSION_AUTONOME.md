@@ -112,6 +112,8 @@
 - **3 h 11** : deux arènes de duel de plus. **L'Anneau** (mur à douze côtés, sans fin) et **Atrium** (trois étages de balcons).
   Mon vérificateur a trouvé quatre trampolines mal placés, corrigés. Six matchs de bots : manches de 5 à 23 s, aucun blocage.
   Vues en 3D dans Blender. À vérifier dans Studio : la lumière de l'Atrium et les anneaux qui tournent.
+- **3 h 18** : la série de victoires se voit sur l'écran VS et sur l'écran de fin (record compris). Suite complète avant les
+  deux nouvelles arènes : 47 tests sur 47. Au téléphone, les munitions ne touchent plus le bouton GLISSE.
 - **Poids des cartes** : compté sur les vrais modèles (Temple 1,55 million de triangles, Toits 1,5). Presque tout vient
   des façades répétées. Pas touché : il faudrait réimporter des modèles, et le gain ne se mesure que dans Studio.
 

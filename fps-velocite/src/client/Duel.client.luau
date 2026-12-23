@@ -162,6 +162,10 @@ local function carteJoueur(bande: Frame, c: Instance, gauche: boolean, i: number
 	local blason = RangUI.blason(boite, 40, { Position = UDim2.new(cote, if gauche then -marge + 4 else marge - 4, 0.5, 4), AnchorPoint = Vector2.new(cote, 0), ZIndex = 22 })
 	blason:montrer(trophees(c))
 	UI.texte({ Size = UDim2.new(1, -marge - 46, 0, 26), Position = UDim2.new(0, if gauche then 0 else marge + 46, 0.5, 11), Text = `{rang.nom}  {trophees(c)} trophées`, Font = UI.TEXTE, TextSize = 21, TextXAlignment = alignement, ZIndex = 22 }, boite)
+	local serie = tonumber(c:GetAttribute("SerieDuels")) or 0
+	if serie >= 2 then
+		UI.texte({ Size = UDim2.new(1, -marge, 0, 24), Position = UDim2.new(0, if gauche then 0 else marge, 0.5, 40), Text = `{serie} victoires d'affilée`, TextSize = 19, TextColor3 = UI.JAUNE, TextXAlignment = alignement, ZIndex = 22 }, boite)
+	end
 end
 
 local function armeImposee(): string?
@@ -347,7 +351,14 @@ local function montrerFin(r: any)
 	end
 	local avant, apres = tonumber(r.avant) or 0, tonumber(r.apres) or 0
 	local gagne = apres - avant
-	finSerie.Text = if victoire then `Trophées gagnés : {gagne}` else `Trophées perdus : {-gagne}`
+	local serie, record = tonumber(r.serie) or 0, tonumber(r.serieRecord) or 0
+	finSerie.TextColor3 = if victoire and serie >= 2 then UI.JAUNE else UI.GRIS
+	finSerie.Text = if victoire and serie >= 2 and serie >= record
+		then `{serie} victoires d'affilée : ton record !`
+		elseif victoire and serie >= 2 then `{serie} victoires d'affilée (record : {record})`
+		elseif not victoire and serie >= 2 then `Ta série de {serie} victoires s'arrête ici`
+		elseif record >= 2 then `Record : {record} victoires d'affilée`
+		else ""
 	-- un rang atteint pour la première fois : son cadeau (compté à part des Éclats du duel)
 	local eclatsRang, coffres, nomRang = 0, {} :: { string }, ""
 	for _, i in r.rangs or {} do

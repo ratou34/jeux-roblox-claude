@@ -30,10 +30,12 @@ F.cliquer("Face à face") F.avancer(0.3)
 verifier(vu("Recherche d'un 1V1"), "la recherche s'affiche") photo("recherche")
 F.cliquer("ANNULER") F.avancer(0.3) verifier(not vu("Recherche d'un"), "on peut annuler")
 F.avancer(4) verifier(J:GetAttribute("Duel") == nil, "annulé : pas de duel")
+Profil.fixer(J, "serie_duels", 3) Profil.record(J, "meilleure_serie_duels", 3) Profil.envoyer(J) -- déjà trois victoires
 F.cliquer("Ruelle") F.cliquer("Face à face") F.avancer(3.2)
 verifier(J:GetAttribute("Duel") ~= nil and config():GetAttribute("Carte") == "Ruelle", "le duel démarre dans l'arène choisie")
 F.avancer(1.2) photo("presentation")
 verifier(vu("VS") and vu("RUELLE NÉON") and vu("Testeur"), "la présentation montre les deux camps")
+verifier(vu("3 victoires d'affilée"), "et la série de victoires")
 local place = J.Character.HumanoidRootPart.Position
 verifier(place.Z > 3900, `on est dans l'arène de duel ({place})`)
 verifier(J.Character.HumanoidRootPart.Anchored and Etat.fige, "on ne bouge pas avant le départ")
@@ -74,6 +76,7 @@ verifier(#ws.ActionFinale.Tueur:GetChildren() > 5 and #ws.ActionFinale.Victime:G
 F.avancer(1) photo("action_finale_2") F.avancer(0.9) photo("action_finale_3") F.avancer(1.6) photo("resultat_debut") verifier(not Etat.ralenti and ws:FindFirstChild("ActionFinale") == nil, "elle se termine") F.avancer(1.2) photo("resultat")
 local s = Profil.donnees(J).stats
 verifier(vu("VICTOIRE") and vu("REJOUER") and vu("Bronze") or vu("BRONZE"), "l'écran de fin s'affiche")
+verifier(s.serie_duels == 4 and vu("4 victoires d'affilée : ton record !"), "la série continue, et c'est un record")
 verifier(s.duels == 1 and s.duels_gagnes == 1 and s.gagnes_1V1 == 1 and (s.trophees or 0) > 0 and s.manches == 5, `trophées : {s.trophees}, manches : {s.manches}`)
 verifier(J:GetAttribute("Trophees") == s.trophees, "les trophées sont visibles des autres")
 F.avancer(3)
@@ -90,6 +93,7 @@ verifier(vu("QUITTER"), "le menu propose de quitter")
 local t0 = Profil.donnees(J).stats.trophees
 F.cliquer("QUITTER") F.avancer(1)
 verifier(J:GetAttribute("Duel") == nil and Profil.donnees(J).stats.duels == 2 and Profil.donnees(J).stats.trophees <= t0, "quitter compte comme une défaite")
+verifier(Profil.donnees(J).stats.serie_duels == 0 and Profil.donnees(J).stats.meilleure_serie_duels == 4, "la série s'arrête, le record reste")
 F.avancer(1) verifier(#ws.Duels:GetChildren() == 0, "l'arène est rangée") verifier(vu("Face à face"), "retour à l'accueil")
 -- l'historique du profil : la défaite par abandon, puis la victoire
 local h = Profil.donnees(J).historique
