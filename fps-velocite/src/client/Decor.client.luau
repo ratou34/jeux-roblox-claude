@@ -130,21 +130,91 @@ end
 
 local prochainesLampes = 0
 
--- On éteint les lumières lointaines : une carte en a jusqu'à 280, et de loin on ne voit que les néons, pas leur lueur.
--- Réglage « effets réduits » (petits ordinateurs) : on les éteint bien plus près, et on enlève les ombres.
-local LUMIERES_LOIN = 260
-local LUMIERES_LOIN_REDUIT = 65
-local eteintes: { [Light]: boolean } = {}
+-- CE QUI EST LOIN S'ÉTEINT, selon la qualité (Reglages.niveau : 0 = haute, 1 = moyenne, 2 = basse)
+-- * les lumières : une carte en a jusqu'à 280, et de loin on ne voit que les néons, pas leur lueur ;
+-- * les petits objets de décor (sans collision) : à cette distance, ils ne font plus que quelques pixels ;
+-- * les particules du décor (fumée, braises).
+-- Rien de solide ne disparaît jamais : une cachette reste une cachette sur tous les appareils.
+local LUMIERES_LOIN = { [0] = 420, 90, 45 }
+local LUMIERES_MAX = { [0] = 1000, 24, 10 } -- allumées en même temps
+local PARTICULES_LOIN = { [0] = 400, 110, 0 }
+-- un objet est caché quand il est plus loin que sa taille × ce nombre
+local DECOR_LOIN = { [0] = 190, 75, 45 }
+local DECOR_GRAND = 14 -- studs : les plus grands objets restent toujours visibles
+
+type Lumiere = { l: Light, porteur: Instance }
+type Petit = { part: BasePart, taille: number, cache: boolean }
+local eteintes: { [Instance]: boolean } = {}
 local prochainTri = 0
-local reduit = false
--- toutes les lumières de la carte, relevées une fois de temps en temps (parcourir la carte est long)
-local lumieresCarte: { Light } = {}
+local niveau = -1
+-- ce qu'il y a dans la carte, relevé une fois de temps en temps (parcourir la carte est long)
+local lumieresCarte: { Lumiere } = {}
+local particulesCarte: { ParticleEmitter } = {}
+local petits: { Petit } = {}
+local prochainPetit = 1
 local carteRelevee: any = nil
 local releverA = 0
+
+local function relever(arene: Instance)
+	table.clear(lumieresCarte)
+	table.clear(particulesCarte)
+	local avant: { [BasePart]: Petit } = {}
+	for _, p in petits do
+		avant[p.part] = p
+	end
+	table.clear(petits)
+	prochainPetit = 1
+	for _, d in arene:GetDescendants() do
+		if d:IsA("Light") then
+			local porteur: any = d.Parent
+			if porteur and (porteur:IsA("BasePart") or porteur:IsA("Attachment")) then
+				table.insert(lumieresCarte, { l = d, porteur = porteur })
+			end
+		elseif d:IsA("ParticleEmitter") then
+			table.insert(particulesCarte, d)
+		elseif d:IsA("BasePart") and not d.CanCollide and d.Transparency < 1 then
+			local t = d.Size
+			local taille = math.max(t.X, t.Y, t.Z)
+			if taille < DECOR_GRAND then
+				table.insert(petits, avant[d] or { part = d, taille = taille, cache = false })
+			end
+		end
+	end
+	-- les soins et les points de grappin servent à jouer : on les voit toujours (leur lueur, elle, s'éteint de loin comme les autres)
+	local utiles: { [Instance]: boolean } = {}
+	for _, etiquette in { "Soin", "PointGrappin", "Trampoline" } do
+		for _, m in CollectionService:GetTagged(etiquette) do
+			utiles[m] = true
+			for _, d in m:GetDescendants() do
+				utiles[d] = true
+			end
+		end
+	end
+	for i = #petits, 1, -1 do
+		if utiles[petits[i].part] then
+			table.remove(petits, i)
+		end
+	end
+end
+
+local function regler(objet: Light | ParticleEmitter, allumer: boolean)
+	if not allumer and (objet :: any).Enabled then
+		eteintes[objet] = true;
+		(objet :: any).Enabled = false
+	elseif allumer and eteintes[objet] then
+		eteintes[objet] = nil;
+		(objet :: any).Enabled = true
+	end
+end
+
+local function position(i: Instance, defaut: Vector3): Vector3
+	return if i:IsA("BasePart") then i.Position elseif i:IsA("Attachment") then i.WorldPosition else defaut
+end
+
 local function trierLumieres(oeil: Vector3)
-	if Reglages.reduits() ~= reduit then
-		reduit = Reglages.reduits()
-		Lighting.GlobalShadows = not reduit
+	if Reglages.niveau() ~= niveau then
+		niveau = Reglages.niveau()
+		Lighting.GlobalShadows = niveau == 0
 	end
 	-- (en duel, les autres arènes sont rangées par Mondes.client.luau : il n'y a que la nôtre)
 	local duels = if joueur:GetAttribute("Duel") then workspace:FindFirstChild("Duels") else nil
@@ -160,34 +230,56 @@ local function trierLumieres(oeil: Vector3)
 	local t = os.clock()
 	if arene ~= carteRelevee or t >= releverA then
 		carteRelevee, releverA = arene, t + 12
-		table.clear(lumieresCarte)
-		local desSoins: { [Instance]: boolean } = {} -- celles-là s'allument quand le soin est prêt
-		for _, s in soins do
-			for _, l in s.lumieres do
-				desSoins[l] = true
+		relever(arene)
+	end
+	-- les plus proches d'abord : on n'en garde qu'un certain nombre
+	local proches: { { l: Light, d: number } } = {}
+	for _, x in lumieresCarte do
+		if x.l.Parent then
+			local limite = LUMIERES_LOIN[niveau]
+			if eteintes[x.l] then
+				limite -= limite * 0.08 -- (sinon une lampe juste à la limite clignoterait)
 			end
-		end
-		for _, d in arene:GetDescendants() do
-			if d:IsA("Light") and not desSoins[d] then
-				table.insert(lumieresCarte, d)
+			local d = (position(x.porteur, oeil) - oeil).Magnitude
+			if d > limite then
+				regler(x.l, false)
+			else
+				table.insert(proches, { l = x.l, d = if eteintes[x.l] then d * 1.1 else d })
 			end
 		end
 	end
-	for _, l in lumieresCarte do
-		if l.Parent then
-			local porteur = l.Parent
-			local limite = if reduit then LUMIERES_LOIN_REDUIT else LUMIERES_LOIN
-			if eteintes[l] then
-				limite -= limite * 0.08 -- (sinon une lampe juste à la limite clignoterait)
-			end
-			local loin = porteur:IsA("BasePart") and (porteur.Position - oeil).Magnitude > limite
-			if loin and l.Enabled then
-				eteintes[l] = true
-				l.Enabled = false
-			elseif not loin and eteintes[l] then
-				eteintes[l] = nil
-				l.Enabled = true
-			end
+	local maximum = LUMIERES_MAX[niveau]
+	if #proches > maximum then
+		table.sort(proches, function(a: { l: Light, d: number }, b: { l: Light, d: number }): boolean
+			return a.d < b.d
+		end)
+	end
+	for i, p in proches do
+		regler(p.l, i <= maximum)
+	end
+	for _, e in particulesCarte do
+		local porteur = e.Parent
+		if porteur then
+			regler(e, (position(porteur, oeil) - oeil).Magnitude < PARTICULES_LOIN[niveau])
+		end
+	end
+end
+
+-- Un morceau de la liste à chaque image : jamais d'à-coup, même sur un téléphone
+local function trierPetits(oeil: Vector3)
+	local n = #petits
+	if n == 0 then
+		return
+	end
+	local loin = DECOR_LOIN[math.max(0, niveau)]
+	for _ = 1, math.min(n, 60) do
+		local p = petits[prochainPetit]
+		prochainPetit = prochainPetit % n + 1
+		local limite = math.max(40, p.taille * loin) * (if p.cache then 0.94 else 1)
+		local cache = (p.part.Position - oeil).Magnitude > limite
+		if cache ~= p.cache then
+			p.cache = cache
+			p.part.LocalTransparencyModifier = if cache then 1 else 0
 		end
 	end
 end
@@ -219,6 +311,7 @@ RunService.RenderStepped:Connect(function()
 		prochainTri = t + 1
 		trierLumieres(oeil)
 	end
+	trierPetits(oeil)
 	if t >= prochainesLampes then
 		prochainesLampes = t + 0.05
 		for objet, l in lampes do

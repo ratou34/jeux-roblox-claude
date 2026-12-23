@@ -81,8 +81,18 @@ local aller: (string, any?) -> ()
 
 -- les onglets commencent après les boutons de Roblox
 local zoneOnglets = UI.boite({ Size = UDim2.fromOffset(816, 64), ZIndex = 6 }, barre)
+local echelleOnglets = UI.creer("UIScale", {}, zoneOnglets) :: UIScale
+local blocNiveau: Frame? = nil
 local function placerOnglets()
-	zoneOnglets.Position = UDim2.fromOffset(math.max(64, (UI.boutonsRoblox()) + 14), 0)
+	local gauche = math.max(64, (UI.boutonsRoblox()) + 14)
+	zoneOnglets.Position = UDim2.fromOffset(gauche, 0)
+	-- sur un petit écran, le niveau laisse sa place aux onglets (il est dans le profil), et sur un tout petit
+	-- écran les onglets se serrent
+	local reste = camera.ViewportSize.X / UI.facteur() - gauche
+	echelleOnglets.Scale = math.clamp((reste - (if enPartie then 430 else 230)) / 816, 0.62, 1)
+	if blocNiveau then
+		blocNiveau.Visible = reste - 816 > (if enPartie then 572 else 374)
+	end
 end
 placerOnglets()
 camera:GetPropertyChangedSignal("ViewportSize"):Connect(placerOnglets)
@@ -115,9 +125,11 @@ boutonFermer.objet.AnchorPoint = Vector2.new(1, 0)
 boutonFermer.objet.ZIndex = 6
 local bourse = UI.boite({ Size = UDim2.fromOffset(150, 64), AnchorPoint = Vector2.new(1, 0), ZIndex = 6 }, barre)
 local eclats = UI.riche({ Size = UDim2.fromScale(1, 1), TextSize = 24, TextColor3 = UI.JAUNE, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 6 }, bourse)
-local blocNiveau = UI.boite({ Size = UDim2.fromOffset(130, 64), AnchorPoint = Vector2.new(1, 0), ZIndex = 6 }, barre)
-local niveau = UI.texte({ Size = UDim2.new(1, 0, 0, 22), Position = UDim2.fromOffset(0, 16), TextSize = 18, ZIndex = 6 }, blocNiveau)
-local jaugeXp = UI.jauge(UDim2.new(1, 0, 0, 4), UDim2.fromOffset(0, 42), blocNiveau, UI.BLANC)
+local cadreNiveau = UI.boite({ Size = UDim2.fromOffset(130, 64), AnchorPoint = Vector2.new(1, 0), ZIndex = 6 }, barre)
+blocNiveau = cadreNiveau
+placerOnglets()
+local niveau = UI.texte({ Size = UDim2.new(1, 0, 0, 22), Position = UDim2.fromOffset(0, 16), TextSize = 18, ZIndex = 6 }, cadreNiveau)
+local jaugeXp = UI.jauge(UDim2.new(1, 0, 0, 4), UDim2.fromOffset(0, 42), cadreNiveau, UI.BLANC)
 jaugeXp.fond.ZIndex = 6
 
 local montres = -1 -- Éclats affichés (le compteur défile vers la vraie valeur)
@@ -190,7 +202,8 @@ aller = function(id: string, arg: any?)
 	barre.Visible = true
 	gui.Enabled = page ~= nil
 	bourse.Position = UDim2.new(1, if enPartie then -262 else -64, 0, 0)
-	blocNiveau.Position = UDim2.new(1, if enPartie then -430 else -232, 0, 0)
+	placerOnglets()
+	cadreNiveau.Position = UDim2.new(1, if enPartie then -430 else -232, 0, 0)
 	boutonFermer.objet.Visible = enPartie
 	for nom, o in onglets do
 		o.texte:couleur(if nom == id then UI.BLANC else UI.GRIS)

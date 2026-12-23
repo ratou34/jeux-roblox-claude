@@ -18,6 +18,8 @@ local Vignettes = require(script.Parent.Parent.Vignettes)
 
 local Profil = {}
 
+local LIGNE_DUEL = 68 -- la hauteur d'une ligne des derniers duels
+
 function Profil.creer(parent: Frame, aller: (string, any?) -> ())
 	local cadre = UI.boite({ Size = UDim2.fromScale(1, 1), Visible = false }, parent)
 	UI.cadre({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = UI.FOND, BackgroundTransparency = 0.05, ZIndex = 0 }, cadre)
@@ -59,7 +61,7 @@ function Profil.creer(parent: Frame, aller: (string, any?) -> ())
 
 	-- les derniers duels, une ligne chacun
 	local rienEncore = UI.texte({ Size = UDim2.new(1, 0, 0, 60), Position = UDim2.fromOffset(0, 16), Text = "Tes duels apparaîtront ici. Lance un 1V1 depuis l'accueil !", Font = UI.TEXTE, TextSize = 20, TextColor3 = UI.GRIS, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top }, vues.Duels)
-	local listeDuels = UI.boite({ Size = UDim2.fromScale(1, 1) }, vues.Duels)
+	local listeDuels = UI.defile({ Size = UDim2.new(1, 6, 1, 0) }, Economie.HISTORIQUE * LIGNE_DUEL, vues.Duels)
 	local function ilYA(date: number): string
 		local s = math.max(0, os.time() - date)
 		if s < 90 then
@@ -78,7 +80,7 @@ function Profil.creer(parent: Frame, aller: (string, any?) -> ())
 			local arene = ArenesDuel.liste[h.carte]
 			local arme = if h.arme then Armes.liste[h.arme] else nil
 			local couleur = if h.victoire then UI.VERT else UI.ROUGE
-			local l = UI.cadre({ Size = UDim2.new(1, -14, 1 / Economie.HISTORIQUE, -8), Position = UDim2.fromScale(0, (i - 1) / Economie.HISTORIQUE), BackgroundColor3 = UI.PANNEAU }, listeDuels)
+			local l = UI.cadre({ Size = UDim2.new(1, -20, 0, LIGNE_DUEL - 8), Position = UDim2.fromOffset(0, (i - 1) * LIGNE_DUEL), BackgroundColor3 = UI.PANNEAU }, listeDuels)
 			UI.arrondi(l)
 			UI.cadre({ Size = UDim2.new(0, 5, 1, 0), BackgroundColor3 = couleur }, l)
 			UI.texte({ Size = UDim2.new(0, 90, 1, 0), Position = UDim2.fromOffset(22, 0), Text = `{h.pour} – {h.contre}`, Font = UI.TITRE, TextSize = 34 }, l)
@@ -107,7 +109,7 @@ function Profil.creer(parent: Frame, aller: (string, any?) -> ())
 		end },
 		{ nom = "Record de trophées", icone = "medaille", lire = brut("record_trophees") },
 		{ nom = "Duels gagnés d'affilée", icone = "record", lire = brut("meilleure_serie_duels") },
-		{ nom = "Victoires en grande arène", icone = "victoire", lire = brut("victoires") },
+		{ nom = "Victoires en arène", icone = "victoire", lire = brut("victoires") },
 		{ nom = "Précision en duel", icone = "arsenal", lire = function()
 			local tirs = d.stats.duel_tirs or 0
 			return if tirs > 0 then `{math.floor((d.stats.duel_touches or 0) / tirs * 100 + 0.5)} %` else "—"
@@ -131,15 +133,15 @@ function Profil.creer(parent: Frame, aller: (string, any?) -> ())
 			return meilleure
 		end },
 	}
-	local grille = UI.boite({ Size = UDim2.fromScale(1, 1) }, vues.Stats)
-	UI.creer("UIGridLayout", { CellSize = UDim2.new(1 / 3, -14, 1 / 6, 0), CellPadding = UDim2.fromOffset(20, 0), SortOrder = Enum.SortOrder.LayoutOrder }, grille)
+	local grille = UI.defile({ Size = UDim2.new(1, 6, 1, 0) }, 6 * 90, vues.Stats)
+	UI.creer("UIGridLayout", { CellSize = UDim2.new(1 / 3, -16, 0, 90), CellPadding = UDim2.fromOffset(20, 0), SortOrder = Enum.SortOrder.LayoutOrder }, grille)
 	local valeurs: { TextLabel } = {}
 	for i, s in STATS do
 		local c = UI.boite({ LayoutOrder = i }, grille)
 		UI.filet(UDim2.new(), UDim2.new(1, 0, 0, 1), c)
 		Icones.creer(c, s.icone, 34, UI.BLEU, { Position = UDim2.fromOffset(2, 22) })
 		valeurs[i] = UI.texte({ Size = UDim2.new(1, -52, 0, 44), Position = UDim2.fromOffset(52, 8), TextSize = 34 }, c)
-		UI.texte({ Size = UDim2.new(1, -52, 0, 22), Position = UDim2.fromOffset(52, 50), Text = s.nom, Font = UI.TEXTE, TextSize = 18, TextColor3 = UI.GRIS }, c)
+		UI.texte({ Size = UDim2.new(1, -52, 0, 22), Position = UDim2.fromOffset(52, 50), Text = s.nom, Font = UI.TEXTE, TextSize = 16, TextColor3 = UI.GRIS }, c)
 	end
 
 	-- les titres : une case chacun, avec l'avancement ; un clic pour le porter, un autre pour l'enlever
@@ -188,15 +190,15 @@ function Profil.creer(parent: Frame, aller: (string, any?) -> ())
 	end
 
 	-- équipement et collection
-	local droite = UI.boite({ Size = UDim2.new(0.5, -88, 1, -304), Position = UDim2.new(0.5, 24, 0, 256) }, cadre)
+	local droite = UI.defile({ Size = UDim2.new(0.5, -78, 1, -276), Position = UDim2.new(0.5, 24, 0, 256) }, 590, cadre)
 	UI.section("ÉQUIPEMENT", UDim2.fromOffset(0, 0), droite)
-	local equipement = UI.boite({ Size = UDim2.new(1, 0, 0, 190), Position = UDim2.fromOffset(0, 42) }, droite)
+	local equipement = UI.boite({ Size = UDim2.new(1, -14, 0, 190), Position = UDim2.fromOffset(0, 42) }, droite)
 	UI.creer("UIGridLayout", { CellSize = UDim2.new(0.25, -9, 1, 0), CellPadding = UDim2.fromOffset(12, 0), SortOrder = Enum.SortOrder.LayoutOrder }, equipement)
 	UI.section("COLLECTION", UDim2.fromOffset(0, 266), droite)
 	local lignes: { [string]: { jauge: UI.Jauge, texte: TextLabel } } = {}
 	for i, nom in Economie.ORDRE_RARETES do
 		local r = Economie.rarete(nom)
-		local l = UI.boite({ Size = UDim2.new(1, 0, 0, 44), Position = UDim2.fromOffset(0, 308 + (i - 1) * 46) }, droite)
+		local l = UI.boite({ Size = UDim2.new(1, -14, 0, 44), Position = UDim2.fromOffset(0, 308 + (i - 1) * 46) }, droite)
 		UI.texte({ Size = UDim2.fromOffset(130, 24), Text = nom, TextSize = 20, TextColor3 = r.couleur:Lerp(UI.BLANC, 0.25) }, l)
 		lignes[nom] = {
 			jauge = UI.jauge(UDim2.new(1, -220, 0, 6), UDim2.fromOffset(130, 10), l, r.couleur),

@@ -92,6 +92,7 @@ Config.MOUVEMENT = {
 
 	-- Au sol, à la manette et au doigt seulement (viser y est plus dur qu'à la souris). Pareil : ça suit
 	-- l'adversaire déjà visé, et seulement si l'on bouge ; ça n'attire jamais la visée.
+	VISEE_DOIGT = 0.6, -- degrés par pixel de doigt, à la sensibilité 1
 	VISEE_SOL_ANGLE = 8, -- degrés autour du viseur
 	VISEE_SOL_PORTEE = 170,
 	VISEE_SOL_SUIVI = 0.5,

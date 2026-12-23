@@ -21,13 +21,14 @@ function Boutique.creer(parent: Frame, message: (string, Color3?) -> (), aller: 
 
 	-- à droite : les offres, puis les coffres
 	local droite = UI.panneau({ Size = UDim2.new(0, 724, 1, -64), Position = UDim2.new(1, 0, 0, 64), AnchorPoint = Vector2.new(1, 0) }, cadre)
-	UI.section("OFFRES DU JOUR", UDim2.fromOffset(24, 20), droite)
-	local chrono = UI.texte({ Size = UDim2.fromOffset(340, 22), Position = UDim2.new(1, -24, 0, 22), AnchorPoint = Vector2.new(1, 0), Font = UI.TEXTE, TextSize = 17, TextColor3 = UI.GRIS, TextXAlignment = Enum.TextXAlignment.Right }, droite)
-	local grille = UI.boite({ Size = UDim2.new(1, -48, 0, 404), Position = UDim2.fromOffset(24, 62) }, droite)
+	local liste = UI.defile({ Size = UDim2.fromScale(1, 1) }, 812, droite)
+	UI.section("OFFRES DU JOUR", UDim2.fromOffset(24, 20), liste)
+	local chrono = UI.texte({ Size = UDim2.fromOffset(340, 22), Position = UDim2.new(1, -24, 0, 22), AnchorPoint = Vector2.new(1, 0), Font = UI.TEXTE, TextSize = 17, TextColor3 = UI.GRIS, TextXAlignment = Enum.TextXAlignment.Right }, liste)
+	local grille = UI.boite({ Size = UDim2.new(1, -48, 0, 404), Position = UDim2.fromOffset(24, 62) }, liste)
 	UI.creer("UIGridLayout", { CellSize = UDim2.fromOffset(217, 192), CellPadding = UDim2.fromOffset(12, 12), SortOrder = Enum.SortOrder.LayoutOrder }, grille)
 
-	UI.section("COFFRES", UDim2.fromOffset(24, 492), droite)
-	local rangee = UI.boite({ Size = UDim2.new(1, -48, 0, 220), Position = UDim2.fromOffset(24, 534) }, droite)
+	UI.section("COFFRES", UDim2.fromOffset(24, 492), liste)
+	local rangee = UI.boite({ Size = UDim2.new(1, -48, 0, 220), Position = UDim2.fromOffset(24, 534) }, liste)
 	UI.liste(rangee, false, 12)
 	local compteurs: { [string]: TextLabel } = {}
 	for i, c in Economie.coffres() do
@@ -44,7 +45,7 @@ function Boutique.creer(parent: Frame, message: (string, Color3?) -> (), aller: 
 			b.BackgroundColor3 = if oui then UI.LIGNE else UI.CLAIR
 		end)
 	end
-	UI.riche({ Size = UDim2.new(1, -48, 0, 20), Position = UDim2.new(0, 24, 1, -52), Text = `{Economie.SYMBOLE} Les {Economie.MONNAIE} se gagnent en jouant. Rien ne s'achète avec de l'argent réel.`, Font = UI.TEXTE, TextSize = 16, TextColor3 = UI.GRIS }, droite)
+	UI.riche({ Size = UDim2.new(1, -48, 0, 20), Position = UDim2.fromOffset(24, 776), Text = `{Economie.SYMBOLE} Les {Economie.MONNAIE} se gagnent en jouant. Rien ne s'achète avec de l'argent réel.`, Font = UI.TEXTE, TextSize = 16, TextColor3 = UI.GRIS }, liste)
 
 	local fiche = Fiche.creer(cadre, UDim2.new(0, 64, 1, -44), UDim2.new(1, -64 - 772, 0, 164), message)
 	UI.bouton("VOIR TOUS LES OBJETS", UDim2.fromOffset(260, 44), UDim2.fromOffset(64, 104), cadre, { taille = 18, icone = "arsenal", clic = function()

@@ -58,6 +58,13 @@ function Coffres.creer(parent: Frame, message: (string, Color3?) -> (), aller: (
 	local nom = UI.texte({ Size = UDim2.new(1, 0, 0, 50), Font = UI.TITRE, TextSize = 46, TextXAlignment = Enum.TextXAlignment.Center }, bas)
 	local description = UI.texte({ Size = UDim2.new(1, 0, 0, 24), Position = UDim2.fromOffset(0, 58), Font = UI.TEXTE, TextSize = 18, TextColor3 = UI.GRIS, TextXAlignment = Enum.TextXAlignment.Center }, bas)
 	local boutons = UI.boite({ Size = UDim2.fromOffset(700, 64), Position = UDim2.new(0.5, 0, 0, 112), AnchorPoint = milieu }, bas)
+	-- petit téléphone : les trois boutons se serrent pour tenir entre les coffres et les chances
+	local serre = UI.creer("UIScale", {}, boutons) :: UIScale
+	local function serrer()
+		serre.Scale = math.clamp((workspace.CurrentCamera.ViewportSize.X / UI.facteur() - 822 - 44) / 700, 0.6, 1)
+	end
+	serrer()
+	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(serrer)
 
 	-- la révélation
 	local revelation = UI.boite({ Size = UDim2.fromScale(1, 1), Visible = false }, cadre)

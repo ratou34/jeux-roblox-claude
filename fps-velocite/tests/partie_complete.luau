@@ -20,7 +20,7 @@ F.demarrerServeur()
 F.connecter()
 F.avancer(3)
 for _, x in F.fils do if coroutine.status(x.fil) ~= "dead" then print("  ⏳ script encore en attente : " .. x.nom .. "\n" .. debug.traceback(x.fil)) F.rate = (F.rate or 0) + 1 end end
-verifier(contient("VÉLOCITÉ") and contient("JOUER"), "le menu principal s'affiche")
+verifier((contient("VÉLOCITÉ") or contient("FACE À FACE") or contient("Face à face")) and contient("JOUER"), "le menu principal s'affiche")
 if F.pieces then
 	local nb = 0
 	for _, d in F.service("Workspace"):GetDescendants() do if d:IsA("MeshPart") and string.sub(d.Name, 1, 2) == "D_" then nb += 1 end end

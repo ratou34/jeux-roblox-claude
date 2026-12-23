@@ -1306,7 +1306,8 @@ local function adoucir(vraie: CFrame, rendue: CFrame): CFrame
 	end
 	local reglages = Reglages.valeurs
 	local zoom = if Etat.zoomFov then math.tan(math.rad(camera.FieldOfView / 2)) / math.tan(math.rad(reglages.fov / 2)) * reglages.sensibiliteVisee else 1
-	local k = reglages.sensibilite * zoom * Etat.freinVisee
+	-- (Roblox tourne la vue de 1° par pixel de doigt : trop vif pour viser, on en garde une partie)
+	local k = (if Entrees.genre() == "Tactile" then reglages.sensibiliteTactile * C.VISEE_DOIGT else reglages.sensibilite) * zoom * Etat.freinVisee
 	return CFrame.new(vraie.Position) * CFrame.Angles(0, l0 + dl * k, 0) * CFrame.Angles(math.clamp(t0 + dt * k, -1.38, 1.38), 0, 0)
 end
 

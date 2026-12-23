@@ -737,6 +737,7 @@ function Duels.lancer(modeId: string, equipes: { { Player } }, voeux: { string }
 	config:SetAttribute("Arme", arme)
 	config:SetAttribute("Surprise", surprise)
 	config:SetAttribute("FolieJour", if folie then folie.id else nil)
+	config:SetAttribute("ContreJoueurs", #(equipes[1] or {}) > 0 and #(equipes[2] or {}) > 0)
 	config:SetAttribute("Manche", 0)
 	config:SetAttribute("Score1", 0)
 	config:SetAttribute("Score2", 0)

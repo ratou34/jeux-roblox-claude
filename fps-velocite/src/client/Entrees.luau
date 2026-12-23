@@ -58,7 +58,7 @@ local MANETTE: { [string]: string } = {
 }
 local TACTILE: { [string]: string } = {
 	courir = "Pouce gauche", saut = "SAUT", glisser = "GLISSE", dash = "DASH", grappin = "GRAPPIN",
-	tirer = "TIR", viser = "VISER", recharger = "RECHARGE", armes = "ARME", scores = "SCORES", menu = "MENU", signaler = "MONTRER",
+	tirer = "TIR", viser = "VISER", recharger = "RECHARGE", armes = "ARMES", scores = "SCORES", menu = "MENU", signaler = "MONTRER",
 }
 -- Au doigt, les boutons montrent une icône : la même, pour l'écrire à côté de leur nom
 local ICONES: { [string]: string } = {

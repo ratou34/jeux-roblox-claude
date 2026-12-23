@@ -467,13 +467,31 @@ end
 local function placerBoutons(avecRevanche: boolean, mode: string)
 	revancheOfferte = avecRevanche
 	revancheTexte.Text = ""
+	-- (téléphone) moins de hauteur : les blocs remontent, les boutons se serrent
+	local petit = UI.telephone()
+	local function y(normal: number, telephone: number): number
+		return if petit then telephone else normal
+	end
+	finTitre.Position, finScore.Position = UDim2.fromOffset(80, y(70, 14)), UDim2.new(1, -80, 0, y(70, 6))
+	finSous.Position, tableauCoupe.Position = UDim2.fromOffset(86, y(204, 144)), UDim2.fromOffset(700, y(128, 70))
+	blocRang.Position, tableau.Position = UDim2.fromOffset(80, y(290, 186)), UDim2.new(0.42, 40, 0, y(290, 186))
+	blocVisee.Position = UDim2.new(0.42, 40, 0, y(634, 518))
+	revancheTexte.Position = UDim2.new(0, 82, 1, -y(192, 132))
+	local bas, haut = -y(150, 92), y(80, 72)
+	local l1, l2, l3 = y(340, 300), y(340, if avecRevanche then 260 else 340), y(220, 180)
+	revanche.objet.Position, revanche.objet.Size = UDim2.new(0, 80, 1, bas), UDim2.fromOffset(l1, haut)
+	rejouer.objet.Size, retourMenu.objet.Size = UDim2.fromOffset(l2, haut), UDim2.fromOffset(l3, haut)
+	for i, b in boutonsPhrases do
+		b.objet.Position = UDim2.new(1, -480 + (i - 1) % 2 * 204, 1, -y(182, 104) + (i - 1) // 2 * y(60, 48))
+		b.objet.Size = UDim2.fromOffset(196, y(52, 42))
+	end
 	revanche.objet.Visible = avecRevanche
 	revanche:actif(true)
 	revanche:texte("REVANCHE")
-	rejouer.objet.Position = UDim2.new(0, if avecRevanche then 436 else 80, 1, -150)
+	rejouer.objet.Position = UDim2.new(0, if avecRevanche then 80 + l1 + 16 else 80, 1, bas)
 	rejouer:couleur(if avecRevanche then UI.CLAIR else UI.ACCENT)
 	rejouer:texte(if avecRevanche then "AUTRE DUEL" else `REJOUER EN {mode}`)
-	retourMenu.objet.Position = UDim2.new(0, if avecRevanche then 792 else 436, 1, -150)
+	retourMenu.objet.Position = UDim2.new(0, 80 + l2 + 16 + (if avecRevanche then l1 + 16 else 0), 1, bas)
 end
 
 joueur:GetAttributeChangedSignal("Duel"):Connect(function()

@@ -5,6 +5,7 @@ local GuiService = game:GetService("GuiService")
 local UserInputService = game:GetService("UserInputService")
 
 local Entrees = require(script.Parent.Parent.Entrees)
+local Etat = require(script.Parent.Parent.Etat)
 local Reglages = require(script.Parent.Parent.Reglages)
 local Sons = require(game:GetService("ReplicatedStorage").Shared.Sons)
 local UI = require(script.Parent.Parent.UI)
@@ -55,7 +56,7 @@ function ReglagesPage.creer(parent: Frame)
 			t.Text = format(v)
 		end
 		table.insert(afficheurs, afficher)
-		local glisse = false
+		local doigt: InputObject? = nil -- celui qui tient le curseur (la page ne défile pas pendant ce temps)
 		local function regler(x: number)
 			local f = math.clamp((x - barre.AbsolutePosition.X) / math.max(barre.AbsoluteSize.X, 1), 0, 1)
 			Reglages.changer(cle, math.floor((min + f * (max - min)) / pas + 0.5) * pas)
@@ -64,7 +65,8 @@ function ReglagesPage.creer(parent: Frame)
 		local zone = UI.creer("TextButton", { Size = UDim2.new(1, 24, 0, 36), Position = UDim2.new(0, -12, 0.5, -18), BackgroundTransparency = 1, Text = "" }, barre) :: TextButton
 		zone.InputBegan:Connect(function(e: InputObject)
 			if e.UserInputType == Enum.UserInputType.MouseButton1 or e.UserInputType == Enum.UserInputType.Touch then
-				glisse = true
+				doigt = e
+				gauche.ScrollingEnabled = false
 				regler(e.Position.X)
 			end
 		end)
@@ -79,13 +81,14 @@ function ReglagesPage.creer(parent: Frame)
 			end
 		end)
 		UserInputService.InputChanged:Connect(function(e: InputObject)
-			if glisse and (e.UserInputType == Enum.UserInputType.MouseMovement or e.UserInputType == Enum.UserInputType.Touch) then
+			if doigt and (e == doigt or (e.UserInputType == Enum.UserInputType.MouseMovement and doigt.UserInputType == Enum.UserInputType.MouseButton1)) then
 				regler(e.Position.X)
 			end
 		end)
 		UserInputService.InputEnded:Connect(function(e: InputObject)
-			if e.UserInputType == Enum.UserInputType.MouseButton1 or e.UserInputType == Enum.UserInputType.Touch then
-				glisse = false
+			if doigt and (e == doigt or e.UserInputType == Enum.UserInputType.MouseButton1) then
+				doigt = nil
+				gauche.ScrollingEnabled = true
 			end
 		end)
 	end
@@ -109,8 +112,9 @@ function ReglagesPage.creer(parent: Frame)
 	end
 
 	-- une ligne avec quelques mots ; celui qui est choisi est en bleu
-	local function choix(nom: string, options: { string }, cle: string)
+	local function choix(nom: string, options: { string }, cle: string, large: number?, apres: (() -> ())?)
 		local l = ligne(nom)
+		local pas = large or 53
 		local mots: { [string]: TextLabel } = {}
 		local function afficher()
 			for o, m in mots do
@@ -119,10 +123,13 @@ function ReglagesPage.creer(parent: Frame)
 			end
 		end
 		for i, o in options do
-			local m = UI.texte({ Size = UDim2.fromOffset(50, 28), Position = UDim2.new(1, (i - 1 - #options) * 53 + 3, 0.5, -14), Text = o, TextSize = 17, TextXAlignment = Enum.TextXAlignment.Center, BackgroundColor3 = UI.ACCENT }, l)
+			local m = UI.texte({ Size = UDim2.fromOffset(pas - 3, 32), Position = UDim2.new(1, (i - 1 - #options) * pas + 3, 0.5, -16), Text = o, TextSize = 17, TextXAlignment = Enum.TextXAlignment.Center, BackgroundColor3 = UI.ACCENT }, l)
 			UI.arrondi(m)
 			mots[o] = m
 			UI.zone(m, function()
+				if apres then
+					apres()
+				end
 				Reglages.changer(cle, o)
 				afficher()
 			end)
@@ -136,12 +143,31 @@ function ReglagesPage.creer(parent: Frame)
 	local function decimal(v: number): string
 		return string.format("%.2f", v)
 	end
+	if UserInputService.TouchEnabled then
+		section("TÉLÉPHONE ET TABLETTE")
+		local l = ligne("Boutons à l'écran", "Mets-les où tu veux, à la taille que tu veux")
+		UI.bouton("PLACER", UDim2.fromOffset(120, 36), UDim2.new(1, 0, 0.5, -18), l, { plein = true, couleur = UI.ACCENT, taille = 17, clic = function()
+			local f = Etat.commandes.PlacerBoutons
+			if f then
+				f(true)
+			end
+		end }).objet.AnchorPoint = Vector2.new(1, 0)
+		curseur("Taille des boutons", 0.7, 1.4, 0.05, "tailleBoutons", pourcent)
+		curseur("Opacité des boutons", 0.2, 1, 0.05, "opaciteBoutons", pourcent)
+		curseur("Sensibilité au doigt", 0.2, 3, 0.05, "sensibiliteTactile", decimal)
+		interrupteur("Tir automatique", "Vise un ennemi : l'arme tire toute seule (bouton AUTO)", "tirAuto")
+		choix("Vitesse du tir automatique", { "Lent", "Normal", "Rapide" }, "vitesseTirAuto", 74)
+		interrupteur("Double appui pour tirer", "Touche deux fois l'écran, sans lâcher la deuxième fois", "doubleAppui")
+	end
 	section("COMMANDES")
-	curseur("Sensibilité", 0.2, 3, 0.05, "sensibilite", decimal)
+	if not Reglages.mobile then
+		curseur("Sensibilité", 0.2, 3, 0.05, "sensibilite", decimal)
+	end
 	curseur("Sensibilité en visant", 0.3, 1.5, 0.05, "sensibiliteVisee", decimal)
 	interrupteur("Sprint automatique", "Sans ça, il faut tenir Maj pour courir", "sprintAuto")
 	interrupteur("Aide à la visée en l'air", "Garde le viseur posé sur l'adversaire pendant un saut", "aideAir")
 	interrupteur("Aide à la visée au sol", "Seulement à la manette et au téléphone", "aideManette")
+	curseur("Force de l'aide au sol", 0.4, 1.6, 0.1, "forceAide", pourcent)
 	interrupteur("Vibrations de la manette", nil, "vibrations")
 	section("IMAGE")
 	curseur("Champ de vision", 70, 110, 1, "fov", function(v)
@@ -154,8 +180,11 @@ function ReglagesPage.creer(parent: Frame)
 	interrupteur("Contour des adversaires", nil, "contours")
 	choix("Couleur du contour", { "Auto", "Rouge", "Cyan", "Vert", "Jaune", "Rose" }, "couleurContour")
 	interrupteur("Auras autour des armes", nil, "auras")
-	interrupteur("Effets réduits", "Si le jeu rame : moins de particules, d'ombres et de lumières", "effetsReduits")
-	interrupteur("Qualité automatique", "Réduit les effets tout seul si le jeu devient lent", "qualiteAuto")
+	-- (« Auto » baisse la qualité toute seule si le jeu rame ; les deux anciens réglages ne servent plus)
+	choix("Qualité", { "Auto", "Haute", "Moyenne", "Basse" }, Reglages.cleQualite, 82, function()
+		Reglages.changer("effetsReduits", false)
+		Reglages.changer("qualiteAuto", true)
+	end)
 	section("CONFORT")
 	do
 		local l = ligne("Mode confort", "Si le mouvement te donne mal à la tête : coupe tout d'un coup")
@@ -279,6 +308,12 @@ function ReglagesPage.creer(parent: Frame)
 	end
 	majTouches()
 	Entrees.surChangement(majTouches)
+	-- pas la place sur un téléphone : l'aide du début de partie dit déjà à quoi sert chaque bouton
+	local function placerTouches()
+		touches.Visible = not UI.telephone()
+	end
+	placerTouches()
+	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(placerTouches)
 
 	local function maj()
 		for _, f in afficheurs do
@@ -289,6 +324,7 @@ function ReglagesPage.creer(parent: Frame)
 		cadre = cadre,
 		vitrine = false,
 		ouvrir = function(_: any)
+			placerTouches()
 			maj()
 			Sons.jouer("menu_survol", { groupe = "Interface", volume = 0 })
 		end,

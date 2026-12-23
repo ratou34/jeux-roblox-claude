@@ -6,6 +6,7 @@ local luau = require("@lune/luau")
 local roblox = require("@lune/roblox")
 -- ECRAN=844x390 lune run … : jouer le test sur un écran de téléphone
 local largeur, hauteur = string.match(require("@lune/process").env.ECRAN or "", "^(%d+)x(%d+)$")
+local TACTILE = require("@lune/process").env.TACTILE == "1" -- TACTILE=1 : un téléphone, sans clavier ni souris
 local ECRAN = roblox.Vector2.new(tonumber(largeur) or 1600, tonumber(hauteur) or 900)
 local Sim = require("./simulateur")
 
@@ -556,7 +557,7 @@ function Faux.creer(chemin)
 	-- souris, clavier, images par seconde
 	local uis = service("UserInputService")
 	donnees[uis].extra = {
-		TouchEnabled = false, KeyboardEnabled = true, MouseEnabled = true, GamepadEnabled = false, MouseIconEnabled = true, MouseDeltaSensitivity = 1, MouseBehavior = roblox.Enum.MouseBehavior.Default,
+		TouchEnabled = TACTILE, KeyboardEnabled = not TACTILE, MouseEnabled = not TACTILE, GamepadEnabled = false, MouseIconEnabled = true, MouseDeltaSensitivity = 1, MouseBehavior = roblox.Enum.MouseBehavior.Default,
 		IsMouseButtonPressed = function() return F.souris == true end,
 		GetMouseDelta = function() return roblox.Vector2.new(0, 0) end, GetLastInputType = function() return ENUM.UserInputType.Keyboard end, GetConnectedGamepads = function() return {} end,
 		IsKeyDown = function() return false end,

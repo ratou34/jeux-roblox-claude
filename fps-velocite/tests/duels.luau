@@ -153,10 +153,11 @@ verifier(repere() ~= nil and vu(" m"), "la distance est écrite")
 local premier = repere() F.touche("F") F.avancer(0.1) verifier(repere() == premier, "pas deux signaux coup sur coup")
 F.avancer(4.5) verifier(repere() == nil, "le repère s'efface")
 local function tousVivants() for _, c in { J, ami, table.unpack(ennemis(J)) } do local p = Combattants.personnage(c) if not p or p.Humanoid.Health <= 0 then return false end end return etat() == "EnCours" end
-if not tousVivants() then attendre("FinManche", 90) attendre("EnCours", 10) F.avancer(0.2) end
+local function attendreTous() for _ = 1, 5 do if tousVivants() then return end attendre("FinManche", 90) attendre("EnCours", 10) F.avancer(0.2) end end
+attendreTous()
 F.dire(J, RS.Remotes.Signal, J.Character.HumanoidRootPart.Position * (0 / 0)) F.dire(J, RS.Remotes.Signal, ami) F.dire(J, RS.Remotes.Signal, "x") F.avancer(0.1)
 verifier(repere() == nil, "un signal invalide est ignoré")
-m = ennemis(J)
+attendreTous() m = ennemis(J)
 -- (les bots continuent de se battre : on les soigne, sinon la manche peut finir toute seule pendant qu'on regarde)
 local function regarder(duree) for _ = 1, math.round(duree / 0.1) do for _, c in { ami, m[1], m[2] } do Combattants.personnage(c).Humanoid.Health = 100 end F.avancer(0.1) end end
 for _, c in { ami, m[1], m[2] } do assert(Combattants.personnage(c).Humanoid.Health > 0, "un bot est déjà éliminé") end

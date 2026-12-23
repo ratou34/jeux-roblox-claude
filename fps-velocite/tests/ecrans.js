@@ -3,11 +3,11 @@
 const fs = require('fs'), { chromium } = require('playwright');
 const [, , source, dossier, W = 1600, H = 900] = process.argv;
 const POLICES = { Michroma: 'Michroma', GothamBold: '700 Montserrat', GothamBlack: '900 Montserrat', GothamMedium: '500 Montserrat', Gotham: '400 Montserrat' };
-function dessiner(ecrans, W, H, polices, images, fond) {
+function dessiner(ecrans, W, H, polices, images, fond, telephone) {
   const col = (c, a) => `rgba(${c.map(v => Math.round(v * 255)).join(',')},${a})`;
   const trouver = (o, c) => o.e.find(x => x.c === c);
   const root = document.body; root.innerHTML = ''; root.style.background = fond ? `url(${fond}) center/cover` : '';
-  const s = Math.max(0.42, Math.min(2.2, Math.min(W / 1600, H / 900)));
+  const s = telephone && Math.min(W, H) <= 500 ? Math.max(0.44, Math.min(0.8, Math.min(W / 1360, H / 720))) : Math.max(0.42, Math.min(2.2, Math.min(W / 1600, H / 900))); // comme UI.facteur
   const norm = o => { if (!Array.isArray(o.e)) o.e = []; o.e.forEach(norm); };
   ecrans.forEach(norm);
   function boite(o, x, y, w, h, parent, op) {
@@ -73,6 +73,7 @@ function dessiner(ecrans, W, H, polices, images, fond) {
     } else for (const e of enfants) {
       const [a, b] = taille(e), an = e.AnchorPoint || [0, 0];
       boite(e, px + e.Position[0] * pw + e.Position[1] - an[0] * a, py + e.Position[2] * ph + e.Position[3] - an[1] * b, a, b, d);
+      const ech = trouver(e, 'UIScale'); if (ech && ech.Scale && ech.Scale !== 1) { d.lastChild.style.transform = `scale(${ech.Scale})`; d.lastChild.style.transformOrigin = `${an[0] * 100}% ${an[1] * 100}%`; }
     }
   }
   for (const g of ecrans.sort((a, b) => (a.DisplayOrder || 0) - (b.DisplayOrder || 0))) {
@@ -115,7 +116,7 @@ function dessiner(ecrans, W, H, polices, images, fond) {
   const polices = process.env.POLICES || '';
   await page.setContent(`<style>${polices ? fs.readFileSync(polices, 'utf8') : ''} body{margin:0;overflow:hidden;background:linear-gradient(#33507a,#6a6f8a 55%,#3a3f4c)}</style><body></body>`);
   for (const nom of Object.keys(ecrans).sort()) {
-    const f = async () => page.evaluate(`(${dessiner})(${JSON.stringify(ecrans[nom])}, ${W}, ${H}, ${JSON.stringify(POLICES)}, ${JSON.stringify(images)}, ${JSON.stringify(image64(`${dossier}/3d/s_${nom}.png`))})`);
+    const f = async () => page.evaluate(`(${dessiner})(${JSON.stringify(ecrans[nom])}, ${W}, ${H}, ${JSON.stringify(POLICES)}, ${JSON.stringify(images)}, ${JSON.stringify(image64(`${dossier}/3d/s_${nom}.png`))}, ${process.env.TACTILE === "1"})`);
     await f(); await page.evaluate(() => document.fonts.ready); const pb = await f();
     await page.screenshot({ path: `${dossier}/${nom}.png` });
     for (const p of [...new Set(pb)]) console.log(nom, p);

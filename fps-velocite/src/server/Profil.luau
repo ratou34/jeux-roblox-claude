@@ -634,7 +634,9 @@ function ACTIONS.cadeau(joueur, d)
 	return { ok = true }
 end
 
-local REGLAGES_AUTORISES = { sensibilite = "number", fov = "number", volumeEffets = "number", sprintAuto = "boolean", balancement = "boolean", secousses = "boolean", sensibiliteVisee = "number", viseur = "string", couleurViseur = "string", auras = "boolean", effetsReduits = "boolean", qualiteAuto = "boolean", inclinaison = "boolean", fovVitesse = "boolean", lignesVitesse = "boolean", luminosite = "number", halo = "number", contours = "boolean", couleurContour = "string", tailleViseur = "number", aideAir = "boolean", aideManette = "boolean", vibrations = "boolean" }
+local REGLAGES_AUTORISES = { sensibilite = "number", fov = "number", volumeEffets = "number", sprintAuto = "boolean", balancement = "boolean", secousses = "boolean", sensibiliteVisee = "number", viseur = "string", couleurViseur = "string", auras = "boolean", effetsReduits = "boolean", qualiteAuto = "boolean", inclinaison = "boolean", fovVitesse = "boolean", lignesVitesse = "boolean", luminosite = "number", halo = "number", contours = "boolean", couleurContour = "string", tailleViseur = "number", aideAir = "boolean", aideManette = "boolean", vibrations = "boolean", forceAide = "number", qualite = "string", qualiteTactile = "string", sensibiliteTactile = "number", tirAuto = "boolean", vitesseTirAuto = "string", doubleAppui = "boolean", opaciteBoutons = "number", tailleBoutons = "number", placeBoutons = "string" }
+-- la place des boutons du téléphone est un texte plus long : « Tir:812,640,100;… »
+local LONGUEURS = { placeBoutons = 400 }
 
 function ACTIONS.reglages(joueur, d, valeurs)
 	if typeof(valeurs) ~= "table" then
@@ -642,7 +644,7 @@ function ACTIONS.reglages(joueur, d, valeurs)
 	end
 	for cle: string, genre: string in REGLAGES_AUTORISES :: { [string]: string } do
 		local v = valeurs[cle]
-		if typeof(v) == genre and (genre ~= "number" or (v == v and math.abs(v) < 1000)) and (genre ~= "string" or #v <= 20) then
+		if typeof(v) == genre and (genre ~= "number" or (v == v and math.abs(v) < 1000)) and (genre ~= "string" or #v <= ((LONGUEURS :: any)[cle] or 20)) and (cle ~= "placeBoutons" or not string.find(v, "[^%w:;,]")) then
 			d.reglages[cle] = v
 		end
 	end

@@ -33,15 +33,17 @@ UI.section("TA PARTIE", UDim2.new(), moi)
 local place = UI.texte({ Size = UDim2.fromScale(1, 0) + UDim2.fromOffset(0, 26), TextSize = 21, TextXAlignment = Enum.TextXAlignment.Right }, moi)
 local valeurs: { TextLabel } = {}
 local noms: { TextLabel } = {}
+local colonnes: { Frame } = {}
 local ICONES = { "tir", "elim", "tete", "serie" }
 for i, nom in { "Éliminations", "Morts", "Tirs dans la tête", "Meilleure série" } do
 	local c = UI.boite({ Size = UDim2.new(0.25, -12, 0, 100), Position = UDim2.new((i - 1) / 4, 0, 0, 40) }, moi)
 	UI.filet(UDim2.new(), UDim2.new(1, 0, 0, 1), c)
+	colonnes[i] = c
 	valeurs[i] = UI.texte({ Size = UDim2.new(1, -48, 0, 56), Position = UDim2.fromOffset(48, 12), TextSize = 56 }, c)
 	Icones.creer(c, ICONES[i], 36, UI.BLEU, { Position = UDim2.fromOffset(0, 24) })
 	noms[i] = UI.texte({ Size = UDim2.new(1, 0, 0, 22), Position = UDim2.fromOffset(0, 70), Text = nom, Font = UI.TEXTE, TextSize = 18, TextColor3 = UI.GRIS }, c)
 end
-UI.filet(UDim2.fromOffset(0, 176), UDim2.new(1, -12, 0, 1), moi)
+local filetMoi = UI.filet(UDim2.fromOffset(0, 176), UDim2.new(1, -12, 0, 1), moi)
 local gagnes = UI.riche({ Size = UDim2.new(1, 0, 0, 48), Position = UDim2.fromOffset(0, 192), TextSize = 42, TextColor3 = UI.JAUNE }, moi)
 local niveau = UI.texte({ Size = UDim2.new(1, 0, 0, 24), Position = UDim2.fromOffset(0, 250), Font = UI.TEXTE, TextSize = 19 }, moi)
 local jauge = UI.jauge(UDim2.new(1, -12, 0, 6), UDim2.fromOffset(0, 284), moi, UI.BLANC)
@@ -58,6 +60,30 @@ local vote = UI.boite({ Size = UDim2.new(1, -128, 0, 310), Position = UDim2.new(
 local voteTitre = UI.texte({ Size = UDim2.new(1, 0, 0, 28), TextSize = 21 }, vote)
 local rangee = UI.boite({ Size = UDim2.new(1, 0, 0, 268), Position = UDim2.fromOffset(0, 42) }, vote)
 UI.liste(rangee, false, 16)
+
+-- un téléphone a moins de hauteur : tout se resserre pour que le vote ne recouvre rien
+local function disposer()
+	local petit = UI.telephone()
+	local function y(normal: number, telephone: number): number
+		return if petit then telephone else normal
+	end
+	titre.Position = UDim2.fromOffset(60, y(44, 12))
+	sousTitre.Position = UDim2.fromOffset(64, y(146, 112))
+	moi.Position = UDim2.fromOffset(64, y(204, 152))
+	for i, c in colonnes do
+		c.Position = UDim2.new((i - 1) / 4, 0, 0, y(40, 32))
+	end
+	filetMoi.Visible = not petit
+	gagnes.cadre.Position = UDim2.fromOffset(0, y(192, 130))
+	niveau.Position = UDim2.fromOffset(0, y(250, 176))
+	jauge.fond.Position = UDim2.fromOffset(0, y(284, 206))
+	classement.Position = UDim2.new(0.5, y(40, 150), 0, y(72, 24))
+	classement.Size = UDim2.new(0.5, y(-104, -190), 0, y(460, 660))
+	vote.Position = UDim2.new(0, 64, 1, -y(36, 12))
+end
+disposer()
+workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(disposer)
+
 local tuiles: { [string]: CartesUI.Tuile } = {}
 local ordre: { string } = {}
 local monVote = ""

@@ -65,6 +65,16 @@ function UI.boite(proprietes: Proprietes, parent: Instance?): Frame
 	return UI.cadre(p, parent)
 end
 
+-- Une boîte dont le contenu défile quand il est plus haut qu'elle (`hauteur` : celle du contenu)
+function UI.defile(proprietes: Proprietes, hauteur: number, parent: Instance?): ScrollingFrame
+	local p = table.clone(proprietes)
+	p.BackgroundTransparency, p.BorderSizePixel = 1, 0
+	p.CanvasSize = UDim2.fromOffset(0, hauteur)
+	p.ScrollingDirection = Enum.ScrollingDirection.Y
+	p.ScrollBarThickness, p.ScrollBarImageColor3, p.ScrollBarImageTransparency = 5, UI.GRIS, 0.4
+	return UI.creer("ScrollingFrame", p, parent) :: ScrollingFrame
+end
+
 -- Sur un petit écran (téléphone), tout est réduit : les petits textes deviendraient illisibles. On les agrandit
 -- donc, sans toucher aux grands. (`taille` est dans nos unités de 1600 × 900)
 function UI.lisible(taille: number): number
@@ -421,8 +431,17 @@ local LARGEUR, HAUTEUR = 1600, 900
 local echelles: { { echelle: UIScale, racine: Frame } } = {}
 local camera = workspace.CurrentCamera
 
+-- Un petit écran qu'on touche (téléphone) : tout y est plus gros, et les pages se rangent autrement
+function UI.telephone(): boolean
+	local v = camera.ViewportSize
+	return UserInputService.TouchEnabled and math.min(v.X, v.Y) <= 500
+end
+
 function UI.facteur(): number
 	local v = camera.ViewportSize
+	if UI.telephone() then
+		return math.clamp(math.min(v.X / 1360, v.Y / 720), 0.44, 0.8)
+	end
 	return math.clamp(math.min(v.X / LARGEUR, v.Y / HAUTEUR), 0.42, 2.2)
 end
 

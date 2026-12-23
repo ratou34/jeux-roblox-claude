@@ -19,6 +19,7 @@
 
 local RunService = game:GetService("RunService")
 
+local Reglages = require(script.Parent.Reglages)
 local StylesCollection = require(script.Parent.StylesCollection)
 local StylesPlus = require(script.Parent.StylesPlus)
 
@@ -31,7 +32,18 @@ type Anim = { part: Part, debut: number, fin: number, repere: Repere, dessin: De
 local BLANC = Color3.new(1, 1, 1)
 local NOIR = Color3.fromRGB(12, 6, 8)
 local LOIN = CFrame.new(0, 9000, 0)
-local MAX_ANIMS = 600 -- au-delà, on ne crée plus de décorations (pour rester fluide)
+local MAX_ANIMS = { [0] = 600, 260, 120 } -- selon la qualité : au-delà, on ne crée plus de décorations (pour rester fluide)
+local PART_PARTICULES = { [0] = 1, 0.6, 0.35 }
+local LOIN_EFFETS = { [0] = 100000, 220, 130 } -- les tirs des autres, plus loin que ça : seulement leur trajet, en simple
+local niveau = 0
+local function majNiveau()
+	niveau = Reglages.niveau()
+end
+Reglages.surChangement(majNiveau)
+majNiveau()
+local function tropLoin(p: Vector3): boolean
+	return niveau > 0 and (p - workspace.CurrentCamera.CFrame.Position).Magnitude > LOIN_EFFETS[niveau]
+end
 
 --------------------------------------------------------------------------------
 -- Le moteur : des parts recyclées, animées à chaque image
@@ -74,7 +86,7 @@ local function prendre(forme: string): Part
 end
 
 local function ajouter(forme: string, couleur: Color3, duree: number, repere: Repere, dessin: Dessin, materiau: Enum.Material?): Anim?
-	if #anims >= MAX_ANIMS then
+	if #anims >= MAX_ANIMS[niveau] then
 		return nil
 	end
 	local part = prendre(forme)
@@ -339,7 +351,7 @@ local function emettre(nom: string, cf: CFrame, nombre: number, grand: boolean?)
 	end
 	local attache = emetteur.Parent :: Attachment
 	attache.WorldCFrame = cf
-	emetteur:Emit(math.max(1, math.floor(nombre + 0.5)))
+	emetteur:Emit(math.max(1, math.floor(nombre * PART_PARTICULES[niveau] + 0.5)))
 end
 
 --------------------------------------------------------------------------------
@@ -957,21 +969,26 @@ end
 -- L'éclair au bout du canon. `repere` suit l'arme ; `cle` identifie le tireur ; `echelle` réduit l'effet (en visant).
 function EffetsSkins.tir(skin: string?, nomArme: string, repere: Repere, cle: any, echelle: number?)
 	local cf = repere()
-	if not cf then
+	if not cf or tropLoin(cf.Position) then
 		return
 	end
 	local s = style(skin)
 	local f = EffetsSkins.force(nomArme) * (echelle or 1)
 	s.tir(repere, cf, f, cle)
-	flash(cf.Position, s.couleurs[1], 9 + 5 * f, 3 + 2 * f)
+	if niveau < 2 or cle == "moi" then
+		flash(cf.Position, s.couleurs[1], 9 + 5 * f, 3 + 2 * f)
+	end
 end
 
 -- Le trajet d'une balle. `leger` : version simple (fusil à pompe, tirs lointains).
 function EffetsSkins.balle(skin: string?, nomArme: string, depart: Vector3, fin: Vector3, leger: boolean?)
-	style(skin).balle(depart, fin, EffetsSkins.force(nomArme), leger == true)
+	style(skin).balle(depart, fin, EffetsSkins.force(nomArme), leger == true or (tropLoin(depart) and tropLoin(fin)))
 end
 
 function EffetsSkins.impact(skin: string?, nomArme: string, position: Vector3, normale: Vector3, leger: boolean?)
+	if tropLoin(position) then
+		return
+	end
 	local n = if normale.Magnitude > 0.1 then normale.Unit else Vector3.yAxis
 	local haut = if math.abs(n.Y) > 0.95 then Vector3.xAxis else Vector3.yAxis
 	style(skin).impact(CFrame.lookAt(position + n * 0.04, position + n, haut), EffetsSkins.force(nomArme), leger == true)

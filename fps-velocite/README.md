@@ -48,8 +48,19 @@ L'aide à l'écran (touche H) affiche toujours les bonnes lettres pour ton clavi
 
 Manette : A saut, B glissade, X dash, Y grappin, L3 sprint, gâchettes tir / visée, R1/L1 armes,
 croix gauche recharge, Select scores, Start menu (L1 et R1 changent d'onglet, B referme). Sur mobile, tous
-les boutons sont à l'écran autour du saut : tir, visée, dash, grappin, glissade, recharge, armes, menu et
-scores ; le doigt posé sur le tir, la visée ou le grappin tourne aussi la vue.
+les boutons sont à l'écran autour du saut : tir (à droite et à gauche), visée, dash, grappin, glissade, recharge,
+menu et scores, et une case par arme en bas ; le doigt posé sur le tir, la visée ou le grappin tourne aussi la vue.
+
+**Sur téléphone et tablette** (Réglages, TÉLÉPHONE ET TABLETTE) :
+
+- **PLACER** : chaque bouton se déplace et change de taille, même celui du saut ; tout est sauvegardé.
+- **Tir automatique** (bouton AUTO, éteint au départ) : l'arme tire quand un ennemi reste dans le viseur.
+  Contre de vrais joueurs en duel, il réagit toujours à la vitesse « Lent ».
+- **Double appui** : toucher deux fois l'écran, sans lâcher la deuxième fois, tire.
+- Taille et opacité des boutons, sensibilité au doigt, force de l'aide à la visée.
+- **Qualité** (Auto, Haute, Moyenne, Basse) : Auto part de Moyenne sur téléphone, de Haute sur ordinateur, et
+  baisse d'un cran si le jeu rame. Moins de lumières, de particules et de petits décors au loin ; rien de solide
+  ne disparaît jamais, donc les cachettes sont les mêmes pour tout le monde.
 
 ## Les techniques de mouvement
 
@@ -636,7 +647,7 @@ fps-velocite/
     │   ├── Surtension.client.luau   le noyau à l'écran
     │   ├── Tactile.client.luau      les boutons du téléphone
     │   ├── Entrees.luau             le nom des touches (clavier, manette ou tactile)
-    │   ├── Qualite.client.luau      baisse les effets si le jeu rame
+    │   ├── Qualite.client.luau      baisse la qualité d'un cran si le jeu rame
     │   ├── Icones.luau              toutes les icônes, dessinées par le code
     │   ├── ScenesObjets.luau        les vignettes 3D des effets, traînées et cordes
     │   ├── UI.luau                  boutons, panneaux et couleurs communs
@@ -687,7 +698,8 @@ lune run tests/effets_skins.luau build/Velocite.rbxlx     # tous les effets de t
 | `bots_duel.luau`          | des bots se battent dans une arène : ils se trouvent et finissent les manches     |
 | `surtension.luau`         | le mode Surtension : prise, points selon la vitesse, victoire                     |
 | `entrainement.luau`, `parcours.luau` | le tutoriel, le chronomètre et un parcours couru en entier             |
-| `tactile.luau`            | tous les boutons du téléphone                                                     |
+| `tactile.luau`            | tous les boutons du téléphone, tir automatique, double appui, boutons déplacés    |
+| `qualite.luau`            | ce qui s'éteint à chaque qualité, et la baisse automatique (`TACTILE=1`)          |
 | `cosmetiques.luau`        | joue chaque élimination, traînée et corde                                         |
 | `performances.luau`       | nombre d'objets par carte et travail à chaque image                               |
 | `manette.luau`                 | la manette : stick, aide à la visée au sol, vibrations                        |

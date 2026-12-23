@@ -104,7 +104,23 @@ function Fiche.creer(parent: Instance, position: UDim2, taille: UDim2, message: 
 			fiche:maj()
 		end,
 	})
-	UI.bouton("ESSAYER L'EFFET", UDim2.fromOffset(264, 44), UDim2.new(1, -264, 0, 88), cadre, { taille = 18, clic = Vitrine.essayer })
+	local essai = UI.bouton("ESSAYER L'EFFET", UDim2.fromOffset(264, 44), UDim2.new(1, -264, 0, 88), cadre, { taille = 18, clic = Vitrine.essayer })
+
+	-- pas assez large (petit téléphone) : les boutons passent sous le texte
+	local function disposer()
+		local etroite = workspace.CurrentCamera.ViewportSize.X / UI.facteur() * taille.X.Scale + taille.X.Offset < 560
+		local marge = if etroite then 0 else 300
+		cadre.Size = if etroite then taille + UDim2.fromOffset(0, 40) else taille
+		genre.Position, genre.Size = UDim2.fromOffset(0, if etroite then 8 else 16), UDim2.new(1, -marge, 0, 22)
+		nom.Position, nom.Size = UDim2.fromOffset(0, if etroite then 28 else 38), UDim2.new(1, -marge, 0, 50)
+		description.Position, description.Size = UDim2.fromOffset(0, if etroite then 80 else 94), UDim2.new(1, -marge, 0, 44)
+		avis.Visible = not etroite
+		principal.objet.Position = if etroite then UDim2.fromOffset(0, 138) else UDim2.new(1, -264, 0, 20)
+		essai.objet.Position = if etroite then UDim2.new(1, -200, 0, 138) else UDim2.new(1, -264, 0, 88)
+		essai.objet.Size = if etroite then UDim2.fromOffset(200, 60) else UDim2.fromOffset(264, 44)
+	end
+	disposer()
+	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(disposer)
 
 	fiche = {
 		cadre = cadre,

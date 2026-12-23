@@ -2,6 +2,7 @@
 -- 🔫 ARSENAL : tous les skins et cosmétiques, avec l'aperçu 3D au milieu de l'écran
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 
 local Armes = require(ReplicatedStorage.Shared.Armes)
 local Assembleur = require(ReplicatedStorage.Shared.Assembleur)
@@ -48,7 +49,13 @@ function Arsenal.creer(parent: Frame, message: (string, Color3?) -> ())
 	UI.marge(grille, 3, 0, 3, 3)
 
 	local fiche = Fiche.creer(cadre, UDim2.new(0, 330, 1, -44), UDim2.new(1, -330 - 520, 0, 164), message)
-	UI.ombre(UI.texte({ Size = UDim2.new(1, -850, 0, 20), Position = UDim2.new(0, 330, 1, -238), Text = "Fais glisser la souris pour tourner · molette pour zoomer", Font = UI.TEXTE, TextSize = 16, TextXAlignment = Enum.TextXAlignment.Center }, cadre))
+	local conseil = UI.ombre(UI.texte({ Size = UDim2.new(1, -850, 0, 20), Position = UDim2.new(0, 330, 1, -238), Text = if UserInputService.TouchEnabled then "Fais glisser ton doigt pour tourner l'arme" else "Fais glisser la souris pour tourner · molette pour zoomer", Font = UI.TEXTE, TextSize = 16, TextXAlignment = Enum.TextXAlignment.Center }, cadre))
+	-- (la fiche est plus haute sur un petit téléphone)
+	local function placerConseil()
+		conseil.Position = UDim2.new(0, 330, 1, if workspace.CurrentCamera.ViewportSize.X / UI.facteur() < 1410 then -278 else -238)
+	end
+	placerConseil()
+	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(placerConseil)
 
 	type Entree = { objet: Economie.Objet?, carte: Vignettes.Carte? }
 	local entrees: { Entree } = {}

@@ -85,16 +85,18 @@ function ViseeAir.corriger(visee: CFrame, oeil: Vector3, dt: number, actif: bool
 	-- plein effet près de la cible, plus rien au bord
 	local proche = math.clamp((angle - ecart) / (angle * 0.5), 0, 1)
 	local vise = Etat.zoomFov ~= nil
-	Etat.freinVisee = 1 - (1 - (if enLair then C.VISEE_AIR_FREIN else C.VISEE_SOL_FREIN)) * proche * (if vise then 1 else 0.6)
+	Etat.freinVisee = 1 - math.min(0.8, (1 - (if enLair then C.VISEE_AIR_FREIN else C.VISEE_SOL_FREIN)) * (if enLair then 1 else Reglages.valeurs.forceAide)) * proche * (if vise then 1 else 0.6)
 	if not avant or proche <= 0 or (not enLair and not actif) then
 		return visee
 	end
 	local lacet0, tangage0 = angles(avant)
 	local lacet1, tangage1 = angles(direction)
+	-- au sol, la force se règle (Réglages)
+	local dose = if enLair then 1 else Reglages.valeurs.forceAide
 	local suivi = if enLair
 		then (if vise then C.VISEE_AIR_SUIVI else C.VISEE_AIR_SUIVI_HANCHE)
 		else (if vise then C.VISEE_SOL_SUIVI else C.VISEE_SOL_SUIVI_HANCHE)
-	local force = proche * suivi
+	local force = math.min(0.9, proche * suivi * dose)
 	local maxi = math.rad(C.VISEE_AIR_VITESSE) * dt
 	local dLacet = math.clamp(((lacet1 - lacet0 + math.pi) % (2 * math.pi) - math.pi) * force, -maxi, maxi)
 	local dTangage = math.clamp((tangage1 - tangage0) * force, -maxi, maxi)

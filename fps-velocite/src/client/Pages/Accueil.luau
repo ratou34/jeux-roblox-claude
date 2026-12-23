@@ -67,7 +67,7 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 	local voile = UI.cadre({ Size = UDim2.fromScale(0.45, 1), BackgroundColor3 = UI.FOND, ZIndex = 0 }, cadre)
 	UI.fondu(voile, 0.1, 1)
 
-	UI.texte({ Size = UDim2.fromOffset(600, 104), Position = UDim2.fromOffset(60, 84), Text = "VÉLOCITÉ", Font = UI.TITRE, TextSize = 116 }, cadre)
+	local grandTitre = UI.texte({ Size = UDim2.fromOffset(600, 104), Position = UDim2.fromOffset(60, 84), Text = "VÉLOCITÉ", Font = UI.TITRE, TextSize = 116 }, cadre)
 
 	-- mon rang en duel
 	local monRang = UI.boite({ Size = UDim2.fromOffset(430, 56), Position = UDim2.fromOffset(64, 198) }, cadre)
@@ -433,12 +433,14 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 
 	-- à droite, sur toute la hauteur : les défis, puis le cadeau
 	local droite = UI.panneau({ Size = UDim2.new(0, 392, 1, -144), Position = UDim2.new(1, -64, 0, 104), AnchorPoint = Vector2.new(1, 0) }, cadre)
-	UI.section("Défis du jour", UDim2.fromOffset(24, 20), droite)
+	local titreDefis = UI.section("Défis du jour", UDim2.fromOffset(24, 20), droite)
 	type Ligne = { texte: TextLabel, gain: UI.Riche, compte: TextLabel, jauge: UI.Jauge, icone: Frame, montre: string }
 	local lignes: { Ligne } = {}
+	local blocsDefis: { Frame } = {}
 	for i = 1, 3 do
 		local l = UI.boite({ Size = UDim2.new(1, -48, 0, 92), Position = UDim2.fromOffset(24, 62 + (i - 1) * 100) }, droite)
 		UI.filet(UDim2.new(), UDim2.new(1, 0, 0, 1), l)
+		blocsDefis[i] = l
 		lignes[i] = {
 			montre = "",
 			icone = UI.cadre({ Size = UDim2.fromOffset(48, 48), Position = UDim2.fromOffset(0, 20), BackgroundColor3 = UI.CLAIR }, l),
@@ -449,7 +451,7 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 		}
 	end
 
-	UI.section("Cadeau du jour", UDim2.new(0, 24, 1, -310), droite)
+	local titreCadeau = UI.section("Cadeau du jour", UDim2.new(0, 24, 1, -310), droite)
 	local cases: { { fond: Frame, jour: TextLabel, gain: UI.Riche } } = {}
 	for i, cadeau in Economie.CADEAUX do
 		local dernier = i == #Economie.CADEAUX
@@ -474,9 +476,77 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 		end
 	end })
 
+	-- SUR UN TÉLÉPHONE, il y a moins de hauteur : le titre et les conseils s'en vont, tout remonte, et la colonne de
+	-- droite montre soit les défis, soit le cadeau
+	local ongletsDroite: { UI.Bouton } = {}
+	local vueDroite = 1
+	local cadeauAvant = false
+	local function majDroite()
+		local petit = UI.telephone()
+		for i, b in ongletsDroite do
+			b.objet.Visible = petit
+			b:couleur(if i == vueDroite then UI.ACCENT else UI.CLAIR)
+		end
+		titreDefis.Visible, titreCadeau.Visible = not petit, not petit
+		for _, l in blocsDefis do
+			l.Visible = not petit or vueDroite == 1
+		end
+		for _, c in cases do
+			c.fond.Visible = not petit or vueDroite == 2
+		end
+		boutonCadeau.objet.Visible = not petit or vueDroite == 2
+	end
+	for i, nom in { "DÉFIS", "CADEAU" } do
+		ongletsDroite[i] = UI.bouton(nom, UDim2.new(0.5, -18, 0, 44), UDim2.new((i - 1) * 0.5, if i == 1 then 12 else 6, 0, 12), droite, { plein = true, taille = 18, clic = function()
+			vueDroite = i
+			majDroite()
+		end })
+	end
+	local function disposer()
+		local petit = UI.telephone()
+		local function y(normal: number, telephone: number): number
+			return if petit then telephone else normal
+		end
+		grandTitre.Visible = not petit
+		monRang.Position = UDim2.fromOffset(64, y(198, 76))
+		for i, id in Modes.DUELS do
+			local x = 64 + (i - 1) * 221
+			duels[id].fond.Position = UDim2.fromOffset(x, y(270, 148))
+			duels[id].fond.Size = UDim2.fromOffset(209, y(128, 120))
+			coupes[id].fond.Position = UDim2.fromOffset(x, y(407, 276))
+		end
+		folieFond.Position = UDim2.fromOffset(64, y(467, 334))
+		for _, b in { boutonJouer, boutonEntrainement } do
+			b.objet.Position = UDim2.fromOffset(b.objet.Position.X.Offset, y(525, 390))
+			b.objet.Size = UDim2.fromOffset(209, y(42, 46))
+		end
+		-- (un problème de fichiers reste affiché, à droite des boutons)
+		astuce.Position = UDim2.fromOffset(64, if petit then 5000 else 571)
+		probleme.Position = if petit then UDim2.fromOffset(516, 390) else UDim2.fromOffset(64, 571)
+		nomArme.Position = UDim2.fromOffset(if petit then 540 else 570, y(560, 350))
+		local bas = if petit then 14 else 40
+		for id, v in vues do
+			v.Position = UDim2.new(0, 64, 1, -bas)
+			ongletsBas[id].objet.Position = UDim2.new(0, ongletsBas[id].objet.Position.X.Offset, 1, -bas - 252)
+		end
+		droite.Size = if petit then UDim2.fromOffset(392, 372) else UDim2.new(0, 392, 1, -144)
+		droite.Position = UDim2.new(1, if petit then -24 else -64, 0, if petit then 74 else 104)
+		majDroite()
+	end
+	disposer()
+	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(disposer)
+
 	local function maj()
 		local d = ProfilLocal.donnees
 		local enDuel = DuelLocal.enDuel()
+		-- (téléphone) un cadeau attend : on le montre d'abord
+		if d.cadeauDispo ~= cadeauAvant then
+			cadeauAvant = d.cadeauDispo
+			if d.cadeauDispo then
+				vueDroite = 2
+				majDroite()
+			end
+		end
 		for i, id in Modes.DUELS do
 			local t = duels[id]
 			local cherche = DuelLocal.recherche == id

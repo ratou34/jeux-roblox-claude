@@ -4,6 +4,7 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Sons = require(ReplicatedStorage.Shared.Sons)
@@ -34,6 +35,17 @@ export type Valeurs = {
 	inclinaison: boolean, -- la caméra penche (course murale, virages)
 	fovVitesse: boolean, -- le champ de vision s'élargit avec la vitesse
 	lignesVitesse: boolean, -- traits blancs au bord de l'écran
+	forceAide: number, -- force de l'aide à la visée au sol (manette et doigt)
+	qualite: string, -- Auto, Haute, Moyenne, Basse
+	qualiteTactile: string, -- la même chose, pour le téléphone et la tablette
+	-- téléphone et tablette
+	sensibiliteTactile: number,
+	tirAuto: boolean, -- l'arme tire toute seule quand un ennemi est dans le viseur
+	vitesseTirAuto: string, -- Lent, Normal, Rapide
+	doubleAppui: boolean, -- toucher deux fois l'écran, sans relâcher, tire
+	opaciteBoutons: number,
+	tailleBoutons: number,
+	placeBoutons: string, -- où sont les boutons déplacés (voir Tactile.client.luau)
 }
 
 local Reglages = {}
@@ -62,6 +74,16 @@ Reglages.valeurs = {
 	inclinaison = true,
 	fovVitesse = true,
 	lignesVitesse = true,
+	forceAide = 1,
+	qualite = "Auto",
+	qualiteTactile = "Auto",
+	sensibiliteTactile = 1,
+	tirAuto = false,
+	vitesseTirAuto = "Normal",
+	doubleAppui = true,
+	opaciteBoutons = 0.7,
+	tailleBoutons = 1,
+	placeBoutons = "",
 } :: Valeurs
 
 local ecouteurs: { () -> () } = {}
@@ -84,17 +106,34 @@ for cle, defaut in Reglages.valeurs :: any do
 	end
 end
 
--- Réduits par le joueur, ou par la qualité automatique (qui ne touche pas au réglage gardé :
--- le téléphone d'un joueur ne doit pas changer l'image de son ordinateur)
-Reglages.reduitsAuto = false
-function Reglages.reduits(): boolean
-	return Reglages.valeurs.effetsReduits or (Reglages.reduitsAuto and Reglages.valeurs.qualiteAuto)
-end
-function Reglages.reduireAuto()
-	if not Reglages.reduitsAuto then
-		Reglages.reduitsAuto = true
-		appliquer()
+-- LA QUALITÉ, en trois niveaux : 0 = tout, 1 = moyenne (moins d'effets, sans ombres), 2 = basse (le minimum).
+-- L'ordinateur et le téléphone ont chacun leur choix : l'un ne change pas l'image de l'autre.
+-- En « Auto », un téléphone commence en moyenne, et la qualité baisse toute seule si le jeu rame (Qualite.client.luau).
+Reglages.mobile = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+Reglages.cleQualite = if Reglages.mobile then "qualiteTactile" else "qualite"
+Reglages.niveauAuto = if Reglages.mobile then 1 else 0
+local NIVEAUX: { [string]: number } = { Haute = 0, Moyenne = 1, Basse = 2 }
+function Reglages.niveau(): number
+	local v = Reglages.valeurs
+	local choisi = NIVEAUX[(v :: any)[Reglages.cleQualite]]
+	if choisi then
+		return choisi
 	end
+	-- (« effetsReduits » et « qualiteAuto » viennent des anciennes sauvegardes)
+	return math.max(if v.qualiteAuto then Reglages.niveauAuto else 0, if v.effetsReduits then 1 else 0)
+end
+function Reglages.reduits(): boolean
+	return Reglages.niveau() > 0
+end
+-- un cran de moins ; répond « false » si on est déjà au plus bas ou si le joueur a choisi lui-même
+function Reglages.reduireAuto(): boolean
+	local v = Reglages.valeurs
+	if NIVEAUX[(v :: any)[Reglages.cleQualite]] or not v.qualiteAuto or Reglages.niveau() >= 2 then
+		return false
+	end
+	Reglages.niveauAuto = Reglages.niveau() + 1
+	appliquer()
+	return true
 end
 
 -- Ce qui bouge l'image sans être utile pour viser : coupé d'un coup pour ceux que ça rend malades

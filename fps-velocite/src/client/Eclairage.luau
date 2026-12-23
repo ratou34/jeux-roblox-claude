@@ -54,6 +54,10 @@ local function regler(objet: Instance, nom: string)
 			elseif nom == "Halo" and propriete == "Intensity" then
 				v *= Reglages.valeurs.halo
 			end
+			-- qualité basse : sans halo ni rayons de soleil, qui coûtent cher à un petit appareil
+			if propriete == "Intensity" and (nom == "Halo" or nom == "Rayons") and Reglages.niveau() >= 2 then
+				v = 0
+			end
 			(objet :: any)[propriete] = v
 		end
 	end

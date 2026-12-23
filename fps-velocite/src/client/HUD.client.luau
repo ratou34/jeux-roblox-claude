@@ -100,7 +100,7 @@ couleursEcran.Parent = camera
 
 local lunette = UI.boite({ Size = UDim2.fromScale(1, 1), Visible = false }, racine)
 do
-	local R = 390 -- rayon du rond
+	local R = if UI.telephone() then 330 else 390 -- rayon du rond
 	-- autour du rond, un voile léger : on garde un œil sur ce qui se passe à côté.
 	-- Il est fait de bandes qui suivent le cercle, sans jamais se chevaucher (sinon on verrait des traits).
 	local VOILE = 0.62
@@ -388,6 +388,14 @@ local function ajouterAuFil(info: any, moi: boolean)
 		Icones.creer(ligne, "tete", 18, UI.JAUNE, { Position = UDim2.fromOffset(l1 + lA + 6, 7) })
 	end
 	UI.texte({ Size = UDim2.new(0, l2, 1, 0), Position = UDim2.fromOffset(l1 + lA + 32, 0), Text = t2, TextSize = 19 }, ligne)
+	-- au doigt, les boutons sont juste en dessous : trois lignes au plus
+	if Entrees.genre() == "Tactile" then
+		for _, l in fil:GetChildren() do
+			if l:IsA("Frame") and l.LayoutOrder > -ordreFil + 2 then
+				l:Destroy()
+			end
+		end
+	end
 	task.delay(6, function()
 		if ligne.Parent then
 			ligne:Destroy()
@@ -532,8 +540,14 @@ local function ecrireAide()
 		{ E("scores"), "scores", "scores" },
 		{ E("menu"), "menu, arsenal, boutique", "menu" },
 	}
+	if Entrees.genre() == "Tactile" then
+		table.insert(lignes, 10, { "AUTO", "l'arme tire toute seule", "tirer" })
+	end
+	-- au doigt, l'aide s'arrête au-dessus de la vie
+	local pas = if Entrees.genre() == "Tactile" then 23 else 30
+	aide.Size = UDim2.fromOffset(372, 72 + #lignes * pas)
 	for i, l in lignes do
-		local y = 54 + (i - 1) * 30
+		local y = 54 + (i - 1) * pas
 		local ligne = UI.riche({ Size = UDim2.fromOffset(126, 26), Position = UDim2.fromOffset(20, y), Text = l[1], TextSize = 18 }, lignesAide)
 		ligne:icone(if l[3] then Entrees.icone(l[3]) else nil)
 		UI.texte({ Size = UDim2.fromOffset(212, 26), Position = UDim2.fromOffset(150, y), Text = l[2], TextSize = 18, Font = UI.TEXTE, TextColor3 = UI.GRIS }, lignesAide)
@@ -541,14 +555,20 @@ local function ecrireAide()
 end
 ecrireAide()
 
--- Au doigt, les coins du bas sont pris par le pouce et les boutons : la vie et les munitions se
--- rapprochent du centre, et la liste des armes disparaît (le bouton ARME dit laquelle est en main).
+-- Au doigt, les coins du bas sont pris par les pouces et les boutons : la vie et les munitions se posent
+-- au-dessus des cases des armes, en bas au centre. Le dash et le grappin se lisent sur leurs boutons.
 local function placerSelonEntree()
 	local tactile = Entrees.genre() == "Tactile"
-	blocVie.Position = if tactile then UDim2.new(0.5, -240, 1, -36) else UDim2.new(0, 40, 1, -36)
+	local bas = -(Etat.hautArmes / UI.facteur() + 14)
+	local milieu = Etat.milieuArmes / UI.facteur()
+	blocVie.Position = if tactile then UDim2.new(0.5, milieu + 24, 1, bas) else UDim2.new(0, 40, 1, -36)
 	blocVie.AnchorPoint = if tactile then Vector2.new(1, 1) else Vector2.new(0, 1)
-	blocArme.Position = if tactile then UDim2.new(0.5, 362, 1, -36) else UDim2.new(1, -40, 1, -36)
-	fil.Position = if tactile then UDim2.new(1, -40, 0, 150) else UDim2.new(1, -40, 0, 104)
+	blocArme.Position = if tactile then UDim2.new(0.5, milieu + 220, 1, bas + 6) else UDim2.new(1, -40, 1, -36)
+	blocStyle.Position = UDim2.new(0.5, 0, 1, if tactile then bas - 100 else -118)
+	fil.Position = if tactile then UDim2.new(1, -40, 0, math.max(150, (if UI.telephone() then 60 else 103) / UI.facteur() + 14)) else UDim2.new(1, -40, 0, 104)
+	for _, x in { vitesseTexte, modeTexte, dashTexte.cadre, grappinTexte.cadre, dashs[1].fond, dashs[2].fond, jaugeGrappin.fond } :: { GuiObject } do
+		x.Visible = not tactile
+	end
 	-- duel à arme imposée : une seule ligne, juste au-dessus des munitions
 	local imposee = joueur:GetAttribute("ArmeImposee")
 	for i, nom in Armes.ORDRE do
@@ -560,6 +580,8 @@ local function placerSelonEntree()
 	ecrireAide()
 end
 Entrees.surChangement(placerSelonEntree)
+Etat.surPlaceTactile = placerSelonEntree
+camera:GetPropertyChangedSignal("ViewportSize"):Connect(placerSelonEntree)
 joueur:GetAttributeChangedSignal("ArmeImposee"):Connect(placerSelonEntree)
 placerSelonEntree()
 local jetonAide = 0
@@ -846,7 +868,8 @@ RunService.RenderStepped:Connect(function(dt: number)
 		tableau.cadre.Visible = false
 		if visible and premiereFois and Etat.entrainement == nil then
 			premiereFois = false
-			montrerAide(if Etat.duel then 9 else 14)
+			-- (sur un téléphone, l'aide laisse d'abord passer les grands messages du début)
+			task.delay(if UI.telephone() then 4 else 0, montrerAide, if Etat.duel then 9 else 14)
 			if Etat.duel then
 				modeAnnonce = "" -- la présentation du duel est dans Duel.client.luau
 			elseif Sons.etat() == "ok" or Sons.etat() == "chargement" then
