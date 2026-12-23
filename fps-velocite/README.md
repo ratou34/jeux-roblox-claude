@@ -118,6 +118,7 @@ qui rapportent des Éclats la première fois). Les temps sont dans `src/shared/P
 - **Saisons** : une par mois. À la fin, un cadeau selon ton meilleur rang (il faut 3 duels joués), puis tu repars avec la
   moitié de tes trophées et le classement mondial recommence. Les règles et les cadeaux sont dans `src/shared/Saisons.luau`.
 - **La Coupe** : trois duels 1V1 à la suite contre des bots de plus en plus forts (`Modes.COUPE`, gains dans `Economie.COUPE`).
+- **Styles des bots** : en duel, chaque bot est Fonceur, Acrobate, Tireur ou Malin (`src/shared/StylesBots.luau`).
 - **Titres** : gagnés avec les statistiques, affichés avant chaque duel, choisis dans le Profil (`src/shared/Titres.luau`).
 - **Cadeaux de rang** : la première fois qu'on atteint un rang, des Éclats et un coffre (`src/shared/Rangs.luau`).
 - **Montrer un ennemi (2V2)** : `F` (stick droit de la manette, bouton MONTRER au téléphone). Un coéquipier bot écoute aussi.
@@ -695,6 +696,7 @@ lune run tests/effets_skins.luau build/Velocite.rbxlx     # tous les effets de t
 | `performances.luau`       | nombre d'objets par carte et travail à chaque image                               |
 | `manette.luau`                 | la manette : stick, aide à la visée au sol, vibrations                        |
 | `coupe.luau`             | les trois tours de la Coupe, la récompense, la défaite, l'abandon |
+| `styles_bots.luau`       | chaque style de bot joue vraiment différemment (distance, sauts, armes) |
 | `titres.luau`            | gagner, porter et enlever un titre ; annonce en fin de duel ; sauvegarde |
 | `survol.luau`            | la caméra au-dessus de l'arène pendant la présentation, puis le retour sans toucher à la visée |
 | `ecrans.js`, `rendu_scene.py` | dessinent les écrans et les scènes 3D de la partie simulée                    |

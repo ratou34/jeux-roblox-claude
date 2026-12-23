@@ -14,6 +14,7 @@ local Economie = require(ReplicatedStorage.Shared.Economie)
 local Modes = require(ReplicatedStorage.Shared.Modes)
 local Parcours = require(ReplicatedStorage.Shared.Parcours)
 local Rangs = require(ReplicatedStorage.Shared.Rangs)
+local StylesBots = require(ReplicatedStorage.Shared.StylesBots)
 local Titres = require(ReplicatedStorage.Shared.Titres)
 local Remotes = require(ReplicatedStorage.Shared.Reseau)
 local Sons = require(ReplicatedStorage.Shared.Sons)
@@ -173,6 +174,11 @@ local function carteJoueur(bande: Frame, c: Instance, gauche: boolean, i: number
 	local blason = RangUI.blason(boite, 40, { Position = UDim2.new(cote, if gauche then -marge + 4 else marge - 4, 0.5, 4 + bas - 2), AnchorPoint = Vector2.new(cote, 0), ZIndex = 22 })
 	blason:montrer(trophees(c))
 	UI.texte({ Size = UDim2.new(1, -marge - 46, 0, 26), Position = UDim2.new(0, if gauche then 0 else marge + 46, 0.5, 11 + bas - 2), Text = `{rang.nom}  {trophees(c)} trophées`, Font = UI.TEXTE, TextSize = 21, TextXAlignment = alignement, ZIndex = 22 }, boite)
+	-- un bot : sa façon de jouer, et comment l'affronter
+	local style = StylesBots.de(c:GetAttribute("Style"))
+	if style then
+		UI.texte({ Size = UDim2.new(1, -marge, 0, 24), Position = UDim2.new(0, if gauche then 0 else marge, 0.5, 40 + bas - 2), Text = if total == 1 then `{style.nom}. {style.conseil}` else style.nom, TextSize = 19, TextColor3 = UI.JAUNE, TextXAlignment = alignement, ZIndex = 22 }, boite)
+	end
 	local serie = tonumber(c:GetAttribute("SerieDuels")) or 0
 	if serie >= 2 then
 		UI.texte({ Size = UDim2.new(1, -marge, 0, 24), Position = UDim2.new(0, if gauche then 0 else marge, 0.5, 40 + bas - 2), Text = `{serie} victoires d'affilée`, TextSize = 19, TextColor3 = UI.JAUNE, TextXAlignment = alignement, ZIndex = 22 }, boite)

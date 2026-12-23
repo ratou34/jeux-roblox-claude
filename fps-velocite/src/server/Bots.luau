@@ -13,6 +13,7 @@ local Armes3D = require(ReplicatedStorage.Shared.Armes3D)
 local Combattants = require(ReplicatedStorage.Shared.Combattants)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Economie = require(ReplicatedStorage.Shared.Economie)
+local StylesBots = require(ReplicatedStorage.Shared.StylesBots)
 local Titres = require(ReplicatedStorage.Shared.Titres)
 local Lieux = require(ReplicatedStorage.Shared.Lieux)
 local Remotes = require(ReplicatedStorage.Shared.Reseau)
@@ -43,6 +44,7 @@ type Cerveau = {
 	pistes: { [string]: AnimationTrack },
 	pisteActive: string,
 	niveau: number, -- 0 (débutant) à 1 (très bon)
+	style: StylesBots.Style?, -- en duel : sa façon de jouer
 	points: { Vector3 }, -- les endroits où il peut aller
 	chemins: { { number } }?, -- en duel : de chaque endroit, ceux qu'on atteint directement
 	cible: Instance?,
@@ -433,10 +435,13 @@ function Bots.ajouter(duel: PourDuel?): Instance
 	bot:SetAttribute("Nom", nom)
 	bot:SetAttribute("Couleur", COULEURS[alea:NextInteger(1, #COULEURS)])
 	bot:SetAttribute("Niveau", alea:NextInteger(1, 40))
+	local style: StylesBots.Style? = nil
 	if duel then
 		bot:SetAttribute("Duel", duel.id)
 		bot:SetAttribute("Equipe", duel.equipe)
 		bot:SetAttribute("Trophees", duel.trophees)
+		style = StylesBots.liste[alea:NextInteger(1, #StylesBots.liste)]
+		bot:SetAttribute("Style", (style :: StylesBots.Style).id)
 		if alea:NextNumber() < 0.7 then -- un titre ordinaire : les rares se méritent
 			bot:SetAttribute("Titre", Titres.liste[alea:NextInteger(1, 10)].id)
 		end
@@ -473,7 +478,7 @@ function Bots.ajouter(duel: PourDuel?): Instance
 	corps.Parent = bot
 	cerveaux[bot] = {
 		bot = bot, perso = nil, hum = nil, racine = nil, tete = nil, orientation = nil, pistes = {}, pisteActive = "",
-		niveau = if duel then duel.niveau else alea:NextNumber(), points = if duel then duel.points else points, signale = nil, signaleJusqua = 0, chemins = if duel then duel.chemins else nil, cible = nil, vueDepuis = 0, visible = false, reaction = 0.5, objectif = nil, objectifJusqua = 0,
+		niveau = if duel then duel.niveau else alea:NextNumber(), style = style, points = if duel then duel.points else points, signale = nil, signaleJusqua = 0, chemins = if duel then duel.chemins else nil, cible = nil, vueDepuis = 0, visible = false, reaction = 0.5, objectif = nil, objectifJusqua = 0,
 		bond = nil, rafaleJusqua = 0, pauseJusqua = 0, changementArme = 0, prochainePensee = 0, esquive = 1, immobile = 0, dernierePos = Vector3.zero,
 		elan = nil, elanJusqua = 0, prochainElan = 0, glisseJusqua = 0, vuLe = os.clock(),
 	}
@@ -753,13 +758,13 @@ local function choisirObjectif(c: Cerveau)
 	local perdu = os.clock() - c.vuLe
 	local enDuel = c.bot:GetAttribute("Duel") ~= nil
 	if enDuel then
-		ideale = math.min(ideale, 26) -- (les arènes sont petites)
+		ideale = if c.style then c.style.distance else math.min(ideale, 26) -- (les arènes sont petites)
 		if perdu > 3 then
 			ideale = math.max(6, ideale - (perdu - 3) * 8)
 		end
 	end
 	-- blessé : un soin tout proche, sinon loin de l'ennemi et hors de sa vue
-	local blesse = (c.hum :: Humanoid).Health < B.PEUR
+	local blesse = (c.hum :: Humanoid).Health < (if c.style then c.style.peur else B.PEUR)
 	if blesse then
 		if enDuel and (perdu > 5 or finProche(c.bot)) then
 			blesse = false -- (deux blessés qui se fuient, ça ne finit jamais)
@@ -778,7 +783,7 @@ local function choisirObjectif(c: Cerveau)
 		end
 	end
 	-- l'ennemi se cache depuis un moment : on va le chercher, par le vrai chemin
-	if enDuel and not blesse and racineCible and perdu > 2 + (1 - c.niveau) * 3 then
+	if enDuel and not blesse and racineCible and perdu > (if c.style then c.style.patience else 2) + (1 - c.niveau) * 2 then
 		local route = trouverChemin(c, ici, racineCible.Position)
 		if route then
 			-- le point le plus loin sur la route où l'on peut courir tout droit
@@ -801,7 +806,7 @@ local function choisirObjectif(c: Cerveau)
 		end
 	end
 	-- le plus souvent, ils courent : un bot qui vole tout le temps est impossible à viser
-	local enCourant = alea:NextNumber() < 0.7
+	local enCourant = alea:NextNumber() < (if c.style then c.style.courir else 0.7)
 	-- les cartes sont grandes : on tire au sort seulement parmi les endroits du coin
 	local proches: { Vector3 } = {}
 	for _, p in c.points do
@@ -812,14 +817,14 @@ local function choisirObjectif(c: Cerveau)
 	end
 	for _ = 1, math.min(16, #proches) do
 		local p = proches[alea:NextInteger(1, #proches)]
-		local score = alea:NextNumber(0, 34) + (p - ici).Magnitude * 0.1
+		local score = alea:NextNumber(0, if c.style then 16 else 34) + (p - ici).Magnitude * 0.1
 		if but then
 			score += (p - but).Magnitude * 0.7
 		elseif consigne == "fuir" then
 			score -= (p - ici).Magnitude * 0.9 -- loin, donc vite
 		end
 		if racineCible and not but then
-			score += math.abs((p - racineCible.Position).Magnitude - ideale) * 0.6
+			score += math.abs((p - racineCible.Position).Magnitude - ideale) * (if c.style then 1.1 else 0.6)
 			if blesse and not workspace:Raycast(racineCible.Position, p - racineCible.Position, decor) then
 				score += 60 -- à découvert
 			elseif enDuel and not blesse and workspace:Raycast(racineCible.Position, p - racineCible.Position, decor) then
@@ -866,7 +871,11 @@ local function choisirArme(c: Cerveau, distance: number)
 		end
 	end
 	local sniper = distance > 95 and snipers < B.SNIPER_MAX and alea:NextNumber() < B.SNIPER_CHANCE
-	local voulue = if distance < 20 then "Eventail" elseif sniper then "Aiguille" elseif distance < 85 and alea:NextNumber() < 0.16 then "Comete" else "Pulsar"
+	local pres, chance = 20, 0.16
+	if c.style then
+		pres, chance = c.style.eventail, c.style.comete
+	end
+	local voulue = if distance < pres then "Eventail" elseif sniper then "Aiguille" elseif distance < 85 and alea:NextNumber() < chance then "Comete" else "Pulsar"
 	if voulue ~= Combat.arme(c.bot) then
 		Combat.changerArme(c.bot, voulue)
 	end
@@ -906,7 +915,7 @@ local function penser(c: Cerveau)
 	local t = os.clock()
 	if t >= c.prochainElan and t - Combat.dernierDegat(c.bot) < 0.25 and racineCible and hum.FloorMaterial ~= Enum.Material.Air then
 		c.prochainElan = t + 1
-		if alea:NextNumber() < B.ESQUIVE * (0.3 + 0.7 * c.niveau) then
+		if alea:NextNumber() < B.ESQUIVE * (0.3 + 0.7 * c.niveau) * (if c.style then c.style.esquive else 1) then
 			local vers = racineCible.Position - racine.Position
 			local cote = Vector3.new(-vers.Z, 0, vers.X)
 			if cote.Magnitude > 1 then
@@ -921,9 +930,9 @@ local function penser(c: Cerveau)
 			end
 		end
 	end
-	if c.visible and alea:NextNumber() < 0.12 then
+	if c.visible and alea:NextNumber() < 0.12 * math.max(1, if c.style then c.style.sauts * 0.7 else 1) then
 		c.esquive = -c.esquive
-		if alea:NextNumber() < 0.5 and hum.FloorMaterial ~= Enum.Material.Air then
+		if alea:NextNumber() < 0.5 * (if c.style then c.style.sauts else 1) and hum.FloorMaterial ~= Enum.Material.Air then
 			hum.Jump = true
 		end
 	end

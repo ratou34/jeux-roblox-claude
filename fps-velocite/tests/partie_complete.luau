@@ -106,6 +106,14 @@ verifier(F.service("Lighting").Brightness > 0, "la lumière de la carte revient"
 local Combattants = F.requerirServeur(RS.Shared.Combattants)
 local bots = Combattants.bots()
 verifier(#bots >= 5, `{#bots} bots`)
+-- (l'arène vit : on prend quatre bots qui ne viennent pas d'être éliminés)
+local function debout()
+	local l = {}
+	for _, b in Combattants.bots() do local p = Combattants.personnage(b) if p and p:FindFirstChild("HumanoidRootPart") and p.Humanoid.Health > 0 then table.insert(l, b) end end
+	return l
+end
+local t0 = F.horloge bots = debout()
+while #bots < 4 and F.horloge - t0 < 10 do F.avancer(0.2) bots = debout() end
 local R = RS.Remotes
 local function elim(tueur, victime, plus)
 	local info = { tueur = tueur, victime = victime, nomTueur = tueur and Combattants.nom(tueur), nomVictime = Combattants.nom(victime), arme = "Pulsar", tete = true, serie = 3, skin = "Infernal", position = Combattants.personnage(victime).HumanoidRootPart.Position }

@@ -154,6 +154,10 @@
   3 manches gagnantes contre des bots de plus en plus forts, dans trois arènes différentes. Une défaite ou un abandon élimine ; on peut
   passer par le menu entre deux tours. La première gagnée du jour : 250 Éclats et un coffre, les suivantes 120. Deux titres en plus
   (« Champion », « Vitrine pleine »). Nouveau test `tests/coupe.luau`.
+- **7 h 16** : suite complète avec la Coupe : 55/56, le seul échec venait du test « partie complète » (il visait un bot juste éliminé),
+  rendu fiable. Nouveau : **les bots de duel ont un style** (`StylesBots.luau`) : Fonceur, Acrobate, Tireur, Malin. Il change leurs
+  distances, leurs armes, leurs sauts et leur prudence, jamais leurs dégâts ni leur précision, et il est annoncé avant le duel avec un
+  conseil. Mesuré sur 5 duels chacun : distance moyenne 25 (fonceur) contre 36 (tireur), en l'air 31 % (acrobate) contre 12 %.
 - **Poids des cartes** : compté sur les vrais modèles (Temple 1,55 million de triangles, Toits 1,5). Presque tout vient
   des façades répétées. Pas touché : il faudrait réimporter des modèles, et le gain ne se mesure que dans Studio.
 
