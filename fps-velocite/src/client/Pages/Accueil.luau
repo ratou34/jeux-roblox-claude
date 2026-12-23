@@ -29,6 +29,7 @@ local Accueil = {}
 
 local ASTUCES = {
 	"En 2V2, montre un ennemi à ton coéquipier avec F : même un bot t'écoute.",
+	"Un duel tout le monde au sniper ? Choisis l'arme imposée au-dessus des arènes.",
 	"En duel, le soin est au centre : le prendre au bon moment fait gagner la manche.",
 	"En duel, on change de côté à chaque manche.",
 	"Un trampoline ou un mur te fait arriver par le haut : l'adversaire regarde rarement en l'air.",
@@ -209,7 +210,29 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 			message(`{ArenesDuel.liste[id].nom} : {ArenesDuel.liste[id].description}`)
 		end)
 	end
+	-- au-dessus, à droite : une arme imposée à tout le monde (ou toutes les armes)
+	local choixArmes: { { nom: string?, fond: Frame } } = {}
+	UI.texte({ Size = UDim2.fromOffset(110, 34), Position = UDim2.fromOffset(696, -40), Text = "Armes", Font = UI.TEXTE, TextSize = 17, TextColor3 = UI.GRIS, TextXAlignment = Enum.TextXAlignment.Right }, vues.Duels)
+	for k = 1, #Armes.ORDRE + 1 do
+		local i = k - 1 -- (la première case : toutes les armes)
+		local nom: string? = Armes.ORDRE[i]
+		local fond = UI.cadre({ Name = "Arme_" .. (nom or "Toutes"), Size = UDim2.fromOffset(if nom then 44 else 60, 34), Position = UDim2.fromOffset(if nom then 880 + (i - 1) * 48 else 816, -40), BackgroundColor3 = UI.CLAIR }, vues.Duels)
+		UI.arrondi(fond)
+		if nom then
+			Icones.carre(fond, nom, 34, UI.BLANC, UDim2.fromScale(0.5, 0.5), Vector2.new(0.5, 0.5))
+		else
+			UI.texte({ Size = UDim2.fromScale(1, 1), Text = "Toutes", TextSize = 16, TextXAlignment = Enum.TextXAlignment.Center }, fond)
+		end
+		UI.zone(fond, function()
+			DuelLocal.choisirArme(nom)
+			message(if nom then `Duel {Armes.liste[nom].affichage} : tout le monde joue avec cette arme (contre un joueur, il faut qu'il ait choisi la même).` else "Duel avec toutes les armes.")
+		end)
+		table.insert(choixArmes, { nom = nom, fond = fond })
+	end
 	local function majArenesDuel()
+		for _, c in choixArmes do
+			c.fond.BackgroundColor3 = if c.nom == DuelLocal.arme then UI.ACCENT else UI.CLAIR
+		end
 		hasardBas.BackgroundColor3 = if DuelLocal.arene == nil then UI.ACCENT else UI.CLAIR
 		for id, t in tuilesDuel do
 			t:marquer(id == DuelLocal.arene, "")

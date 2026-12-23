@@ -13,6 +13,7 @@ local DuelLocal = {
 	recherche = nil :: string?, -- le mode cherché en ce moment (« 1V1 », « 2V2 »)
 	depuis = 0, -- depuis quand (os.clock)
 	arene = nil :: string?, -- l'arène voulue (nil : au hasard)
+	arme = nil :: string?, -- l'arme imposée voulue (nil : toutes les armes)
 	dernier = "1V1", -- le dernier mode joué, pour REJOUER
 }
 
@@ -39,7 +40,7 @@ function DuelLocal.chercher(mode: string)
 		task.wait(0.1)
 	end
 	if DuelLocal.recherche == mode then
-		Remotes.Duel:FireServer("chercher", mode, DuelLocal.arene)
+		Remotes.Duel:FireServer("chercher", mode, DuelLocal.arene, DuelLocal.arme)
 	end
 end
 
@@ -52,14 +53,22 @@ end
 function DuelLocal.choisirArene(id: string?)
 	DuelLocal.arene = id
 	if DuelLocal.recherche then
-		Remotes.Duel:FireServer("chercher", DuelLocal.recherche, id)
+		Remotes.Duel:FireServer("chercher", DuelLocal.recherche, id, DuelLocal.arme)
+	end
+	prevenir()
+end
+
+function DuelLocal.choisirArme(nom: string?)
+	DuelLocal.arme = nom
+	if DuelLocal.recherche then
+		Remotes.Duel:FireServer("chercher", DuelLocal.recherche, DuelLocal.arene, nom)
 	end
 	prevenir()
 end
 
 function DuelLocal.defier(cible: Player, mode: string)
 	DuelLocal.dernier = mode
-	Remotes.Duel:FireServer("defier", cible, mode, DuelLocal.arene)
+	Remotes.Duel:FireServer("defier", cible, mode, DuelLocal.arene, DuelLocal.arme)
 end
 
 function DuelLocal.abandonner()

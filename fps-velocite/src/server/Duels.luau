@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local ArenesDuel = require(ReplicatedStorage.Shared.ArenesDuel)
+local Armes = require(ReplicatedStorage.Shared.Armes)
 local Combattants = require(ReplicatedStorage.Shared.Combattants)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Economie = require(ReplicatedStorage.Shared.Economie)
@@ -33,6 +34,7 @@ type Duel = {
 	place: number,
 	mode: Modes.ModeDuel,
 	carte: string,
+	arme: string?, -- tout le monde joue avec celle-là (nil : toutes les armes)
 	config: Configuration,
 	arene: Chantier.Arene,
 	points: { Vector3 }, -- où les bots peuvent aller, et comment passer de l'un à l'autre
@@ -179,6 +181,7 @@ local function completer(d: Duel)
 		for _ = n + 1, d.mode.equipe do
 			local niveau = math.clamp(d.niveauBots + (math.random() - 0.5) * 0.25, 0.05, 1)
 			local bot = Bots.ajouter({ id = d.id, equipe = equipe, niveau = niveau, points = d.points, chemins = d.chemins, trophees = math.floor(niveau * 1100) })
+			bot:SetAttribute("ArmeImposee", d.arme)
 			table.insert(d.membres, { c = bot, equipe = equipe, humain = false, manches = 0, eclats = 0 })
 		end
 	end
@@ -322,7 +325,7 @@ end
 -- La revanche : les mêmes équipes, si tous les joueurs du duel disent oui
 --------------------------------------------------------------------------------
 
-type Revanche = { mode: string, equipes: { { Player } }, joueurs: { Player }, oui: { [Player]: boolean }, limite: number }
+type Revanche = { mode: string, arme: string?, equipes: { { Player } }, joueurs: { Player }, oui: { [Player]: boolean }, limite: number }
 local revanches: { [Player]: Revanche } = {}
 
 local function proposerRevanche(d: Duel): boolean
@@ -337,7 +340,7 @@ local function proposerRevanche(d: Duel): boolean
 	if #equipes[1] == 0 or #equipes[2] == 0 then
 		return false -- (contre des bots, REJOUER suffit)
 	end
-	local r: Revanche = { mode = d.mode.id, equipes = equipes, joueurs = joueurs, oui = {}, limite = os.clock() + D.REVANCHE }
+	local r: Revanche = { mode = d.mode.id, arme = d.arme, equipes = equipes, joueurs = joueurs, oui = {}, limite = os.clock() + D.REVANCHE }
 	for _, j in joueurs do
 		revanches[j] = r
 	end
@@ -457,6 +460,7 @@ local function demonter(d: Duel)
 		if m.humain then
 			if m.c.Parent then
 				m.c:SetAttribute("Duel", nil)
+				m.c:SetAttribute("ArmeImposee", nil)
 				m.c:SetAttribute("Equipe", nil)
 				partie.sortir(m.c :: Player)
 			end
@@ -523,8 +527,8 @@ local function choisirCarte(voeux: { string }): string
 	return parmi[math.random(#parmi)]
 end
 
--- Lance un duel entre deux équipes de joueurs (complétées par des bots).
-function Duels.lancer(modeId: string, equipes: { { Player } }, voeux: { string }): boolean
+-- Lance un duel entre deux équipes de joueurs (complétées par des bots). `arme` : imposée à tous.
+function Duels.lancer(modeId: string, equipes: { { Player } }, voeux: { string }, arme: string?): boolean
 	local mode = Modes.duel[modeId]
 	local place = 1
 	while places[place] do
@@ -549,6 +553,7 @@ function Duels.lancer(modeId: string, equipes: { { Player } }, voeux: { string }
 	config:SetAttribute("Carte", carte)
 	config:SetAttribute("NomCarte", infos.nom)
 	config:SetAttribute("Manches", mode.manches)
+	config:SetAttribute("Arme", arme)
 	config:SetAttribute("Manche", 0)
 	config:SetAttribute("Score1", 0)
 	config:SetAttribute("Score2", 0)
@@ -567,7 +572,7 @@ function Duels.lancer(modeId: string, equipes: { { Player } }, voeux: { string }
 	end
 	local points = Bots.releverArene(arene.centre, arene.demi, arene.haut, arene.vide)
 	local d: Duel = {
-		id = id, place = place, mode = mode, carte = carte, config = config, arene = arene,
+		id = id, place = place, mode = mode, carte = carte, arme = arme, config = config, arene = arene,
 		points = points, chemins = Bots.relier(points),
 		membres = {}, partis = {}, score = { 0, 0 }, manche = 1, placement = {},
 		-- les bots s'adaptent au classement des joueurs
@@ -589,6 +594,7 @@ function Duels.lancer(modeId: string, equipes: { { Player } }, voeux: { string }
 				j:SetAttribute(nom, 0)
 			end
 			j:SetAttribute("Equipe", e)
+			j:SetAttribute("ArmeImposee", arme)
 			j:SetAttribute("Duel", id)
 			partie.entrer(j)
 		end
@@ -607,9 +613,9 @@ end
 -- La file d'attente et les défis entre amis
 --------------------------------------------------------------------------------
 
-type Demande = { mode: string, depuis: number, carte: string? }
+type Demande = { mode: string, depuis: number, carte: string?, arme: string? }
 local file: { [Player]: Demande } = {}
-type Invitation = { mode: string, date: number, carte: string? }
+type Invitation = { mode: string, date: number, carte: string?, arme: string? }
 local invitations: { [Player]: { [Player]: Invitation } } = {} -- invité → qui l'invite
 local INVITATION_DUREE = 20
 
@@ -632,6 +638,18 @@ local function former(modeId: string, joueurs: { Player }, adversaires: boolean)
 	table.sort(joueurs, function(a, b)
 		return trophees(a) > trophees(b)
 	end)
+	-- l'arme imposée : seulement si tous les joueurs du groupe ont demandé la même
+	local arme: string? = nil
+	for i, j in joueurs do
+		local demande = file[j]
+		local voulue = if demande then demande.arme else nil
+		if i == 1 then
+			arme = voulue
+		elseif voulue ~= arme then
+			arme = nil
+			break
+		end
+	end
 	for i, j in joueurs do
 		-- 1er et 4e contre 2e et 3e : des équipes équilibrées
 		local e = if not adversaires then 1 elseif mode.equipe == 1 then i else (if i == 1 or i == 4 then 1 else 2)
@@ -643,7 +661,7 @@ local function former(modeId: string, joueurs: { Player }, adversaires: boolean)
 		end
 		file[j] = nil
 	end
-	if not Duels.lancer(modeId, equipes, voeux) then
+	if not Duels.lancer(modeId, equipes, voeux, arme) then
 		for _, j in joueurs do
 			Remotes.Duel:FireClient(j, "file", nil, "Toutes les arènes de duel sont prises. Réessaie dans un instant.")
 		end
@@ -703,7 +721,7 @@ local function lancerRevanches()
 				revanches[j] = nil
 				annuler(j)
 			end
-			if not Duels.lancer(r.mode, r.equipes, {}) then
+			if not Duels.lancer(r.mode, r.equipes, {}, r.arme) then
 				for _, j in r.joueurs do
 					Remotes.Duel:FireClient(j, "revanche", nil, "Toutes les arènes de duel sont prises.")
 				end
@@ -717,14 +735,18 @@ local function lancerRevanches()
 	end
 end
 
-local function chercher(joueur: Player, modeId: any, carte: any)
+local function uneArme(v: any): string?
+	return if typeof(v) == "string" and Armes.liste[v] then v else nil
+end
+
+local function chercher(joueur: Player, modeId: any, carte: any, arme: any)
 	if typeof(modeId) ~= "string" or not Modes.duel[modeId] or not libre(joueur) then
 		return
 	end
 	annulerRevanche(joueur, `{joueur.DisplayName} cherche un autre adversaire.`)
 	local voeu = if typeof(carte) == "string" and ArenesDuel.liste[carte] then carte else nil
 	local deja = file[joueur]
-	file[joueur] = { mode = modeId, depuis = if deja and deja.mode == modeId then deja.depuis else os.clock(), carte = voeu }
+	file[joueur] = { mode = modeId, depuis = if deja and deja.mode == modeId then deja.depuis else os.clock(), carte = voeu, arme = uneArme(arme) }
 	Remotes.Duel:FireClient(joueur, "file", modeId)
 end
 
@@ -732,7 +754,7 @@ local function unJoueur(v: any): Player?
 	return if typeof(v) == "Instance" and (v :: Instance):IsA("Player") then v :: Player else nil
 end
 
-local function defier(joueur: Player, qui: any, modeId: any, carte: any)
+local function defier(joueur: Player, qui: any, modeId: any, carte: any, arme: any)
 	local cible = unJoueur(qui)
 	if not cible or cible == joueur or typeof(modeId) ~= "string" or not Modes.duel[modeId] then
 		return
@@ -750,8 +772,8 @@ local function defier(joueur: Player, qui: any, modeId: any, carte: any)
 	if avant and os.clock() - avant.date < 5 then
 		return -- pas plus d'un défi toutes les 5 secondes à la même personne
 	end
-	recues[joueur] = { mode = modeId, date = os.clock(), carte = if typeof(carte) == "string" and ArenesDuel.liste[carte] then carte else nil }
-	Remotes.Duel:FireClient(cible, "invitation", joueur, modeId, INVITATION_DUREE)
+	recues[joueur] = { mode = modeId, date = os.clock(), carte = if typeof(carte) == "string" and ArenesDuel.liste[carte] then carte else nil, arme = uneArme(arme) }
+	Remotes.Duel:FireClient(cible, "invitation", joueur, modeId, INVITATION_DUREE, uneArme(arme))
 	Remotes.Duel:FireClient(joueur, "message", `Défi envoyé à {cible.DisplayName}.`)
 end
 
@@ -778,7 +800,7 @@ local function repondre(joueur: Player, qui: any, oui: any)
 	annuler(de)
 	-- 1V1 : l'un contre l'autre ; 2V2 : dans la même équipe
 	local seul = Modes.duel[i.mode].equipe == 1
-	if not Duels.lancer(i.mode, if seul then { { de }, { joueur } } else { { de, joueur }, {} }, if i.carte then { i.carte } else {}) then
+	if not Duels.lancer(i.mode, if seul then { { de }, { joueur } } else { { de, joueur }, {} }, if i.carte then { i.carte } else {}, i.arme) then
 		Remotes.Duel:FireClient(joueur, "message", "Toutes les arènes de duel sont prises.")
 	end
 end
@@ -811,13 +833,13 @@ function Duels.demarrer(p: Partie)
 	dossierArenes.Name = "Duels"
 	dossierArenes.Parent = workspace
 
-	Remotes.Duel.OnServerEvent:Connect(function(joueur: Player, quoi: any, a: any, b: any, c: any)
+	Remotes.Duel.OnServerEvent:Connect(function(joueur: Player, quoi: any, a: any, b: any, c: any, e: any)
 		if quoi == "chercher" then
-			chercher(joueur, a, b)
+			chercher(joueur, a, b, c)
 		elseif quoi == "annuler" then
 			annuler(joueur)
 		elseif quoi == "defier" then
-			defier(joueur, a, b, c)
+			defier(joueur, a, b, c, e)
 		elseif quoi == "repondre" then
 			repondre(joueur, a, b)
 		elseif quoi == "revanche" then
@@ -838,6 +860,7 @@ function Duels.demarrer(p: Partie)
 			end
 			partir(joueur)
 			joueur:SetAttribute("Duel", nil)
+			joueur:SetAttribute("ArmeImposee", nil)
 			joueur:SetAttribute("Equipe", nil)
 			partie.sortir(joueur)
 			Profil.envoyer(joueur)

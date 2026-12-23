@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
+local Armes = require(ReplicatedStorage.Shared.Armes)
 local Combattants = require(ReplicatedStorage.Shared.Combattants)
 local Economie = require(ReplicatedStorage.Shared.Economie)
 local Modes = require(ReplicatedStorage.Shared.Modes)
@@ -163,6 +164,11 @@ local function carteJoueur(bande: Frame, c: Instance, gauche: boolean, i: number
 	UI.texte({ Size = UDim2.new(1, -marge - 46, 0, 26), Position = UDim2.new(0, if gauche then 0 else marge + 46, 0.5, 11), Text = `{rang.nom}  {trophees(c)} trophées`, Font = UI.TEXTE, TextSize = 21, TextXAlignment = alignement, ZIndex = 22 }, boite)
 end
 
+local function armeImposee(): string?
+	local a = Armes.liste[tostring(lire("Arme"))]
+	return if a then a.affichage else nil
+end
+
 local function presenter()
 	local d = duel
 	if not d then
@@ -170,7 +176,7 @@ local function presenter()
 	end
 	local mode = Modes.duel[tostring(lire("Mode"))] or Modes.duel["1V1"]
 	titreCarte.Text = UI.majuscules(tostring(lire("NomCarte")))
-	titreMode.Text = `{mode.nom}, premier à {lire("Manches")} manches`
+	titreMode.Text = `{mode.nom}, premier à {lire("Manches")} manches` .. (if armeImposee() then `, {armeImposee()} seulement` else "")
 	local fin = os.clock() + 2
 	local nous, eux = equipes()
 	while (#nous < mode.equipe or #eux < mode.equipe) and os.clock() < fin and duel == d do
@@ -418,6 +424,7 @@ end
 
 type Invitation = { de: Player, fin: number }
 local invitation: Invitation? = nil
+local invitationArme = ""
 local carte = UI.panneau({ Size = UDim2.fromOffset(400, 142), Position = UDim2.new(1, -40, 0, 84), AnchorPoint = Vector2.new(1, 0), BackgroundTransparency = 0, Visible = false }, racineFile)
 UI.cadre({ Size = UDim2.new(0, 6, 1, 0), BackgroundColor3 = UI.ACCENT }, carte)
 local carteTexte = UI.texte({ Size = UDim2.new(1, -40, 0, 30), Position = UDim2.fromOffset(24, 14), TextSize = 23, TextTruncate = Enum.TextTruncate.AtEnd }, carte)
@@ -446,13 +453,14 @@ UserInputService.InputBegan:Connect(function(e: InputObject, pris: boolean)
 	end
 end)
 
-Remotes.Duel.OnClientEvent:Connect(function(quoi: any, a: any, b: any, c: any)
+Remotes.Duel.OnClientEvent:Connect(function(quoi: any, a: any, b: any, c: any, e: any)
 	if quoi == "message" or (quoi == "file" and a == nil and b ~= nil) then
 		informer(tostring(if quoi == "message" then a else b))
 	elseif quoi == "invitation" and typeof(a) == "Instance" and (a :: Instance):IsA("Player") then
 		local de = a :: Player
 		invitation = { de = de, fin = os.clock() + (tonumber(c) or 20) }
 		carteTexte.Text = if b == "2V2" then `{de.DisplayName} t'invite en 2V2` else `{de.DisplayName} te défie en 1V1`
+		invitationArme = if Armes.liste[tostring(e)] then `{Armes.liste[tostring(e)].affichage} seulement   ` else ""
 		carte.Visible = true
 		Sons.jouer("serie", { groupe = "Interface" })
 	elseif quoi == "revanche" then
@@ -619,7 +627,7 @@ RunService.RenderStepped:Connect(function()
 	recherche.Visible = DuelLocal.recherche ~= nil
 	local i = invitation
 	if i then
-		carteSous.Text = (if Etat.menuOuvert then "" elseif Entrees.genre() == "Manette" then "Croix haut : accepter   " elseif Entrees.genre() == "Clavier" then "Y : accepter   N : refuser   " else "") .. `{math.max(0, math.ceil(i.fin - t))} s`
+		carteSous.Text = invitationArme .. (if Etat.menuOuvert then "" elseif Entrees.genre() == "Manette" then "Croix haut : accepter   " elseif Entrees.genre() == "Clavier" then "Y : accepter   N : refuser   " else "") .. `{math.max(0, math.ceil(i.fin - t))} s`
 		if t > i.fin or not i.de.Parent then
 			invitation = nil
 			carte.Visible = false

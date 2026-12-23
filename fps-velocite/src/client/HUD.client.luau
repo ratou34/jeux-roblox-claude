@@ -539,13 +539,18 @@ local function placerSelonEntree()
 	blocVie.AnchorPoint = if tactile then Vector2.new(1, 1) else Vector2.new(0, 1)
 	blocArme.Position = if tactile then UDim2.new(0.5, 400, 1, -36) else UDim2.new(1, -40, 1, -36)
 	fil.Position = if tactile then UDim2.new(1, -40, 0, 150) else UDim2.new(1, -40, 0, 104)
-	for _, c in cases do
-		c.cadre.Visible = not tactile
+	-- duel à arme imposée : une seule ligne, juste au-dessus des munitions
+	local imposee = joueur:GetAttribute("ArmeImposee")
+	for i, nom in Armes.ORDRE do
+		local c = cases[nom]
+		c.cadre.Visible = not tactile and (imposee == nil or imposee == nom)
+		c.cadre.Position = UDim2.new(1, 0, 0, 24 + ((if imposee then #Armes.ORDRE else i) - 1) * 35)
 	end
 	dashTexte:texte(if tactile then "Dash" else Entrees.touche("dash"))
 	ecrireAide()
 end
 Entrees.surChangement(placerSelonEntree)
+joueur:GetAttributeChangedSignal("ArmeImposee"):Connect(placerSelonEntree)
 placerSelonEntree()
 local jetonAide = 0
 local function montrerAide(duree: number?)

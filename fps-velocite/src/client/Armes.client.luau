@@ -307,6 +307,10 @@ local function recharger()
 end
 
 local function changerArme(nom: string, force: boolean?)
+	local imposee = joueur:GetAttribute("ArmeImposee") -- duel à arme imposée
+	if typeof(imposee) == "string" and Armes.liste[imposee] then
+		nom = imposee
+	end
 	if not Armes.liste[nom] or (nom == armeActuelle and not force) then
 		return
 	end
@@ -323,6 +327,18 @@ local function changerArme(nom: string, force: boolean?)
 	end
 	Remotes.ChangerArme:FireServer(nom)
 end
+
+-- Un duel impose une arme : on la prend, et on retrouve la sienne après
+local armeAvant: string? = nil
+joueur:GetAttributeChangedSignal("ArmeImposee"):Connect(function()
+	if joueur:GetAttribute("ArmeImposee") then
+		armeAvant = armeAvant or armeActuelle
+		changerArme(armeActuelle)
+	elseif armeAvant then
+		changerArme(armeAvant)
+		armeAvant = nil
+	end
+end)
 
 -- Skin changé dans le menu : on refait l'arme en main
 joueur.AttributeChanged:Connect(function(attribut)

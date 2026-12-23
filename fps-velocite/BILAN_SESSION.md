@@ -1,0 +1,76 @@
+# Bilan de la session — VÉLOCITÉ
+
+Travail commencé le 22 décembre à 22 h 16 (UTC). Ce bilan est mis à jour au fur et à mesure ; la dernière mise à jour
+date du 23 décembre, 2 h 15 (UTC), soit environ 4 heures de travail.
+
+## Ce qui est nouveau dans le jeu
+
+**Les duels (le cœur du jeu)**
+- Modes **1V1** et **2V2**, en 5 manches gagnantes, avec 6 petites arènes faites exprès.
+- Des **rangs** et des trophées, des cadeaux quand on monte de rang, et un **classement mondial**.
+- On peut défier un ami, demander une **revanche**, et montrer un ennemi à son coéquipier (touche F).
+- On peut imposer **une arme à tout le monde** : duel au sniper, au fusil à pompe…
+- À la fin, on revoit **l'action finale au ralenti**.
+- S'il n'y a personne, un bot de ton niveau prend la place.
+
+**La grande arène**
+- Une 6e carte, la **Base boréale** (glace, brise-glace, base polaire).
+- Un nouveau mode, **Surtension** : porte le noyau, plus tu vas vite, plus tu marques.
+- Des bots plus malins, qui s'adaptent à ton niveau.
+
+**S'entraîner**
+- Un tutoriel, 2 parcours chronométrés et un **stand de tir**, avec des médailles.
+
+**À gagner**
+- 5 nouveaux skins : Shogun, Phoenix, Géode, Pixel Arcade, Fenrir.
+- 15 cosmétiques : 6 effets d'élimination, 5 traînées, 4 cordes de grappin.
+- Enchaîner des mouvements différents rapporte plus d'Éclats.
+
+**Le confort**
+- Toutes les icônes sont refaites.
+- Le jeu se joue au **téléphone** et à la **manette**, même dans les menus.
+- La qualité baisse toute seule si le jeu rame.
+- La sauvegarde réessaie si elle échoue.
+- L'Éventail élimine enfin d'un seul tir quand on est collé à l'ennemi (avant, il lui laissait 1 point de vie).
+
+## Ce que j'ai testé
+
+Je n'ai **pas** accès à Roblox Studio. J'ai testé avec un faux Roblox qui fait tourner le vrai code du jeu, et j'ai
+regardé les écrans et les arènes en images. Résultat de la dernière suite complète : voir `SESSION_AUTONOME.md`.
+
+## Ce qu'il reste à vérifier dans Studio
+
+- La fluidité réelle (images par seconde) sur ton ordinateur et sur un téléphone.
+- L'action finale au ralenti : la caméra, et le retour normal ensuite.
+- Un vrai duel entre deux joueurs, avec du vrai délai internet.
+- Le classement mondial : il ne se remplit que dans le jeu **publié**, jamais dans Studio.
+
+## Ce que toi, tu dois faire
+
+Deux fichiers attendent d'être envoyés sur Roblox. Sans eux le jeu marche, mais ces objets restent en formes simples :
+
+1. `VelociteDecors2.glb` : les décors de la Base boréale.
+2. `VelociteSkins8.glb` : les 5 nouveaux skins.
+
+Pour chacun : dans Studio, **Importer 3D**, puis clic droit sur le modèle, **Enregistrer sur Roblox**, et envoie-moi le numéro.
+
+## Essayer en 5 minutes
+
+1. Ouvre `Velocite.rbxlx` dans Studio et appuie sur **Jouer**.
+2. Choisis **1V1** : au bout de quelques secondes, un bot arrive.
+3. Gagne ou perds les manches, et regarde l'action finale.
+4. Dans le menu, **APPRENDRE À JOUER**, puis le stand de tir.
+5. Si tu vois du texte rouge dans la fenêtre « Sortie », copie-le-moi.
+
+## Les fichiers importants
+
+- `src/server/Duels.luau` et `src/client/Duel.client.luau` : les duels.
+- `src/shared/Rangs.luau` : les rangs et leurs cadeaux.
+- `src/client/ActionFinale.luau` : le ralenti.
+- `src/server/Entrainement.luau` et `src/client/Stand.client.luau` : l'entraînement et le stand de tir.
+- `src/shared/Armes.luau` : la force de chaque arme.
+
+## Idées pour la suite
+
+- Des saisons de classement, avec une récompense à la fin.
+- Alléger les façades des plus grandes cartes si ça rame sur téléphone.

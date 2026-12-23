@@ -5,6 +5,7 @@ grappin, escalade, frappe au sol, bunny hop et rocket jump. Celui qui bouge le m
 
 - **Le cœur du jeu : les duels 1V1 et 2V2**, en 5 manches gagnantes, sur **6 petites arènes** faites pour ça, avec un
   **rang** (de Bronze à Vélocité) et des trophées. On défie ses amis, ou on tombe sur un bot de son niveau.
+  On peut aussi imposer **une seule arme** à tout le monde (duel au sniper, au fusil à pompe…).
 - **La grande arène** : 6 grandes cartes et 2 modes, Mêlée et Surtension (porte le noyau : plus tu vas vite, plus tu marques).
 - **Un centre d'entraînement** : un tutoriel, des parcours chronométrés et un stand de tir, avec médailles.
 - **32 skins par arme**, avec leurs sculptures 3D, leurs effets de tir et leur **aura** animée.
@@ -667,6 +668,7 @@ lune run tests/effets_skins.luau build/Velocite.rbxlx     # tous les effets de t
 | `cartes.luau`, `bots.luau` | apparitions, soins, blocs qui flottent ; bots qui se déplacent partout             |
 | `duels.luau`              | un duel entier : manches, mort subite, trophées, abandon, défi entre amis, 2V2    |
 | `stand.luau`              | le stand de tir : cibles, score, médaille, scores inventés refusés                |
+| `arme_imposee.luau`       | duel à arme imposée : menu, triche refusée, bots, défi, retour à son arme         |
 | `classement.luau`         | le classement mondial : lecture, tri, envoi des trophées                          |
 | `arenes_duel.luau`        | arènes équitables, départs cachés, trampolines dégagés                            |
 | `bots_duel.luau`          | des bots se battent dans une arène : ils se trouvent et finissent les manches     |

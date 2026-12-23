@@ -155,7 +155,7 @@ function Combat.infliger(victime: Combattant, degats: number, attaquant: Combatt
 	end
 	derniersDegats[victime] = maintenant()
 	if attaquant and Combattants.estBot(attaquant) then
-		degats *= if nomArme == "Aiguille" then Config.BOTS.SNIPER_DEGATS else ((attaquant:GetAttribute("Force") :: number?) or Config.BOTS.DEGATS)
+		degats *= if nomArme == "Aiguille" and not attaquant:GetAttribute("ArmeImposee") then Config.BOTS.SNIPER_DEGATS else ((attaquant:GetAttribute("Force") :: number?) or Config.BOTS.DEGATS)
 	end
 	if attaquant and attaquant ~= victime then
 		-- pour le tableau des scores : dégâts infligés, et qui a aidé à éliminer qui
@@ -459,6 +459,10 @@ local function surChangement(joueur: Combattant, nomArme: any)
 	if not etat or typeof(nomArme) ~= "string" or not Armes.liste[nomArme] then
 		return
 	end
+	local imposee = joueur:GetAttribute("ArmeImposee") -- duel à arme imposée (posé par Duels.luau)
+	if imposee and nomArme ~= imposee then
+		return
+	end
 	etat.arme = nomArme
 	etat.enRecharge = false
 	etat.jetonRecharge += 1
@@ -558,6 +562,10 @@ function Combat.preparerPersonnage(joueur: Combattant)
 	local etat = nouvelEtat()
 	if ancien then
 		etat.arme = ancien.arme
+	end
+	local imposee = joueur:GetAttribute("ArmeImposee")
+	if typeof(imposee) == "string" and Armes.liste[imposee] then
+		etat.arme = imposee
 	end
 	etats[joueur] = etat
 	enchainements[joueur] = nil

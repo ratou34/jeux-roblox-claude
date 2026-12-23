@@ -574,6 +574,14 @@ local function cheminDirect(a: Vector3, b: Vector3): boolean
 	return true
 end
 
+-- Peut-on vraiment y aller en marchant ? Un endroit presque au-dessus de nous ne s'atteint que d'un bond
+-- (sinon le bot se croit arrivé dès qu'il est dessous, et n'en bouge plus)
+local function aPied(a: Vector3, b: Vector3): boolean
+	local vers = b - a
+	local plat = Vector3.new(vers.X, 0, vers.Z).Magnitude
+	return plat > 4 and vers.Y < math.max(2.5, plat * 0.8) and cheminDirect(a, b)
+end
+
 -- Un bond en cloche qui arrive pile sur b, sans rien toucher en route
 local function calculerBond(a: Vector3, b: Vector3): Bond?
 	local g = workspace.Gravity
@@ -698,6 +706,14 @@ local function finirBond(c: Cerveau)
 	c.bond = nil
 end
 
+-- En duel, il reste moins de 30 secondes à la manche (ou c'est déjà la mort subite) : plus question de fuir
+local function finProche(bot: Instance): boolean
+	local dossier = ReplicatedStorage:FindFirstChild("Duels")
+	local duel = dossier and dossier:FindFirstChild(tostring(bot:GetAttribute("Duel")))
+	local fin = duel and duel:GetAttribute("FinPhase")
+	return typeof(fin) == "number" and fin - workspace:GetServerTimeNow() < 30
+end
+
 local function choisirObjectif(c: Cerveau)
 	local ici = (c.racine :: BasePart).Position
 	local persoCible = Combattants.personnage(c.cible)
@@ -732,7 +748,7 @@ local function choisirObjectif(c: Cerveau)
 	-- blessé : un soin tout proche, sinon loin de l'ennemi et hors de sa vue
 	local blesse = (c.hum :: Humanoid).Health < B.PEUR
 	if blesse then
-		if enDuel and perdu > 5 then
+		if enDuel and (perdu > 5 or finProche(c.bot)) then
 			blesse = false -- (deux blessés qui se fuient, ça ne finit jamais)
 		else
 			ideale = 85
@@ -755,7 +771,7 @@ local function choisirObjectif(c: Cerveau)
 			-- le point le plus loin sur la route où l'on peut courir tout droit
 			for k = math.min(#route, 6), 1, -1 do
 				local p = route[k]
-				if (p - ici).Magnitude > 4 and cheminDirect(ici, p) then
+				if aPied(ici, p) then
 					c.objectif = p
 					c.objectifJusqua = os.clock() + (p - ici).Magnitude / B.VITESSE + 0.6
 					return
@@ -772,7 +788,7 @@ local function choisirObjectif(c: Cerveau)
 		end
 	end
 	-- le plus souvent, ils courent : un bot qui vole tout le temps est impossible à viser
-	local aPied = alea:NextNumber() < 0.7
+	local enCourant = alea:NextNumber() < 0.7
 	-- les cartes sont grandes : on tire au sort seulement parmi les endroits du coin
 	local proches: { Vector3 } = {}
 	for _, p in c.points do
@@ -797,7 +813,7 @@ local function choisirObjectif(c: Cerveau)
 				score += 30 -- on garde l'ennemi en vue
 			end
 		end
-		if score < meilleurScore and (not aPied or cheminDirect(ici, p)) then
+		if score < meilleurScore and (not enCourant or cheminDirect(ici, p)) then
 			meilleur, meilleurScore = p, score
 		end
 	end
@@ -827,6 +843,9 @@ local function choisirArme(c: Cerveau, distance: number)
 		return
 	end
 	c.changementArme = t + alea:NextNumber(4, 8)
+	if c.bot:GetAttribute("ArmeImposee") then
+		return -- (il l'a en main depuis son apparition)
+	end
 	local snipers = 0
 	for _, bot in Combattants.autour(c.bot) do
 		if bot ~= c.bot and Combattants.estBot(bot) and Combat.arme(bot) == "Aiguille" then
