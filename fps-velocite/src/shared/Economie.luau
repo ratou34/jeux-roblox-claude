@@ -328,6 +328,9 @@ Economie.GAINS = {
 	COFFRE_TOUS_LES = 5, -- un coffre de la forge offert tous les 5 niveaux
 }
 
+-- Gagner la Coupe : la première du jour offre un coffre en plus
+Economie.COUPE = { PREMIERE = 250, COFFRE = "Arene", SUIVANTES = 120 }
+
 -- Expérience nécessaire pour passer du niveau n au suivant
 function Economie.xpNiveau(n: number): number
 	return 200 + (n - 1) * 60

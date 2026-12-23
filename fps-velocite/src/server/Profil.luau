@@ -362,7 +362,7 @@ function Profil.gagner(joueur: Player, eclats: number, texte: string, xp: number
 	local apres = Economie.niveau(d.xp)
 	for n = avant + 1, apres do
 		d.eclats += Economie.GAINS.NIVEAU
-		local cadeau = `+{Economie.GAINS.NIVEAU} {Economie.SYMBOLE}`
+		local cadeau = `+{Economie.GAINS.NIVEAU} {Economie.MONNAIE}`
 		if n % Economie.GAINS.COFFRE_TOUS_LES == 0 then
 			d.coffres.Forge = (d.coffres.Forge or 0) + 1
 			cadeau ..= " et un coffre de la forge !"
@@ -468,6 +468,23 @@ function Profil.recompenserRangs(joueur: Player): { number }
 		Profil.gagner(joueur, cadeau.eclats, `Rang {rang.nom}`, 0)
 	end
 	return liste
+end
+
+-- La Coupe est gagnée : des Éclats, et un coffre pour la première du jour. Renvoie les deux.
+function Profil.gagnerCoupe(joueur: Player): (number, string?)
+	local d = profils[joueur]
+	if not d then
+		return 0, nil
+	end
+	local premiere = (d.stats.coupe_jour or 0) < jour()
+	local coffre = if premiere then Economie.COUPE.COFFRE else nil
+	if coffre then
+		d.stats.coupe_jour = jour()
+		d.coffres[coffre] = (d.coffres[coffre] or 0) + 1
+	end
+	local eclats = Profil.gagner(joueur, if premiere then Economie.COUPE.PREMIERE else Economie.COUPE.SUIVANTES, "Coupe gagnée !")
+	Profil.compter(joueur, "coupes")
+	return eclats, coffre
 end
 
 function Profil.envoyer(joueur: Player)

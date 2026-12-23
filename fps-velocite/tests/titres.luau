@@ -30,7 +30,7 @@ verifier(demander("titre", "faucon").ok == false and porte() == "recrue", "on ne
 for _, mauvais in { 0 / 0, {}, "nimporte", true, ("x"):rep(500) } do verifier(demander("titre", mauvais).ok == false and porte() == "recrue", "demande bizarre refusée") end
 Profil.compter(J, "elims_air") F.avancer(0.3) verifier(porte() == "faucon", "100 sur 100 : le plus rare est porté tout seul")
 Profil.record(J, "record_trophees", 850) F.avancer(0.3) verifier(porte() == "diamant", "le rang Diamant donne le sien")
-F.avancer(1) F.cliquer("PROFIL") F.avancer(0.6) F.cliquer("TITRES  3/20") F.avancer(0.6) photo("titres")
+F.avancer(1) F.cliquer("PROFIL") F.avancer(0.6) F.cliquer("TITRES  3/" .. #Titres.liste) F.avancer(0.6) photo("titres")
 verifier(vu("Faucon") and vu("PORTÉ") and vu("0 / 250"), "la page du profil les montre tous, avec l'avancement")
 F.cliquer("Faucon") F.avancer(0.4) verifier(porte() == "faucon", "un clic : on le porte")
 F.cliquer("Légende") F.avancer(0.4) verifier(porte() == "faucon", "un clic sur un titre non gagné ne fait rien")

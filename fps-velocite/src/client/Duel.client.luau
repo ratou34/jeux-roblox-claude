@@ -24,6 +24,7 @@ local DuelLocal = require(Client.DuelLocal)
 local Eclairage = require(Client.Eclairage)
 local Entrees = require(Client.Entrees)
 local Etat = require(Client.Etat)
+local Icones = require(Client.Icones)
 local RangUI = require(Client.RangUI)
 local Scores = require(Client.Scores)
 local Survol = require(Client.Survol)
@@ -111,7 +112,9 @@ local voile = UI.cadre({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = UI.ROU
 
 local function majCamp(c: Camp, points: number, liste: { Instance })
 	c.score.Text = tostring(points)
+	local but = tonumber(lire("Manches")) or MANCHES
 	for i, p in c.pions do
+		p.Visible = i <= but
 		p.BackgroundColor3 = if i <= points then c.couleur:Lerp(UI.BLANC, 0.25) else UI.CLAIR
 	end
 	for i, p in c.portraits do
@@ -188,7 +191,8 @@ local function presenter()
 	end
 	local mode = Modes.duel[tostring(lire("Mode"))] or Modes.duel["1V1"]
 	titreCarte.Text = UI.majuscules(tostring(lire("NomCarte")))
-	titreMode.Text = `{mode.nom}, premier à {lire("Manches")} manches` .. (if lire("Surprise") then ", arme surprise à chaque manche" elseif armeImposee() then `, {armeImposee()} seulement` else "")
+	local tour = Modes.COUPE.TOURS[lire("Coupe")]
+	titreMode.Text = `{if tour then "La Coupe : " .. string.lower(tour.nom) else mode.nom}, premier à {lire("Manches")} manches` .. (if lire("Surprise") then ", arme surprise à chaque manche" elseif armeImposee() then `, {armeImposee()} seulement` else "")
 	local fin = os.clock() + 2
 	local nous, eux = equipes()
 	while (#nous < mode.equipe or #eux < mode.equipe) and os.clock() < fin and duel == d do
@@ -268,6 +272,37 @@ local finTitre = UI.texte({ Size = UDim2.fromOffset(900, 130), Position = UDim2.
 local finSous = UI.texte({ Size = UDim2.fromOffset(700, 30), Position = UDim2.fromOffset(86, 204), Font = UI.TEXTE, TextSize = 24, TextColor3 = UI.GRIS }, racineFin)
 local finScore = UI.texte({ Size = UDim2.fromOffset(500, 150), Position = UDim2.new(1, -80, 0, 70), AnchorPoint = Vector2.new(1, 0), Font = UI.TITRE, TextSize = 150, TextXAlignment = DROITE, RichText = true }, racineFin)
 
+-- le tableau de la Coupe : ses trois tours
+local tableauCoupe = UI.boite({ Size = UDim2.fromOffset(480, 64), Position = UDim2.fromOffset(700, 128), Visible = false }, racineFin)
+local tours: { { fond: Frame, nom: TextLabel, etat: Frame } } = {}
+for i, t in Modes.COUPE.TOURS do
+	local fond = UI.cadre({ Size = UDim2.fromOffset(152, 64), Position = UDim2.fromOffset((i - 1) * 164, 0), BackgroundColor3 = UI.CLAIR }, tableauCoupe)
+	UI.arrondi(fond)
+	if i > 1 then
+		UI.cadre({ Size = UDim2.fromOffset(12, 3), Position = UDim2.new(0, -12, 0.5, -1), BackgroundColor3 = UI.CLAIR }, fond)
+	end
+	tours[i] = {
+		fond = fond,
+		nom = UI.texte({ Size = UDim2.new(1, 0, 0, 22), Position = UDim2.fromOffset(0, 36), Text = t.court, TextSize = 17, TextXAlignment = CENTRE }, fond),
+		etat = UI.boite({ Size = UDim2.fromOffset(26, 26), Position = UDim2.new(0.5, -13, 0, 8) }, fond),
+	}
+end
+local function montrerCoupe(c: any)
+	tableauCoupe.Visible = c ~= nil
+	if not c then
+		return
+	end
+	for i, t in tours do
+		local gagne = i < c.tour or (i == c.tour and (c.gagnee or c.suivant))
+		local perdu = i == c.tour and not gagne
+		local couleur = if gagne then UI.JAUNE elseif perdu then UI.ROUGE elseif i == c.suivant then UI.BLANC else UI.GRIS
+		UI.vider(t.etat)
+		Icones.creer(t.etat, if gagne then (if i == #tours then "victoire" else "coche") elseif perdu then "aucun" else "tir", 26, couleur)
+		t.nom.TextColor3 = couleur
+		t.fond.BackgroundTransparency = if i == c.suivant then 0 else 0.45
+	end
+end
+
 -- à gauche : les trophées et les Éclats
 local blocRang = UI.panneau({ Size = UDim2.new(0.42, -80, 0, 330), Position = UDim2.fromOffset(80, 290) }, racineFin)
 local finBlason = RangUI.blason(blocRang, 130, { Position = UDim2.fromOffset(24, 30) })
@@ -326,9 +361,14 @@ revanche = UI.bouton("REVANCHE", UDim2.fromOffset(340, 80), UDim2.new(0, 80, 1, 
 	revanche:texte("EN ATTENTE…")
 	Remotes.Duel:FireServer("revanche")
 end })
+local finCoupe = false -- le duel qui vient de finir était un tour de la Coupe
 local rejouer = UI.bouton("REJOUER", UDim2.fromOffset(340, 80), UDim2.new(0, 80, 1, -150), racineFin, { plein = true, taille = 36, icone = "recharge", clic = function()
 	fermerFin()
-	DuelLocal.chercher(DuelLocal.dernier)
+	if finCoupe then
+		DuelLocal.coupe()
+	else
+		DuelLocal.chercher(DuelLocal.dernier)
+	end
 end })
 local retourMenu = UI.bouton("MENU", UDim2.fromOffset(220, 80), UDim2.new(0, 436, 1, -150), racineFin, { taille = 28, icone = "menu", clic = function()
 	fermerFin()
@@ -404,6 +444,17 @@ local function montrerFin(r: any)
 	finSous.Text = `{mode.nom}, {CartesUI.nom(tostring(r.carte))}` .. (if r.abandon then (if victoire then " : l'adversaire a quitté" else " : abandon") else "")
 	finScore.Text = `{r.pour}<font color="#9EA2A9"> – </font>{r.contre}`
 	placerBoutons(r.revanche == true, mode.nom)
+	local coupe = r.coupe
+	finCoupe = coupe ~= nil
+	montrerCoupe(coupe)
+	if coupe then
+		finSous.Text = `La Coupe, {string.lower(Modes.COUPE.TOURS[coupe.tour].nom)}, {CartesUI.nom(tostring(r.carte))}`
+		rejouer:texte(if coupe.suivant then Modes.COUPE.TOURS[coupe.suivant].court else "NOUVELLE COUPE")
+		if coupe.gagnee then
+			finTitre.Text = "CHAMPION"
+			finTitre.TextColor3 = UI.JAUNE
+		end
+	end
 	montrerVisee(r.visee)
 	UI.vider(lignes)
 	table.clear(bulles)
@@ -457,8 +508,16 @@ local function montrerFin(r: any)
 			end
 		end
 	end
-	blocRang.Size = UDim2.new(0.42, -80, 0, if eclatsRang > 0 then 368 else 330)
-	finCadeau:texte(if eclatsRang > 0 then `Rang {nomRang} : +{eclatsRang} {Economie.SYMBOLE}` .. (if #coffres > 0 then ` + {table.concat(coffres, " + ")}` else "") else "")
+	local cadeaux = {}
+	if eclatsRang > 0 then
+		table.insert(cadeaux, `Rang {nomRang} : +{eclatsRang} {Economie.SYMBOLE}` .. (if #coffres > 0 then ` + {table.concat(coffres, " + ")}` else ""))
+	end
+	if coupe and coupe.gagnee then
+		local coffre = Economie.coffre(coupe.coffre)
+		table.insert(cadeaux, `Coupe : +{coupe.eclats} {Economie.SYMBOLE}` .. (if coffre then ` + {coffre.nom}` else ""))
+	end
+	blocRang.Size = UDim2.new(0.42, -80, 0, if #cadeaux > 0 then 368 else 330)
+	finCadeau:texte(table.concat(cadeaux, "   "))
 	Etat.resultatOuvert, Etat.menuOuvert = true, true
 	ecranFin.Enabled = true
 	Sons.jouer(if victoire then "partie_fin" else "vide", { groupe = "Interface" })

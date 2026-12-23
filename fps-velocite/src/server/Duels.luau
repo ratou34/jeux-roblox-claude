@@ -48,6 +48,8 @@ type Duel = {
 	niveauBots: number,
 	contreBots: { boolean }, -- pour chaque équipe : ses adversaires sont-ils tous des bots ?
 	fige: boolean,
+	manches: number, -- à gagner
+	coupe: number?, -- le tour de la Coupe (1 : quart de finale)
 }
 
 -- Donnés par Partie.luau
@@ -180,9 +182,12 @@ local function completer(d: Duel)
 			n += if m.equipe == equipe then 1 else 0
 		end
 		for _ = n + 1, d.mode.equipe do
-			local niveau = math.clamp(d.niveauBots + (math.random() - 0.5) * 0.25, 0.05, 1)
+			local niveau = math.clamp(d.niveauBots + (if d.coupe then 0 else (math.random() - 0.5) * 0.25), 0.05, 1)
 			local bot = Bots.ajouter({ id = d.id, equipe = equipe, niveau = niveau, points = d.points, chemins = d.chemins, trophees = math.floor(niveau * 1100) })
 			bot:SetAttribute("ArmeImposee", d.arme)
+			if d.coupe == #Modes.COUPE.TOURS then
+				bot:SetAttribute("Titre", "champion") -- en finale : le tenant du titre
+			end
 			table.insert(d.membres, { c = bot, equipe = equipe, humain = false, manches = 0, eclats = 0 })
 		end
 	end
@@ -434,6 +439,35 @@ local function dire(joueur: Player, numero: any)
 	table.clear(salon.bots)
 end
 
+--------------------------------------------------------------------------------
+-- La Coupe : trois duels à la suite contre des bots (voir Modes.COUPE)
+--------------------------------------------------------------------------------
+
+type Coupe = { tour: number, arenes: { string } } -- le prochain tour à jouer, et les arènes pas encore vues
+local coupes: { [Player]: Coupe } = {}
+
+-- L'accueil affiche « continuer » grâce à cet attribut
+local function noterCoupe(joueur: Player, coupe: Coupe?)
+	coupes[joueur] = coupe :: any
+	joueur:SetAttribute("Coupe", if coupe then coupe.tour else nil)
+end
+
+-- Un tour vient de finir : au suivant, ou la récompense
+local function suiteCoupe(joueur: Player, tour: number, victoire: boolean): { [string]: any }
+	local coupe = coupes[joueur]
+	if victoire and tour < #Modes.COUPE.TOURS and coupe then
+		coupe.tour = tour + 1
+		noterCoupe(joueur, coupe)
+		return { tour = tour, suivant = tour + 1 }
+	end
+	noterCoupe(joueur, nil)
+	if victoire and tour == #Modes.COUPE.TOURS then
+		local eclats, coffre = Profil.gagnerCoupe(joueur)
+		return { tour = tour, gagnee = true, eclats = eclats, coffre = coffre }
+	end
+	return { tour = tour }
+end
+
 -- Ce qu'un participant a fait, pour l'écran de fin
 local function ligneDe(m: Membre, gain: number): { [string]: any }
 	local c = m.c
@@ -513,6 +547,7 @@ local function resultat(d: Duel, gagnant: number, parAbandon: boolean)
 			Profil.compter(joueur, "duel_tirs", visee.tirs)
 			Profil.compter(joueur, "duel_touches", visee.touches)
 		end
+		local coupe = if d.coupe then suiteCoupe(joueur, d.coupe, victoire) else nil
 		local nouveauxRangs = Profil.recompenserRangs(joueur)
 		Profil.envoyer(joueur)
 		Remotes.Duel:FireClient(joueur, "resultat", {
@@ -532,6 +567,7 @@ local function resultat(d: Duel, gagnant: number, parAbandon: boolean)
 			lignes = lignes,
 			revanche = revanche,
 			rangs = nouveauxRangs,
+			coupe = coupe,
 		})
 	end
 end
@@ -557,7 +593,7 @@ local function demonter(d: Duel)
 end
 
 local function jouer(d: Duel)
-	local but = d.mode.manches
+	local but = d.manches
 	local gagnant: number? = nil
 	local parAbandon = false
 	local compte = D.PRESENTATION
@@ -610,7 +646,7 @@ local function choisirCarte(voeux: { string }): string
 end
 
 -- Lance un duel entre deux équipes de joueurs (complétées par des bots). `choix` : l'arme imposée à tous, ou "Surprise".
-function Duels.lancer(modeId: string, equipes: { { Player } }, voeux: { string }, choix: string?): boolean
+function Duels.lancer(modeId: string, equipes: { { Player } }, voeux: { string }, choix: string?, coupe: number?): boolean
 	local surprise = choix == "Surprise"
 	local arme = if surprise then nil else choix
 	local mode = Modes.duel[modeId]
@@ -626,8 +662,12 @@ function Duels.lancer(modeId: string, equipes: { { Player } }, voeux: { string }
 		for _, j in equipe do
 			annulerRevanche(j, `{j.DisplayName} a commencé un autre duel.`)
 			salons[j] = nil
+			if not coupe then
+				noterCoupe(j, nil) -- un autre duel : la Coupe en cours est abandonnée
+			end
 		end
 	end
+	local manches = if coupe then Modes.COUPE.MANCHES else mode.manches
 	compteur += 1
 	local id = `Duel_{compteur}`
 	local carte = choisirCarte(voeux)
@@ -637,7 +677,8 @@ function Duels.lancer(modeId: string, equipes: { { Player } }, voeux: { string }
 	config:SetAttribute("Mode", modeId)
 	config:SetAttribute("Carte", carte)
 	config:SetAttribute("NomCarte", infos.nom)
-	config:SetAttribute("Manches", mode.manches)
+	config:SetAttribute("Manches", manches)
+	config:SetAttribute("Coupe", coupe)
 	config:SetAttribute("Arme", arme)
 	config:SetAttribute("Surprise", surprise)
 	config:SetAttribute("Manche", 0)
@@ -663,9 +704,9 @@ function Duels.lancer(modeId: string, equipes: { { Player } }, voeux: { string }
 		points = points, chemins = Bots.relier(points),
 		membres = {}, partis = {}, score = { 0, 0 }, manche = 1, placement = {},
 		-- les bots s'adaptent au classement des joueurs
-		niveauBots = math.clamp(0.12 + niveau / math.max(1, nb) / 1300, 0.1, 1),
+		niveauBots = math.clamp(0.12 + niveau / math.max(1, nb) / 1300 + (if coupe then Modes.COUPE.TOURS[coupe].niveau else 0), 0.1, 1),
 		contreBots = { #(equipes[2] or {}) == 0, #(equipes[1] or {}) == 0 },
-		fige = true,
+		fige = true, manches = manches, coupe = coupe,
 	}
 	duels[id] = d
 	for e, equipe in equipes do
@@ -838,6 +879,22 @@ local function chercher(joueur: Player, modeId: any, carte: any, arme: any)
 	Remotes.Duel:FireClient(joueur, "file", modeId)
 end
 
+-- Commencer la Coupe, ou jouer le tour suivant. Pas d'attente : l'adversaire est toujours un bot.
+local function jouerCoupe(joueur: Player)
+	if not libre(joueur) then
+		return
+	end
+	annuler(joueur)
+	local c: Coupe = coupes[joueur] or { tour = 1, arenes = table.clone(ArenesDuel.ORDRE) }
+	local arene = table.remove(c.arenes, math.random(#c.arenes)) :: string
+	if Duels.lancer("1V1", { { joueur }, {} }, { arene }, nil, c.tour) then
+		noterCoupe(joueur, c)
+	else
+		table.insert(c.arenes, arene)
+		Remotes.Duel:FireClient(joueur, "message", "Toutes les arènes de duel sont prises. Réessaie dans un instant.")
+	end
+end
+
 local function unJoueur(v: any): Player?
 	return if typeof(v) == "Instance" and (v :: Instance):IsA("Player") then v :: Player else nil
 end
@@ -910,6 +967,9 @@ local function partir(joueur: Player)
 			end
 		end
 		d.placement[joueur] = nil
+		if d.coupe and d.config:GetAttribute("Etat") ~= "Fin" then
+			noterCoupe(joueur, nil) -- partir en plein match, c'est perdre la Coupe
+		end
 	end
 end
 
@@ -927,6 +987,8 @@ function Duels.demarrer(p: Partie)
 			chercher(joueur, a, b, c)
 		elseif quoi == "annuler" then
 			annuler(joueur)
+		elseif quoi == "coupe" then
+			jouerCoupe(joueur)
 		elseif quoi == "defier" then
 			defier(joueur, a, b, c, e)
 		elseif quoi == "repondre" then
@@ -962,6 +1024,7 @@ function Duels.demarrer(p: Partie)
 	Players.PlayerRemoving:Connect(function(joueur: Player)
 		partir(joueur)
 		dernierePhrase[joueur] = nil
+		coupes[joueur] = nil
 	end)
 
 	local prochainTri = 0

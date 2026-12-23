@@ -150,6 +150,10 @@
   sauvegardées (un ancien profil retrouve les siens), affichés sous le nom à la présentation des duels, choisis dans le Profil. Défaut
   corrigé : un niveau, un défi ou un titre gagné en fin de duel s'affichait derrière l'écran de résultat ; un bandeau (`Nouveautes.luau`)
   les montre maintenant dessus, l'un après l'autre, et jamais pendant le duel. Nouveau test `tests/titres.luau` ; 13 tests liés : OK.
+- **6 h 51** : suite complète avec les titres : 54/54. Nouveau : **la Coupe** (`Modes.COUPE`, `Duels.luau`). Quart, demi, finale : trois duels 1V1 en
+  3 manches gagnantes contre des bots de plus en plus forts, dans trois arènes différentes. Une défaite ou un abandon élimine ; on peut
+  passer par le menu entre deux tours. La première gagnée du jour : 250 Éclats et un coffre, les suivantes 120. Deux titres en plus
+  (« Champion », « Vitrine pleine »). Nouveau test `tests/coupe.luau`.
 - **Poids des cartes** : compté sur les vrais modèles (Temple 1,55 million de triangles, Toits 1,5). Presque tout vient
   des façades répétées. Pas touché : il faudrait réimporter des modèles, et le gain ne se mesure que dans Studio.
 

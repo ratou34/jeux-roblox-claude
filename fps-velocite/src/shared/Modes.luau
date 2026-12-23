@@ -32,6 +32,17 @@ Modes.duel = {
 	["2V2"] = { id = "2V2", nom = "2V2", regle = "Deux contre deux. La première équipe à 5 manches gagne.", equipe = 2, manches = 5, duree = 75 },
 } :: { [string]: ModeDuel }
 
+-- La Coupe : trois duels 1V1 à la suite, contre des bots de plus en plus forts. Une défaite et c'est fini.
+-- `niveau` : ajouté au niveau des bots que le joueur affronte d'habitude.
+Modes.COUPE = {
+	MANCHES = 3, -- à gagner à chaque tour
+	TOURS = {
+		{ nom = "Quart de finale", court = "QUART", niveau = -0.1 },
+		{ nom = "Demi-finale", court = "DEMI-FINALE", niveau = 0.06 },
+		{ nom = "Finale", court = "FINALE", niveau = 0.2 },
+	},
+}
+
 function Modes.actuel(): Mode
 	local id = ReplicatedStorage:GetAttribute("Mode")
 	return Modes.liste[tostring(id)] or Modes.liste.Melee

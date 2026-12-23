@@ -30,6 +30,7 @@ local Accueil = {}
 
 local ASTUCES = {
 	"En 2V2, montre un ennemi à ton coéquipier avec F : même un bot t'écoute.",
+	"La Coupe : trois duels de plus en plus durs. La première gagnée chaque jour offre un coffre.",
 	"Un duel tout le monde au sniper ? Choisis l'arme imposée au-dessus des arènes.",
 	"Le « ? » à côté des armes : une arme surprise à chaque manche, la même pour tout le monde.",
 	"En duel, le soin est au centre : le prendre au bon moment fait gagner la manche.",
@@ -82,10 +83,10 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 		return if i == 2 and DuelLocal.enDuel() then Color3.fromRGB(176, 44, 36) else UI.ACCENT
 	end
 	for i, id in Modes.DUELS do
-		local fond = UI.cadre({ Size = UDim2.fromOffset(209, 156), Position = UDim2.fromOffset(64 + (i - 1) * 221, 270), BackgroundColor3 = UI.ACCENT }, cadre)
+		local fond = UI.cadre({ Size = UDim2.fromOffset(209, 128), Position = UDim2.fromOffset(64 + (i - 1) * 221, 270), BackgroundColor3 = UI.ACCENT }, cadre)
 		UI.arrondi(fond)
-		local titre = UI.texte({ Size = UDim2.new(1, -36, 0, 80), Position = UDim2.fromOffset(18, 20), Text = id, Font = UI.TITRE, TextSize = 92 }, fond)
-		local sous = UI.texte({ Size = UDim2.new(1, -36, 0, 24), Position = UDim2.fromOffset(18, 114), TextSize = 19 }, fond)
+		local titre = UI.texte({ Size = UDim2.new(1, -36, 0, 80), Position = UDim2.fromOffset(18, 10), Text = id, Font = UI.TITRE, TextSize = 92 }, fond)
+		local sous = UI.texte({ Size = UDim2.new(1, -36, 0, 24), Position = UDim2.fromOffset(18, 92), TextSize = 19 }, fond)
 		duels[id] = { fond = fond, titre = titre, sous = sous }
 		UI.zone(fond, function()
 			if DuelLocal.enDuel() then
@@ -104,9 +105,16 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 		end)
 	end
 
+	-- la Coupe : trois duels à la suite contre des bots
+	local boutonCoupe = UI.bouton("LA COUPE", UDim2.fromOffset(430, 50), UDim2.fromOffset(64, 408), cadre, { plein = true, couleur = Color3.fromRGB(150, 98, 20), taille = 21, icone = "victoire", clic = function()
+		if not DuelLocal.enDuel() then
+			DuelLocal.coupe()
+		end
+	end })
+
 	-- la grande arène et l'entraînement, plus discrets
-	local boutonJouer = UI.bouton("GRANDE ARÈNE", UDim2.fromOffset(430, 54), UDim2.fromOffset(64, 438), cadre, { taille = 21, icone = "jouer", clic = jouer })
-	local boutonEntrainement = UI.bouton("ENTRAÎNEMENT", UDim2.fromOffset(430, 46), UDim2.fromOffset(64, 500), cadre, { taille = 19, icone = "parcours", clic = function()
+	local boutonJouer = UI.bouton("GRANDE ARÈNE", UDim2.fromOffset(430, 44), UDim2.fromOffset(64, 468), cadre, { taille = 21, icone = "jouer", clic = jouer })
+	local boutonEntrainement = UI.bouton("ENTRAÎNEMENT", UDim2.fromOffset(430, 40), UDim2.fromOffset(64, 518), cadre, { taille = 19, icone = "parcours", clic = function()
 		if Etat.entrainement then
 			Remotes.Entrainement:FireServer("quitter")
 			aller("")
@@ -114,7 +122,7 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 			aller("Entrainement")
 		end
 	end })
-	local astuce = UI.texte({ Size = UDim2.fromOffset(430, 44), Position = UDim2.fromOffset(64, 556), Font = UI.TEXTE, TextSize = 17, TextColor3 = UI.GRIS, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top }, cadre)
+	local astuce = UI.texte({ Size = UDim2.fromOffset(430, 44), Position = UDim2.fromOffset(64, 562), Font = UI.TEXTE, TextSize = 17, TextColor3 = UI.GRIS, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top }, cadre)
 
 	-- au centre : l'arme en main, dans le studio
 	local armeMontree = ""
@@ -134,7 +142,7 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 	end
 
 	-- on ne parle des fichiers importés que s'il y a un problème (le premier trouvé, à la place de l'astuce)
-	local probleme = UI.texte({ Size = UDim2.fromOffset(430, 44), Position = UDim2.fromOffset(64, 554), Font = UI.TEXTE, TextSize = 15, TextColor3 = UI.JAUNE, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, TextTruncate = Enum.TextTruncate.AtEnd, Visible = false }, cadre)
+	local probleme = UI.texte({ Size = UDim2.fromOffset(430, 44), Position = UDim2.fromOffset(64, 560), Font = UI.TEXTE, TextSize = 15, TextColor3 = UI.JAUNE, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, TextTruncate = Enum.TextTruncate.AtEnd, Visible = false }, cadre)
 	local function majEtats()
 		local e = Sons.etat()
 		local etat, texteArmes = ReplicatedStorage:GetAttribute("EtatArmes"), ReplicatedStorage:GetAttribute("MessageArmes")
@@ -454,6 +462,12 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 		end
 		majSaison()
 		boutonJouer:actif(not enDuel)
+		boutonCoupe:actif(not enDuel)
+		local tour = DuelLocal.tourCoupe()
+		local premiere = (d.stats.coupe_jour or 0) < Economie.jour(os.time())
+		boutonCoupe:texte(if tour and not enDuel then `LA COUPE : {Modes.COUPE.TOURS[tour].court}`
+			elseif premiere then `LA COUPE   +{Economie.COUPE.PREMIERE} {Economie.SYMBOLE} et un coffre`
+			else `LA COUPE   +{Economie.COUPE.SUIVANTES} {Economie.SYMBOLE}`)
 		boutonJouer:texte(if enPartie() and not enDuel then "REPRENDRE LA PARTIE" else `GRANDE ARÈNE : {ReplicatedStorage:GetAttribute("NomCarte") or ""}`)
 		boutonEntrainement:actif(not enDuel)
 		-- un nouveau joueur : on lui propose le tutoriel, et ce qu'il rapporte
