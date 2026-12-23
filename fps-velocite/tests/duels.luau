@@ -56,7 +56,7 @@ local avant = Profil.donnees(J).stats.elims or 0
 do
 	local v, R, tete = Combat.visee(J), RS.Remotes, J.Character.Head
 	local perso = Combattants.personnage(lui)
-	local function tirer(p) perso.Humanoid.Health = 100 F.avancer(0.3) F.dire(J, R.Tirer, "Pulsar", tete.Position, { { d = perso.Head.Position - tete.Position, p = p, x = p and p.Position } }) end
+	local function tirer(p) perso.Humanoid.Health = 100 F.avancer(0.3) F.dire(J, R.Tirer, "Pulsar", tete.Position, { { d = if p then p.Position - tete.Position else roblox.Vector3.new(0, 50, 0), p = p, x = p and p.Position } }) end
 	v.tirs, v.touches, v.tetes = 0, 0, 0
 	perso:PivotTo(J.Character.HumanoidRootPart.CFrame * roblox.CFrame.new(0, 0, -9))
 	tirer(perso.HumanoidRootPart) tirer(perso.HumanoidRootPart) tirer(perso.Head) tirer(nil)
@@ -93,7 +93,10 @@ verifier(s.serie_duels == 4 and vu("4 victoires d'affilée : ton record !"), "la
 verifier(vu("Précision") and vu("29 %") and vu("17 %") and vu("33 %") and s.duel_tirs == 121 and s.duel_touches == 39, `la visée du duel est affichée, et comparée à d'habitude ({s.duel_touches} sur {s.duel_tirs} en tout)`)
 verifier(s.duels == 1 and s.duels_gagnes == 1 and s.gagnes_1V1 == 1 and (s.trophees or 0) > 0 and s.manches == 5, `trophées : {s.trophees}, manches : {s.manches}`)
 verifier(J:GetAttribute("Trophees") == s.trophees, "les trophées sont visibles des autres")
-F.avancer(3)
+local RSModes = F.requerirClient(RS.Shared.Modes)
+local function phrases() local n = 0 for _, x in F.textes() do if table.find(RSModes.PHRASES, x) then n += 1 end end return n end
+F.cliquer("Bien joué !") F.avancer(0.3) local miennes = phrases() F.avancer(2.7)
+verifier(miennes == 5 and phrases() == 6, "je dis « Bien joué ! », et le bot répond")
 verifier(J:GetAttribute("Duel") == nil and #RS.Duels:GetChildren() == 0 and #ws.Duels:GetChildren() == 0, "l'arène est rangée")
 verifier(Etat.duel == nil and Etat.menuPrincipal, "retour au menu") verifier(ws:FindFirstChild("Arene") ~= nil, "la grande arène est de retour")
 verifier(ws.Gravity == RS:GetAttribute("Gravite"), "la gravité est rendue")
@@ -177,6 +180,14 @@ verifier(vu("Vie restante : 23"), "éliminé : on voit la vie qui restait à l'a
 local g = 0 while etat() ~= "Fin" and g < 12 do g += 1 if attendre("EnCours", 10) then F.avancer(1) tuer(B, J) F.avancer(0.3) end end
 F.avancer(1.6) F.touche("Space") F.avancer(0.2) verifier(not Etat.ralenti and vu("VICTOIRE"), "Espace passe l'action finale")
 F.avancer(2) verifier(vu("REVANCHE") and vu("AUTRE DUEL"), "contre un vrai joueur, on propose la revanche") photo("revanche")
+F.dire(B, RS.Remotes.Duel, "dire", 99) F.dire(B, RS.Remotes.Duel, "dire", "insulte") F.avancer(0.2)
+local function dites(t) local n = 0 for _, x in F.textes() do if x == t then n += 1 end end return n end
+verifier(dites("Bien joué !") == 1, "une phrase inventée est ignorée")
+F.dire(B, RS.Remotes.Duel, "dire", 1) F.avancer(0.2)
+verifier(dites("Bien joué !") == 2, "la phrase de Nova s'affiche dans le tableau (en plus du bouton)")
+F.dire(B, RS.Remotes.Duel, "dire", 2) F.avancer(0.2) verifier(dites("Joli duel !") == 1, "pas deux phrases coup sur coup")
+F.cliquer("Merci !") F.avancer(0.3) verifier(dites("Merci !") == 2, "la mienne aussi") photo("phrases")
+F.avancer(5.2) verifier(dites("Merci !") == 1 and dites("Bien joué !") == 1, "elles disparaissent après cinq secondes")
 local ancien = J:GetAttribute("Duel") F.dire(B, RS.Remotes.Duel, "revanche") F.avancer(0.2)
 verifier(vu("Nova veut une revanche"), "on voit que l'autre la veut") photo("revanche_voulue")
 F.avancer(4) verifier(J:GetAttribute("Duel") == nil, "elle ne part pas sans nous")

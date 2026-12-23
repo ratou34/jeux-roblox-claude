@@ -135,6 +135,10 @@
 - **4 h 58** : suite complète sur la version « petits textes » : 51/51. Nouvelle option de duel, l'**arme surprise** (case « ? » à côté
   des armes) : à chaque manche, tout le monde reçoit la même arme, tirée au sort ; les quatre passent avant qu'une revienne. Marche en file,
   en défi et en revanche. 7 vérifications de plus dans `tests/arme_imposee.luau`. Duels, triche, saisons, économie : OK.
+- **5 h 15** : suite complète avec la manette et l'arme surprise : 52 sur 53. L'échec (« 4 tirs, 3 touchés », 1 fois sur plusieurs) venait
+  du test : direction vers la tête mais position sur le torse, un tir incohérent que le serveur refuse avec raison quand le bot est tout
+  près. Test corrigé, puis 8 passages sur 8. Nouveau : quatre **phrases toutes faites** à l'écran de fin de duel (« Bien joué ! »…),
+  affichées sous le nom chez tout le monde ; le client n'envoie qu'un numéro, vérifié et limité par le serveur ; les bots répondent.
 - **Poids des cartes** : compté sur les vrais modèles (Temple 1,55 million de triangles, Toits 1,5). Presque tout vient
   des façades répétées. Pas touché : il faudrait réimporter des modèles, et le gain ne se mesure que dans Studio.
 

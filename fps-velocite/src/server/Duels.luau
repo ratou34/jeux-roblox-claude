@@ -404,6 +404,36 @@ local function vouloirRevanche(joueur: Player)
 	end
 end
 
+--------------------------------------------------------------------------------
+-- Les phrases de l'écran de fin (« Bien joué ! ») : le client n'envoie qu'un numéro
+--------------------------------------------------------------------------------
+
+type Salon = { lignes: { [Player]: number }, bots: { number }, fin: number } -- qui est sur quelle ligne du tableau
+local salons: { [Player]: Salon } = {}
+local dernierePhrase: { [Player]: number } = {}
+
+local function dire(joueur: Player, numero: any)
+	local salon = salons[joueur]
+	local t = os.clock()
+	if not salon or t > salon.fin or typeof(numero) ~= "number" or not Modes.PHRASES[numero] or t - (dernierePhrase[joueur] or -10) < 1.5 then
+		return
+	end
+	dernierePhrase[joueur] = t
+	for j in salon.lignes do
+		if salons[j] == salon then -- (encore devant l'écran de fin)
+			Remotes.Duel:FireClient(j, "phrase", salon.lignes[joueur], numero)
+		end
+	end
+	for _, ligne in table.clone(salon.bots) do -- les bots répondent, une seule fois
+		task.delay(1 + math.random() * 1.5, function()
+			if salons[joueur] == salon then
+				Remotes.Duel:FireClient(joueur, "phrase", ligne, math.random(#Modes.PHRASES))
+			end
+		end)
+	end
+	table.clear(salon.bots)
+end
+
 -- Ce qu'un participant a fait, pour l'écran de fin
 local function ligneDe(m: Membre, gain: number): { [string]: any }
 	local c = m.c
@@ -444,6 +474,15 @@ local function resultat(d: Duel, gagnant: number, parAbandon: boolean)
 		table.insert(lignes, l)
 	end
 	local revanche = proposerRevanche(d)
+	local salon: Salon = { lignes = {}, bots = {}, fin = os.clock() + 90 }
+	for i, m in d.membres do -- (les lignes sont dans l'ordre des membres)
+		if m.humain and m.c.Parent then
+			salon.lignes[m.c :: Player] = i
+			salons[m.c :: Player] = salon
+		elseif not m.humain then
+			table.insert(salon.bots, i)
+		end
+	end
 	for _, m in d.membres do
 		local joueur = m.c
 		if not (m.humain and joueur:IsA("Player") and joueur.Parent) then
@@ -586,6 +625,7 @@ function Duels.lancer(modeId: string, equipes: { { Player } }, voeux: { string }
 	for _, equipe in equipes do
 		for _, j in equipe do
 			annulerRevanche(j, `{j.DisplayName} a commencé un autre duel.`)
+			salons[j] = nil
 		end
 	end
 	compteur += 1
@@ -856,6 +896,7 @@ local function partir(joueur: Player)
 	annuler(joueur)
 	annulerRevanche(joueur, `{joueur.DisplayName} est parti.`)
 	invitations[joueur] = nil
+	salons[joueur] = nil
 	local d = Duels.de(joueur)
 	if d then
 		for i, m in d.membres do
@@ -895,6 +936,8 @@ function Duels.demarrer(p: Partie)
 			else
 				vouloirRevanche(joueur)
 			end
+		elseif quoi == "dire" then
+			dire(joueur, a)
 		elseif quoi == "quitter" and Duels.actif(joueur) then
 			-- abandonner : retour au menu tout de suite, ça compte comme une défaite
 			local avant = trophees(joueur)
@@ -915,7 +958,10 @@ function Duels.demarrer(p: Partie)
 			Profil.envoyer(joueur)
 		end
 	end)
-	Players.PlayerRemoving:Connect(partir)
+	Players.PlayerRemoving:Connect(function(joueur: Player)
+		partir(joueur)
+		dernierePhrase[joueur] = nil
+	end)
 
 	local prochainTri = 0
 	RunService.Heartbeat:Connect(function()

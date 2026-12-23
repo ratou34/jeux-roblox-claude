@@ -22,6 +22,9 @@ Modes.liste = {
 -- Les duels. `equipe` : joueurs par équipe ; `manches` : à gagner ; `duree` : avant la mort subite.
 export type ModeDuel = { id: string, nom: string, regle: string, equipe: number, manches: number, duree: number }
 
+-- Ce qu'on peut dire à l'écran de fin d'un duel : des phrases toutes faites, personne n'écrit rien
+Modes.PHRASES = { "Bien joué !", "Joli duel !", "Quelle visée !", "Merci !" }
+
 Modes.DUELS = { "1V1", "2V2" }
 
 Modes.duel = {

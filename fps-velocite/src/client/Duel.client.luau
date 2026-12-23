@@ -323,6 +323,44 @@ local retourMenu = UI.bouton("MENU", UDim2.fromOffset(220, 80), UDim2.new(0, 436
 	end
 end })
 
+-- en bas à droite : dire quelque chose de gentil ; la phrase s'affiche sous le nom, chez tout le monde
+local boutonsPhrases: { UI.Bouton } = {}
+for i, phrase in Modes.PHRASES do
+	local x, y = (i - 1) % 2, (i - 1) // 2
+	boutonsPhrases[i] = UI.bouton(phrase, UDim2.fromOffset(196, 52), UDim2.new(1, -480 + x * 204, 1, -182 + y * 60), racineFin, { taille = 19, clic = function()
+		Remotes.Duel:FireServer("dire", i)
+		for _, b in boutonsPhrases do
+			b:actif(false)
+		end
+		task.delay(1.6, function()
+			for _, b in boutonsPhrases do
+				b:actif(true)
+			end
+		end)
+	end })
+end
+type Bulle = { nom: TextLabel, phrase: TextLabel, jeton: number }
+local bulles: { [number]: Bulle } = {} -- une par ligne du tableau
+local function montrerPhrase(ligne: any, numero: any)
+	local b = bulles[ligne]
+	local texte = Modes.PHRASES[numero]
+	if not b or not texte or not ecranFin.Enabled then
+		return
+	end
+	b.jeton += 1
+	local jeton = b.jeton
+	b.phrase.Text = texte
+	b.phrase.Visible = true
+	b.nom.Size = UDim2.new(1, -520, 0, 32)
+	Sons.jouer("menu_clic", { groupe = "Interface" })
+	task.delay(5, function()
+		if b.jeton == jeton then
+			b.phrase.Visible = false
+			b.nom.Size = UDim2.new(1, -520, 1, 0)
+		end
+	end)
+end
+
 -- la revanche passe devant ; REJOUER cherche alors quelqu'un d'autre
 local function placerBoutons(avecRevanche: boolean, mode: string)
 	revancheOfferte = avecRevanche
@@ -353,8 +391,10 @@ local function montrerFin(r: any)
 	placerBoutons(r.revanche == true, mode.nom)
 	montrerVisee(r.visee)
 	UI.vider(lignes)
+	table.clear(bulles)
 	local ordre: { any } = {}
-	for _, l in r.lignes or {} do
+	for i, l in r.lignes or {} do
+		l.numero = i
 		table.insert(ordre, l)
 	end
 	table.sort(ordre, function(a: any, b: any)
@@ -371,7 +411,9 @@ local function montrerFin(r: any)
 		UI.cadre({ Size = UDim2.new(0, 5, 1, 0), BackgroundColor3 = if allie then UI.BLEU else UI.ROUGE }, ligne)
 		local blason = RangUI.blason(ligne, 40, { Position = UDim2.new(0, 18, 0.5, 0), AnchorPoint = Vector2.new(0, 0.5) })
 		blason:montrer(tonumber(l.trophees) or 0)
-		UI.texte({ Size = UDim2.new(1, -520, 1, 0), Position = UDim2.fromOffset(72, 0), Text = tostring(l.nom), TextSize = 25, TextTruncate = Enum.TextTruncate.AtEnd }, ligne)
+		local nom = UI.texte({ Size = UDim2.new(1, -520, 1, 0), Position = UDim2.fromOffset(72, 0), Text = tostring(l.nom), TextSize = 25, TextTruncate = Enum.TextTruncate.AtEnd }, ligne)
+		local phrase = UI.texte({ Size = UDim2.new(1, -520, 0, 22), Position = UDim2.fromOffset(72, 30), TextSize = 18, TextColor3 = UI.JAUNE, Visible = false }, ligne)
+		bulles[l.numero] = { nom = nom, phrase = phrase, jeton = 0 }
 		for k, v in { l.elims, l.morts, l.degats, l.trophees } do
 			UI.texte({ Size = UDim2.new(0, 100, 1, 0), Position = UDim2.new(1, COLONNES[k][2], 0, 0), AnchorPoint = Vector2.new(1, 0), Text = tostring(v), TextSize = 24, TextXAlignment = DROITE }, ligne)
 		end
@@ -511,6 +553,8 @@ Remotes.Duel.OnClientEvent:Connect(function(quoi: any, a: any, b: any, c: any, e
 			revanche:actif(false)
 			revanche:texte("REVANCHE")
 		end
+	elseif quoi == "phrase" then
+		montrerPhrase(a, b)
 	elseif quoi == "resultat" and typeof(a) == "table" then
 		DuelLocal.dernier = tostring(a.mode)
 		task.spawn(function()

@@ -1,7 +1,7 @@
 # Bilan de la session — VÉLOCITÉ
 
 Travail commencé le 22 décembre à 22 h 16 (UTC). Ce bilan est mis à jour au fur et à mesure ; la dernière mise à jour
-date du 23 décembre, 4 h 08 (UTC), soit environ 6 heures de travail.
+date du 23 décembre, 5 h 15 (UTC), soit environ 7 heures de travail.
 
 ## Ce qui est nouveau dans le jeu
 
@@ -17,6 +17,7 @@ date du 23 décembre, 4 h 08 (UTC), soit environ 6 heures de travail.
 - Le profil montre ton rang et tes **8 derniers duels**.
 - Ta **série de victoires** s'affiche avant et après chaque duel.
 - L'écran de fin montre ta **précision**, comparée à d'habitude, et ta part de tirs dans la tête.
+- À la fin, tu peux dire « Bien joué ! » ou « Merci ! » : des phrases toutes prêtes, donc pas d'insultes.
 - S'il n'y a personne, un bot de ton niveau prend la place.
 
 **La grande arène**
