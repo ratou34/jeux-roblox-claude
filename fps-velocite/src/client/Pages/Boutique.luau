@@ -1,5 +1,6 @@
 --!strict
--- 🛒 BOUTIQUE : les offres du jour (les mêmes pour tout le monde, renouvelées à minuit UTC) et les coffres.
+-- 🛒 BOUTIQUE : la sélection du jour (la même pour tout le monde, renouvelée à minuit UTC) et les coffres.
+-- Les skins s'y vendent en Robux ; avec des Éclats, on achète des coffres.
 -- Les coffres en Robux n'apparaissent que s'ils sont en vente et permis pour ce joueur (shared/VentesRobux.luau).
 
 local Players = game:GetService("Players")
@@ -19,12 +20,12 @@ function Boutique.creer(parent: Frame, message: (string, Color3?) -> (), aller: 
 	local cadre = UI.boite({ Size = UDim2.fromScale(1, 1), Visible = false }, parent)
 	local jourAffiche = -1
 	local choisi: Economie.Objet? = nil
-	local cartes: { { objet: Economie.Objet, carte: Vignettes.Carte, prix: number } } = {}
+	local cartes: { { objet: Economie.Objet, carte: Vignettes.Carte } } = {}
 
-	-- à droite : les offres, puis les coffres
+	-- à droite : la sélection, puis les coffres
 	local droite = UI.panneau({ Size = UDim2.new(0, 724, 1, -64), Position = UDim2.new(1, 0, 0, 64), AnchorPoint = Vector2.new(1, 0) }, cadre)
 	local liste = UI.defile({ Size = UDim2.fromScale(1, 1) }, 812, droite)
-	UI.section("OFFRES DU JOUR", UDim2.fromOffset(24, 20), liste)
+	UI.section("SÉLECTION DU JOUR", UDim2.fromOffset(24, 20), liste)
 	local chrono = UI.texte({ Size = UDim2.fromOffset(340, 22), Position = UDim2.new(1, -24, 0, 22), AnchorPoint = Vector2.new(1, 0), Font = UI.TEXTE, TextSize = 17, TextColor3 = UI.GRIS, TextXAlignment = Enum.TextXAlignment.Right }, liste)
 	local grille = UI.boite({ Size = UDim2.new(1, -48, 0, 404), Position = UDim2.fromOffset(24, 62) }, liste)
 	UI.creer("UIGridLayout", { CellSize = UDim2.fromOffset(217, 192), CellPadding = UDim2.fromOffset(12, 12), SortOrder = Enum.SortOrder.LayoutOrder }, grille)
@@ -59,7 +60,7 @@ function Boutique.creer(parent: Frame, message: (string, Color3?) -> (), aller: 
 	end
 	local pied = UI.riche({ Size = UDim2.new(1, -48, 0, 20), Position = UDim2.fromOffset(24, 776), Text = `{Economie.SYMBOLE} Les {Economie.MONNAIE} se gagnent en jouant. Aucun objet ne donne d'avantage en combat.`, Font = UI.TEXTE, TextSize = 16, TextColor3 = UI.GRIS }, liste)
 
-	local fiche = Fiche.creer(cadre, UDim2.new(0, 64, 1, -44), UDim2.new(1, -64 - 772, 0, 164), message)
+	local fiche = Fiche.creer(cadre, UDim2.new(0, 64, 1, -44), UDim2.new(1, -64 - 772, 0, 164), message, aller, true)
 	UI.bouton("VOIR TOUS LES OBJETS", UDim2.fromOffset(260, 44), UDim2.fromOffset(64, 104), cadre, { taille = 18, icone = "arsenal", clic = function()
 		aller("Arsenal")
 	end })
@@ -72,7 +73,16 @@ function Boutique.creer(parent: Frame, message: (string, Color3?) -> (), aller: 
 			if ProfilLocal.possede(c.objet.id) then
 				c.carte:etat("Possédé", UI.VERT)
 			else
-				c.carte:etat(`{UI.nombre(c.prix)} {Economie.SYMBOLE}`, UI.JAUNE)
+				local ob, carte = c.objet, c.carte
+				if VentesRobux.vendable(ob) then
+					ProfilLocal.ecrirePrix(ob.rarete, function(t)
+						if not ProfilLocal.possede(ob.id) then
+							carte:etat(t, UI.BLANC)
+						end
+					end)
+				else
+					carte:etat("Coffres", UI.GRIS)
+				end
 			end
 		end
 		for id, t in compteurs do
@@ -101,29 +111,31 @@ function Boutique.creer(parent: Frame, message: (string, Color3?) -> (), aller: 
 		jourAffiche = Economie.jour(os.time())
 		UI.vider(grille)
 		table.clear(cartes)
-		for i, offre in Economie.offres(jourAffiche) do
-			local ob = offre.objet
+		for i, ob in Economie.selection(jourAffiche) do
 			local carte = Vignettes.carte(grille, ob, UDim2.fromOffset(217, 192), i, function()
 				choisir(ob)
 			end, Vignettes.genre(ob))
-			UI.texte({ Size = UDim2.fromOffset(58, 28), Position = UDim2.new(1, -58, 0, 0), Text = `-{offre.remise}%`, TextSize = 18, TextColor3 = UI.FOND, BackgroundColor3 = UI.JAUNE, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 3 }, carte.cadre)
-			table.insert(cartes, { objet = ob, carte = carte, prix = offre.prix })
+			table.insert(cartes, { objet = ob, carte = carte })
 		end
 	end
 
 	local function majChrono()
 		local reste = (Economie.jour(os.time()) + 1) * 86400 - os.time()
-		chrono.Text = string.format("Nouvelles offres dans %d h %02d", reste // 3600, (reste % 3600) // 60)
+		chrono.Text = string.format("Nouvelle sélection dans %d h %02d", reste // 3600, (reste % 3600) // 60)
 	end
 
 	return {
 		cadre = cadre,
 		vitrine = true,
-		ouvrir = function(_: any)
+		-- arg : un objet à montrer tout de suite
+		ouvrir = function(arg: any)
 			Vitrine.decalage = 0.72
 			remplir()
 			majChrono()
-			if cartes[1] then
+			local ob = Economie.objet(arg)
+			if ob then
+				choisir(ob)
+			elseif cartes[1] then
 				choisir(cartes[1].objet)
 			end
 		end,

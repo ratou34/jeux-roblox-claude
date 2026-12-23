@@ -1,5 +1,5 @@
 --!strict
--- 💠 L'ÉCONOMIE : monnaie, raretés, objets, coffres, offres du jour, défis et niveaux.
+-- 💠 L'ÉCONOMIE : monnaie, raretés, objets, coffres, sélection du jour, défis et niveaux.
 -- La monnaie (les Éclats) se gagne UNIQUEMENT en jouant. En Robux, on peut acheter des skins et deux coffres :
 -- ce qui se vend et les règles à suivre sont dans VentesRobux.luau.
 -- Ce fichier est lu par le serveur (qui décide) et par le joueur (qui affiche) : les prix et les
@@ -13,7 +13,7 @@ local Economie = {}
 -- Un duel gardé dans l'historique du profil
 export type DuelJoue = { mode: string, carte: string, arme: string?, victoire: boolean, pour: number, contre: number, trophees: number, date: number, bots: boolean }
 
-export type Rarete = { ordre: number, couleur: Color3, prix: number, doublon: number }
+export type Rarete = { ordre: number, couleur: Color3, doublon: number }
 export type Objet = {
 	id: string, -- « skin:Pulsar:Infernal », « elim:Pixels », « trainee:Flammes », « corde:Laser »
 	type: string, -- skin, elim, trainee, corde
@@ -36,17 +36,17 @@ Economie.SYMBOLE = "◈"
 local rgb = Color3.fromRGB
 
 --------------------------------------------------------------------------------
--- Raretés : prix d'achat direct, et Éclats rendus quand un coffre donne un objet déjà possédé
+-- Raretés : couleur, et Éclats rendus quand un coffre donne un objet déjà possédé
 --------------------------------------------------------------------------------
 
 Economie.ORDRE_RARETES = { "Commun", "Rare", "Épique", "Légendaire", "Mythique", "Ultime" }
 local RARETES: { [string]: Rarete } = {
-	Commun = { ordre = 1, couleur = rgb(170, 178, 196), prix = 500, doublon = 120 },
-	Rare = { ordre = 2, couleur = rgb(70, 150, 255), prix = 1100, doublon = 260 },
-	["Épique"] = { ordre = 3, couleur = rgb(185, 80, 255), prix = 2400, doublon = 600 },
-	["Légendaire"] = { ordre = 4, couleur = rgb(255, 185, 45), prix = 5000, doublon = 1300 },
-	Mythique = { ordre = 5, couleur = rgb(255, 75, 75), prix = 9500, doublon = 2600 },
-	Ultime = { ordre = 6, couleur = rgb(255, 40, 120), prix = 16000, doublon = 4500 },
+	Commun = { ordre = 1, couleur = rgb(170, 178, 196), doublon = 120 },
+	Rare = { ordre = 2, couleur = rgb(70, 150, 255), doublon = 260 },
+	["Épique"] = { ordre = 3, couleur = rgb(185, 80, 255), doublon = 600 },
+	["Légendaire"] = { ordre = 4, couleur = rgb(255, 185, 45), doublon = 1300 },
+	Mythique = { ordre = 5, couleur = rgb(255, 75, 75), doublon = 2600 },
+	Ultime = { ordre = 6, couleur = rgb(255, 40, 120), doublon = 4500 },
 }
 Economie.RARETES = RARETES
 
@@ -189,10 +189,6 @@ function Economie.cosmetique(genre: string, cle: any): Cosmetique?
 	return nil
 end
 
-function Economie.prix(o: Objet): number
-	return Economie.rarete(o.rarete).prix
-end
-
 --------------------------------------------------------------------------------
 -- Coffres. Les chances sont en pourcentage et font 100.
 -- `garantie` : au bout de ce nombre de coffres du même type sans Légendaire (ou mieux), on en reçoit un.
@@ -330,19 +326,17 @@ function Economie.tirer(coffre: Coffre, garanti: boolean, hasard: () -> number, 
 end
 
 --------------------------------------------------------------------------------
--- Offres du jour : 6 objets en promotion, les mêmes pour tout le monde, qui changent à minuit (UTC)
+-- Sélection du jour : 6 objets mis en avant dans la boutique, les mêmes pour tout le monde (change à minuit UTC).
+-- Un skin ne s'achète JAMAIS en Éclats : il sort d'un coffre, ou s'achète en Robux (VentesRobux.luau).
 --------------------------------------------------------------------------------
-
-export type Offre = { objet: Objet, prix: number, remise: number }
-Economie.NB_OFFRES = 6
 
 function Economie.jour(maintenant: number): number
 	return math.floor(maintenant / 86400)
 end
 
-function Economie.offres(jour: number): { Offre }
+function Economie.selection(jour: number): { Objet }
 	local alea = Random.new(jour * 7919 + 13)
-	local liste: { Offre } = {}
+	local liste: { Objet } = {}
 	local pris: { [string]: boolean } = {}
 	-- une belle pièce, puis du plus courant
 	local VOULUES = { { 4, 6 }, { 3, 4 }, { 3, 3 }, { 2, 3 }, { 1, 2 }, { 1, 6 } }
@@ -357,8 +351,7 @@ function Economie.offres(jour: number): { Offre }
 		if #candidats > 0 then
 			local o = candidats[alea:NextInteger(1, #candidats)]
 			pris[o.id] = true
-			local remise = ({ 15, 20, 25, 30, 35 })[alea:NextInteger(1, 5)]
-			table.insert(liste, { objet = o, prix = math.floor(Economie.prix(o) * (1 - remise / 100) / 10 + 0.5) * 10, remise = remise })
+			table.insert(liste, o)
 		end
 	end
 	return liste

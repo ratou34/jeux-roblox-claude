@@ -525,30 +525,6 @@ end
 
 local ACTIONS: { [string]: (Player, Donnees, any, any) -> Reponse } = {}
 
-function ACTIONS.acheter(joueur, d, id)
-	local o = Economie.objet(id)
-	if not o then
-		return refus("Objet inconnu.")
-	elseif possede(d, o.id) then
-		return refus("Tu l'as déjà.")
-	elseif o.saison then
-		return refus("Il ne s'achète pas : il se gagne en fin de saison.")
-	end
-	local prix = Economie.prix(o)
-	for _, offre in Economie.offres(jour()) do
-		if offre.objet.id == o.id then
-			prix = math.min(prix, offre.prix)
-		end
-	end
-	if d.eclats < prix then
-		return refus(`Il te manque {prix - d.eclats} {Economie.SYMBOLE}.`)
-	end
-	d.eclats -= prix
-	d.objets[o.id] = true
-	envoyer(joueur)
-	return { ok = true, objet = o.id }
-end
-
 function ACTIONS.acheterCoffre(joueur, d, id, quantite)
 	local c = Economie.coffre(id)
 	local n = if typeof(quantite) == "number" and quantite == quantite then math.clamp(math.floor(quantite), 1, 10) else 1

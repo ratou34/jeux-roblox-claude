@@ -84,6 +84,26 @@ do -- 1. la vente normale
 	verifier(rep() == "NotProcessedYet", "produit inconnu : Roblox garde le reçu")
 	for i, e in F.erreurs do if type(i) == "number" then print("💥", e) rate += 1 end end
 end
+do -- 1 bis. l'arsenal reste discret, la boutique vend
+	magasin = {}
+	local F, _, d = demarrer({})
+	F.cliquer("ARSENAL") F.avancer(1) F.cliquer("Infernal Wrath") F.avancer(0.5)
+	verifier(vu(F, "DISPONIBLE EN COFFRE") and not vu(F, "1499") and not vu(F, "ACHETER"), "arsenal : dans les coffres, aucun prix")
+	F.cliquer("BOUTIQUE") F.avancer(1) -- (celui de la fiche, avant la barre du haut)
+	verifier(vu(F, "SÉLECTION DU JOUR") and vu(F, "INFERNAL WRATH") and vu(F, "1499"), "le petit bouton ouvre la boutique sur ce skin, avec son prix")
+	F.cliquer("1499") F.avancer(0.5)
+	verifier(F.fenetres and F.fenetres[1][2] == 106 and d.voulus.Ultime == ID, "son prix ouvre la fenêtre d'achat de Roblox")
+	F.payer(F.joueur, 106, "recu-b") F.avancer(1)
+	verifier(d.objets[ID] == true and vu(F, "ÉQUIPER"), "payé : on peut l'équiper")
+	-- un bon : il demande confirmation, et ne coûte rien
+	d.bons.Mythique = 1 F.requerirServeur(F.service("ServerScriptService"):FindFirstChild("Profil", true)).envoyer(F.joueur) F.avancer(1)
+	F.cliquer("ARSENAL") F.avancer(1) F.cliquer("Dragon") F.avancer(0.5)
+	F.cliquer("MON BON") F.avancer(0.3)
+	verifier(vu(F, "CONFIRMER") and d.bons.Mythique == 1, "un bon demande confirmation")
+	F.cliquer("CONFIRMER") F.avancer(0.6)
+	verifier(d.objets["skin:Pulsar:Dragon"] == true and (d.bons.Mythique or 0) == 0, "puis donne l'objet")
+	for i, e in F.erreurs do if type(i) == "number" then print("💥", e) rate += 1 end end
+end
 do -- 2. la sauvegarde en panne
 	magasin = {}
 	local F, _, d = demarrer({})

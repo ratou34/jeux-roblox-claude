@@ -260,8 +260,11 @@ blender --background --python blender/generer_decors.py -- assembler
 
 - Les **Éclats** ◈ se gagnent **uniquement en jouant** : éliminations (20, moitié pour un bot), tirs dans la
   tête, séries, victoire (180), podium, temps de jeu, niveaux, 3 défis par jour et le cadeau du jour.
-- **Boutique** : 6 offres en promotion chaque jour ; tout le reste s'achète dans l'arsenal.
-- **Arsenal** : skins, effets d'élimination, traînées et cordes de grappin, avec un essai avant d'acheter.
+- **Un skin ne s'achète jamais en Éclats** : il sort d'un coffre, ou s'achète en Robux dans la boutique. Les Éclats servent à
+  acheter des coffres.
+- **Boutique** : 6 objets mis en avant chaque jour (en Robux), et les coffres.
+- **Arsenal** : skins, effets d'élimination, traînées et cordes de grappin, avec un essai de chaque effet. Un objet qu'on n'a pas
+  y est marqué « Disponible en coffre », sans prix ; un petit bouton l'ouvre dans la boutique.
 - **Coffres** : les plus beaux skins y sont **très rares**. Les chances affichées sont exactement celles du tirage, et le
   bouton DÉTAILS donne celle de chaque objet. Garantie : au bout d'un certain nombre de coffres du même type sans
   Légendaire (ou mieux), le suivant en donne un. Un doublon rend des Éclats (les coffres en Robux n'en donnent jamais).
@@ -675,7 +678,7 @@ fps-velocite/
     │   ├── Titres.luau             les titres à gagner et à porter
     │   ├── Saisons.luau         les saisons : dates, cadeaux, ce qu'on garde
     │   ├── Parcours.luau        les parcours d'entraînement : temps et médailles
-    │   ├── Economie.luau        prix, raretés, coffres, offres et défis du jour, niveaux
+    │   ├── Economie.luau        prix, raretés, coffres, sélection et défis du jour, niveaux
     │   ├── VentesRobux.luau     ce qui se vend en Robux, et à qui
     │   ├── Combattants.luau     joueurs et bots vus de la même façon
     │   ├── Assembleur.luau      construit un modèle (meshes Blender ou formes simples) + ses lumières

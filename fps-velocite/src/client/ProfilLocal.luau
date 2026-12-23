@@ -151,27 +151,22 @@ function ProfilLocal.equipe(emplacement: string): string
 	return tostring(joueur:GetAttribute("Cosmetique_" .. emplacement) or "")
 end
 
--- Prix aujourd'hui (avec la promotion s'il y en a une)
-function ProfilLocal.prix(o: Economie.Objet): (number, number)
-	local prix = Economie.prix(o)
-	for _, offre in Economie.offres(Economie.jour(os.time())) do
-		if offre.objet.id == o.id then
-			return offre.prix, offre.remise
-		end
-	end
-	return prix, 0
-end
-
 -- Le vrai prix en Robux (Roblox peut l'adapter au pays du joueur). Attend la réponse la première fois.
 local prixRobux: { [number]: number } = {}
+local demandes: { [number]: boolean } = {} -- une seule question à la fois par produit
 function ProfilLocal.prixRobux(produit: number): number?
+	while demandes[produit] do
+		task.wait(0.1)
+	end
 	if not prixRobux[produit] then
+		demandes[produit] = true
 		local ok, info = pcall(function(): any
 			return MarketplaceService:GetProductInfoAsync(produit, Enum.InfoType.Product)
 		end)
 		if ok and typeof(info) == "table" and typeof(info.PriceInRobux) == "number" then
 			prixRobux[produit] = info.PriceInRobux
 		end
+		demandes[produit] = nil
 	end
 	return prixRobux[produit]
 end

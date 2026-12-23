@@ -31,17 +31,17 @@ for _, c in E.coffres() do
 end
 local ids = {}
 for _, o in E.objets() do assert(not ids[o.id], "objet en double " .. o.id) ids[o.id] = true end
--- le jour change les offres et les défis
+-- le jour change la sélection et les défis
 local vues, defis = {}, {}
 for j = 1, 60 do
-	local offres = E.offres(j)
-	assert(#offres == 6, #offres .. " offres")
+	local choix = E.selection(j)
+	assert(#choix == 6, #choix .. " objets")
 	local dedans = {}
-	for _, o in offres do assert(not dedans[o.objet.id], "offre en double") dedans[o.objet.id] = true assert(not o.objet.saison, "un objet de saison en vente") vues[o.objet.id] = true assert(o.prix < E.prix(o.objet)) end
+	for _, o in choix do assert(not dedans[o.id], "objet en double") dedans[o.id] = true assert(not o.saison, "un objet de saison en vente") vues[o.id] = true end
 	local d = E.defis(j) assert(#d == 3) assert(d[1].id ~= d[2].id and d[2].id ~= d[3].id and d[1].id ~= d[3].id) for _, x in d do defis[x.id] = true end
 end
 local nv, nd = 0, 0 for _ in vues do nv += 1 end for _ in defis do nd += 1 end
-verifier(nv > 40 and nd >= 6, `60 jours : {nv} objets différents en offre, {nd} défis différents`)
+verifier(nv > 40 and nd >= 6, `60 jours : {nv} objets différents dans la sélection, {nd} défis différents`)
 -- niveaux
 local avant = 0
 for xp = 0, 60000, 37 do local n, dans, pour = E.niveau(xp) assert(n >= avant and dans >= 0 and dans < pour, "niveau") avant = n end
@@ -52,7 +52,6 @@ verifier(J:GetAttribute("Eclats") == 600, `nouveau joueur : {J:GetAttribute("Ecl
 local rep = nil
 local function demande(F2, ...) local a = { ... } rep = nil F2.requerirClient(F2.client.ProfilLocal) local P = F2.requerirClient(F2.client.ProfilLocal)
 	coroutine.wrap(function() rep = P.demander(table.unpack(a)) end)() F2.avancer(0.4) return rep or {} end
-verifier(demande(F, "acheter", "skin:Pulsar:Infernal").ok == false, "trop cher : refusé")
 verifier(demande(F, "equiper", "Pulsar", "Infernal").ok == false, "équiper sans posséder : refusé")
 verifier(demande(F, "acheterCoffre", "Arene", -5).ok ~= nil and J:GetAttribute("Eclats") >= 0, "quantité négative : pas de triche")
 verifier(demande(F, "acheterCoffre", "Arene", 0 / 0) ~= nil and J:GetAttribute("Eclats") >= 0, "quantité NaN : pas de triche")
@@ -75,7 +74,12 @@ d.garantie.Arene = G - 1
 demande(F, "acheterCoffre", "Arene", 1)
 local x = demande(F, "ouvrir", "Arene")
 verifier(x.garanti and E.rarete(E.objet(x.objet).rarete).ordre >= 4 and d.garantie.Arene == 0, `le {G}e coffre donne {x.objet}`)
-demande(F, "acheter", "skin:Pulsar:Infernal") demande(F, "equiper", "Pulsar", "Infernal")
+d.eclats += 1000000
+local riche = d.eclats
+for _, o in E.objets() do if not d.objets[o.id] then assert(demande(F, "acheter", o.id).ok ~= true and not d.objets[o.id], o.id .. " acheté en Éclats") break end end
+verifier(demande(F, "acheter", "skin:Pulsar:Infernal").ok ~= true and not d.objets["skin:Pulsar:Infernal"] and d.eclats == riche, "même riche, un skin ne s'achète pas en Éclats")
+d.eclats -= 1000000
+d.objets["skin:Pulsar:Infernal"] = true demande(F, "equiper", "Pulsar", "Infernal")
 demande(F, "reglages", { sensibilite = 1.7, viseur = "Cercle", pirate = {}, fov = 1e9 })
 verifier(d.reglages.pirate == nil and d.reglages.fov ~= 1e9, "réglages : seules les bonnes valeurs passent")
 P.noterDuel(J, { mode = "1V1", carte = "Sas", victoire = true, pour = 5, contre = 2, trophees = 16, date = os.time(), bots = true })

@@ -42,11 +42,13 @@ verifier(F.joueur:GetAttribute("Eclats") == depart + 150 and contient("REVIENS D
 F.cliquer("ARSENAL") F.avancer(2)
 verifier(contient("COLLECTION"), "arsenal ouvert") photo("02_arsenal")
 F.cliquer("Infernal Wrath") F.avancer(2) photo("03_arsenal_demon")
-verifier(contient("ACHETER"), "Infernal Wrath est à vendre")
-F.cliquer("ACHETER") F.avancer(0.3) verifier(contient("CONFIRMER"), "l'achat demande une confirmation")
-F.cliquer("CONFIRMER") F.avancer(0.6)
+verifier(contient("DISPONIBLE EN COFFRE") and not contient("ACHETER"), "Infernal Wrath est dans les coffres")
+F.cliquer("DISPONIBLE EN COFFRE") F.avancer(1) verifier(contient("DÉTAILS"), "le bouton emmène aux coffres")
+F.requerirServeur(F.service("ServerScriptService"):FindFirstChild("Profil", true)).donnees(F.joueur).objets["skin:Pulsar:Infernal"] = true
+F.requerirServeur(F.service("ServerScriptService"):FindFirstChild("Profil", true)).envoyer(F.joueur) F.avancer(1)
+F.cliquer("ARSENAL") F.avancer(1) F.cliquer("Infernal Wrath") F.avancer(1)
 F.cliquer("ÉQUIPER") F.avancer(0.6)
-verifier(F.joueur:GetAttribute("Skin_Pulsar") == "Infernal", "skin acheté et équipé")
+verifier(F.joueur:GetAttribute("Skin_Pulsar") == "Infernal", "skin gagné et équipé")
 F.cliquer("ESSAYER") F.avancer(1)
 for _, c in { "ÉVENTAIL", "COMÈTE", "AIGUILLE", "TRAÎNÉE", "GRAPPIN", "ÉLIMINATION" } do F.cliquer(c) F.avancer(0.7) end
 for _, nom in { "Confettis", "Esprit libéré", "Désintégration", "Coup de foudre", "Statue de glace", "Brasier", "Toucher de Midas", "Trou noir", "Sacrifice" } do F.cliquer(nom) F.avancer(4) end
@@ -58,7 +60,7 @@ for _, nom in { "Liane", "Laser", "Fil de soie", "Pic de glace", "Chaîne d'or",
 photo("05_grappins")
 
 F.cliquer("BOUTIQUE") F.avancer(1.5) photo("06_boutique")
-verifier(contient("OFFRES DU JOUR"), "boutique ouverte")
+verifier(contient("SÉLECTION DU JOUR"), "boutique ouverte")
 F.cliquer("COFFRES", 1) F.avancer(1.5) photo("07_coffres")
 verifier(contient("CHANCES") and contient("GARANTIE"), "les chances sont affichées")
 local n = 0

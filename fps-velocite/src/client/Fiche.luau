@@ -1,6 +1,7 @@
 --!strict
--- 📋 LA FICHE D'UN OBJET : nom, rareté, description, et les boutons ACHETER / ÉQUIPER / ESSAYER.
--- Utilisée par l'arsenal, la boutique et l'ouverture des coffres.
+-- 📋 LA FICHE D'UN OBJET : nom, rareté, description, et ses boutons. Un objet qu'on n'a pas encore :
+--   • dans l'arsenal, elle dit seulement qu'il est dans les coffres (pas de prix : on ne pousse pas à payer) ;
+--   • dans la boutique, elle le vend en Robux.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -24,7 +25,7 @@ export type Fiche = {
 
 local Fiche = {}
 
-function Fiche.creer(parent: Instance, position: UDim2, taille: UDim2, message: (string, Color3?) -> ()): Fiche
+function Fiche.creer(parent: Instance, position: UDim2, taille: UDim2, message: (string, Color3?) -> (), aller: (string, any?) -> (), boutique: boolean): Fiche
 	local objet: Economie.Objet? = nil
 	local base: string? = nil -- emplacement affiché quand il n'y a pas d'objet (skin d'usine, cosmétique vide)
 	local confirmer = 0
@@ -51,6 +52,11 @@ function Fiche.creer(parent: Instance, position: UDim2, taille: UDim2, message: 
 		return ProfilLocal.equipe(e) == cle
 	end
 
+	-- un achat déjà payé, mais l'objet voulu n'était plus à donner : le joueur en choisit un autre
+	local function aBon(ob: Economie.Objet): boolean
+		return (ProfilLocal.donnees.bons[ob.rarete] or 0) > 0 and not ob.saison
+	end
+
 	principal = UI.bouton("", UDim2.fromOffset(264, 60), UDim2.new(1, -264, 0, 20), cadre, {
 		plein = true,
 		taille = 24,
@@ -63,15 +69,14 @@ function Fiche.creer(parent: Instance, position: UDim2, taille: UDim2, message: 
 			if ob and ob.saison and not possede then
 				return
 			elseif ob and not possede then
-				local prix = ProfilLocal.prix(ob)
-				if ProfilLocal.eclats() < prix then
-					Sons.jouer("vide", { groupe = "Interface" })
-					message(`Il te manque {UI.nombre(prix - ProfilLocal.eclats())} {Economie.SYMBOLE}. Joue des parties pour en gagner !`, UI.ROUGE)
+				local bon = aBon(ob)
+				if not bon and not (boutique and VentesRobux.vendable(ob)) then
+					aller("Coffres")
 					return
 				end
-				if os.clock() > confirmer then -- premier clic : on demande confirmation
+				if bon and os.clock() > confirmer then -- un bon ne sert qu'une fois : on demande confirmation
 					confirmer = os.clock() + 3
-					principal:texte(`CONFIRMER  {UI.nombre(prix)} {Economie.SYMBOLE}`)
+					principal:texte("CONFIRMER")
 					principal:couleur(UI.JAUNE)
 					task.delay(3.05, function()
 						if os.clock() > confirmer then
@@ -82,14 +87,14 @@ function Fiche.creer(parent: Instance, position: UDim2, taille: UDim2, message: 
 				end
 				confirmer = 0
 				enCours = true
-				local r = ProfilLocal.demander("acheter", ob.id)
+				local r = ProfilLocal.demander(if bon then "bon" else "robux", ob.id)
 				enCours = false
-				if r.ok then
+				if not r.ok then
+					message(r.message or "Achat impossible.", UI.ROUGE)
+				elseif bon then
 					Sons.jouer("serie", { groupe = "Interface" })
 					message(`{ob.nom} est à toi !`, UI.VERT)
 					Vitrine.essayer()
-				else
-					message(r.message or "Achat impossible.", UI.ROUGE)
 				end
 				fiche:maj()
 				return
@@ -106,34 +111,19 @@ function Fiche.creer(parent: Instance, position: UDim2, taille: UDim2, message: 
 		end,
 	})
 	local essai = UI.bouton("ESSAYER L'EFFET", UDim2.fromOffset(264, 44), UDim2.new(1, -264, 0, 88), cadre, { taille = 18, clic = Vitrine.essayer })
-	-- le même objet, tout de suite, en Robux (ou avec un bon : déjà payé)
-	local function aBon(ob: Economie.Objet): boolean
-		return (ProfilLocal.donnees.bons[ob.rarete] or 0) > 0 and not ob.saison
-	end
-	local robux = UI.bouton("", UDim2.fromOffset(128, 44), UDim2.new(1, -264, 0, 88), cadre, { taille = 20, clic = function()
+	-- (arsenal) le même objet dans la boutique, pour qui veut l'avoir tout de suite
+	local lien = UI.bouton("BOUTIQUE", UDim2.fromOffset(128, 44), UDim2.new(1, -264, 0, 88), cadre, { taille = 18, clic = function()
 		local ob = objet
-		if not ob or enCours or ProfilLocal.possede(ob.id) then
-			return
+		if ob then
+			aller("Boutique", ob.id)
 		end
-		enCours = true
-		local bon = aBon(ob)
-		local r = ProfilLocal.demander(if bon then "bon" else "robux", ob.id)
-		enCours = false
-		if not r.ok then
-			message(r.message or "Achat impossible.", UI.ROUGE)
-		elseif bon then
-			Sons.jouer("serie", { groupe = "Interface" })
-			message(`{ob.nom} est à toi !`, UI.VERT)
-			Vitrine.essayer()
-		end
-		fiche:maj()
 	end })
 
 	-- pas assez large (petit téléphone) : les boutons passent sous le texte
-	local avecRobux = false
+	local avecLien = false
 	local function disposer()
-		robux.objet.Visible = avecRobux
-		essai:texte(if avecRobux then "ESSAYER" else "ESSAYER L'EFFET")
+		lien.objet.Visible = avecLien
+		essai:texte(if avecLien then "ESSAYER" else "ESSAYER L'EFFET")
 		local etroite = workspace.CurrentCamera.ViewportSize.X / UI.facteur() * taille.X.Scale + taille.X.Offset < 560
 		local marge = if etroite then 0 else 300
 		cadre.Size = if etroite then taille + UDim2.fromOffset(0, 40) else taille
@@ -142,10 +132,10 @@ function Fiche.creer(parent: Instance, position: UDim2, taille: UDim2, message: 
 		description.Position, description.Size = UDim2.fromOffset(0, if etroite then 80 else 94), UDim2.new(1, -marge, 0, 44)
 		avis.Visible = not etroite
 		principal.objet.Position = if etroite then UDim2.fromOffset(0, 138) else UDim2.new(1, -264, 0, 20)
-		principal.objet.Size = if etroite and avecRobux then UDim2.new(1, -268, 0, 60) elseif etroite then UDim2.new(1, -210, 0, 60) else UDim2.fromOffset(264, 60)
-		if avecRobux then
-			robux.objet.Position = if etroite then UDim2.new(1, -258, 0, 138) else UDim2.new(1, -264, 0, 88)
-			robux.objet.Size = UDim2.fromOffset(if etroite then 130 else 128, if etroite then 60 else 44)
+		principal.objet.Size = if etroite and avecLien then UDim2.new(1, -268, 0, 60) elseif etroite then UDim2.new(1, -210, 0, 60) else UDim2.fromOffset(264, 60)
+		if avecLien then
+			lien.objet.Position = if etroite then UDim2.new(1, -258, 0, 138) else UDim2.new(1, -264, 0, 88)
+			lien.objet.Size = UDim2.fromOffset(if etroite then 130 else 128, if etroite then 60 else 44)
 			essai.objet.Position = if etroite then UDim2.new(1, -118, 0, 138) else UDim2.new(1, -128, 0, 88)
 			essai.objet.Size = UDim2.fromOffset(if etroite then 118 else 128, if etroite then 60 else 44)
 		else
@@ -164,21 +154,10 @@ function Fiche.creer(parent: Instance, position: UDim2, taille: UDim2, message: 
 		end,
 		maj = function(_: Fiche)
 			local ob = objet
-			local vente = ob ~= nil and not ProfilLocal.possede(ob.id) and (aBon(ob) or VentesRobux.vendable(ob))
-			if vente ~= avecRobux then
-				avecRobux = vente
+			local montrerLien = ob ~= nil and not boutique and not ProfilLocal.possede(ob.id) and not aBon(ob) and VentesRobux.vendable(ob)
+			if montrerLien ~= avecLien then
+				avecLien = montrerLien
 				disposer()
-			end
-			if ob and vente then
-				if aBon(ob) then
-					robux:texte("MON BON")
-				else
-					ProfilLocal.ecrirePrix(ob.rarete, function(t)
-						if objet == ob then
-							robux:texte(t)
-						end
-					end)
-				end
 			end
 			local couleur = if ob then Economie.rarete(ob.rarete).couleur else UI.GRIS
 			genre.TextColor3 = couleur:Lerp(UI.BLANC, 0.2)
@@ -208,10 +187,21 @@ function Fiche.creer(parent: Instance, position: UDim2, taille: UDim2, message: 
 				local quand = Saisons.prochaine(ob.collection or 1, actuelle)
 				avis.Text = `Ne s'achète pas : finis {if quand == actuelle then "cette saison" else `la saison {quand}`} de duels au rang {rang} ou mieux.`
 			else
-				local prix, remise = ProfilLocal.prix(ob)
 				principal:actif(true)
-				principal:couleur(if ProfilLocal.eclats() >= prix then UI.ACCENT else UI.CLAIR)
-				principal:texte(`ACHETER  {UI.nombre(prix)} {Economie.SYMBOLE}` .. (if remise > 0 then `  -{remise}%` else ""))
+				if aBon(ob) then
+					principal:couleur(UI.ACCENT)
+					principal:texte("MON BON")
+				elseif boutique and VentesRobux.vendable(ob) then
+					principal:couleur(UI.ACCENT)
+					ProfilLocal.ecrirePrix(ob.rarete, function(t)
+						if objet == ob and not ProfilLocal.possede(ob.id) then
+							principal:texte(t)
+						end
+					end)
+				else
+					principal:couleur(UI.CLAIR)
+					principal:texte("DISPONIBLE EN COFFRE")
+				end
 			end
 		end,
 	}
