@@ -13,7 +13,7 @@ local RS, J, ws = F.service("ReplicatedStorage"), F.joueur, F.service("Workspace
 local Profil = F.requerirServeur(F.service("ServerScriptService").Serveur.Profil)
 local Parcours, Etat = F.requerirServeur(RS.Shared.Parcours), F.requerirClient(F.client.Etat)
 local function stat(n) return Profil.donnees(J).stats[n] or 0 end
-F.cliquer("APPRENDRE À JOUER") F.avancer(0.6)
+F.cliquer("TUTORIEL") F.avancer(0.6)
 verifier(vu("STAND DE TIR") and vu("45 cibles"), "le stand est sur la page d'entraînement") photo("page")
 F.cliquer("COMMENCER", 4) F.avancer(2.5)
 local function cibles() local d = ws:FindFirstChild("StandDeTir") return if d then d:GetChildren() else {} end

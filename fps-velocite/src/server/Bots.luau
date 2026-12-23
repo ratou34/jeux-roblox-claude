@@ -12,6 +12,7 @@ local Armes = require(ReplicatedStorage.Shared.Armes)
 local Armes3D = require(ReplicatedStorage.Shared.Armes3D)
 local Combattants = require(ReplicatedStorage.Shared.Combattants)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Folies = require(ReplicatedStorage.Shared.Folies)
 local Economie = require(ReplicatedStorage.Shared.Economie)
 local StylesBots = require(ReplicatedStorage.Shared.StylesBots)
 local Titres = require(ReplicatedStorage.Shared.Titres)
@@ -328,6 +329,11 @@ function Bots.apparaitre(bot: Instance, cf: CFrame)
 	hum.AutoRotate = false
 	perso:PivotTo(cf)
 	perso.Parent = workspace
+	-- la Folie du jour : ce bot saute plus haut, et tombe plus lentement
+	local folie = Folies.de(bot)
+	if folie then
+		hum.JumpHeight *= folie.saut or 1
+	end
 
 	local existante = racine:FindFirstChild("RootAttachment") :: Attachment?
 	local attache: Attachment = existante or Instance.new("Attachment")
@@ -342,6 +348,14 @@ function Bots.apparaitre(bot: Instance, cf: CFrame)
 	orientation.MaxTorque = 1e6
 	orientation.CFrame = cf.Rotation
 	orientation.Parent = racine
+	if folie and folie.gravite then
+		local portance = Instance.new("VectorForce")
+		portance.Attachment0 = attache
+		portance.RelativeTo = Enum.ActuatorRelativeTo.World
+		portance.ApplyAtCenterOfMass = true
+		portance.Force = Vector3.new(0, racine.AssemblyMass * workspace.Gravity * (1 - folie.gravite), 0)
+		portance.Parent = racine
+	end
 
 	local v = bot:FindFirstChild("Personnage") :: ObjectValue
 	v.Value = perso
@@ -600,11 +614,20 @@ local function aPied(a: Vector3, b: Vector3): boolean
 	return plat > 4 and vers.Y < math.max(2.5, plat * 0.8) and cheminDirect(a, b)
 end
 
+-- La part de gravité que subit ce bot (1 : normale)
+local function gravite(c: Cerveau): number
+	local folie = Folies.de(c.bot)
+	return if folie then folie.gravite or 1 else 1
+end
+
 -- Un bond en cloche qui arrive pile sur b, sans rien toucher en route
-local function calculerBond(a: Vector3, b: Vector3): Bond?
-	local g = workspace.Gravity
+-- (`part` : la part de gravité qui reste, avec la Folie du jour ; on vole alors plus lentement, au même endroit)
+local function calculerBond(a: Vector3, b: Vector3, part: number?): Bond?
+	local g = workspace.Gravity * (part or 1)
+	local lenteur = 1 / math.sqrt(part or 1)
 	local d = (b - a).Magnitude
-	for _, duree in { 0.55 + d / 75, 0.85 + d / 65, 1.3 + d / 60 } do
+	for _, base in { 0.55 + d / 75, 0.85 + d / 65, 1.3 + d / 60 } do
+		local duree = base * lenteur
 		local v = (b - a) / duree + Vector3.new(0, g * duree / 2, 0)
 		if v.Magnitude < 150 then
 			local libre = true
@@ -796,7 +819,7 @@ local function choisirObjectif(c: Cerveau)
 				end
 			end
 			for k = math.min(#route, 3), 1, -1 do
-				local bond = if (route[k] - ici).Magnitude > 4 then calculerBond(ici, route[k]) else nil
+				local bond = if (route[k] - ici).Magnitude > 4 then calculerBond(ici, route[k], gravite(c)) else nil
 				if bond then
 					c.objectif = nil
 					bondir(c, bond)
@@ -847,7 +870,7 @@ local function choisirObjectif(c: Cerveau)
 			versTousLesEcrans(Remotes.MouvementAutre, c.bot, "glisse")
 		end
 	else
-		local bond = calculerBond(ici, meilleur)
+		local bond = calculerBond(ici, meilleur, gravite(c))
 		if bond then
 			c.objectif = nil
 			bondir(c, bond)
@@ -944,7 +967,7 @@ local function agir(c: Cerveau)
 	local bond = c.bond
 	if bond then
 		local ecoule = t - bond.debut
-		local g = workspace.Gravity
+		local g = workspace.Gravity * gravite(c)
 		if ecoule >= bond.duree then
 			racine.AssemblyLinearVelocity = Vector3.new(bond.vitesse.X * 0.35, -8, bond.vitesse.Z * 0.35)
 			finirBond(c)
@@ -991,6 +1014,11 @@ local function agir(c: Cerveau)
 		local arme = Armes.liste[Combat.arme(c.bot)]
 		local distance = (racineCible.Position - tete.Position).Magnitude
 		local vise = racineCible.Position + Vector3.new(0, if c.niveau > 0.7 and arme.type ~= "Roquette" then 1 else 0.2, 0)
+		local folie = Folies.de(c.bot)
+		local but = persoCible:FindFirstChild("Head") :: BasePart?
+		if folie and folie.tetes and but then
+			vise = but.Position
+		end
 		if arme.type == "Roquette" then -- on vise les pieds, un peu en avance
 			vise += racineCible.AssemblyLinearVelocity * math.min(0.8, distance / (arme.vitesseRoquette or 120)) - Vector3.new(0, 1.6, 0)
 		end

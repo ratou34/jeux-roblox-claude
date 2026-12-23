@@ -23,6 +23,7 @@ local Etat = {
 	chargesDash = 2,
 	chargesDashMax = 2,
 	prochaineChargeDash = 0,
+	rechargeDash = 2, -- durée d'une recharge (posée par Mouvement)
 	dashOffert = -10, -- une élimination stylée vient de rendre une charge
 	grappinPretA = 0,
 	cibleGrappin = nil :: Vector3?, -- point que le grappin accrocherait maintenant

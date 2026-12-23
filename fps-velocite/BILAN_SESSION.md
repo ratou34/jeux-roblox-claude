@@ -1,7 +1,7 @@
 # Bilan de la session — VÉLOCITÉ
 
 Travail commencé le 22 décembre à 22 h 16 (UTC). Ce bilan est mis à jour au fur et à mesure ; la dernière mise à jour
-date du 23 décembre, 10 h 25 (UTC), environ 12 h 10 après le début.
+date du 23 décembre, 11 h 31 (UTC), environ 13 h 15 après le début.
 
 ## Ce qui est nouveau dans le jeu
 
@@ -16,6 +16,8 @@ date du 23 décembre, 10 h 25 (UTC), environ 12 h 10 après le début.
 - Ou une **arme surprise** : elle change à chaque manche, la même pour tous.
 - Avant le duel, la caméra **survole l'arène** puis plonge dans tes yeux.
 - **La Coupe** (en 1V1 ou en 2V2) : quart, demi, finale, contre des adversaires de plus en plus forts. La première gagnée chaque jour offre un coffre.
+- **La Folie du jour** : un 1V1 avec une règle folle qui change chaque jour (gravité lunaire, vampires, têtes seulement…).
+  On n'y perd jamais de trophées, et la première victoire du jour rapporte 150 Éclats.
 - **Les bots de duel ont un style** : Fonceur, Acrobate, Tireur ou Malin, annoncé avant le combat avec un conseil pour le battre.
 - L'écran « VS » montre **ton plus beau skin en 3D**, et celui de l'adversaire.
 - **Manche parfaite** : gagne sans être touché, tu as une annonce dorée et un bonus. Les défis du jour peuvent tous se faire en duel.

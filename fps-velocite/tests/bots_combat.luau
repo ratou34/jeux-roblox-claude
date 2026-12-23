@@ -6,7 +6,7 @@ local F = Faux.creer(process.args[1])
 local duree = tonumber(process.args[2]) or 40
 math.randomseed(tonumber(process.args[3]) or 1)
 F.demarrerServeur() F.connecter() F.avancer(3)
-F.cliquer("GRANDE ARÈNE :") F.avancer(6)
+F.cliquer("GRANDE ARÈNE") F.avancer(6)
 local RS, J = F.service("ReplicatedStorage"), F.joueur
 local Combattants = F.requerirServeur(RS.Shared.Combattants)
 local n = { dash = 0, glisse = 0, double_saut = 0, elims = 0 }

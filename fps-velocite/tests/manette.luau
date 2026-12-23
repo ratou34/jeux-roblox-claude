@@ -11,7 +11,7 @@ local moteurs = { Large = 0, Small = 0, appels = 0, maxi = 0 }
 F.donnees[F.service("HapticService")].extra = { SetMotor = function(_, _, m, v) moteurs[m.Name] = v moteurs.appels += 1 moteurs.maxi = math.max(moteurs.maxi, v) end }
 local RS, WS = F.service("ReplicatedStorage"), F.service("Workspace")
 F.requerirServeur(RS.Shared.Config).BOTS.DEGATS = 0
-F.demarrerServeur() F.connecter() F.avancer(2) F.cliquer("GRANDE ARÈNE :") F.avancer(9)
+F.demarrerServeur() F.connecter() F.avancer(2) F.cliquer("GRANDE ARÈNE") F.avancer(9)
 F.cameraLibre = true
 local Etat, Reglages, Visee = F.requerirClient(F.client.Etat), F.requerirClient(F.client.Reglages), F.requerirClient(F.client.ViseeAir)
 local Combattants = F.requerirServeur(RS.Shared.Combattants)

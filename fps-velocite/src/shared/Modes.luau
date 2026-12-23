@@ -19,17 +19,21 @@ Modes.liste = {
 	Surtension = { id = "Surtension", nom = "SURTENSION", regle = "Porte le noyau et cours : plus tu vas vite, plus tu marques.", but = 100, duree = 7 * 60, unite = "points" },
 } :: { [string]: Mode }
 
--- Les duels. `equipe` : joueurs par équipe ; `manches` : à gagner ; `duree` : avant la mort subite.
-export type ModeDuel = { id: string, nom: string, regle: string, equipe: number, manches: number, duree: number }
+-- Les duels. `equipe` : joueurs par équipe ; `manches` : à gagner ; `duree` : avant la mort subite ;
+-- `amical` : aucun trophée en jeu.
+export type ModeDuel = { id: string, nom: string, regle: string, equipe: number, manches: number, duree: number, amical: boolean? }
 
 -- Ce qu'on peut dire à l'écran de fin d'un duel : des phrases toutes faites, personne n'écrit rien
 Modes.PHRASES = { "Bien joué !", "Joli duel !", "Quelle visée !", "Merci !" }
 
 Modes.DUELS = { "1V1", "2V2" }
+Modes.FILES = { "1V1", "2V2", "Folie" } -- ceux qui ont une file d'attente
 
 Modes.duel = {
 	["1V1"] = { id = "1V1", nom = "1V1", regle = "Un contre un. Le premier à 5 manches gagne.", equipe = 1, manches = 5, duree = 60 },
 	["2V2"] = { id = "2V2", nom = "2V2", regle = "Deux contre deux. La première équipe à 5 manches gagne.", equipe = 2, manches = 5, duree = 75 },
+	-- la Folie du jour : une règle spéciale qui change chaque jour (voir Folies.luau), sans trophées en jeu
+	Folie = { id = "Folie", nom = "FOLIE", regle = "Une règle folle, différente chaque jour. Le premier à 3 manches gagne.", equipe = 1, manches = 3, duree = 60, amical = true },
 } :: { [string]: ModeDuel }
 
 -- La Coupe : trois duels 1V1 à la suite, contre des bots de plus en plus forts. Une défaite et c'est fini.

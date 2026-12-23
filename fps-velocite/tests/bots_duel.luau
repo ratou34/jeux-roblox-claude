@@ -1,6 +1,6 @@
 -- 🤖 Des bots en duel dans une arène (2V2, avec un joueur immobile à couvert) : bougent-ils, se trouvent-ils,
 -- finissent-ils les manches avant la mort subite ?
---   lune run tests/bots_duel.luau build/Velocite.rbxlx <arène> [manches] [graine]
+--   lune run tests/bots_duel.luau build/Velocite.rbxlx <arène> [manches] [graine] [règle de la Folie du jour]
 local process = require("@lune/process")
 local Faux = require("./faux_roblox")
 local F = Faux.creer(process.args[1])
@@ -15,6 +15,7 @@ local id = J:GetAttribute("Duel")
 local c = id and RS.Duels:FindFirstChild(id)
 if not c then print("❌ pas de duel") process.exit(1) end
 local function etat() return c:GetAttribute("Etat") end
+local folie = process.args[5] and F.requerirServeur(RS.Shared.Folies).liste[process.args[5]]
 local soucis, distance, temps, arrets, tombes = 0, 0, 0, 0, 0
 local durees = {}
 local premier = {} -- quand le premier dégât arrive
@@ -22,6 +23,7 @@ while #durees < manches do
 	local t0 = F.horloge
 	while etat() ~= "EnCours" and F.horloge - t0 < 14 do F.avancer(0.2) end
 	if etat() ~= "EnCours" then break end
+	if folie then for _, b in Combattants.dans(id) do b:SetAttribute("Folie", folie.id) b:SetAttribute("ArmeImposee", folie.arme) end end
 	local debut, avant, fixe, touche = F.horloge, {}, {}, nil
 	while etat() == "EnCours" and F.horloge - debut < 130 do
 		F.avancer(0.2)

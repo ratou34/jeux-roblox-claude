@@ -12,6 +12,7 @@ local Armes = require(ReplicatedStorage.Shared.Armes)
 local Assembleur = require(ReplicatedStorage.Shared.Assembleur)
 local Combattants = require(ReplicatedStorage.Shared.Combattants)
 local Economie = require(ReplicatedStorage.Shared.Economie)
+local Folies = require(ReplicatedStorage.Shared.Folies)
 local Modes = require(ReplicatedStorage.Shared.Modes)
 local Parcours = require(ReplicatedStorage.Shared.Parcours)
 local Rangs = require(ReplicatedStorage.Shared.Rangs)
@@ -92,6 +93,8 @@ local haut = UI.boite({ Size = UDim2.fromOffset(330, 90), Position = UDim2.new(0
 local milieu = UI.cadre({ Size = UDim2.fromOffset(150, 60), Position = UDim2.fromOffset(90, 0), BackgroundColor3 = UI.FOND, BackgroundTransparency = 0.1 }, haut)
 local chrono = UI.texte({ Size = UDim2.new(1, 0, 0, 38), Position = UDim2.fromOffset(0, 1), TextSize = 32, TextXAlignment = CENTRE }, milieu)
 local mancheTexte = UI.texte({ Size = UDim2.new(1, 0, 0, 18), Position = UDim2.fromOffset(0, 37), TextSize = 16, Font = UI.TEXTE, TextColor3 = UI.GRIS, TextXAlignment = CENTRE }, milieu)
+-- la règle de la Folie du jour, sous le score
+local regleTexte = UI.ombre(UI.texte({ Size = UDim2.fromOffset(330, 22), Position = UDim2.fromOffset(0, 78), Text = "", TextSize = 18, TextColor3 = UI.JAUNE, TextXAlignment = CENTRE }, haut))
 
 type Camp = { score: TextLabel, pions: { Frame }, portraits: { { boite: Frame, portrait: Scores.Portrait, vie: UI.Jauge } }, couleur: Color3 }
 local MANCHES = 5
@@ -225,7 +228,12 @@ local function presenter()
 	local mode = Modes.duel[tostring(lire("Mode"))] or Modes.duel["1V1"]
 	titreCarte.Text = UI.majuscules(tostring(lire("NomCarte")))
 	local tour = Modes.COUPE.TOURS[lire("Coupe")]
-	titreMode.Text = `{if tour then `La Coupe {mode.nom} : {string.lower(tour.nom)}` else mode.nom}, premier à {lire("Manches")} manches` .. (if lire("Surprise") then ", arme surprise à chaque manche" elseif armeImposee() then `, {armeImposee()} seulement` else "")
+	local folie = Folies.liste[tostring(lire("FolieJour"))]
+	if folie then
+		titreMode.Text = `Folie du jour, {folie.nom} : {string.lower(string.sub(folie.regle, 1, 1))}{string.sub(folie.regle, 2)}`
+	else
+		titreMode.Text = `{if tour then `La Coupe {mode.nom} : {string.lower(tour.nom)}` else mode.nom}, premier à {lire("Manches")} manches` .. (if lire("Surprise") then ", arme surprise à chaque manche" elseif armeImposee() then `, {armeImposee()} seulement` else "")
+	end
 	local fin = os.clock() + 2
 	local nous, eux = equipes()
 	while (#nous < mode.equipe or #eux < mode.equipe) and os.clock() < fin and duel == d do
@@ -349,7 +357,10 @@ local finSuivant = UI.texte({ Size = UDim2.new(1, -200, 0, 22), Position = UDim2
 UI.filet(UDim2.fromOffset(24, 198), UDim2.new(1, -48, 0, 1), blocRang)
 local finEclats = UI.riche({ Size = UDim2.new(1, -48, 0, 60), Position = UDim2.fromOffset(24, 212), TextSize = 52, TextColor3 = UI.JAUNE }, blocRang)
 local finSerie = UI.texte({ Size = UDim2.new(1, -48, 0, 26), Position = UDim2.fromOffset(24, 282), Font = UI.TEXTE, TextSize = 20, TextColor3 = UI.GRIS }, blocRang)
-local finCadeau = UI.riche({ Size = UDim2.new(1, -48, 0, 30), Position = UDim2.fromOffset(24, 318), TextSize = 24, TextColor3 = UI.JAUNE }, blocRang)
+local finCadeaux: { UI.Riche } = {} -- un cadeau par ligne
+for i = 1, 2 do
+	finCadeaux[i] = UI.riche({ Size = UDim2.new(1, -48, 0, 30), Position = UDim2.fromOffset(24, 318 + (i - 1) * 36), TextSize = 24, TextColor3 = UI.JAUNE }, blocRang)
+end
 
 -- à droite : ce que chacun a fait
 local tableau = UI.boite({ Size = UDim2.new(0.58, -120, 0, 330), Position = UDim2.new(0.42, 40, 0, 290) }, racineFin)
@@ -480,6 +491,10 @@ local function montrerFin(r: any)
 	finSous.Text = `{mode.nom}, {CartesUI.nom(tostring(r.carte))}` .. (if r.abandon then (if victoire then " : l'adversaire a quitté" else " : abandon") else "")
 	finScore.Text = `{r.pour}<font color="#9EA2A9"> – </font>{r.contre}`
 	placerBoutons(r.revanche == true, mode.nom)
+	local folie = r.folie and Folies.liste[tostring(r.folie.id)]
+	if folie then
+		finSous.Text = `Folie du jour, {folie.nom}, {CartesUI.nom(tostring(r.carte))}`
+	end
 	local coupe = r.coupe
 	finCoupe = coupe ~= nil
 	montrerCoupe(coupe)
@@ -524,7 +539,8 @@ local function montrerFin(r: any)
 	local gagne = apres - avant
 	local serie, record = tonumber(r.serie) or 0, tonumber(r.serieRecord) or 0
 	finSerie.TextColor3 = if victoire and serie >= 2 then UI.JAUNE else UI.GRIS
-	finSerie.Text = if victoire and serie >= 2 and serie >= record
+	finSerie.Text = if folie then ""
+		elseif victoire and serie >= 2 and serie >= record
 		then `{serie} victoires d'affilée : ton record !`
 		elseif victoire and serie >= 2 then `{serie} victoires d'affilée (record : {record})`
 		elseif not victoire and serie >= 2 then `Ta série de {serie} victoires s'arrête ici`
@@ -552,8 +568,13 @@ local function montrerFin(r: any)
 		local coffre = Economie.coffre(coupe.coffre)
 		table.insert(cadeaux, `Coupe : +{coupe.eclats} {Economie.SYMBOLE}` .. (if coffre then ` + {coffre.nom}` else ""))
 	end
-	blocRang.Size = UDim2.new(0.42, -80, 0, if #cadeaux > 0 then 368 else 330)
-	finCadeau:texte(table.concat(cadeaux, "   "))
+	if folie and (tonumber(r.folie.eclats) or 0) > 0 then
+		table.insert(cadeaux, `Première Folie du jour : +{r.folie.eclats} {Economie.SYMBOLE}`)
+	end
+	blocRang.Size = UDim2.new(0.42, -80, 0, 330 + (if #cadeaux > 0 then 2 + 36 * #cadeaux else 0))
+	for i, l in finCadeaux do
+		l:texte(cadeaux[i] or "")
+	end
 	Etat.resultatOuvert, Etat.menuOuvert = true, true
 	ecranFin.Enabled = true
 	Sons.jouer(if victoire then "partie_fin" else "vide", { groupe = "Interface" })
@@ -569,7 +590,7 @@ local function montrerFin(r: any)
 				local _, iAvant = Rangs.de(if dernier < 0 then n else dernier)
 				finBlason:montrer(n)
 				finRang.Text, finRang.TextColor3 = UI.majuscules(rang.nom), rang.couleur:Lerp(UI.BLANC, 0.2)
-				finTrophees.Text = `{n} trophées  <font color="{if gagne >= 0 then "#5CC484" else "#EE483C"}">{if gagne >= 0 then "+" else ""}{gagne}</font>`
+				finTrophees.Text = if folie then `{n} trophées  <font color="#9EA2A9">rien à perdre ici</font>` else `{n} trophées  <font color="{if gagne >= 0 then "#5CC484" else "#EE483C"}">{if gagne >= 0 then "+" else ""}{gagne}</font>`
 				finJauge.barre.BackgroundColor3 = rang.couleur
 				finJauge:regler(part)
 				local prochain = Rangs.liste[i + 1]
@@ -650,8 +671,8 @@ Remotes.Duel.OnClientEvent:Connect(function(quoi: any, a: any, b: any, c: any, e
 	elseif quoi == "invitation" and typeof(a) == "Instance" and (a :: Instance):IsA("Player") then
 		local de = a :: Player
 		invitation = { de = de, fin = os.clock() + (tonumber(c) or 20) }
-		carteTexte.Text = if b == "2V2" then `{de.DisplayName} t'invite en 2V2` else `{de.DisplayName} te défie en 1V1`
-		invitationArme = if e == "Surprise" then "Arme surprise   " elseif Armes.liste[tostring(e)] then `{Armes.liste[tostring(e)].affichage} seulement   ` else ""
+		carteTexte.Text = if b == "2V2" then `{de.DisplayName} t'invite en 2V2` elseif b == "Folie" then `{de.DisplayName} te défie : {Folies.duJour(os.time()).nom}` else `{de.DisplayName} te défie en 1V1`
+		invitationArme = if b == "Folie" then "Folie du jour   " elseif e == "Surprise" then "Arme surprise   " elseif Armes.liste[tostring(e)] then `{Armes.liste[tostring(e)].affichage} seulement   ` else ""
 		carte.Visible = true
 		Sons.jouer("serie", { groupe = "Interface" })
 	elseif quoi == "revanche" then
@@ -719,7 +740,11 @@ local function surEtat()
 					local nous, eux = score(true), score(false)
 					local enjeu = if nous == but - 1 and eux == but - 1 then "La dernière : tout se joue maintenant" elseif nous == but - 1 then "Gagne celle-ci et c'est fini" elseif eux == but - 1 then "Tu n'as plus le droit à l'erreur" else nil
 					local surprise = if lire("Surprise") then armeImposee() else nil
-					annoncer(if surprise then `MANCHE {lire("Manche")} : {surprise}` else `MANCHE {lire("Manche")}`, enjeu, UI.BLANC, 2)
+					local regle = if lire("FolieJour") then Folies.de(joueur) else nil
+					if regle and not enjeu then
+						enjeu = regle.regle
+					end
+					annoncer(if regle then `MANCHE {lire("Manche")} : {UI.majuscules(regle.nom)}` elseif surprise then `MANCHE {lire("Manche")} : {surprise}` else `MANCHE {lire("Manche")}`, enjeu, UI.BLANC, 2)
 				end
 				dernier = n
 				if Etat.compter then
@@ -752,6 +777,12 @@ local function surEtat()
 	end
 end
 
+-- La gravité des duels, la même dans toutes les arènes (sauf avec certaines Folies du jour)
+local function graviteDuel(): number
+	local folie = Folies.de(joueur)
+	return Parcours.GRAVITE * (if folie then folie.gravite or 1 else 1)
+end
+
 local function entrer(id: string)
 	local dossier = ReplicatedStorage:WaitForChild("Duels", 10)
 	local config = dossier and dossier:WaitForChild(id, 10)
@@ -764,7 +795,7 @@ local function entrer(id: string)
 	if Etat.resultatOuvert then
 		fermerFin()
 	end
-	workspace.Gravity = Parcours.GRAVITE
+	workspace.Gravity = graviteDuel()
 	Eclairage.duel(config)
 	config:GetAttributeChangedSignal("Etat"):Connect(function()
 		if duel == config then
@@ -807,8 +838,13 @@ joueur:GetAttributeChangedSignal("Duel"):Connect(changer)
 task.spawn(changer)
 -- la grande arène change de carte pendant le duel : ici, la gravité reste la même
 workspace:GetPropertyChangedSignal("Gravity"):Connect(function()
-	if duel and workspace.Gravity ~= Parcours.GRAVITE then
-		workspace.Gravity = Parcours.GRAVITE
+	if duel and math.abs(workspace.Gravity - graviteDuel()) > 0.01 then
+		workspace.Gravity = graviteDuel()
+	end
+end)
+joueur:GetAttributeChangedSignal("Folie"):Connect(function()
+	if duel then
+		workspace.Gravity = graviteDuel()
 	end
 end)
 
@@ -821,7 +857,7 @@ RunService.RenderStepped:Connect(function()
 	guiFile.Enabled = DuelLocal.recherche ~= nil or invitation ~= nil or infos.Visible
 	if DuelLocal.recherche then
 		local s = math.floor(t - DuelLocal.depuis)
-		rechercheTexte.Text = `Recherche d'un {DuelLocal.recherche}…   {UI.duree(s)}`
+		rechercheTexte.Text = `{if DuelLocal.recherche == "Folie" then "Folie du jour" else `Recherche d'un {DuelLocal.recherche}`}…   {UI.duree(s)}`
 	end
 	recherche.Visible = DuelLocal.recherche ~= nil
 	local i = invitation
@@ -863,7 +899,9 @@ RunService.RenderStepped:Connect(function()
 		return
 	end
 	prochain = t + 0.1
+	local regle = Folies.de(joueur)
 	mancheTexte.Text = `Manche {lire("Manche")}`
+	regleTexte.Text = if regle then regle.nom else ""
 	local nous, eux = equipes()
 	majCamp(campNous, score(true), nous)
 	majCamp(campEux, score(false), eux)

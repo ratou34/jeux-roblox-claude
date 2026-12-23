@@ -186,6 +186,10 @@
 - **11 h 02** : suite des boîtes invisibles, avec un nouvel outil (`tests/solides.py`) qui lance 40 000 rayons par carte et compare la collision
   au décor visible. Tirs arrêtés dans le vide : Fournaise 10 % → 1,8 %, Forge 14 % → 4,9 %, Temple 12 % → 4,2 %, Sanctuaire 4,1 % → 2,7 %.
   Falaises, stèle, enclume, serpents et voitures refaits en plusieurs morceaux. Suite complète : 62/62.
+- **11 h 10** : **la Folie du jour**, un 1V1 en 3 manches avec une règle différente chaque jour de la semaine : Gravité lunaire, Fragiles,
+  Vampires, Roquettes sur la Lune, Têtes seulement, Dash à gogo, Chaos total (une règle par manche). Sans trophées en jeu, +150 Éclats
+  pour la première gagnée du jour. On peut aussi y défier un ami. Tuile violette sur l'accueil. Nouveau test `folie.luau` ; bots essayés
+  avec 5 règles dans 4 arènes : aucun blocage. Écrans vus sur PC et téléphone. Suite complète : 63/63.
 - **Poids des cartes** : compté sur les vrais modèles (Temple 1,55 million de triangles, Toits 1,5). Presque tout vient
   des façades répétées. Pas touché : il faudrait réimporter des modèles, et le gain ne se mesure que dans Studio.
 

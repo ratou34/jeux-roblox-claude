@@ -330,6 +330,7 @@ Economie.GAINS = {
 }
 
 -- Gagner la Coupe : la première du jour offre un coffre en plus
+Economie.FOLIE = 150 -- la première Folie du jour gagnée, chaque jour
 Economie.COUPE = { PREMIERE = 250, COFFRE = "Arene", SUIVANTES = 120 }
 
 -- Expérience nécessaire pour passer du niveau n au suivant

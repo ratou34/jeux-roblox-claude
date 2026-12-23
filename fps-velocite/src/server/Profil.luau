@@ -487,6 +487,16 @@ function Profil.gagnerCoupe(joueur: Player): (number, string?)
 	return eclats, coffre
 end
 
+-- La première Folie du jour gagnée, chaque jour, rapporte un bonus (0 : déjà pris)
+function Profil.gagnerFolie(joueur: Player): number
+	local d = profils[joueur]
+	if not d or (d.stats.folie_jour or 0) >= jour() then
+		return 0
+	end
+	d.stats.folie_jour = jour()
+	return Profil.gagner(joueur, Economie.FOLIE, "Folie du jour gagnée !")
+end
+
 function Profil.envoyer(joueur: Player)
 	envoyer(joueur)
 end

@@ -23,6 +23,7 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Folies = require(ReplicatedStorage.Shared.Folies)
 local Lieux = require(ReplicatedStorage.Shared.Lieux)
 local Sons = require(ReplicatedStorage.Shared.Sons)
 local Remotes = require(ReplicatedStorage.Shared.Reseau)
@@ -669,6 +670,12 @@ end
 -- Dash
 --------------------------------------------------------------------------------
 
+local function rechargeDash(): number
+	local folie = Folies.de(joueur)
+	Etat.rechargeDash = C.DASH_RECHARGE * (if folie then folie.dash or 1 else 1)
+	return Etat.rechargeDash
+end
+
 local function tenterDash(souhait: Vector3)
 	local r = racine
 	if not r or Etat.chargesDash < 1 or mode == "Dash" or mode == "Escalade" or Etat.menuOuvert then
@@ -683,7 +690,7 @@ local function tenterDash(souhait: Vector3)
 	vitesseAvantDash = vh.Magnitude
 	local t = os.clock()
 	if Etat.chargesDash >= Etat.chargesDashMax then
-		Etat.prochaineChargeDash = t + C.DASH_RECHARGE
+		Etat.prochaineChargeDash = t + rechargeDash()
 	end
 	Etat.chargesDash -= 1
 	Etat.dernierDash = t
@@ -724,7 +731,8 @@ local function sautSol()
 	sautUtilise = true
 	forcerAirJusqua = t + 0.12
 	local v = r.AssemblyLinearVelocity
-	local vy = math.sqrt(2 * workspace.Gravity * C.HAUTEUR_SAUT)
+	local folie = Folies.de(joueur)
+	local vy = math.sqrt(2 * workspace.Gravity * C.HAUTEUR_SAUT * (if folie then folie.saut or 1 else 1))
 	h:ChangeState(Enum.HumanoidStateType.Jumping)
 	r.AssemblyLinearVelocity = Vector3.new(v.X, math.max(v.Y, 0) * 0.5 + vy, v.Z)
 	mode = "Air"
@@ -853,8 +861,11 @@ local function verifierTrampoline()
 	if not modele or not CollectionService:HasTag(modele, "Trampoline") then
 		return
 	end
-	local saut = (modele:GetAttribute("Saut") or 100) :: number
-	local poussee = (modele:GetAttribute("Poussee") or 0) :: number
+	-- (moins de gravité : on part moins vite, pour retomber au même endroit)
+	local folie = Folies.de(joueur)
+	local allure = if folie then math.sqrt(folie.gravite or 1) else 1
+	local saut = ((modele:GetAttribute("Saut") or 100) :: number) * allure
+	local poussee = ((modele:GetAttribute("Poussee") or 0) :: number) * allure
 	local direction = unitaire(horizontal(modele:GetPivot().LookVector), Vector3.zero)
 	if mode == "Mur" then
 		quitterMur(false)
@@ -1164,7 +1175,7 @@ local function etape(dt: number)
 	-- recharge des dashs
 	if Etat.chargesDash < Etat.chargesDashMax and t >= Etat.prochaineChargeDash then
 		Etat.chargesDash += 1
-		Etat.prochaineChargeDash = t + C.DASH_RECHARGE
+		Etat.prochaineChargeDash = t + rechargeDash()
 		Sons.jouer("menu_survol", { groupe = "Interface", volume = 0.6, vitesse = 0.8 })
 	end
 

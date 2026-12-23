@@ -10,6 +10,7 @@ local ArenesDuel = require(ReplicatedStorage.Shared.ArenesDuel)
 local Armes = require(ReplicatedStorage.Shared.Armes)
 local Assembleur = require(ReplicatedStorage.Shared.Assembleur)
 local Economie = require(ReplicatedStorage.Shared.Economie)
+local Folies = require(ReplicatedStorage.Shared.Folies)
 local Modes = require(ReplicatedStorage.Shared.Modes)
 local Parcours = require(ReplicatedStorage.Shared.Parcours)
 local Rangs = require(ReplicatedStorage.Shared.Rangs)
@@ -29,6 +30,7 @@ local Vitrine = require(script.Parent.Parent.Vitrine)
 local Accueil = {}
 
 local ASTUCES = {
+	"La Folie du jour change de règle chaque jour, et tu n'y perds jamais de trophées.",
 	"En 2V2, montre un ennemi à ton coéquipier avec F : même un bot t'écoute.",
 	"La Coupe : trois duels de plus en plus durs. La première gagnée chaque jour offre un coffre.",
 	"Un duel tout le monde au sniper ? Choisis l'arme imposée au-dessus des arènes.",
@@ -127,9 +129,28 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 		end)
 	end
 
+	-- la Folie du jour : une règle différente chaque jour, sans trophées en jeu
+	local VIOLET = Color3.fromRGB(104, 58, 178)
+	local folieFond = UI.cadre({ Name = "Folie", Size = UDim2.fromOffset(430, 50), Position = UDim2.fromOffset(64, 467), BackgroundColor3 = VIOLET }, cadre)
+	UI.arrondi(folieFond)
+	local folieIcone = UI.boite({ Size = UDim2.fromOffset(28, 28), Position = UDim2.fromOffset(13, 12) }, folieFond)
+	local folieTitre = UI.texte({ Size = UDim2.new(1, -180, 0, 24), Position = UDim2.fromOffset(52, 4), TextSize = 20 }, folieFond)
+	local folieSous = UI.texte({ Size = UDim2.new(1, -62, 0, 20), Position = UDim2.fromOffset(52, 27), Font = UI.TEXTE, TextSize = 16, TextTruncate = Enum.TextTruncate.AtEnd }, folieFond)
+	local folieGain = UI.riche({ Size = UDim2.fromOffset(120, 24), Position = UDim2.new(1, -14, 0, 4), AnchorPoint = Vector2.new(1, 0), TextSize = 18, TextColor3 = UI.JAUNE, TextXAlignment = Enum.TextXAlignment.Right }, folieFond)
+	UI.zone(folieFond, function()
+		if DuelLocal.recherche == "Folie" then
+			DuelLocal.annuler()
+		elseif not DuelLocal.enDuel() then
+			DuelLocal.chercher("Folie")
+		end
+	end, function(oui: boolean)
+		UI.anim(folieFond, 0.12, { BackgroundColor3 = if oui then VIOLET:Lerp(UI.BLANC, 0.18) else VIOLET })
+	end)
+	local folieMontree = ""
+
 	-- la grande arène et l'entraînement, plus discrets
-	local boutonJouer = UI.bouton("GRANDE ARÈNE", UDim2.fromOffset(430, 44), UDim2.fromOffset(64, 468), cadre, { taille = 21, icone = "jouer", clic = jouer })
-	local boutonEntrainement = UI.bouton("ENTRAÎNEMENT", UDim2.fromOffset(430, 40), UDim2.fromOffset(64, 518), cadre, { taille = 19, icone = "parcours", clic = function()
+	local boutonJouer = UI.bouton("GRANDE ARÈNE", UDim2.fromOffset(209, 42), UDim2.fromOffset(64, 525), cadre, { taille = 18, icone = "jouer", clic = jouer })
+	local boutonEntrainement = UI.bouton("ENTRAÎNEMENT", UDim2.fromOffset(209, 42), UDim2.fromOffset(285, 525), cadre, { taille = 18, icone = "parcours", clic = function()
 		if Etat.entrainement then
 			Remotes.Entrainement:FireServer("quitter")
 			aller("")
@@ -137,7 +158,7 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 			aller("Entrainement")
 		end
 	end })
-	local astuce = UI.texte({ Size = UDim2.fromOffset(430, 44), Position = UDim2.fromOffset(64, 562), Font = UI.TEXTE, TextSize = 17, TextColor3 = UI.GRIS, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top }, cadre)
+	local astuce = UI.texte({ Size = UDim2.fromOffset(430, 44), Position = UDim2.fromOffset(64, 571), Font = UI.TEXTE, TextSize = 17, TextColor3 = UI.GRIS, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top }, cadre)
 
 	-- au centre : l'arme en main, dans le studio
 	local armeMontree = ""
@@ -157,7 +178,7 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 	end
 
 	-- on ne parle des fichiers importés que s'il y a un problème (le premier trouvé, à la place de l'astuce)
-	local probleme = UI.texte({ Size = UDim2.fromOffset(430, 44), Position = UDim2.fromOffset(64, 560), Font = UI.TEXTE, TextSize = 15, TextColor3 = UI.JAUNE, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, TextTruncate = Enum.TextTruncate.AtEnd, Visible = false }, cadre)
+	local probleme = UI.texte({ Size = UDim2.fromOffset(430, 36), Position = UDim2.fromOffset(64, 571), Font = UI.TEXTE, TextSize = 15, TextColor3 = UI.JAUNE, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, TextTruncate = Enum.TextTruncate.AtEnd, Visible = false }, cadre)
 	local function majEtats()
 		local e = Sons.etat()
 		local etat, texteArmes = ReplicatedStorage:GetAttribute("EtatArmes"), ReplicatedStorage:GetAttribute("MessageArmes")
@@ -299,7 +320,7 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 			b:couleur(if id == Modes.actuel().id then UI.ACCENT else UI.CLAIR)
 		end
 		if not enPartie() then
-			boutonJouer:texte(`GRANDE ARÈNE : {ReplicatedStorage:GetAttribute("NomCarte") or ""}`)
+			boutonJouer:texte("GRANDE ARÈNE")
 		end
 	end
 	local function creerCartes()
@@ -350,8 +371,11 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 			UI.bouton("DÉFIER EN 1V1", UDim2.new(1, -24, 0, 50), UDim2.fromOffset(12, 84), c, { plein = true, taille = 18, clic = function()
 				DuelLocal.defier(j, "1V1")
 			end })
-			UI.bouton("ÉQUIPE 2V2", UDim2.new(1, -24, 0, 50), UDim2.fromOffset(12, 142), c, { taille = 18, clic = function()
+			UI.bouton("2V2", UDim2.new(0.5, -16, 0, 50), UDim2.fromOffset(12, 142), c, { taille = 18, clic = function()
 				DuelLocal.defier(j, "2V2")
+			end })
+			UI.bouton("FOLIE", UDim2.new(0.5, -16, 0, 50), UDim2.new(0.5, 4, 0, 142), c, { taille = 18, clic = function()
+				DuelLocal.defier(j, "Folie")
 			end })
 		end
 		personne.Visible = n == 0
@@ -489,11 +513,21 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 				elseif premiere then `{Economie.COUPE.PREMIERE} {Economie.SYMBOLE} et un coffre`
 				else `{Economie.COUPE.SUIVANTES} {Economie.SYMBOLE}`)
 		end
-		boutonJouer:texte(if enPartie() and not enDuel then "REPRENDRE LA PARTIE" else `GRANDE ARÈNE : {ReplicatedStorage:GetAttribute("NomCarte") or ""}`)
+		local folie = Folies.duJour(os.time())
+		if folie.id ~= folieMontree then
+			folieMontree = folie.id
+			UI.vider(folieIcone)
+			Icones.creer(folieIcone, folie.icone, 28, UI.BLANC)
+		end
+		folieFond.BackgroundTransparency = if enDuel then 0.6 else 0
+		folieTitre.Text = `FOLIE : {UI.majuscules(folie.nom)}`
+		folieSous.Text = if enDuel then "Après ce duel" elseif DuelLocal.recherche == "Folie" then "Annuler" else folie.regle
+		folieGain:texte(if (d.stats.folie_jour or 0) < Economie.jour(os.time()) then `+{Economie.FOLIE} {Economie.SYMBOLE}` else "")
+		boutonJouer:texte(if enPartie() and not enDuel then "REPRENDRE" else "GRANDE ARÈNE")
 		boutonEntrainement:actif(not enDuel)
 		-- un nouveau joueur : on lui propose le tutoriel, et ce qu'il rapporte
 		local nouveau = (d.stats.medaille_Decouverte or 0) == 0
-		boutonEntrainement:texte(if Etat.entrainement then "QUITTER L'ENTRAÎNEMENT" elseif nouveau then `APPRENDRE À JOUER   +{Parcours.liste[1].gains[3]} {Economie.SYMBOLE}` else "ENTRAÎNEMENT")
+		boutonEntrainement:texte(if Etat.entrainement then "QUITTER" elseif nouveau then `TUTORIEL  +{Parcours.liste[1].gains[3]} {Economie.SYMBOLE}` else "ENTRAÎNEMENT")
 		local prochain = if d.cadeauDispo then d.cadeauSerie % #Economie.CADEAUX + 1 else d.cadeauSerie
 		for i, c in cases do
 			local pris = if d.cadeauDispo then i < prochain else i <= prochain

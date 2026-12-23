@@ -81,7 +81,7 @@ Regl.changer("effetsReduits", true) F.avancer(2) Regl.changer("effetsReduits", a
 verifier(D[F.joueur].attributs.Reglage_effetsReduits == false, "réglages enregistrés sur le joueur")
 
 F.cliquer("JOUER") F.avancer(0.5)
-F.cliquer("GRANDE ARÈNE :") F.avancer(1.5)
+F.cliquer("GRANDE ARÈNE") F.avancer(1.5)
 verifier(F.joueur.Character ~= nil, "le personnage apparaît")
 photo("12_jeu_debut") F.avancer(5) photo("13_jeu")
 verifier(contient("Premier à") and not contient("COLLECTION"), "l'affichage de jeu est là, le menu est fermé")

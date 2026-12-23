@@ -117,6 +117,8 @@ qui rapportent des Éclats la première fois). Les temps sont dans `src/shared/P
 - **Revanche** : après un duel contre un vrai joueur, bouton REVANCHE. Si tout le monde dit oui (30 s), les mêmes équipes repartent.
 - **Saisons** : une par mois. À la fin, un cadeau selon ton meilleur rang (il faut 3 duels joués), puis tu repars avec la
   moitié de tes trophées et le classement mondial recommence. Les règles et les cadeaux sont dans `src/shared/Saisons.luau`.
+- **La Folie du jour** : un 1V1 en 3 manches avec une règle spéciale qui change chaque jour (gravité lunaire, têtes seulement, vampires…).
+  Aucun trophée en jeu ; la première gagnée chaque jour rapporte un bonus (`src/shared/Folies.luau` pour les règles, `Economie.FOLIE` pour le bonus).
 - **La Coupe** : trois duels (1V1 ou 2V2) à la suite contre des bots de plus en plus forts (`Modes.COUPE`, gains dans `Economie.COUPE`).
 - **Styles des bots** : en duel, chaque bot est Fonceur, Acrobate, Tireur ou Malin (`src/shared/StylesBots.luau`).
 - **Titres** : gagnés avec les statistiques, affichés avant chaque duel, choisis dans le Profil (`src/shared/Titres.luau`).
@@ -595,6 +597,7 @@ fps-velocite/
     │   ├── Modeles3D.luau       manifeste généré par Blender (ne pas modifier à la main)
     │   ├── Armes3D.luau         manifeste des armes détaillées et des skins (généré)
     │   ├── Ornements3D.luau     manifeste des sculptures (généré)
+    │   ├── Folies.luau          les règles de la Folie du jour
     │   ├── Modes.luau           les modes de jeu et leurs règles
     │   ├── Style.luau           les enchaînements de mouvements
     │   ├── ArenesDuel.luau      le nom et les couleurs des arènes de duel
@@ -698,6 +701,7 @@ lune run tests/effets_skins.luau build/Velocite.rbxlx     # tous les effets de t
 | `cosmetiques.luau`        | joue chaque élimination, traînée et corde                                         |
 | `performances.luau`       | nombre d'objets par carte et travail à chaque image                               |
 | `manette.luau`                 | la manette : stick, aide à la visée au sol, vibrations                        |
+| `folie.luau`             | la Folie du jour : chaque règle, le bonus une fois par jour, aucun trophée en jeu |
 | `coupe.luau`             | les trois tours de la Coupe, la récompense, la défaite, l'abandon |
 | `styles_bots.luau`       | chaque style de bot joue vraiment différemment (distance, sauts, armes) |
 | `titres.luau`            | gagner, porter et enlever un titre ; annonce en fin de duel ; sauvegarde |

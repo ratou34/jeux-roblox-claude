@@ -35,7 +35,7 @@ local function controler()
 end
 local function un(liste) return liste[alea:NextInteger(1, #liste)] end
 local function nImporteQuoi()
-	return un({ 0, -1, 3, 1e18, 0 / 0, 1 / 0, "", "1V1", "2V2", "Pulsar", "Surprise", "Sas", string.rep("x", 300), true, false, {}, { { d = 1 } }, { d = Vector3.new(0 / 0, 0, 0), x = 4 }, Vector3.new(0, 1, 0), Vector3.new(0 / 0, 0, 0), J, RS, "nil" })
+	return un({ 0, -1, 3, 1e18, 0 / 0, 1 / 0, "", "1V1", "2V2", "Folie", "Pulsar", "Surprise", "Sas", string.rep("x", 300), true, false, {}, { { d = 1 } }, { d = Vector3.new(0 / 0, 0, 0), x = 4 }, Vector3.new(0, 1, 0), Vector3.new(0 / 0, 0, 0), J, RS, "nil" })
 end
 local function argument() local v = nImporteQuoi() return if v == "nil" then nil else v end
 local ACTIONS = { "VelociteDash", "VelociteGlisser", "VelociteGrappin", "VelociteRecharge", "VelociteSaut", "VelociteSprint", "VelociteTir", "VelociteVisee" }

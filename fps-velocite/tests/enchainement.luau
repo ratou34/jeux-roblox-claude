@@ -7,7 +7,7 @@ local photo, ecrire = require("./photo")(F, process.args[2])
 local rate = 0
 local function verifier(ok, quoi) print((if ok then "  ✅ " else "  ❌ ") .. quoi) if not ok then rate += 1 end end
 F.demarrerServeur() F.connecter() F.avancer(3)
-F.cliquer("GRANDE ARÈNE :") F.avancer(7)
+F.cliquer("GRANDE ARÈNE") F.avancer(7)
 local RS = F.service("ReplicatedStorage")
 local serveur = F.service("ServerScriptService").Serveur
 local Combat, Profil, Combattants = F.requerirServeur(serveur.Combat), F.requerirServeur(serveur.Profil), F.requerirServeur(RS.Shared.Combattants)

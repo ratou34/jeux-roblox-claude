@@ -14,6 +14,7 @@ local Armes = require(ReplicatedStorage.Shared.Armes)
 local Combattants = require(ReplicatedStorage.Shared.Combattants)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Economie = require(ReplicatedStorage.Shared.Economie)
+local Folies = require(ReplicatedStorage.Shared.Folies)
 local Modes = require(ReplicatedStorage.Shared.Modes)
 local Rangs = require(ReplicatedStorage.Shared.Rangs)
 local Remotes = require(ReplicatedStorage.Shared.Reseau)
@@ -50,6 +51,8 @@ type Duel = {
 	fige: boolean,
 	manches: number, -- à gagner
 	coupe: number?, -- le tour de la Coupe (1 : quart de finale)
+	folie: Folies.Folie?, -- la Folie du jour
+	folies: { string }, -- pour le Chaos : les règles qui restent à tirer
 }
 
 -- Donnés par Partie.luau
@@ -214,9 +217,34 @@ local function tirerSurprise(d: Duel)
 	end
 end
 
+-- La Folie du jour : la règle de cette manche, écrite sur chaque combattant. Le Chaos en tire une autre à chaque fois.
+local function poserFolie(d: Duel)
+	local folie = d.folie
+	if not folie then
+		return
+	end
+	if folie.melange then
+		if #d.folies == 0 then
+			for id, f in Folies.liste do
+				if not f.melange then
+					table.insert(d.folies, id)
+				end
+			end
+		end
+		folie = Folies.liste[table.remove(d.folies, math.random(#d.folies)) :: string]
+	end
+	d.arme = folie.arme
+	d.config:SetAttribute("Arme", folie.arme)
+	d.config:SetAttribute("Folie", folie.id)
+	for _, m in d.membres do
+		m.c:SetAttribute("ArmeImposee", folie.arme)
+		m.c:SetAttribute("Folie", folie.id)
+	end
+end
+
 -- Ce qui a été choisi dans le menu, pour la revanche et l'historique
 local function armeChoisie(d: Duel): string?
-	return if d.surprise then "Surprise" else d.arme
+	return if d.folie then nil elseif d.surprise then "Surprise" else d.arme
 end
 
 local function placer(d: Duel)
@@ -277,6 +305,7 @@ end
 local function jouerManche(d: Duel, compte: number): number?
 	completer(d)
 	tirerSurprise(d)
+	poserFolie(d)
 	placer(d)
 	d.fige = true
 	fairePlace(d)
@@ -513,7 +542,7 @@ local function resultat(d: Duel, gagnant: number, parAbandon: boolean)
 		if m.humain and m.c.Parent then
 			local autre = 3 - m.equipe
 			local ecart = somme[autre] / math.max(1, nombre[autre]) - trophees(m.c)
-			variations[m] = Rangs.variation(trophees(m.c), m.equipe == gagnant, ecart, d.contreBots[m.equipe])
+			variations[m] = if d.mode.amical then 0 else Rangs.variation(trophees(m.c), m.equipe == gagnant, ecart, d.contreBots[m.equipe])
 		end
 	end
 	for _, m in d.membres do
@@ -545,9 +574,11 @@ local function resultat(d: Duel, gagnant: number, parAbandon: boolean)
 		if victoire then
 			Profil.compter(joueur, "duels_gagnes")
 			Profil.compter(joueur, "gagnes_" .. d.mode.id)
-			Profil.fixer(joueur, "serie_duels", serieAvant + 1)
-			Profil.record(joueur, "meilleure_serie_duels", serieAvant + 1)
-		else
+			if not d.mode.amical then
+				Profil.fixer(joueur, "serie_duels", serieAvant + 1)
+				Profil.record(joueur, "meilleure_serie_duels", serieAvant + 1)
+			end
+		elseif not d.mode.amical then
 			Profil.fixer(joueur, "serie_duels", 0)
 		end
 		local avant = trophees(joueur)
@@ -562,6 +593,7 @@ local function resultat(d: Duel, gagnant: number, parAbandon: boolean)
 			Profil.compter(joueur, "duel_tirs", visee.tirs)
 			Profil.compter(joueur, "duel_touches", visee.touches)
 		end
+		local folie = if d.folie then { id = d.folie.id, eclats = if victoire then Profil.gagnerFolie(joueur) else 0 } else nil
 		local coupe = if d.coupe then suiteCoupe(joueur, d.coupe, victoire) else nil
 		local nouveauxRangs = Profil.recompenserRangs(joueur)
 		Profil.envoyer(joueur)
@@ -577,12 +609,13 @@ local function resultat(d: Duel, gagnant: number, parAbandon: boolean)
 			avant = avant,
 			apres = apres,
 			visee = { tirs = visee.tirs, touches = visee.touches, tetes = visee.tetes, moyenne = if tirsAvant >= 40 then touchesAvant / tirsAvant else nil },
-			serie = if victoire then serieAvant + 1 else serieAvant, -- (perdu : la série qui vient de s'arrêter)
+			serie = if victoire and not d.mode.amical then serieAvant + 1 else serieAvant, -- (perdu : la série qui vient de s'arrêter)
 			serieRecord = stats.meilleure_serie_duels or 0,
 			lignes = lignes,
 			revanche = revanche,
 			rangs = nouveauxRangs,
 			coupe = coupe,
+			folie = folie,
 		})
 	end
 end
@@ -593,6 +626,7 @@ local function demonter(d: Duel)
 		if m.humain then
 			if m.c.Parent then
 				m.c:SetAttribute("Duel", nil)
+				m.c:SetAttribute("Folie", nil)
 				m.c:SetAttribute("ArmeImposee", nil)
 				m.c:SetAttribute("Equipe", nil)
 				partie.sortir(m.c :: Player)
@@ -666,8 +700,9 @@ end
 
 -- Lance un duel entre deux équipes de joueurs (complétées par des bots). `choix` : l'arme imposée à tous, ou "Surprise".
 function Duels.lancer(modeId: string, equipes: { { Player } }, voeux: { string }, choix: string?, coupe: number?): boolean
-	local surprise = choix == "Surprise"
-	local arme = if surprise then nil else choix
+	local folie = if modeId == "Folie" then Folies.duJour(os.time()) else nil
+	local surprise = choix == "Surprise" and not folie
+	local arme = if folie then folie.arme elseif surprise then nil else choix
 	local mode = Modes.duel[modeId]
 	local place = 1
 	while places[place] do
@@ -700,6 +735,7 @@ function Duels.lancer(modeId: string, equipes: { { Player } }, voeux: { string }
 	config:SetAttribute("Coupe", coupe)
 	config:SetAttribute("Arme", arme)
 	config:SetAttribute("Surprise", surprise)
+	config:SetAttribute("FolieJour", if folie then folie.id else nil)
 	config:SetAttribute("Manche", 0)
 	config:SetAttribute("Score1", 0)
 	config:SetAttribute("Score2", 0)
@@ -725,7 +761,7 @@ function Duels.lancer(modeId: string, equipes: { { Player } }, voeux: { string }
 		-- les bots s'adaptent au classement des joueurs
 		niveauBots = math.clamp(0.12 + niveau / math.max(1, nb) / 1300 + (if coupe then Modes.COUPE.TOURS[coupe].niveau else 0), 0.1, 1),
 		contreBots = { #(equipes[2] or {}) == 0, #(equipes[1] or {}) == 0 },
-		fige = true, manches = manches, coupe = coupe,
+		fige = true, manches = manches, coupe = coupe, folie = folie, folies = {},
 	}
 	duels[id] = d
 	for e, equipe in equipes do
@@ -818,7 +854,7 @@ end
 
 local function apparier()
 	local t = os.clock()
-	for _, modeId in Modes.DUELS do
+	for _, modeId in Modes.FILES do
 		local taille = Modes.duel[modeId].equipe * 2
 		local attente: { Player } = {}
 		for joueur, demande in file do
@@ -978,10 +1014,12 @@ local function abandonner(joueur: Player)
 		return
 	end
 	local avant = trophees(joueur)
-	local variation = Rangs.variation(avant, false, 0, d.contreBots[m.equipe])
+	local variation = if d.mode.amical then 0 else Rangs.variation(avant, false, 0, d.contreBots[m.equipe])
 	Profil.fixer(joueur, "trophees", avant + variation)
 	noterDuel(d, m, false, variation)
-	Profil.fixer(joueur, "serie_duels", 0)
+	if not d.mode.amical then
+		Profil.fixer(joueur, "serie_duels", 0)
+	end
 	Profil.compter(joueur, "duels")
 end
 
@@ -1041,6 +1079,7 @@ function Duels.demarrer(p: Partie)
 			abandonner(joueur)
 			partir(joueur)
 			joueur:SetAttribute("Duel", nil)
+			joueur:SetAttribute("Folie", nil)
 			joueur:SetAttribute("ArmeImposee", nil)
 			joueur:SetAttribute("Equipe", nil)
 			partie.sortir(joueur)

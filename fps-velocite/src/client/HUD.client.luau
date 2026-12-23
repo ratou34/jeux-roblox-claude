@@ -774,7 +774,7 @@ local function majMouvement(t: number)
 			-- charge rendue par une élimination stylée : elle brille un instant
 			d.barre.BackgroundColor3 = UI.JAUNE:Lerp(UI.BLANC, if i == Etat.chargesDash then math.clamp((t - Etat.dashOffert) / 0.8, 0, 1) else 1)
 		elseif i == Etat.chargesDash + 1 then
-			d:regler(1 - (Etat.prochaineChargeDash - t) / Config.MOUVEMENT.DASH_RECHARGE)
+			d:regler(1 - (Etat.prochaineChargeDash - t) / Etat.rechargeDash)
 			d.barre.BackgroundTransparency = 0.5
 		else
 			d:regler(0)

@@ -232,7 +232,7 @@ verifier(J:GetAttribute("Duel") ~= nil and C:GetAttribute("Duel") == J:GetAttrib
 F.dire(J, RS.Remotes.Duel, "quitter") F.avancer(6)
 verifier(#ws.Duels:GetChildren() == 0, "tout est rangé")
 -- la grande arène marche toujours
-F.retirerJoueur(C) F.cliquer("GRANDE ARÈNE :") F.avancer(4)
+F.retirerJoueur(C) F.cliquer("GRANDE ARÈNE") F.avancer(4)
 verifier(vu("Premier à 25") and J.Character ~= nil and J.Character.HumanoidRootPart.Position.Z < 1000, "on peut rejoindre la grande arène ensuite")
 end
 for i, x in F.erreurs do if type(i) == "number" then print("  💥 " .. x) rate += 1 end end

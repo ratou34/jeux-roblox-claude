@@ -32,8 +32,8 @@ local function aller(b, vitesse)
 	end
 end
 
-verifier(vu("APPRENDRE À JOUER"), "un nouveau joueur se voit proposer le tutoriel") photo("accueil")
-F.cliquer("APPRENDRE À JOUER") F.avancer(0.6)
+verifier(vu("TUTORIEL"), "un nouveau joueur se voit proposer le tutoriel") photo("accueil")
+F.cliquer("TUTORIEL") F.avancer(0.6)
 verifier(vu("PREMIERS PAS") and vu("LA FAILLE") and vu("VERTIGE") and vu("à prendre"), "la page des parcours") photo("page")
 verifier(ws:FindFirstChild("Entrainement") == nil, "rien n'est construit tant que personne n'y va")
 local nova = F.ajouterJoueur("Nova") F.dire(nova, RS.Remotes.Rejoindre) F.avancer(1) -- quelqu'un joue dans la grande arène
@@ -84,8 +84,8 @@ RS.Remotes.Entrainement:FireServer("fini", 1) F.avancer(1.5)
 verifier(stat("temps_Decouverte") == avant, "un temps inventé est refusé")
 
 -- un autre parcours, puis retour
-F.touche("Semicolon") F.avancer(0.6) verifier(vu("QUITTER L'ENTRAÎNEMENT"), "le menu propose de quitter") photo("menu")
-F.cliquer("QUITTER L'ENTRAÎNEMENT") F.avancer(3)
+F.touche("Semicolon") F.avancer(0.6) verifier(vu("QUITTER"), "le menu propose de quitter") photo("menu")
+F.cliquer("QUITTER") F.avancer(3)
 verifier(Etat.entrainement == nil and racine().Position.X < 1000, "retour dans l'arène")
 verifier(vu("Premier à"), "le score de la partie revient")
 F.touche("Semicolon") F.avancer(0.6) F.cliquer("ENTRAÎNEMENT") F.avancer(0.6) photo("page2")

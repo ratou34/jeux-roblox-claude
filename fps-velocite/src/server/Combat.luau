@@ -9,6 +9,7 @@ local RunService = game:GetService("RunService")
 
 local Armes = require(ReplicatedStorage.Shared.Armes)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Folies = require(ReplicatedStorage.Shared.Folies)
 local Assembleur = require(ReplicatedStorage.Shared.Assembleur)
 local Combattants = require(ReplicatedStorage.Shared.Combattants)
 
@@ -163,6 +164,12 @@ function Combat.infliger(victime: Combattant, degats: number, attaquant: Combatt
 	if attaquant and Combattants.estBot(attaquant) then
 		degats *= if nomArme == "Aiguille" and not attaquant:GetAttribute("ArmeImposee") then Config.BOTS.SNIPER_DEGATS else ((attaquant:GetAttribute("Force") :: number?) or Config.BOTS.DEGATS)
 	end
+	-- la règle de la Folie du jour
+	local folie = if attaquant and attaquant ~= victime then Folies.de(victime) else nil
+	if folie then
+		degats *= if folie.tetes then (if tete then Folies.TETE else Folies.CORPS) else 1
+		degats = if folie.fragile then math.max(degats, hum.MaxHealth) else degats
+	end
 	if attaquant and attaquant ~= victime then
 		-- pour le tableau des scores : dégâts infligés, et qui a aidé à éliminer qui
 		local reels = math.min(degats, hum.Health)
@@ -170,6 +177,10 @@ function Combat.infliger(victime: Combattant, degats: number, attaquant: Combatt
 		local liste = contributions[victime] or {}
 		contributions[victime] = liste
 		liste[attaquant] = (liste[attaquant] or 0) + reels
+		local sien = if folie and folie.vol then vivant(Combattants.personnage(attaquant)) else nil
+		if folie and folie.vol and sien then
+			sien.Health = math.min(sien.MaxHealth, sien.Health + reels * folie.vol)
+		end
 	end
 	hum:TakeDamage(degats)
 	if source then
