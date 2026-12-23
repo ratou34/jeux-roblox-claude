@@ -58,7 +58,8 @@ local function plusTard(f: () -> ())
 	end)
 end
 
-function Vignettes.arme(parent: Instance, nomArme: string, skin: string, accent: Color3)
+-- `versLaDroite` : dans quel sens elle est tournée (vers la gauche d'habitude)
+function Vignettes.arme(parent: Instance, nomArme: string, skin: string, accent: Color3, versLaDroite: boolean?)
 	local vue, cam, monde = vue3D(parent, accent)
 	plusTard(function()
 		if not vue.Parent then
@@ -69,7 +70,7 @@ function Vignettes.arme(parent: Instance, nomArme: string, skin: string, accent:
 		local centre = if def then def.pieces.Corps.centre else Vector3.zero
 		local taille = if def then def.pieces.Corps.taille else Vector3.new(1, 1, 3)
 		local distance = math.max(taille.Z, taille.Y * 1.9) * 1.42 + 0.5
-		m:PivotTo(CFrame.Angles(math.rad(8), 0, 0) * CFrame.Angles(0, math.rad(90 + 22), math.rad(0)) * CFrame.new(-centre))
+		m:PivotTo(CFrame.Angles(math.rad(8), 0, 0) * CFrame.Angles(0, math.rad(if versLaDroite then -90 - 22 else 90 + 22), 0) * CFrame.new(-centre))
 		cam.CFrame = CFrame.lookAt(Vector3.new(0, 0.15, distance), Vector3.new(0, -0.05, 0))
 		m.Parent = monde
 	end)

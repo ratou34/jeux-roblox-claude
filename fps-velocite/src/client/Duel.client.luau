@@ -9,6 +9,7 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local Armes = require(ReplicatedStorage.Shared.Armes)
+local Assembleur = require(ReplicatedStorage.Shared.Assembleur)
 local Combattants = require(ReplicatedStorage.Shared.Combattants)
 local Economie = require(ReplicatedStorage.Shared.Economie)
 local Modes = require(ReplicatedStorage.Shared.Modes)
@@ -30,6 +31,7 @@ local RangUI = require(Client.RangUI)
 local Scores = require(Client.Scores)
 local Survol = require(Client.Survol)
 local UI = require(Client.UI)
+local Vignettes = require(Client.Vignettes)
 
 local joueur = Players.LocalPlayer
 local camera = workspace.CurrentCamera
@@ -146,6 +148,23 @@ end
 local versus = UI.cadre({ Size = UDim2.fromOffset(120, 120), Position = UDim2.new(0.5, 0, 0.36, 150), AnchorPoint = MILIEU, Rotation = 45, BackgroundColor3 = UI.FOND, ZIndex = 24 }, presentation)
 UI.texte({ Size = UDim2.fromScale(1, 1), Rotation = -45, Text = "VS", Font = UI.TITRE, TextSize = 62, TextXAlignment = CENTRE, ZIndex = 25 }, versus)
 
+-- L'arme qu'il va jouer : celle imposée, sinon celle qui a le plus beau skin
+local function plusBelleArme(c: Instance): (string, string, Economie.Rarete?)
+	local arme, skin, rarete = Armes.ORDRE[1], "", nil :: Economie.Rarete?
+	local imposee = if lire("Surprise") then nil else lire("Arme")
+	for _, nom in Armes.ORDRE do
+		if not Armes.liste[tostring(imposee)] or nom == imposee then
+			local id = Assembleur.skinValide(c:GetAttribute("Skin_" .. nom))
+			local objet = Economie.objet(`skin:{nom}:{id}`)
+			local r = if objet then Economie.rarete(objet.rarete) else nil
+			if skin == "" or (r and (not rarete or r.ordre > rarete.ordre)) then
+				arme, skin, rarete = nom, id, r
+			end
+		end
+	end
+	return arme, skin, rarete
+end
+
 local function carteJoueur(bande: Frame, c: Instance, gauche: boolean, i: number, total: number)
 	local h = if total == 1 then 150 else 132
 	local y = 150 - total * h / 2 + (i - 1) * h
@@ -174,6 +193,13 @@ local function carteJoueur(bande: Frame, c: Instance, gauche: boolean, i: number
 	local blason = RangUI.blason(boite, 40, { Position = UDim2.new(cote, if gauche then -marge + 4 else marge - 4, 0.5, 4 + bas - 2), AnchorPoint = Vector2.new(cote, 0), ZIndex = 22 })
 	blason:montrer(trophees(c))
 	UI.texte({ Size = UDim2.new(1, -marge - 46, 0, 26), Position = UDim2.new(0, if gauche then 0 else marge + 46, 0.5, 11 + bas - 2), Text = `{rang.nom}  {trophees(c)} trophées`, Font = UI.TEXTE, TextSize = 21, TextXAlignment = alignement, ZIndex = 22 }, boite)
+	-- son arme et son skin, en 3D, tournés vers l'adversaire
+	local arme, idSkin, rarete = plusBelleArme(c)
+	local skin = Assembleur.skin(idSkin)
+	local grande = total == 1
+	local vitrine = UI.boite({ Size = if grande then UDim2.fromOffset(290, 180) else UDim2.fromOffset(220, 100), Position = UDim2.new(if gauche then 1 else 0, if gauche then -500 else 500, 0, y + h / 2 - (if grande then 110 else 62)), AnchorPoint = Vector2.new(if gauche then 1 else 0, 0), ZIndex = 21 }, bande)
+	Vignettes.arme(vitrine, arme, skin.id, skin.neon, gauche)
+	UI.texte({ Size = UDim2.new(1, 0, 0, 22), Position = UDim2.new(0, 0, 1, if grande then 6 else -8), Text = if rarete then skin.nom else Armes.liste[arme].affichage, TextSize = if grande then 21 else 18, TextColor3 = if rarete then rarete.couleur:Lerp(UI.BLANC, 0.45) else UI.BLANC, TextXAlignment = CENTRE, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 22 }, vitrine)
 	-- un bot : sa façon de jouer, et comment l'affronter
 	local style = StylesBots.de(c:GetAttribute("Style"))
 	if style then
@@ -233,6 +259,9 @@ local function finirPresentation()
 		UI.anim(bandes[2], 0.25, { Position = UDim2.fromScale(1, 0.36) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 		task.wait(0.22)
 		presentation.Visible = false
+		for _, b in bandes do
+			UI.vider(b) -- les armes en 3D ne servent plus
+		end
 	end
 end
 

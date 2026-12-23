@@ -37,6 +37,9 @@ verifier(J:GetAttribute("Duel") ~= nil and config():GetAttribute("Carte") == "Ru
 F.avancer(1.2) photo("presentation")
 verifier(vu("VS") and vu("RUELLE NÉON") and vu("Testeur"), "la présentation montre les deux camps")
 verifier(vu("3 victoires d'affilée"), "et la série de victoires")
+local vitrines = 0
+for _, o in J.PlayerGui.DuelVelocite:GetDescendants() do if o.ClassName == "ViewportFrame" and #o:GetDescendants() > 5 then vitrines += 1 end end
+verifier(vitrines == 2, `l'arme de chacun est montrée en 3D ({vitrines})`)
 local place = J.Character.HumanoidRootPart.Position
 verifier(place.Z > 3900, `on est dans l'arène de duel ({place})`)
 verifier(J.Character.HumanoidRootPart.Anchored and Etat.fige, "on ne bouge pas avant le départ")

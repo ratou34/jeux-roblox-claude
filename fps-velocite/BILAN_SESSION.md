@@ -17,6 +17,7 @@ date du 23 décembre, 5 h 15 (UTC), soit environ 7 heures de travail.
 - Avant le duel, la caméra **survole l'arène** puis plonge dans tes yeux.
 - **La Coupe** : quart, demi, finale, contre des adversaires de plus en plus forts. La première gagnée chaque jour offre un coffre.
 - **Les bots de duel ont un style** : Fonceur, Acrobate, Tireur ou Malin, annoncé avant le combat avec un conseil pour le battre.
+- L'écran « VS » montre **ton plus beau skin en 3D**, et celui de l'adversaire.
 - **22 titres à gagner** (« Faucon », « Intouchable »…), affichés sous ton nom avant le duel. Ils se choisissent dans PROFIL, onglet TITRES.
 - À la fin, on revoit **l'action finale au ralenti**.
 - Le profil montre ton rang et tes **8 derniers duels**.

@@ -134,7 +134,7 @@ F.avancer(5) verifier(F.joueur.Character.Humanoid.Health > 0, "retour dans l'arÃ
 do
 	local cible -- un bot vivant
 	for _, b in bots do local p = Combattants.personnage(b) if p and p.Humanoid.Health > 0 and not p:FindFirstChildOfClass("ForceField") and p:FindFirstChild("ContourAdversaire") then cible = b end end
-	cible = cible or bots[6]
+	cible = cible or bots[#bots]
 	local perso = Combattants.personnage(cible)
 	local hum = perso.Humanoid
 	verifier(perso:FindFirstChild("ContourAdversaire") ~= nil and perso:FindFirstChild("BarreAdversaire") ~= nil, "contour et barre de vie sur les adversaires")
