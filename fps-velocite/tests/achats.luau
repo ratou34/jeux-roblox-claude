@@ -84,14 +84,16 @@ do -- 1. la vente normale
 	verifier(rep() == "NotProcessedYet", "produit inconnu : Roblox garde le reçu")
 	for i, e in F.erreurs do if type(i) == "number" then print("💥", e) rate += 1 end end
 end
-do -- 1 bis. l'arsenal reste discret, la boutique vend
+do -- 1 bis. la fiche d'un skin : son prix en Robux, et les coffres
 	magasin = {}
 	local F, _, d = demarrer({})
 	F.cliquer("ARSENAL") F.avancer(1) F.cliquer("Infernal Wrath") F.avancer(0.5)
-	verifier(vu(F, "DISPONIBLE EN COFFRE") and not vu(F, "1499") and not vu(F, "ACHETER"), "arsenal : dans les coffres, aucun prix")
-	F.cliquer("BOUTIQUE") F.avancer(1) -- (celui de la fiche, avant la barre du haut)
-	verifier(vu(F, "SÉLECTION DU JOUR") and vu(F, "INFERNAL WRATH") and vu(F, "1499"), "le petit bouton ouvre la boutique sur ce skin, avec son prix")
-	F.cliquer("1499") F.avancer(0.5)
+	verifier(vu(F, "Disponible aussi dans les coffres") and vu(F, "1499") and not vu(F, "ACHETER"), "arsenal : le prix en Robux, et aussi dans les coffres")
+	F.cliquer("COFFRES") F.avancer(1)
+	verifier(vu(F, "DÉTAILS"), "le petit bouton emmène aux coffres")
+	F.cliquer("ARSENAL") F.avancer(1) F.cliquer("Infernal Wrath") F.avancer(0.5)
+	local n = 0 for _, t in F.textes() do if string.find(t, "1499", 1, true) then n += 1 end end
+	F.cliquer("1499", n) F.avancer(0.5) -- (le dernier : le bouton de la fiche, après les cartes)
 	verifier(F.fenetres and F.fenetres[1][2] == 106 and d.voulus.Ultime == ID, "son prix ouvre la fenêtre d'achat de Roblox")
 	F.payer(F.joueur, 106, "recu-b") F.avancer(1)
 	verifier(d.objets[ID] == true and vu(F, "ÉQUIPER"), "payé : on peut l'équiper")
@@ -136,6 +138,8 @@ do -- 4. rien n'est réglé : rien n'est en vente
 	local F, demande = demarrer({ produits = false })
 	F.cliquer("BOUTIQUE") F.avancer(1)
 	verifier(not vu(F, "COFFRES EN ROBUX") and not vu(F, "À CRÉER"), "numéros à 0 : rien d'affiché")
+	F.cliquer("ARSENAL") F.avancer(1) F.cliquer("Infernal Wrath") F.avancer(0.5)
+	verifier(vu(F, "DISPONIBLE EN COFFRE") and not vu(F, "aussi dans les coffres"), "l'arsenal parle seulement des coffres")
 	verifier(demande("robux", ID).ok == false and demande("coffreRobux", "Prisme").ok == false and F.fenetres == nil, "et rien ne s'achète")
 end
 do -- 5. dans Studio : visible, mais on ne peut pas payer

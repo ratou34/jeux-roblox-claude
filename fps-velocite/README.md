@@ -260,11 +260,11 @@ blender --background --python blender/generer_decors.py -- assembler
 
 - Les **Éclats** ◈ se gagnent **uniquement en jouant** : éliminations (20, moitié pour un bot), tirs dans la
   tête, séries, victoire (180), podium, temps de jeu, niveaux, 3 défis par jour et le cadeau du jour.
-- **Un skin ne s'achète jamais en Éclats** : il sort d'un coffre, ou s'achète en Robux dans la boutique. Les Éclats servent à
+- **Un skin ne s'achète jamais en Éclats** : il sort d'un coffre, ou s'achète en Robux. Les Éclats servent à
   acheter des coffres.
 - **Boutique** : 6 objets mis en avant chaque jour (en Robux), et les coffres.
 - **Arsenal** : skins, effets d'élimination, traînées et cordes de grappin, avec un essai de chaque effet. Un objet qu'on n'a pas
-  y est marqué « Disponible en coffre », sans prix ; un petit bouton l'ouvre dans la boutique.
+  y affiche son prix en Robux, et « Disponible aussi dans les coffres ».
 - **Coffres** : les plus beaux skins y sont **très rares**. Les chances affichées sont exactement celles du tirage, et le
   bouton DÉTAILS donne celle de chaque objet. Garantie : au bout d'un certain nombre de coffres du même type sans
   Légendaire (ou mieux), le suivant en donne un. Un doublon rend des Éclats (les coffres en Robux n'en donnent jamais).

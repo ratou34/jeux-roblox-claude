@@ -8,7 +8,9 @@ local Armes3D = require(ReplicatedStorage.Shared.Armes3D)
 local Armes = require(ReplicatedStorage.Shared.Armes)
 local Assembleur = require(ReplicatedStorage.Shared.Assembleur)
 local Economie = require(ReplicatedStorage.Shared.Economie)
+local VentesRobux = require(ReplicatedStorage.Shared.VentesRobux)
 local Coffres3D = require(script.Parent.Coffres3D)
+local ProfilLocal = require(script.Parent.ProfilLocal)
 local ScenesObjets = require(script.Parent.ScenesObjets)
 local UI = require(script.Parent.UI)
 
@@ -119,7 +121,7 @@ function Vignettes.image(parent: Instance, objet: Economie.Objet)
 	end
 end
 
-export type Carte = { cadre: Frame, choisir: (self: Carte, oui: boolean) -> (), etat: (self: Carte, texte: string, couleur: Color3) -> () }
+export type Carte = { cadre: Frame, choisir: (self: Carte, oui: boolean) -> (), etat: (self: Carte, texte: string, couleur: Color3) -> (), prix: (self: Carte, objet: Economie.Objet) -> () }
 
 function Vignettes.carte(parent: Instance, objet: Economie.Objet, taille: UDim2, ordre: number, clic: () -> (), sousTitre: string?): Carte
 	local r = Economie.rarete(objet.rarete)
@@ -152,6 +154,18 @@ function Vignettes.carte(parent: Instance, objet: Economie.Objet, taille: UDim2,
 		etat = function(_: Carte, t: string, couleur: Color3)
 			etat:texte(t)
 			etat:couleur(couleur)
+		end,
+		-- pas encore à lui : son prix en Robux (ou « Coffres » s'il n'est pas en vente)
+		prix = function(self: Carte, o: Economie.Objet)
+			if not VentesRobux.vendable(o) then
+				self:etat("Coffres", UI.GRIS)
+				return
+			end
+			ProfilLocal.ecrirePrix(o.rarete, function(t)
+				if c.Parent and not ProfilLocal.possede(o.id) then
+					self:etat(t, UI.GRIS)
+				end
+			end)
 		end,
 	}
 end

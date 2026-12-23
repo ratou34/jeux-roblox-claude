@@ -1,7 +1,6 @@
 --!strict
--- 📋 LA FICHE D'UN OBJET : nom, rareté, description, et ses boutons. Un objet qu'on n'a pas encore :
---   • dans l'arsenal, elle dit seulement qu'il est dans les coffres (pas de prix : on ne pousse pas à payer) ;
---   • dans la boutique, elle le vend en Robux.
+-- 📋 LA FICHE D'UN OBJET : nom, rareté, description, et ses boutons. Un objet qu'on n'a pas encore
+-- s'achète en Robux, et la fiche rappelle toujours qu'il est aussi dans les coffres. Utilisée par l'arsenal et la boutique.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -25,7 +24,7 @@ export type Fiche = {
 
 local Fiche = {}
 
-function Fiche.creer(parent: Instance, position: UDim2, taille: UDim2, message: (string, Color3?) -> (), aller: (string, any?) -> (), boutique: boolean): Fiche
+function Fiche.creer(parent: Instance, position: UDim2, taille: UDim2, message: (string, Color3?) -> (), aller: (string, any?) -> ()): Fiche
 	local objet: Economie.Objet? = nil
 	local base: string? = nil -- emplacement affiché quand il n'y a pas d'objet (skin d'usine, cosmétique vide)
 	local confirmer = 0
@@ -70,7 +69,7 @@ function Fiche.creer(parent: Instance, position: UDim2, taille: UDim2, message: 
 				return
 			elseif ob and not possede then
 				local bon = aBon(ob)
-				if not bon and not (boutique and VentesRobux.vendable(ob)) then
+				if not bon and not VentesRobux.vendable(ob) then
 					aller("Coffres")
 					return
 				end
@@ -111,20 +110,18 @@ function Fiche.creer(parent: Instance, position: UDim2, taille: UDim2, message: 
 		end,
 	})
 	local essai = UI.bouton("ESSAYER L'EFFET", UDim2.fromOffset(264, 44), UDim2.new(1, -264, 0, 88), cadre, { taille = 18, clic = Vitrine.essayer })
-	-- (arsenal) le même objet dans la boutique, pour qui veut l'avoir tout de suite
-	local lien = UI.bouton("BOUTIQUE", UDim2.fromOffset(128, 44), UDim2.new(1, -264, 0, 88), cadre, { taille = 18, clic = function()
-		local ob = objet
-		if ob then
-			aller("Boutique", ob.id)
-		end
+	-- le même objet, sans payer : les coffres
+	local lien = UI.bouton("COFFRES", UDim2.fromOffset(128, 44), UDim2.new(1, -264, 0, 88), cadre, { taille = 18, clic = function()
+		aller("Coffres")
 	end })
 
 	-- pas assez large (petit téléphone) : les boutons passent sous le texte
 	local avecLien = false
+	local etroite = false
 	local function disposer()
 		lien.objet.Visible = avecLien
 		essai:texte(if avecLien then "ESSAYER" else "ESSAYER L'EFFET")
-		local etroite = workspace.CurrentCamera.ViewportSize.X / UI.facteur() * taille.X.Scale + taille.X.Offset < 560
+		etroite = workspace.CurrentCamera.ViewportSize.X / UI.facteur() * taille.X.Scale + taille.X.Offset < 560
 		local marge = if etroite then 0 else 300
 		cadre.Size = if etroite then taille + UDim2.fromOffset(0, 40) else taille
 		genre.Position, genre.Size = UDim2.fromOffset(0, if etroite then 8 else 16), UDim2.new(1, -marge, 0, 22)
@@ -154,7 +151,7 @@ function Fiche.creer(parent: Instance, position: UDim2, taille: UDim2, message: 
 		end,
 		maj = function(_: Fiche)
 			local ob = objet
-			local montrerLien = ob ~= nil and not boutique and not ProfilLocal.possede(ob.id) and not aBon(ob) and VentesRobux.vendable(ob)
+			local montrerLien = ob ~= nil and not ProfilLocal.possede(ob.id) and not aBon(ob) and VentesRobux.vendable(ob)
 			if montrerLien ~= avecLien then
 				avecLien = montrerLien
 				disposer()
@@ -163,9 +160,12 @@ function Fiche.creer(parent: Instance, position: UDim2, taille: UDim2, message: 
 			genre.TextColor3 = couleur:Lerp(UI.BLANC, 0.2)
 			if ob then
 				genre.Text = `{UI.majuscules(ob.rarete)}  ·  {UI.majuscules(Vignettes.genre(ob))}`
+				if avecLien and etroite then -- (la ligne « avis » n'a pas la place)
+					genre.Text ..= "  ·  AUSSI DANS LES COFFRES"
+				end
 				nom.Text = UI.majuscules(ob.nom)
 				description.Text = ob.description
-				avis.Text = if ob.type == "skin" and ob.arme and not Assembleur.skinCharge(ob.arme, ob.cle) then "Aperçu simple : la vraie sculpture arrive avec les fichiers HookshotSkins." else ""
+				avis.Text = if avecLien then "Disponible aussi dans les coffres" elseif ob.type == "skin" and ob.arme and not Assembleur.skinCharge(ob.arme, ob.cle) then "Aperçu simple : la vraie sculpture arrive avec les fichiers HookshotSkins." else ""
 			else
 				genre.Text = "DE BASE"
 				nom.Text = if base and Armes.liste[base] then "USINE" else "AUCUN"
@@ -191,7 +191,7 @@ function Fiche.creer(parent: Instance, position: UDim2, taille: UDim2, message: 
 				if aBon(ob) then
 					principal:couleur(UI.ACCENT)
 					principal:texte("MON BON")
-				elseif boutique and VentesRobux.vendable(ob) then
+				elseif VentesRobux.vendable(ob) then
 					principal:couleur(UI.ACCENT)
 					ProfilLocal.ecrirePrix(ob.rarete, function(t)
 						if objet == ob and not ProfilLocal.possede(ob.id) then

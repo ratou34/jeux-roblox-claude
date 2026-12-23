@@ -42,8 +42,8 @@ verifier(F.joueur:GetAttribute("Eclats") == depart + 150 and contient("REVIENS D
 F.cliquer("ARSENAL") F.avancer(2)
 verifier(contient("COLLECTION"), "arsenal ouvert") photo("02_arsenal")
 F.cliquer("Infernal Wrath") F.avancer(2) photo("03_arsenal_demon")
-verifier(contient("DISPONIBLE EN COFFRE") and not contient("ACHETER"), "Infernal Wrath est dans les coffres")
-F.cliquer("DISPONIBLE EN COFFRE") F.avancer(1) verifier(contient("DÉTAILS"), "le bouton emmène aux coffres")
+verifier(contient("Disponible aussi dans les coffres") and not contient("ACHETER"), "Infernal Wrath est aussi dans les coffres")
+F.cliquer("COFFRES") F.avancer(1) verifier(contient("DÉTAILS"), "le bouton emmène aux coffres")
 F.requerirServeur(F.service("ServerScriptService"):FindFirstChild("Profil", true)).donnees(F.joueur).objets["skin:Pulsar:Infernal"] = true
 F.requerirServeur(F.service("ServerScriptService"):FindFirstChild("Profil", true)).envoyer(F.joueur) F.avancer(1)
 F.cliquer("ARSENAL") F.avancer(1) F.cliquer("Infernal Wrath") F.avancer(1)

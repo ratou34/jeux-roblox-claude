@@ -48,7 +48,7 @@ function Arsenal.creer(parent: Frame, message: (string, Color3?) -> (), aller: (
 	UI.creer("UIGridLayout", { CellSize = UDim2.fromOffset(206, 156), CellPadding = UDim2.fromOffset(12, 12), SortOrder = Enum.SortOrder.LayoutOrder }, grille)
 	UI.marge(grille, 3, 0, 3, 3)
 
-	local fiche = Fiche.creer(cadre, UDim2.new(0, 330, 1, -44), UDim2.new(1, -330 - 520, 0, 164), message, aller, false)
+	local fiche = Fiche.creer(cadre, UDim2.new(0, 330, 1, -44), UDim2.new(1, -330 - 520, 0, 164), message, aller)
 	local conseil = UI.ombre(UI.texte({ Size = UDim2.new(1, -850, 0, 20), Position = UDim2.new(0, 330, 1, -238), Text = if UserInputService.TouchEnabled then "Fais glisser ton doigt pour tourner l'arme" else "Fais glisser la souris pour tourner · molette pour zoomer", Font = UI.TEXTE, TextSize = 16, TextXAlignment = Enum.TextXAlignment.Center }, cadre))
 	-- (la fiche est plus haute sur un petit téléphone)
 	local function placerConseil()
@@ -97,7 +97,7 @@ function Arsenal.creer(parent: Frame, message: (string, Color3?) -> (), aller: (
 					local quand = Saisons.prochaine(ob.collection or 1, actuelle)
 					carte:etat(`Saison {quand} : {Rangs.liste[ob.saison].nom}`, if quand == actuelle then UI.JAUNE else UI.GRIS)
 				else
-					carte:etat("Coffres", UI.GRIS)
+					carte:prix(ob)
 				end
 			end
 		end

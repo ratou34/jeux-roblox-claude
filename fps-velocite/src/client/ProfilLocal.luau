@@ -155,8 +155,11 @@ end
 local prixRobux: { [number]: number } = {}
 local demandes: { [number]: boolean } = {} -- une seule question à la fois par produit
 function ProfilLocal.prixRobux(produit: number): number?
-	while demandes[produit] do
-		task.wait(0.1)
+	if demandes[produit] then
+		repeat
+			task.wait(0.1)
+		until not demandes[produit]
+		return prixRobux[produit]
 	end
 	if not prixRobux[produit] then
 		demandes[produit] = true

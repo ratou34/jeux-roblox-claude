@@ -60,7 +60,7 @@ function Boutique.creer(parent: Frame, message: (string, Color3?) -> (), aller: 
 	end
 	local pied = UI.riche({ Size = UDim2.new(1, -48, 0, 20), Position = UDim2.fromOffset(24, 776), Text = `{Economie.SYMBOLE} Les {Economie.MONNAIE} se gagnent en jouant. Aucun objet ne donne d'avantage en combat.`, Font = UI.TEXTE, TextSize = 16, TextColor3 = UI.GRIS }, liste)
 
-	local fiche = Fiche.creer(cadre, UDim2.new(0, 64, 1, -44), UDim2.new(1, -64 - 772, 0, 164), message, aller, true)
+	local fiche = Fiche.creer(cadre, UDim2.new(0, 64, 1, -44), UDim2.new(1, -64 - 772, 0, 164), message, aller)
 	UI.bouton("VOIR TOUS LES OBJETS", UDim2.fromOffset(260, 44), UDim2.fromOffset(64, 104), cadre, { taille = 18, icone = "arsenal", clic = function()
 		aller("Arsenal")
 	end })
@@ -73,16 +73,7 @@ function Boutique.creer(parent: Frame, message: (string, Color3?) -> (), aller: 
 			if ProfilLocal.possede(c.objet.id) then
 				c.carte:etat("Possédé", UI.VERT)
 			else
-				local ob, carte = c.objet, c.carte
-				if VentesRobux.vendable(ob) then
-					ProfilLocal.ecrirePrix(ob.rarete, function(t)
-						if not ProfilLocal.possede(ob.id) then
-							carte:etat(t, UI.BLANC)
-						end
-					end)
-				else
-					carte:etat("Coffres", UI.GRIS)
-				end
+				c.carte:prix(c.objet)
 			end
 		end
 		for id, t in compteurs do
@@ -127,15 +118,11 @@ function Boutique.creer(parent: Frame, message: (string, Color3?) -> (), aller: 
 	return {
 		cadre = cadre,
 		vitrine = true,
-		-- arg : un objet à montrer tout de suite
-		ouvrir = function(arg: any)
+		ouvrir = function(_: any)
 			Vitrine.decalage = 0.72
 			remplir()
 			majChrono()
-			local ob = Economie.objet(arg)
-			if ob then
-				choisir(ob)
-			elseif cartes[1] then
+			if cartes[1] then
 				choisir(cartes[1].objet)
 			end
 		end,
