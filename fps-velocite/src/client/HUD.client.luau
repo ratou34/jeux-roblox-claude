@@ -24,6 +24,7 @@ local Etat = require(script.Parent.Etat)
 local Reglages = require(script.Parent.Reglages)
 local Scores = require(script.Parent.Scores)
 local Icones = require(script.Parent.Icones)
+local Nouveautes = require(script.Parent.Nouveautes)
 local UI = require(script.Parent.UI)
 local Vibrations = require(script.Parent.Vibrations)
 local Viseur = require(script.Parent.Viseur)
@@ -440,14 +441,22 @@ end
 local gains = UI.boite({ Size = UDim2.fromOffset(320, 130), Position = UDim2.new(0.5, 130, 0.5, 44) }, racine)
 UI.liste(gains, true, 3)
 local ordreGain = 0
+local NOUVELLES: { [string]: { icone: string, titre: string, couleur: Color3 } } = {
+	niveau = { icone = "record", titre = "", couleur = UI.JAUNE },
+	defi = { icone = "coche", titre = "DÉFI RÉUSSI", couleur = UI.VERT },
+	titre = { icone = "medaille", titre = "NOUVEAU TITRE", couleur = UI.JAUNE },
+}
 Remotes.Gain.OnClientEvent:Connect(function(genre: any, t: any, valeur: any)
-	if genre == "niveau" then
-		annoncer(`NIVEAU {valeur}`, tostring(t), UI.JAUNE, 3)
-		Sons.jouer("partie_fin", { groupe = "Interface", volume = 0.7 })
-		return
-	elseif genre == "defi" then
-		annoncer("DÉFI RÉUSSI", `{t}   +{valeur} {Economie.MONNAIE}`, UI.VERT, 3)
-		Sons.jouer("serie", { groupe = "Interface" })
+	local n = NOUVELLES[genre]
+	if n then
+		local titre = if genre == "niveau" then `NIVEAU {valeur}` else n.titre
+		local texte = if genre == "defi" then `{t}   +{valeur} {Economie.MONNAIE}` elseif genre == "titre" then `« {t} » : à choisir dans ton profil` else tostring(t)
+		if gui.Enabled and not Etat.duel then
+			annoncer(titre, texte, n.couleur, 3)
+			Sons.jouer(if genre == "niveau" then "partie_fin" else "serie", { groupe = "Interface", volume = 0.7 })
+		else
+			Nouveautes.dire(n.icone, titre, texte, n.couleur) -- menu, ou duel : dit sur l'écran de fin
+		end
 		return
 	end
 	ordreGain += 1

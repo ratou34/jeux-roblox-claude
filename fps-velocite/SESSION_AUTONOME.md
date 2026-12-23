@@ -146,6 +146,10 @@
   montre l'arène de haut (34 studs, moins sous un plafond), puis plonge dans les yeux du joueur au compte à rebours. La vraie visée n'est
   jamais touchée, et le reste de l'affichage attend. Coupé par le mode confort. Nouveau test `tests/survol.luau` (8 arènes). Test
   Surtension capricieux (1 fois sur 9 : le joueur venait d'être éliminé par un bot) rendu fiable : 12 sur 12.
+- **6 h 32** : suite complète avec le survol : 53/53. Nouveau : **20 titres à gagner** (`Titres.luau`), calculés sur les statistiques déjà
+  sauvegardées (un ancien profil retrouve les siens), affichés sous le nom à la présentation des duels, choisis dans le Profil. Défaut
+  corrigé : un niveau, un défi ou un titre gagné en fin de duel s'affichait derrière l'écran de résultat ; un bandeau (`Nouveautes.luau`)
+  les montre maintenant dessus, l'un après l'autre, et jamais pendant le duel. Nouveau test `tests/titres.luau` ; 13 tests liés : OK.
 - **Poids des cartes** : compté sur les vrais modèles (Temple 1,55 million de triangles, Toits 1,5). Presque tout vient
   des façades répétées. Pas touché : il faudrait réimporter des modèles, et le gain ne se mesure que dans Studio.
 

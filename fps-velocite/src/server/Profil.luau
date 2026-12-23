@@ -14,6 +14,7 @@ local Assembleur = require(ReplicatedStorage.Shared.Assembleur)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Economie = require(ReplicatedStorage.Shared.Economie)
 local Rangs = require(ReplicatedStorage.Shared.Rangs)
+local Titres = require(ReplicatedStorage.Shared.Titres)
 local Remotes = require(ReplicatedStorage.Shared.Reseau)
 local Saisons = require(ReplicatedStorage.Shared.Saisons)
 
@@ -100,6 +101,8 @@ local function publier(joueur: Player)
 	joueur:SetAttribute("Saison", d.stats.saison)
 	joueur:SetAttribute("SerieDuels", d.stats.serie_duels or 0)
 	joueur:SetAttribute("Trophees", d.stats.trophees or 0)
+	local titre = Titres.porte(d.stats, d.equipe.titre)
+	joueur:SetAttribute("Titre", if titre then titre.id else nil)
 	joueur:SetAttribute("XpDans", dans)
 	joueur:SetAttribute("XpPour", pour)
 	for _, nom in Armes.ORDRE do
@@ -173,6 +176,9 @@ local function completer(brut: any): Donnees
 		end
 	end
 	for emplacement, cle in d.equipe do
+		if emplacement == "titre" then
+			continue -- (Titres.porte vérifie lui-même qu'il est mérité)
+		end
 		local id = if Armes.liste[emplacement] then `skin:{emplacement}:{cle}` else `{emplacement}:{cle}`
 		if not possede(d, id) then
 			d.equipe[emplacement] = nil
@@ -371,6 +377,23 @@ function Profil.gagner(joueur: Player, eclats: number, texte: string, xp: number
 	return eclats
 end
 
+-- Change une statistique ; si elle vient de débloquer un titre, on l'annonce
+local function changer(joueur: Player, d: Donnees, mesure: string, valeur: number)
+	local avant = d.stats[mesure] or 0
+	d.stats[mesure] = valeur
+	modifies[joueur] = true
+	local nouveau = false
+	for _, t in Titres.liste do
+		if t.stat == mesure and avant < t.but and valeur >= t.but then
+			nouveau = true
+			notifier(joueur, "titre", t.nom)
+		end
+	end
+	if nouveau then
+		envoyer(joueur)
+	end
+end
+
 -- Compte une action (statistiques de toujours et défis du jour).
 function Profil.compter(joueur: Player, mesure: string, combien: number?)
 	local d = profils[joueur]
@@ -378,7 +401,7 @@ function Profil.compter(joueur: Player, mesure: string, combien: number?)
 		return
 	end
 	local n = combien or 1
-	d.stats[mesure] = (d.stats[mesure] or 0) + n
+	changer(joueur, d, mesure, (d.stats[mesure] or 0) + n)
 	if mesure == "duels" then
 		d.stats.saison_duels = (d.stats.saison_duels or 0) + n
 	end
@@ -400,8 +423,7 @@ end
 function Profil.record(joueur: Player, mesure: string, valeur: number)
 	local d = profils[joueur]
 	if d and valeur > (d.stats[mesure] or 0) then
-		d.stats[mesure] = valeur
-		modifies[joueur] = true
+		changer(joueur, d, mesure, valeur)
 	end
 end
 
@@ -552,6 +574,20 @@ function ACTIONS.equiper(joueur, d, emplacement, cle)
 	if arme then
 		rafraichirArme(joueur, emplacement)
 	end
+	return { ok = true }
+end
+
+-- Le titre affiché sous le nom : un titre mérité, ou "aucun"
+function ACTIONS.titre(joueur, d, id)
+	local t = Titres.titre(id)
+	if t and Titres.gagne(t, d.stats) then
+		d.equipe.titre = t.id
+	elseif id == Titres.AUCUN then
+		d.equipe.titre = Titres.AUCUN
+	else
+		return refus("Tu ne l'as pas encore.")
+	end
+	envoyer(joueur)
 	return { ok = true }
 end
 

@@ -9,6 +9,7 @@ local Armes = require(ReplicatedStorage.Shared.Armes)
 local Assembleur = require(ReplicatedStorage.Shared.Assembleur)
 local Economie = require(ReplicatedStorage.Shared.Economie)
 local Rangs = require(ReplicatedStorage.Shared.Rangs)
+local Titres = require(ReplicatedStorage.Shared.Titres)
 local ProfilLocal = require(script.Parent.Parent.ProfilLocal)
 local Icones = require(script.Parent.Parent.Icones)
 local RangUI = require(script.Parent.Parent.RangUI)
@@ -39,7 +40,7 @@ function Profil.creer(parent: Frame, aller: (string, any?) -> ())
 
 	-- statistiques
 	local stats = UI.boite({ Size = UDim2.new(0.5, -88, 1, -304), Position = UDim2.fromOffset(64, 256) }, cadre)
-	-- deux vues : les derniers duels, ou toutes les statistiques
+	-- trois vues : les derniers duels, toutes les statistiques, ou les titres
 	local vues: { [string]: Frame } = {}
 	local onglets: { [string]: UI.Bouton } = {}
 	local function montrer(id: string)
@@ -48,7 +49,7 @@ function Profil.creer(parent: Frame, aller: (string, any?) -> ())
 			onglets[nom]:couleur(if nom == id then UI.ACCENT else UI.CLAIR)
 		end
 	end
-	for i, v in { { "Duels", "DERNIERS DUELS" }, { "Stats", "STATISTIQUES" } } do
+	for i, v in { { "Duels", "DERNIERS DUELS" }, { "Stats", "STATISTIQUES" }, { "Titres", "TITRES" } } do
 		vues[v[1]] = UI.boite({ Name = v[1], Size = UDim2.new(1, 0, 1, -42), Position = UDim2.fromOffset(0, 42), Visible = false }, stats)
 		onglets[v[1]] = UI.bouton(v[2], UDim2.fromOffset(190, 34), UDim2.fromOffset((i - 1) * 198, -6), stats, { taille = 17, plein = true, couleur = UI.CLAIR, clic = function()
 			montrer(v[1])
@@ -141,6 +142,45 @@ function Profil.creer(parent: Frame, aller: (string, any?) -> ())
 		UI.texte({ Size = UDim2.new(1, -52, 0, 22), Position = UDim2.fromOffset(52, 50), Text = s.nom, Font = UI.TEXTE, TextSize = 18, TextColor3 = UI.GRIS }, c)
 	end
 
+	-- les titres : une case chacun, avec l'avancement ; un clic pour le porter, un autre pour l'enlever
+	local grilleTitres = UI.boite({ Size = UDim2.new(1, 0, 1, -10), Position = UDim2.fromOffset(0, 6) }, vues.Titres)
+	UI.creer("UIGridLayout", { CellSize = UDim2.new(0.5, -10, 0.1, -6), CellPadding = UDim2.fromOffset(16, 6), SortOrder = Enum.SortOrder.LayoutOrder }, grilleTitres)
+	local cases: { [Titres.Titre]: { cadre: Frame, nom: TextLabel, etat: TextLabel, jauge: UI.Jauge } } = {}
+	local function titrePorte(): string?
+		local t = Players.LocalPlayer:GetAttribute("Titre")
+		return if typeof(t) == "string" then t else nil
+	end
+	for _, t in Titres.liste do
+		local c = UI.cadre({ LayoutOrder = t.ordre, BackgroundColor3 = UI.CLAIR }, grilleTitres)
+		UI.arrondi(c)
+		cases[t] = {
+			cadre = c,
+			nom = UI.texte({ Size = UDim2.new(1, -120, 0, 24), Position = UDim2.fromOffset(12, 3), Text = t.nom, TextSize = 20, TextTruncate = Enum.TextTruncate.AtEnd }, c),
+			etat = UI.texte({ Size = UDim2.fromOffset(100, 24), Position = UDim2.new(1, -12, 0, 3), AnchorPoint = Vector2.new(1, 0), TextSize = 17, TextXAlignment = Enum.TextXAlignment.Right }, c),
+			jauge = UI.jauge(UDim2.new(1, 0, 0, 3), UDim2.new(0, 0, 1, -3), c, Economie.rarete(t.rarete).couleur),
+		}
+		UI.texte({ Size = UDim2.new(1, -24, 0, 18), Position = UDim2.fromOffset(12, 25), Text = t.comment, Font = UI.TEXTE, TextSize = 16, TextColor3 = UI.GRIS, TextTruncate = Enum.TextTruncate.AtEnd }, c)
+		UI.zone(c, function()
+			if Titres.gagne(t, d.stats) then
+				ProfilLocal.demander("titre", if titrePorte() == t.id then Titres.AUCUN else t.id)
+			end
+		end)
+	end
+	local function majTitres()
+		local eus = 0
+		for t, c in cases do
+			local ok, porte = Titres.gagne(t, d.stats), titrePorte() == t.id
+			local n = math.min(d.stats[t.stat] or 0, t.but)
+			eus += if ok then 1 else 0
+			c.cadre.BackgroundTransparency = if porte then 0 elseif ok then 0.4 else 0.75
+			c.nom.TextColor3 = if ok then Titres.couleur(t) else UI.GRIS
+			c.etat.Text = if porte then "PORTÉ" elseif ok then "GAGNÉ" else `{UI.nombre(n)} / {UI.nombre(t.but)}`
+			c.etat.TextColor3 = if porte then UI.JAUNE elseif ok then UI.VERT else UI.GRIS
+			c.jauge:regler(n / t.but, 0.4)
+		end
+		onglets.Titres:texte(`TITRES  {eus}/{#Titres.liste}`)
+	end
+
 	-- équipement et collection
 	local droite = UI.boite({ Size = UDim2.new(0.5, -88, 1, -304), Position = UDim2.new(0.5, 24, 0, 256) }, cadre)
 	UI.section("ÉQUIPEMENT", UDim2.fromOffset(0, 0), droite)
@@ -173,6 +213,7 @@ function Profil.creer(parent: Frame, aller: (string, any?) -> ())
 		rangJauge.barre.BackgroundColor3 = rang.couleur
 		rangJauge:regler(part, 0.4)
 		majDuels()
+		majTitres()
 		for i, s in STATS do
 			valeurs[i].Text = s.lire()
 		end

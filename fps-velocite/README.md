@@ -594,6 +594,7 @@ fps-velocite/
     │   ├── Style.luau           les enchaînements de mouvements
     │   ├── ArenesDuel.luau      le nom et les couleurs des arènes de duel
     │   ├── Rangs.luau           les rangs et les trophées
+    │   ├── Titres.luau             les titres à gagner et à porter
     │   ├── Saisons.luau         les saisons : dates, cadeaux, ce qu'on garde
     │   ├── Parcours.luau        les parcours d'entraînement : temps et médailles
     │   ├── Economie.luau        prix, raretés, coffres, offres et défis du jour, niveaux
@@ -627,6 +628,7 @@ fps-velocite/
     │   ├── Entrainement.client.luau le tutoriel et le chronomètre
     │   ├── Stand.client.luau    le stand de tir : cibles, score, précision
     │   ├── Signaux.client.luau  2V2 : montrer un ennemi à son coéquipier
+    │   ├── Nouveautes.luau         bandeau des bonnes nouvelles (niveau, défi, titre) hors de la grande arène
     │   ├── Survol.luau             la caméra au-dessus de l'arène, avant un duel
     │   ├── Duel.client.luau        le duel à l'écran : présentation, score, résultat, invitations
     │   ├── Saison.client.luau      l'écran de fin de saison
@@ -690,6 +692,7 @@ lune run tests/effets_skins.luau build/Velocite.rbxlx     # tous les effets de t
 | `cosmetiques.luau`        | joue chaque élimination, traînée et corde                                         |
 | `performances.luau`       | nombre d'objets par carte et travail à chaque image                               |
 | `manette.luau`                 | la manette : stick, aide à la visée au sol, vibrations                        |
+| `titres.luau`            | gagner, porter et enlever un titre ; annonce en fin de duel ; sauvegarde |
 | `survol.luau`            | la caméra au-dessus de l'arène pendant la présentation, puis le retour sans toucher à la visée |
 | `ecrans.js`, `rendu_scene.py` | dessinent les écrans et les scènes 3D de la partie simulée                    |
 

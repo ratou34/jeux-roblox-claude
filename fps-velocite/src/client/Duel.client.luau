@@ -14,6 +14,7 @@ local Economie = require(ReplicatedStorage.Shared.Economie)
 local Modes = require(ReplicatedStorage.Shared.Modes)
 local Parcours = require(ReplicatedStorage.Shared.Parcours)
 local Rangs = require(ReplicatedStorage.Shared.Rangs)
+local Titres = require(ReplicatedStorage.Shared.Titres)
 local Remotes = require(ReplicatedStorage.Shared.Reseau)
 local Sons = require(ReplicatedStorage.Shared.Sons)
 local Client = script.Parent
@@ -142,7 +143,7 @@ local versus = UI.cadre({ Size = UDim2.fromOffset(120, 120), Position = UDim2.ne
 UI.texte({ Size = UDim2.fromScale(1, 1), Rotation = -45, Text = "VS", Font = UI.TITRE, TextSize = 62, TextXAlignment = CENTRE, ZIndex = 25 }, versus)
 
 local function carteJoueur(bande: Frame, c: Instance, gauche: boolean, i: number, total: number)
-	local h = if total == 1 then 150 else 116
+	local h = if total == 1 then 150 else 132
 	local y = 150 - total * h / 2 + (i - 1) * h
 	local boite = UI.boite({ Size = UDim2.fromOffset(500, h), Position = UDim2.new(if gauche then 1 else 0, if gauche then -110 else 110, 0, y), AnchorPoint = Vector2.new(if gauche then 1 else 0, 0), ZIndex = 22 }, bande)
 	local taille = if total == 1 then 120 else 92
@@ -158,14 +159,20 @@ local function carteJoueur(bande: Frame, c: Instance, gauche: boolean, i: number
 	p.cadre.ZIndex = 22
 	p.montrer(c, true)
 	local marge = taille + 24
-	UI.texte({ Size = UDim2.new(1, -marge, 0, 48), Position = UDim2.new(0, if gauche then 0 else marge, 0.5, -46), Text = Combattants.nom(c), TextSize = if total == 1 then 46 else 36, TextXAlignment = alignement, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 22 }, boite)
+	local titre = Titres.titre(c:GetAttribute("Titre"))
+	local bas = 0 -- le titre se glisse entre le nom et le rang
+	if titre then
+		bas = 8
+		UI.texte({ Size = UDim2.new(1, -marge, 0, 24), Position = UDim2.new(0, if gauche then 0 else marge, 0.5, -17), Text = titre.nom, TextSize = 21, TextColor3 = Titres.couleur(titre), TextXAlignment = alignement, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 22 }, boite)
+	end
+	UI.texte({ Size = UDim2.new(1, -marge, 0, 48), Position = UDim2.new(0, if gauche then 0 else marge, 0.5, -46 - bas * 2), Text = Combattants.nom(c), TextSize = if total == 1 then 46 else 36, TextXAlignment = alignement, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 22 }, boite)
 	local rang = Rangs.de(trophees(c))
-	local blason = RangUI.blason(boite, 40, { Position = UDim2.new(cote, if gauche then -marge + 4 else marge - 4, 0.5, 4), AnchorPoint = Vector2.new(cote, 0), ZIndex = 22 })
+	local blason = RangUI.blason(boite, 40, { Position = UDim2.new(cote, if gauche then -marge + 4 else marge - 4, 0.5, 4 + bas - 2), AnchorPoint = Vector2.new(cote, 0), ZIndex = 22 })
 	blason:montrer(trophees(c))
-	UI.texte({ Size = UDim2.new(1, -marge - 46, 0, 26), Position = UDim2.new(0, if gauche then 0 else marge + 46, 0.5, 11), Text = `{rang.nom}  {trophees(c)} trophées`, Font = UI.TEXTE, TextSize = 21, TextXAlignment = alignement, ZIndex = 22 }, boite)
+	UI.texte({ Size = UDim2.new(1, -marge - 46, 0, 26), Position = UDim2.new(0, if gauche then 0 else marge + 46, 0.5, 11 + bas - 2), Text = `{rang.nom}  {trophees(c)} trophées`, Font = UI.TEXTE, TextSize = 21, TextXAlignment = alignement, ZIndex = 22 }, boite)
 	local serie = tonumber(c:GetAttribute("SerieDuels")) or 0
 	if serie >= 2 then
-		UI.texte({ Size = UDim2.new(1, -marge, 0, 24), Position = UDim2.new(0, if gauche then 0 else marge, 0.5, 40), Text = `{serie} victoires d'affilée`, TextSize = 19, TextColor3 = UI.JAUNE, TextXAlignment = alignement, ZIndex = 22 }, boite)
+		UI.texte({ Size = UDim2.new(1, -marge, 0, 24), Position = UDim2.new(0, if gauche then 0 else marge, 0.5, 40 + bas - 2), Text = `{serie} victoires d'affilée`, TextSize = 19, TextColor3 = UI.JAUNE, TextXAlignment = alignement, ZIndex = 22 }, boite)
 	end
 end
 

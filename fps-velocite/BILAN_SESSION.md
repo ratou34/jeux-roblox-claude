@@ -15,6 +15,7 @@ date du 23 décembre, 5 h 15 (UTC), soit environ 7 heures de travail.
 - On peut imposer **une arme à tout le monde** : duel au sniper, au fusil à pompe…
 - Ou une **arme surprise** : elle change à chaque manche, la même pour tous.
 - Avant le duel, la caméra **survole l'arène** puis plonge dans tes yeux.
+- **20 titres à gagner** (« Faucon », « Intouchable »…), affichés sous ton nom avant le duel. Ils se choisissent dans PROFIL, onglet TITRES.
 - À la fin, on revoit **l'action finale au ralenti**.
 - Le profil montre ton rang et tes **8 derniers duels**.
 - Ta **série de victoires** s'affiche avant et après chaque duel.

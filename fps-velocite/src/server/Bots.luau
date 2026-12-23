@@ -13,6 +13,7 @@ local Armes3D = require(ReplicatedStorage.Shared.Armes3D)
 local Combattants = require(ReplicatedStorage.Shared.Combattants)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Economie = require(ReplicatedStorage.Shared.Economie)
+local Titres = require(ReplicatedStorage.Shared.Titres)
 local Lieux = require(ReplicatedStorage.Shared.Lieux)
 local Remotes = require(ReplicatedStorage.Shared.Reseau)
 local Combat = require(script.Parent.Combat)
@@ -436,6 +437,9 @@ function Bots.ajouter(duel: PourDuel?): Instance
 		bot:SetAttribute("Duel", duel.id)
 		bot:SetAttribute("Equipe", duel.equipe)
 		bot:SetAttribute("Trophees", duel.trophees)
+		if alea:NextNumber() < 0.7 then -- un titre ordinaire : les rares se méritent
+			bot:SetAttribute("Titre", Titres.liste[alea:NextInteger(1, 10)].id)
+		end
 		bot:SetAttribute("Force", Config.DUEL.FORCE_BOTS[1] + (Config.DUEL.FORCE_BOTS[2] - Config.DUEL.FORCE_BOTS[1]) * duel.niveau)
 	end
 	for _, arme in Armes.ORDRE do
