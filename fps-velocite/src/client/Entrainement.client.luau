@@ -30,7 +30,7 @@ local gui, racine = UI.ecran("EntrainementVelocite", 3)
 gui.Enabled = false
 
 local haut = UI.panneau({ Size = UDim2.fromOffset(460, 118), Position = UDim2.new(0.5, 0, 0, 20), AnchorPoint = Vector2.new(0.5, 0), BackgroundTransparency = 0.15 }, racine)
-local nomTexte = UI.texte({ Size = UDim2.fromOffset(240, 22), Position = UDim2.fromOffset(20, 12), TextSize = 19, TextColor3 = UI.GRIS }, haut)
+local nomTexte = UI.texte({ Size = UDim2.fromOffset(240, 22), Position = UDim2.fromOffset(20, 12), TextSize = 19, Fixe = true, TextColor3 = UI.GRIS }, haut)
 local porteTexte = UI.texte({ Size = UDim2.fromOffset(180, 22), Position = UDim2.new(1, -20, 0, 12), AnchorPoint = Vector2.new(1, 0), TextSize = 19, TextColor3 = UI.GRIS, TextXAlignment = Enum.TextXAlignment.Right }, haut)
 local chrono = UI.texte({ Size = UDim2.fromOffset(280, 54), Position = UDim2.fromOffset(20, 34), Text = "0:00,00", Font = UI.TITRE, TextSize = 58 }, haut)
 local ecartTexte = UI.texte({ Size = UDim2.fromOffset(150, 30), Position = UDim2.new(1, -20, 0, 48), AnchorPoint = Vector2.new(1, 0), TextSize = 26, TextXAlignment = Enum.TextXAlignment.Right }, haut)

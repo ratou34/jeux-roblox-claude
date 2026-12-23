@@ -4,6 +4,9 @@
 -- Pas de vraie physique : les personnages restent où on les pose.
 local luau = require("@lune/luau")
 local roblox = require("@lune/roblox")
+-- ECRAN=844x390 lune run … : jouer le test sur un écran de téléphone
+local largeur, hauteur = string.match(require("@lune/process").env.ECRAN or "", "^(%d+)x(%d+)$")
+local ECRAN = roblox.Vector2.new(tonumber(largeur) or 1600, tonumber(hauteur) or 900)
 local Sim = require("./simulateur")
 
 local Faux = {}
@@ -139,7 +142,7 @@ function Faux.creer(chemin)
 	function proprio.TimeLength() return 72.596 end
 	function proprio.IsLoaded() return true end
 	function proprio.FloorMaterial(o) return donnees[o].sol or roblox.Enum.Material.Plastic end
-	function proprio.ViewportSize() return F.taille or roblox.Vector2.new(1600, 900) end
+	function proprio.ViewportSize() return F.taille or ECRAN end
 
 	meta.__index = function(o, k)
 		local d = donnees[o]

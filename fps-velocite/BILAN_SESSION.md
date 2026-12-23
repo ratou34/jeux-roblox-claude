@@ -34,6 +34,7 @@ date du 23 décembre, 4 h 08 (UTC), soit environ 6 heures de travail.
 **Le confort**
 - Toutes les icônes sont refaites.
 - Le jeu se joue au **téléphone** et à la **manette**, même dans les menus.
+- Sur téléphone, les petits textes sont plus grands, donc lisibles.
 - La qualité baisse toute seule si le jeu rame.
 - La sauvegarde réessaie si elle échoue.
 - Deux **failles de triche** sont fermées : avec un faux message, on pouvait toucher n'importe qui, même à travers les murs.

@@ -65,6 +65,15 @@ function UI.boite(proprietes: Proprietes, parent: Instance?): Frame
 	return UI.cadre(p, parent)
 end
 
+-- Sur un petit écran (téléphone), tout est réduit : les petits textes deviendraient illisibles. On les agrandit
+-- donc, sans toucher aux grands. (`taille` est dans nos unités de 1600 × 900)
+function UI.lisible(taille: number): number
+	if taille >= 26 or UI.facteur() >= 0.62 then
+		return taille
+	end
+	return math.min(26, math.floor(taille * 1.28 + 0.5))
+end
+
 function UI.texte(proprietes: Proprietes, parent: Instance?): TextLabel
 	local p = table.clone(proprietes)
 	if p.BackgroundTransparency == nil and p.BackgroundColor3 == nil then
@@ -74,7 +83,8 @@ function UI.texte(proprietes: Proprietes, parent: Instance?): TextLabel
 	p.FontFace = p.Font or UI.GRAS
 	p.Font = nil
 	p.TextColor3 = p.TextColor3 or UI.BLANC
-	p.TextSize = p.TextSize or 16
+	p.TextSize = if p.Fixe then p.TextSize or 16 else UI.lisible(p.TextSize or 16)
+	p.Fixe = nil -- (« Fixe » : la place est comptée, on garde la taille écrite)
 	p.TextXAlignment = p.TextXAlignment or Enum.TextXAlignment.Left
 	return UI.creer("TextLabel", p, parent)
 end

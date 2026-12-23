@@ -222,7 +222,7 @@ function Coffres.creer(parent: Frame, message: (string, Color3?) -> (), aller: (
 		local b = UI.cadre({ Size = UDim2.fromOffset(330, 146), LayoutOrder = i, ClipsDescendants = true }, gauche)
 		UI.arrondi(b)
 		Vignettes.coffre(UI.boite({ Size = UDim2.fromOffset(170, 130), Position = UDim2.fromOffset(4, 10) }, b), c.id)
-		UI.texte({ Size = UDim2.fromOffset(150, 50), Position = UDim2.fromOffset(172, 20), Text = c.nom, TextSize = 21, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top }, b)
+		UI.texte({ Size = UDim2.fromOffset(150, 50), Position = UDim2.fromOffset(172, 20), Text = c.nom, TextSize = 21, TextWrapped = true, Fixe = true, TextYAlignment = Enum.TextYAlignment.Top }, b)
 		UI.riche({ Size = UDim2.fromOffset(150, 20), Position = UDim2.fromOffset(172, 74), Text = `{UI.nombre(c.prix)} {Economie.SYMBOLE}`, TextSize = 19, TextColor3 = UI.JAUNE }, b)
 		local compte = UI.texte({ Size = UDim2.fromOffset(150, 28), Position = UDim2.fromOffset(172, 104), TextSize = 26 }, b)
 		lignes[c.id] = { fond = b, compte = compte }

@@ -429,7 +429,7 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 			local cherche = DuelLocal.recherche == id
 			t.titre.Text = if enDuel then (if i == 1 then "JOUER" else "QUITTER") else id
 			t.titre.TextSize = if enDuel then 50 else 92
-			t.sous.Text = if enDuel then (if i == 1 then "Retour au duel" else "Compte comme une défaite") elseif cherche then "Recherche… (annuler)" elseif i == 1 then "Face à face" else "Avec un coéquipier"
+			t.sous.Text = if enDuel then (if i == 1 then "Retour au duel" else "Le duel est perdu") elseif cherche then "Annuler" elseif i == 1 then "Face à face" else "Avec un coéquipier"
 			t.fond.BackgroundColor3 = teinte(i)
 		end
 		local trophees = d.stats.trophees or 0
@@ -461,7 +461,7 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 			local maintenant = i == prochain and d.cadeauDispo
 			c.fond.BackgroundColor3 = if maintenant then UI.LIGNE else UI.CLAIR
 			c.fond.BackgroundTransparency = if pris then 0.6 else 0
-			c.jour.Text = if pris then "Pris" elseif maintenant then "Aujourd'hui" else `Jour {i}`
+			c.jour.Text = if pris then "Pris" elseif maintenant then "Ce jour" else `Jour {i}`
 			c.gain:couleur(if pris then UI.GRIS else UI.BLANC)
 		end
 		boutonCadeau:actif(d.cadeauDispo)
@@ -471,6 +471,7 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 			local fait = math.min(defi.but, d.defis[defi.mesure] or 0)
 			local fini = d.defisPris[defi.id] == true
 			l.texte.Text = defi.texte
+			l.texte.TextSize = if utf8.len(defi.texte) :: number > 32 then 18 else UI.lisible(18)
 			l.texte.TextColor3 = if fini then UI.VERT else UI.BLANC
 			l.gain:texte(if fini then "" else `+{defi.gain} {Economie.SYMBOLE}`)
 			local icone = if fini then "coche" else iconeDefi(defi.mesure)

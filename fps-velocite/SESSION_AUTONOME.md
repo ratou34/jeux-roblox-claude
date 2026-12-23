@@ -125,6 +125,8 @@
   Suite complète juste avant : 51 sur 51. Après : 9 tests relancés, tous réussis (partie complète comprise).
 - **4 h 15** : fin de duel : panneau « Précision / D'habitude / Dans la tête », et précision en duel dans le profil. Compté par le
   serveur, tir par tir. 8 tests relancés, tous réussis. Ensuite : les petits textes sur téléphone.
+- **4 h 36** : sur téléphone, les petits textes sont agrandis d'un quart (`UI.lisible`) dans tout le jeu. Vérifié écran par écran
+  avec `ECRAN=844x390` devant n'importe quel test : aucun débordement nouveau. Suite complète lancée ensuite.
 - **Poids des cartes** : compté sur les vrais modèles (Temple 1,55 million de triangles, Toits 1,5). Presque tout vient
   des façades répétées. Pas touché : il faudrait réimporter des modèles, et le gain ne se mesure que dans Studio.
 
