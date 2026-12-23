@@ -6,7 +6,7 @@ grappin, escalade, frappe au sol, bunny hop et rocket jump. Celui qui bouge le m
 - **Le cœur du jeu : les duels 1V1 et 2V2**, en 5 manches gagnantes, sur **6 petites arènes** faites pour ça, avec un
   **rang** (de Bronze à Vélocité) et des trophées. On défie ses amis, ou on tombe sur un bot de son niveau.
 - **La grande arène** : 6 grandes cartes et 2 modes, Mêlée et Surtension (porte le noyau : plus tu vas vite, plus tu marques).
-- **Un centre d'entraînement** : un tutoriel et des parcours chronométrés avec médailles.
+- **Un centre d'entraînement** : un tutoriel, des parcours chronométrés et un stand de tir, avec médailles.
 - **32 skins par arme**, avec leurs sculptures 3D, leurs effets de tir et leur **aura** animée.
 - **Boutique, coffres, niveaux, défis du jour** : tout se gagne **en jouant** (pas d'argent réel).
 - **Des bots** complètent la partie quand il n'y a pas assez de joueurs.
@@ -41,6 +41,7 @@ L'aide à l'écran (touche H) affiche toujours les bonnes lettres pour ton clavi
 | Tab                    | tableau des scores                                                      |
 | M                      | menu (et retour au jeu)                                                 |
 | T                      | à l'entraînement : recommencer le parcours                              |
+| F                      | en 2V2 : montrer un ennemi ou un endroit à son coéquipier               |
 | K / B / P              | arsenal / boutique / réglages                                           |
 | 1 2 3 à la fin         | voter pour la carte suivante                                            |
 
@@ -615,6 +616,8 @@ fps-velocite/
     │   ├── HUD.client.luau          l'affichage pendant la partie
     │   ├── Bilan.client.luau        résultats, classement et vote
     │   ├── Entrainement.client.luau le tutoriel et le chronomètre
+    │   ├── Stand.client.luau    le stand de tir : cibles, score, précision
+    │   ├── Signaux.client.luau  2V2 : montrer un ennemi à son coéquipier
     │   ├── Duel.client.luau        le duel à l'écran : présentation, score, résultat, invitations
     │   ├── DuelLocal.luau          lancer une recherche, défier un ami
     │   ├── RangUI.luau             les blasons des rangs
@@ -662,6 +665,7 @@ lune run tests/effets_skins.luau build/Velocite.rbxlx     # tous les effets de t
 | `mouvement.luau`          | course, sauts, glissade, dash, grappins enchaînés, murs, jeu au hasard             |
 | `cartes.luau`, `bots.luau` | apparitions, soins, blocs qui flottent ; bots qui se déplacent partout             |
 | `duels.luau`              | un duel entier : manches, mort subite, trophées, abandon, défi entre amis, 2V2    |
+| `stand.luau`              | le stand de tir : cibles, score, médaille, scores inventés refusés                |
 | `classement.luau`         | le classement mondial : lecture, tri, envoi des trophées                          |
 | `arenes_duel.luau`        | arènes équitables, départs cachés, trampolines dégagés                            |
 | `bots_duel.luau`          | des bots se battent dans une arène : ils se trouvent et finissent les manches     |

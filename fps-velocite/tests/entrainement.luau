@@ -60,7 +60,7 @@ for i = 4, 9 do aller(P[i], 45) end
 verifier(vu("Porte 9 / 10") and vu("cibles pour ouvrir"), "la leçon des cibles") photo("cibles")
 aller(P[10], 45) F.avancer(0.3)
 verifier(vu("Porte 9 / 10") and vu("Encore 3 cibles"), "l'arrivée reste fermée sans les cibles")
-for _, m in ws.Entrainement:GetChildren() do if m.Name == "Cible" then for _, p in m:GetChildren() do if p.Name ~= "Racine" then Etat.surImpact(p) break end end end end
+for _, m in ws.Entrainement:GetChildren() do if m.Name == "Cible" then for _, p in m:GetChildren() do if p.Name ~= "Racine" then for _, f in Etat.surImpact do f(p) end break end end end end
 aller(P[9], 45) aller(P[10], 45) F.avancer(1.6)
 photo("arrivee")
 local t = stat("temps_Decouverte")
@@ -74,7 +74,7 @@ F.touche("T") F.avancer(0.3)
 verifier(vu("0:00,00") and (racine().Position - P[1]).Magnitude < 20, "T recommence au départ")
 aller(P[1], 60) F.avancer(0.1) for i = 2, 9 do aller(P[i], 70) end
 verifier(ws:FindFirstChild("Fantome") ~= nil, "le fantôme de la meilleure course court avec nous") photo("fantome")
-for _, m in ws.Entrainement:GetChildren() do if m.Name == "Cible" then for _, p in m:GetChildren() do if p.Name ~= "Racine" then Etat.surImpact(p) break end end end end
+for _, m in ws.Entrainement:GetChildren() do if m.Name == "Cible" then for _, p in m:GetChildren() do if p.Name ~= "Racine" then for _, f in Etat.surImpact do f(p) end break end end end end
 aller(P[10], 45) F.touche("T") F.avancer(1.5) -- on repart aussitôt : le temps doit compter
 verifier(stat("temps_Decouverte") < t, `nouveau record : {Parcours.format(stat("temps_Decouverte") / 1000)}`)
 if stat("medaille_Decouverte") == medaille then verifier(J:GetAttribute("Eclats") == eclats, "la même médaille n'est pas payée deux fois") end

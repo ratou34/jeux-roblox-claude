@@ -388,7 +388,6 @@ end
 
 local function quitter()
 	def = nil
-	Etat.entrainement = nil
 	table.clear(portes)
 	table.clear(cibles)
 	enCourse = false
@@ -396,6 +395,10 @@ local function quitter()
 	if fantome then
 		fantome.Parent = nil
 	end
+	if joueur:GetAttribute("Entrainement") then
+		return -- il passe au stand de tir : il est toujours au centre
+	end
+	Etat.entrainement = nil
 	local g = ReplicatedStorage:GetAttribute("Gravite")
 	if typeof(g) == "number" then
 		workspace.Gravity = g
@@ -405,10 +408,11 @@ end
 
 local function changer()
 	local id = joueur:GetAttribute("Entrainement")
+	if def and not Parcours.def(id) then
+		quitter() -- (il peut être parti au stand de tir : Stand.client.luau)
+	end
 	if typeof(id) == "string" then
 		entrer(id)
-	elseif def then
-		quitter()
 	end
 end
 joueur:GetAttributeChangedSignal("Entrainement"):Connect(changer)
@@ -421,7 +425,7 @@ workspace:GetPropertyChangedSignal("Gravity"):Connect(function()
 	end
 end)
 
-Etat.surImpact = function(objet: Instance)
+table.insert(Etat.surImpact, function(objet: Instance)
 	if not def then
 		return
 	end
@@ -438,7 +442,7 @@ Etat.surImpact = function(objet: Instance)
 			end
 		end
 	end
-end
+end)
 
 UserInputService.InputBegan:Connect(function(e: InputObject, pris: boolean)
 	if def and not pris and not Etat.menuOuvert and (e.KeyCode == Enum.KeyCode.T or e.KeyCode == Enum.KeyCode.DPadDown) then

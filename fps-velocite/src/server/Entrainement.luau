@@ -1,5 +1,5 @@
 --!strict
--- 🏋️ LE CENTRE D'ENTRAÎNEMENT : trois parcours chronométrés, loin au-dessus de l'arène.
+-- 🏋️ LE CENTRE D'ENTRAÎNEMENT : trois parcours chronométrés et un stand de tir, loin au-dessus de l'arène.
 -- Construit la première fois qu'un joueur y entre. La partie continue sans lui pendant ce temps.
 -- Le serveur suit aussi les joueurs de porte en porte : un temps inventé est refusé.
 
@@ -19,7 +19,7 @@ local V = Vector3.new
 
 local Entrainement = {}
 
-local ORIGINE = V(4200, 320, 0)
+local ORIGINE = Parcours.ORIGINE
 local SOL = S(58, 63, 74, M.SmoothPlastic, 0, 0.06)
 local DESSOUS = S(30, 33, 40, M.Metal)
 local JOINT = S(82, 89, 103, M.SmoothPlastic)
@@ -326,6 +326,38 @@ function TRACES.Vertige(t)
 	porte(t, -14)
 end
 
+-- 🎯 Le stand de tir : une plateforme face à un grand fond sombre. Les cibles, elles, sont chez le joueur
+-- (Stand.client.luau) : plusieurs personnes peuvent s'y entraîner sans se gêner.
+local function construireStand(dossier: Instance)
+	local kit = Kit.nouveau(dossier, BLEU.couleur)
+	local t: Tortue = { k = kit, id = Parcours.STAND.id, cf = CFrame.new(ORIGINE + V(#Parcours.liste * Parcours.ECART, 0, 0)), portes = 0 }
+	kit:dans(t.cf, function()
+		kit:decor(function()
+			kit:bloc(V(130, 70, 3), CFrame.new(0, 14, -112), SOL)
+			for i = -3, 3 do
+				kit:bloc(V(0.3, 70, 0.4), CFrame.new(i * 18, 14, -110.4), JOINT)
+			end
+			for _, s in { -1, 1 } do
+				kit:bloc(V(3, 70, 84), CFrame.new(s * 65, 14, -70), DESSOUS)
+				kit:bloc(V(0.4, 0.4, 84), CFrame.new(s * 63.3, 40, -70), BLEU)
+				kit:bloc(V(0.4, 0.4, 84), CFrame.new(s * 63.3, -14, -70), BLEU)
+				kit:bloc(V(130, 0.5, 0.5), CFrame.new(0, 14 + s * 34, -110.2), BLEU)
+			end
+			for _, z in { 40, 60, 80, 100 } do -- des repères de distance, au fond du trou
+				kit:bloc(V(126, 0.3, 0.5), CFrame.new(0, -20, -z), JOINT)
+			end
+		end)
+		kit:lumiere(V(0, 34, -60), Color3.fromRGB(200, 220, 255), 90, 1.4)
+	end)
+	plate(t, 34, 60)
+	kit:dans(t.cf, function()
+		kit:bloc(V(60, 3, 1.2), CFrame.new(0, 1.5, 0.6), DESSOUS) -- un rebord : on ne tombe pas en visant
+		kit:decor(function()
+			kit:bloc(V(60, 0.3, 0.3), CFrame.new(0, 3.1, 0), BLEU)
+		end)
+	end)
+end
+
 local construit = false
 local function construire()
 	if construit then
@@ -336,7 +368,7 @@ local function construire()
 	dossier.Name = "Entrainement"
 	for i, def in Parcours.liste do
 		local kit = Kit.nouveau(dossier, BLEU.couleur)
-		local depart = CFrame.new(ORIGINE + V((i - 1) * 620, 0, 0))
+		local depart = CFrame.new(ORIGINE + V((i - 1) * Parcours.ECART, 0, 0))
 		local t: Tortue = { k = kit, id = def.id, cf = depart, portes = 0 }
 		TRACES[def.id](t)
 		-- quelques anneaux géants au loin : on voit qu'on avance
@@ -353,6 +385,7 @@ local function construire()
 			end
 		end
 	end
+	construireStand(dossier)
 	dossier.Parent = workspace
 end
 
@@ -360,7 +393,7 @@ end
 -- Les joueurs qui s'entraînent
 --------------------------------------------------------------------------------
 
-type Course = { id: string, etape: number, debut: number, avant: Vector3?, portes: { Vector3 }, depart: CFrame, attente: number?, tempsJoueur: number? }
+type Course = { stand: boolean, id: string, etape: number, debut: number, avant: Vector3?, portes: { Vector3 }, depart: CFrame, attente: number?, tempsJoueur: number? }
 local courses: { [Player]: Course } = {}
 
 function Entrainement.actif(joueur: Player): boolean
@@ -424,6 +457,35 @@ local function finir(joueur: Player, c: Course, temps: number)
 	Remotes.Entrainement:FireClient(joueur, "resultat", { id = c.id, temps = temps, record = record, ancien = if ancien then ancien / 1000 else nil, medaille = medaille, gain = gain })
 end
 
+-- La fin d'une série au stand de tir. Les cibles sont chez le joueur : on vérifie la durée, et que le score est possible.
+local function finirStand(joueur: Player, c: Course, score: number)
+	local def = Parcours.STAND
+	local duree = os.clock() - c.debut
+	local d = Profil.donnees(joueur)
+	if not d or c.etape ~= 1 or duree < def.duree - 1 or duree > def.duree + 6 or score ~= math.floor(score) or score < 0 or score > def.duree * 5 then
+		return
+	end
+	c.etape = 0
+	Profil.record(joueur, "score_Stand", score)
+	local medaille = Parcours.medailleStand(score)
+	local avant = 4 - (d.stats.medaille_Stand or 0)
+	local gain = 0
+	if medaille and medaille < avant then
+		for m = medaille, math.min(avant - 1, 3) do
+			gain += def.gains[m]
+		end
+		Profil.fixer(joueur, "medaille_Stand", 4 - medaille)
+		Profil.gagner(joueur, gain, `{def.nom} : médaille {string.lower(Parcours.MEDAILLES[medaille])}`)
+	end
+	local meilleur = ReplicatedStorage:GetAttribute("RecordTemps_Stand")
+	if score > 0 and (typeof(meilleur) ~= "number" or score > meilleur) then
+		ReplicatedStorage:SetAttribute("RecordTemps_Stand", score)
+		ReplicatedStorage:SetAttribute("RecordNom_Stand", joueur.DisplayName)
+	end
+	Profil.envoyer(joueur)
+	Remotes.Entrainement:FireClient(joueur, "resultat", { id = def.id, gain = gain })
+end
+
 -- Arrivée vue par le serveur : on garde le temps du joueur s'il est crédible (il est plus précis)
 local function valider(joueur: Player, c: Course)
 	local serveur, sien = c.debut, c.tempsJoueur
@@ -446,6 +508,12 @@ local function suivre()
 			continue
 		end
 		local p = racine.Position
+		if c.stand then
+			if p.Y < c.depart.Position.Y - 40 then
+				(perso :: Model):PivotTo(c.depart) -- tombé du stand
+			end
+			continue
+		end
 		local avant = c.avant or p
 		c.avant = p
 		if (p - avant).Magnitude > 60 then
@@ -483,14 +551,17 @@ function Entrainement.demarrer(replacer: (Player) -> ())
 			derniers[joueur] = t
 		end
 		if quoi == "entrer" then
-			local def = Parcours.def(valeur)
+			local stand = valeur == Parcours.STAND.id
+			local def = if stand then Parcours.STAND else Parcours.def(valeur)
 			if not def or (c and c.id == def.id) or joueur:GetAttribute("Duel") then
 				return
 			end
 			construire()
 			local portes = portesDe(def.id)
-			local depart = CFrame.new(portes[1] + V(0, -3.4, Parcours.RECUL)) -- les parcours partent vers -Z
-			courses[joueur] = { id = def.id, etape = 0, debut = 0, avant = nil, portes = portes, depart = depart }
+			local depart = if stand
+				then CFrame.new(Parcours.STAND_ICI)
+				else CFrame.new(portes[1] + V(0, -3.4, Parcours.RECUL)) -- les parcours partent vers -Z
+			courses[joueur] = { stand = stand, id = def.id, etape = 0, debut = 0, avant = nil, portes = portes, depart = depart }
 			joueur:SetAttribute("Entrainement", def.id)
 			replacer(joueur)
 		elseif quoi == "quitter" and c then
@@ -499,6 +570,12 @@ function Entrainement.demarrer(replacer: (Player) -> ())
 			replacer(joueur)
 		elseif quoi == "recommencer" and c then
 			c.etape, c.avant, c.attente, c.tempsJoueur = 0, nil, nil, nil
+		elseif c and c.stand then
+			if quoi == "debut" then
+				c.etape, c.debut = 1, os.clock()
+			elseif quoi == "fini" and typeof(valeur) == "number" then
+				finirStand(joueur, c, valeur)
+			end
 		elseif quoi == "fini" and c and typeof(valeur) == "number" and valeur == valeur then
 			c.tempsJoueur = valeur
 			if c.attente then

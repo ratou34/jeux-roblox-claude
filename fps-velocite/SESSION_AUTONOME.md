@@ -86,6 +86,7 @@
 - **1 h 30** : revanche contre un vrai joueur, vie restante de l'adversaire quand on est éliminé, liste des touches
   adaptée à la manette et au téléphone, lumières lointaines éteintes sur les grandes cartes.
 - **1 h 40** : cadeaux de rang, et touche F pour montrer un ennemi à son coéquipier en 2V2.
+- **1 h 50** : stand de tir (4e entraînement) : 45 secondes, trois cibles, médailles. Vu en 3D dans Blender.
 - **Poids des cartes** : compté sur les vrais modèles (Temple 1,55 million de triangles, Toits 1,5). Presque tout vient
   des façades répétées. Pas touché : il faudrait réimporter des modèles, et le gain ne se mesure que dans Studio.
 

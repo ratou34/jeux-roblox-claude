@@ -481,8 +481,8 @@ local function tirer()
 			elseif resultat then
 				impact.p = resultat.Instance
 				impact.x = resultat.Position
-				if Etat.surImpact then
-					Etat.surImpact(resultat.Instance) -- les cibles de l'entraînement
+				for _, f in Etat.surImpact do
+					f(resultat.Instance) -- les cibles de l'entraînement
 				end
 				fin = resultat.Position
 				EffetsSkins.impact(skin, a.nom, resultat.Position, resultat.Normal, direct or a.plombs > 1 and i > 3)

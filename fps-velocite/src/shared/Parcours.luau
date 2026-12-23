@@ -46,6 +46,33 @@ Parcours.liste = {
 	},
 } :: { Def }
 
+-- 🎯 LE STAND DE TIR : trois cibles en même temps, une balle chacune, pendant DUREE secondes.
+-- Elles sont d'abord immobiles, puis glissent, puis sont plus petites et plus rapides.
+export type Stand = { id: string, nom: string, niveau: string, description: string, duree: number, scores: { number }, gains: { number } }
+Parcours.STAND = {
+	id = "Stand",
+	nom = "STAND DE TIR",
+	niveau = "Viser",
+	description = "45 secondes, trois cibles à la fois : touche-en le plus possible, avec l'arme que tu veux.",
+	duree = 45,
+	scores = { 45, 32, 18 }, -- cibles touchées pour l'or, l'argent, le bronze
+	gains = { 400, 250, 150 },
+} :: Stand
+Parcours.ORIGINE = Vector3.new(4200, 320, 0) -- où le centre est construit
+Parcours.ECART = 620 -- entre deux parcours
+
+-- où l'on se tient au stand de tir
+Parcours.STAND_ICI = Parcours.ORIGINE + Vector3.new(#Parcours.liste * Parcours.ECART, 3.6, -20)
+
+function Parcours.medailleStand(score: number): number?
+	for i, s in Parcours.STAND.scores do
+		if score >= s then
+			return i
+		end
+	end
+	return nil
+end
+
 function Parcours.def(id: any): Def?
 	for _, d in Parcours.liste do
 		if d.id == id then
