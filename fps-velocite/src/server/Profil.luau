@@ -13,6 +13,7 @@ local Armes = require(ReplicatedStorage.Shared.Armes)
 local Assembleur = require(ReplicatedStorage.Shared.Assembleur)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Economie = require(ReplicatedStorage.Shared.Economie)
+local Rangs = require(ReplicatedStorage.Shared.Rangs)
 local Remotes = require(ReplicatedStorage.Shared.Reseau)
 
 local Profil = {}
@@ -363,6 +364,25 @@ function Profil.fixer(joueur: Player, mesure: string, valeur: number)
 		d.stats[mesure] = valeur
 		modifies[joueur] = true
 	end
+end
+
+-- Donne les cadeaux des rangs atteints pour la première fois. Renvoie leurs numéros.
+function Profil.recompenserRangs(joueur: Player): { number }
+	local d = profils[joueur]
+	if not d then
+		return {}
+	end
+	local liste = Rangs.aRecompenser(d.stats.trophees or 0, d.stats.rang_recompense or 1)
+	for _, i in liste do
+		local rang = Rangs.liste[i]
+		local cadeau = rang.cadeau :: Rangs.Cadeau
+		d.stats.rang_recompense = i -- (d'abord : jamais deux fois le même)
+		if cadeau.coffre then
+			d.coffres[cadeau.coffre] = (d.coffres[cadeau.coffre] or 0) + 1
+		end
+		Profil.gagner(joueur, cadeau.eclats, `Rang {rang.nom}`, 0)
+	end
+	return liste
 end
 
 function Profil.envoyer(joueur: Player)

@@ -117,6 +117,11 @@ local arme = bouton("ArmeSuivante", "Pulsar", "PULSAR", autour(-0.85, -2.15, 0.8
 		commande("ArmeSuivante", true)
 	end
 end)
+-- en 2V2 seulement : montrer un ennemi à son coéquipier
+local montrer = bouton("Signaler", "arsenal", "MONTRER", autour(-1.75, -2.2, 0.76), false, function(d)
+	commande("Signaler", d)
+end)
+montrer.objet.Visible = false
 -- en haut : scores et menu
 bouton("Scores", "scores", "", function(t: number)
 	return UDim2.new(1, -t * 1.45, 0, t * 0.5), t * 0.72
@@ -178,6 +183,7 @@ RunService.RenderStepped:Connect(function()
 		grappin.dessin:transparence(if pret then 0.05 else 0.65)
 	end
 	grappin.contour.Color = if pret and Etat.cibleGrappin then UI.JAUNE else UI.BLANC
+	montrer.objet.Visible = Etat.duel ~= nil and Etat.duel:GetAttribute("Mode") == "2V2"
 	viser.contour.Color = if Etat.vise then UI.JAUNE else UI.BLANC
 	recharge.contour.Color = if (Etat.munitions[Etat.arme] or 1) <= 0 then UI.ROUGE else UI.BLANC
 	local a = Armes.liste[Etat.arme]

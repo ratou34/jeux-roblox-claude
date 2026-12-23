@@ -252,6 +252,7 @@ local finSuivant = UI.texte({ Size = UDim2.new(1, -200, 0, 22), Position = UDim2
 UI.filet(UDim2.fromOffset(24, 198), UDim2.new(1, -48, 0, 1), blocRang)
 local finEclats = UI.riche({ Size = UDim2.new(1, -48, 0, 60), Position = UDim2.fromOffset(24, 212), TextSize = 52, TextColor3 = UI.JAUNE }, blocRang)
 local finSerie = UI.texte({ Size = UDim2.new(1, -48, 0, 26), Position = UDim2.fromOffset(24, 282), Font = UI.TEXTE, TextSize = 20, TextColor3 = UI.GRIS }, blocRang)
+local finCadeau = UI.riche({ Size = UDim2.new(1, -48, 0, 30), Position = UDim2.fromOffset(24, 318), TextSize = 24, TextColor3 = UI.JAUNE }, blocRang)
 
 -- à droite : ce que chacun a fait
 local tableau = UI.boite({ Size = UDim2.new(0.58, -120, 0, 330), Position = UDim2.new(0.42, 40, 0, 290) }, racineFin)
@@ -266,11 +267,44 @@ local function fermerFin()
 	ecranFin.Enabled = false
 	Etat.menuOuvert = Etat.pageOuverte or Etat.bilanOuvert
 end
+local revancheTexte = UI.texte({ Size = UDim2.new(1, -160, 0, 30), Position = UDim2.new(0, 82, 1, -192), TextSize = 24, TextColor3 = UI.JAUNE }, racineFin)
+local revancheOfferte = false
+local revanche: UI.Bouton
+revanche = UI.bouton("REVANCHE", UDim2.fromOffset(340, 80), UDim2.new(0, 80, 1, -150), racineFin, { plein = true, taille = 36, icone = "tir", clic = function()
+	revanche:actif(false)
+	revanche:texte("EN ATTENTE…")
+	Remotes.Duel:FireServer("revanche")
+end })
 local rejouer = UI.bouton("REJOUER", UDim2.fromOffset(340, 80), UDim2.new(0, 80, 1, -150), racineFin, { plein = true, taille = 36, icone = "recharge", clic = function()
 	fermerFin()
 	DuelLocal.chercher(DuelLocal.dernier)
 end })
-UI.bouton("MENU", UDim2.fromOffset(220, 80), UDim2.new(0, 436, 1, -150), racineFin, { taille = 28, icone = "menu", clic = fermerFin })
+local retourMenu = UI.bouton("MENU", UDim2.fromOffset(220, 80), UDim2.new(0, 436, 1, -150), racineFin, { taille = 28, icone = "menu", clic = function()
+	fermerFin()
+	if revancheOfferte then
+		revancheOfferte = false
+		Remotes.Duel:FireServer("revanche", false)
+	end
+end })
+
+-- la revanche passe devant ; REJOUER cherche alors quelqu'un d'autre
+local function placerBoutons(avecRevanche: boolean, mode: string)
+	revancheOfferte = avecRevanche
+	revancheTexte.Text = ""
+	revanche.objet.Visible = avecRevanche
+	revanche:actif(true)
+	revanche:texte("REVANCHE")
+	rejouer.objet.Position = UDim2.new(0, if avecRevanche then 436 else 80, 1, -150)
+	rejouer:couleur(if avecRevanche then UI.CLAIR else UI.ACCENT)
+	rejouer:texte(if avecRevanche then "AUTRE DUEL" else `REJOUER EN {mode}`)
+	retourMenu.objet.Position = UDim2.new(0, if avecRevanche then 792 else 436, 1, -150)
+end
+
+joueur:GetAttributeChangedSignal("Duel"):Connect(function()
+	if joueur:GetAttribute("Duel") and ecranFin.Enabled then
+		fermerFin() -- la revanche commence
+	end
+end)
 
 local function montrerFin(r: any)
 	local victoire = r.victoire == true
@@ -280,7 +314,7 @@ local function montrerFin(r: any)
 	local mode = Modes.duel[tostring(r.mode)] or Modes.duel["1V1"]
 	finSous.Text = `{mode.nom}, {CartesUI.nom(tostring(r.carte))}` .. (if r.abandon then (if victoire then " : l'adversaire a quitté" else " : abandon") else "")
 	finScore.Text = `{r.pour}<font color="#9EA2A9"> – </font>{r.contre}`
-	rejouer:texte(`REJOUER EN {mode.nom}`)
+	placerBoutons(r.revanche == true, mode.nom)
 	UI.vider(lignes)
 	local ordre: { any } = {}
 	for _, l in r.lignes or {} do
@@ -307,6 +341,22 @@ local function montrerFin(r: any)
 	local avant, apres = tonumber(r.avant) or 0, tonumber(r.apres) or 0
 	local gagne = apres - avant
 	finSerie.Text = if victoire then `Trophées gagnés : {gagne}` else `Trophées perdus : {-gagne}`
+	-- un rang atteint pour la première fois : son cadeau (compté à part des Éclats du duel)
+	local eclatsRang, coffres, nomRang = 0, {} :: { string }, ""
+	for _, i in r.rangs or {} do
+		local rang = Rangs.liste[i]
+		local cadeau = rang and rang.cadeau
+		if cadeau then
+			eclatsRang += cadeau.eclats
+			nomRang = rang.nom
+			local coffre = Economie.coffre(cadeau.coffre)
+			if coffre then
+				table.insert(coffres, coffre.nom)
+			end
+		end
+	end
+	blocRang.Size = UDim2.new(0.42, -80, 0, if eclatsRang > 0 then 368 else 330)
+	finCadeau:texte(if eclatsRang > 0 then `Rang {nomRang} : +{eclatsRang} {Economie.SYMBOLE}` .. (if #coffres > 0 then ` + {table.concat(coffres, " + ")}` else "") else "")
 	Etat.resultatOuvert, Etat.menuOuvert = true, true
 	ecranFin.Enabled = true
 	Sons.jouer(if victoire then "partie_fin" else "vide", { groupe = "Interface" })
@@ -404,6 +454,16 @@ Remotes.Duel.OnClientEvent:Connect(function(quoi: any, a: any, b: any, c: any)
 		carteTexte.Text = if b == "2V2" then `{de.DisplayName} t'invite en 2V2` else `{de.DisplayName} te défie en 1V1`
 		carte.Visible = true
 		Sons.jouer("serie", { groupe = "Interface" })
+	elseif quoi == "revanche" then
+		if typeof(a) == "Instance" and (a :: Instance):IsA("Player") then
+			revancheTexte.Text = `{(a :: Player).DisplayName} veut une revanche !`
+			Sons.jouer("serie", { groupe = "Interface" })
+		elseif revancheOfferte then
+			revancheOfferte = false
+			revancheTexte.Text = tostring(b)
+			revanche:actif(false)
+			revanche:texte("REVANCHE")
+		end
 	elseif quoi == "resultat" and typeof(a) == "table" then
 		DuelLocal.dernier = tostring(a.mode)
 		task.delay(1.9, montrerFin, a) -- on laisse voir la dernière action

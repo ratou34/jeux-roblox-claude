@@ -82,6 +82,12 @@
 - **1 h 10** : pendant un duel, l'écran ne garde que son arène (`Mondes.client.luau`). Suite complète relancée avec les duels.
 - **Test de tir** : son résultat change au hasard d'un essai à l'autre (68 à 97 % de touches), aussi avec l'ancienne version du
   jeu. Ce n'est donc pas un défaut des duels. J'ai baissé son seuil de 90 % (Pulsar) et 80 % (Aiguille) à 65 %.
+- **1 h 20** : classement mondial des trophées (onglet CLASSEMENT). Il ne s'écrit que dans le jeu publié.
+- **1 h 30** : revanche contre un vrai joueur, vie restante de l'adversaire quand on est éliminé, liste des touches
+  adaptée à la manette et au téléphone, lumières lointaines éteintes sur les grandes cartes.
+- **1 h 40** : cadeaux de rang, et touche F pour montrer un ennemi à son coéquipier en 2V2.
+- **Poids des cartes** : compté sur les vrais modèles (Temple 1,55 million de triangles, Toits 1,5). Presque tout vient
+  des façades répétées. Pas touché : il faudrait réimporter des modèles, et le gain ne se mesure que dans Studio.
 
 ## Problèmes connus
 
@@ -90,5 +96,5 @@
 ## Prochaine action
 
 1. Le propriétaire importe `VelociteDecors2.glb` et `VelociteSkins8.glb`, puis les ID vont dans `Config.luau`.
-2. Alléger les cartes les plus lourdes (Temple, Toits), puis continuer à polir les duels.
+2. Continuer à polir les duels.
 3. `BILAN_SESSION.md`.

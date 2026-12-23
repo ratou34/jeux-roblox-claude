@@ -109,6 +109,9 @@ qui rapportent des Éclats la première fois). Les temps sont dans `src/shared/P
 - **Premier à 5 manches** : la victoire donne des **trophées**, la défaite en retire. Les rangs sont dans `src/shared/Rangs.luau`.
 - **Classement mondial** : menu, onglet CLASSEMENT, les 15 meilleurs joueurs (`src/server/Classement.luau`). Il se remplit
   quand le jeu est publié ; dans Studio, il montre seulement les joueurs présents.
+- **Revanche** : après un duel contre un vrai joueur, bouton REVANCHE. Si tout le monde dit oui (30 s), les mêmes équipes repartent.
+- **Cadeaux de rang** : la première fois qu'on atteint un rang, des Éclats et un coffre (`src/shared/Rangs.luau`).
+- **Montrer un ennemi (2V2)** : `F` (stick droit de la manette, bouton MONTRER au téléphone). Un coéquipier bot écoute aussi.
 - **Défier un ami** : menu, onglet JOUEURS, « DÉFIER EN 1V1 » ou « ÉQUIPE 2V2 ». Il accepte avec Y, refuse avec N.
 - En 2V2, pas de tir ami : le coéquipier a un contour bleu qu'on voit à travers les murs. Éliminé, on regarde jouer son coéquipier.
 - Abandonner compte comme une défaite.
@@ -596,6 +599,7 @@ fps-velocite/
     │   ├── Decors.luau          range les décors 3D importés et les pose sur les cartes
     │   ├── Bots.luau            les bots : chemins, combat
     │   ├── Duels.luau           les duels : recherche, invitations, manches, trophées
+    │   ├── Signaux.luau         montrer un ennemi à son équipe
     │   ├── Classement.luau      le classement mondial des trophées
     │   ├── ChantierDuel.luau    les outils pour construire une arène de duel
     │   ├── CartesDuel/          les 6 arènes de duel

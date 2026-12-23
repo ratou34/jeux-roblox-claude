@@ -121,6 +121,7 @@ Config.DUEL = {
 	COMPTE_A_REBOURS = 3.2, -- secondes, figé sur place, avant chaque manche
 	ENTRE_MANCHES = 2.6, -- secondes après la fin d'une manche
 	FIN = 4, -- secondes sur place après la dernière manche
+	REVANCHE = 30, -- secondes pour dire oui à une revanche
 	ATTENTE_BOTS = 9, -- secondes à chercher de vrais joueurs avant de prendre des bots
 	ATTENTE_SEUL = 2.5, -- la même chose quand il n'y a personne d'autre sur le serveur
 	MORT_SUBITE = { 3, 9 }, -- vie perdue par seconde quand la manche dure trop : au début, puis 10 s après

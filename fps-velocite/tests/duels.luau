@@ -98,11 +98,24 @@ local ami for _, c in Combattants.dans(J:GetAttribute("Duel")) do if c ~= J and 
 attendre("EnCours", 8) F.avancer(0.3)
 local pv = Combattants.personnage(ami).Humanoid.Health Combat.infliger(ami, 60, J, "Pulsar") verifier(Combattants.personnage(ami).Humanoid.Health == pv, "pas de tir ami")
 local m = ennemis(J)
+-- montrer un ennemi à son coéquipier
+local function repere() for _, x in J.PlayerGui:GetChildren() do if x.Name == "Repere" then return x end end return nil end
+local vue = Etat.regard
+Combattants.personnage(m[1]).HumanoidRootPart.CFrame = vue + vue.LookVector * 5
+F.touche("F") F.avancer(0.15)
+verifier(repere() ~= nil and (repere().Adornee.WorldPosition - vue.Position).Magnitude < 16, "F montre l'ennemi visé") photo("signal")
+verifier(repere() ~= nil and vu(" m"), "la distance est écrite")
+local premier = repere() F.touche("F") F.avancer(0.1) verifier(repere() == premier, "pas deux signaux coup sur coup")
+F.avancer(4.5) verifier(repere() == nil, "le repère s'efface")
+if J.Character.Humanoid.Health <= 0 or etat() ~= "EnCours" then attendre("FinManche", 60) attendre("EnCours", 10) F.avancer(0.2) end
+F.dire(J, RS.Remotes.Signal, J.Character.HumanoidRootPart.Position * (0 / 0)) F.dire(J, RS.Remotes.Signal, ami) F.dire(J, RS.Remotes.Signal, "x") F.avancer(0.1)
+verifier(repere() == nil, "un signal invalide est ignoré")
+m = ennemis(J)
 tuer(J, m[1]) F.avancer(0.5) verifier(etat() == "EnCours", "un coéquipier vivant : la manche continue") photo("mort_2v2")
 F.avancer(2.6) photo("spectateur")
 if etat() == "EnCours" and Combattants.personnage(ami).Humanoid.Health > 0 then verifier(vu("Tu regardes"), "éliminé, on regarde son coéquipier") end
 for _, e in m do tuer(e, ami) end F.avancer(0.4)
-verifier(etat() == "FinManche", "la manche se termine") attendre("EnCours", 10)
+verifier(etat() == "FinManche", "la manche se termine") attendre("EnCours", 10) verifier(repere() == nil, "plus de repère")
 verifier(J.Character and J.Character.Humanoid.Health == 100, "tout le monde revient")
 F.dire(J, RS.Remotes.Duel, "quitter") F.avancer(2)
 
@@ -115,6 +128,27 @@ F.cliquer("DÉFIER EN 1V1") F.avancer(0.3)
 local recu for _, r in F.recus or {} do if r[1] == B and r[2] == "Duel" and r[3] == "invitation" then recu = r end end
 verifier(recu ~= nil and recu[4] == J, "l'invitation arrive")
 F.dire(B, RS.Remotes.Duel, "repondre", J, true) F.avancer(1)
+-- un duel entier contre Nova, puis la revanche
+attendre("EnCours", 10) F.avancer(0.2) J.Character.Humanoid.Health = 100 B.Character.Humanoid.Health = 23 tuer(J, B) F.avancer(0.4)
+verifier(vu("Vie restante : 23"), "éliminé : on voit la vie qui restait à l'adversaire") photo("vie_restante")
+local g = 0 while etat() ~= "Fin" and g < 12 do g += 1 if attendre("EnCours", 10) then F.avancer(0.2) tuer(B, J) F.avancer(0.3) end end
+F.avancer(3.8) verifier(vu("REVANCHE") and vu("AUTRE DUEL"), "contre un vrai joueur, on propose la revanche") photo("revanche")
+local ancien = J:GetAttribute("Duel") F.dire(B, RS.Remotes.Duel, "revanche") F.avancer(0.2)
+verifier(vu("Nova veut une revanche"), "on voit que l'autre la veut") photo("revanche_voulue")
+F.avancer(3) verifier(J:GetAttribute("Duel") == nil, "elle ne part pas sans nous")
+F.cliquer("REVANCHE") F.avancer(1.2)
+verifier(J:GetAttribute("Duel") ~= nil and J:GetAttribute("Duel") ~= ancien and J:GetAttribute("Duel") == B:GetAttribute("Duel"), "les deux ont dit oui : c'est reparti")
+verifier(not vu("VICTOIRE") and not Combattants.allies(J, B), "l'écran de fin se ferme, l'un contre l'autre")
+Profil.fixer(J, "trophees", 290) -- tout près du rang Or : Argent et Or n'ont jamais été récompensés
+local coffresAvant = Profil.donnees(J).coffres.Arene or 0
+g = 0 while etat() ~= "Fin" and g < 12 do g += 1 if attendre("EnCours", 10) then F.avancer(0.2) tuer(B, J) F.avancer(0.3) end end
+F.avancer(5) photo("nouveau_rang")
+verifier(vu("Rang Or : +700") and Profil.donnees(J).coffres.Arene == coffresAvant + 1 and Profil.donnees(J).stats.rang_recompense == 3, "rangs Argent et Or atteints : 700 Éclats et un coffre")
+verifier(#Profil.recompenserRangs(J) == 0, "le cadeau d'un rang n'est donné qu'une fois")
+F.dire(B, RS.Remotes.Duel, "revanche", false) F.avancer(0.3)
+verifier(vu("Nova ne veut pas de revanche"), "un refus est annoncé") F.cliquer("MENU") F.avancer(0.5) photo("accueil_or")
+F.dire(B, RS.Remotes.Duel, "revanche") F.avancer(1) verifier(J:GetAttribute("Duel") == nil, "trop tard pour changer d'avis")
+F.dire(J, RS.Remotes.Duel, "defier", B, "1V1") F.avancer(0.3) F.dire(B, RS.Remotes.Duel, "repondre", J, true) F.avancer(1)
 verifier(J:GetAttribute("Duel") ~= nil and J:GetAttribute("Duel") == B:GetAttribute("Duel") and not Combattants.allies(J, B), "accepté : l'un contre l'autre")
 verifier(#Combattants.dans(J:GetAttribute("Duel")) == 2, "aucun bot")
 attendre("EnCours", 10) F.avancer(0.2)

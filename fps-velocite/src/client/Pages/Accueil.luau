@@ -28,6 +28,7 @@ local Vitrine = require(script.Parent.Parent.Vitrine)
 local Accueil = {}
 
 local ASTUCES = {
+	"En 2V2, montre un ennemi à ton coéquipier avec F : même un bot t'écoute.",
 	"En duel, le soin est au centre : le prendre au bon moment fait gagner la manche.",
 	"En duel, on change de côté à chaque manche.",
 	"Un trampoline ou un mur te fait arriver par le haut : l'adversaire regarde rarement en l'air.",
@@ -67,7 +68,9 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 	local blason = RangUI.blason(monRang, 56)
 	local rangNom = UI.texte({ Size = UDim2.fromOffset(200, 28), Position = UDim2.fromOffset(70, 2), TextSize = 26 }, monRang)
 	local rangTrophees = UI.texte({ Size = UDim2.fromOffset(360, 28), Position = UDim2.fromOffset(70, 2), Font = UI.TEXTE, TextSize = 19, TextColor3 = UI.GRIS, TextXAlignment = Enum.TextXAlignment.Right }, monRang)
-	local rangJauge = UI.jauge(UDim2.fromOffset(360, 6), UDim2.fromOffset(70, 40), monRang, UI.BLANC)
+	local rangJauge = UI.jauge(UDim2.fromOffset(360, 6), UDim2.fromOffset(70, 36), monRang, UI.BLANC)
+	-- ce que donne le prochain rang
+	local rangCadeau = UI.riche({ Size = UDim2.fromOffset(360, 20), Position = UDim2.fromOffset(70, 47), Font = UI.TEXTE, TextSize = 16, TextColor3 = UI.GRIS }, monRang)
 
 	-- les duels, en grand : c'est le cœur du jeu
 	type Duel = { fond: Frame, titre: TextLabel, sous: TextLabel }
@@ -404,6 +407,15 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 		rangTrophees.Text = if suivant then `{trophees} / {suivant} trophées` else `{trophees} trophées`
 		rangJauge.barre.BackgroundColor3 = rang.couleur
 		rangJauge:regler(part, 0.3)
+		local _, numero = Rangs.de(trophees)
+		local prochainRang = Rangs.liste[numero + 1]
+		local cadeau = if prochainRang then prochainRang.cadeau else nil
+		if prochainRang and cadeau and (d.stats.rang_recompense or 1) <= numero then
+			local coffre = Economie.coffre(cadeau.coffre)
+			rangCadeau:texte(`{prochainRang.nom} : {cadeau.eclats} {Economie.SYMBOLE}` .. (if coffre then ` + {coffre.nom}` else ""))
+		else
+			rangCadeau:texte("")
+		end
 		boutonJouer:actif(not enDuel)
 		boutonJouer:texte(if enPartie() and not enDuel then "REPRENDRE LA PARTIE" else `GRANDE ARÈNE : {ReplicatedStorage:GetAttribute("NomCarte") or ""}`)
 		boutonEntrainement:actif(not enDuel)

@@ -54,15 +54,15 @@ end
 -- Le bouton de chaque action, tel que le joueur le voit
 local MANETTE: { [string]: string } = {
 	courir = "Stick gauche", saut = "A", glisser = "B", dash = "X", grappin = "Y",
-	tirer = "RT", viser = "LT", recharger = "Croix gauche", armes = "LB / RB", scores = "Select", menu = "Start",
+	tirer = "RT", viser = "LT", recharger = "Croix gauche", armes = "LB / RB", scores = "Select", menu = "Start", signaler = "Stick droit (appui)",
 }
 local TACTILE: { [string]: string } = {
 	courir = "Pouce gauche", saut = "SAUT", glisser = "GLISSE", dash = "DASH", grappin = "GRAPPIN",
-	tirer = "TIR", viser = "VISER", recharger = "RECHARGE", armes = "ARME", scores = "SCORES", menu = "MENU",
+	tirer = "TIR", viser = "VISER", recharger = "RECHARGE", armes = "ARME", scores = "SCORES", menu = "MENU", signaler = "MONTRER",
 }
 -- Au doigt, les boutons montrent une icône : la même, pour l'écrire à côté de leur nom
 local ICONES: { [string]: string } = {
-	glisser = "glisse", dash = "dash", grappin = "grappin", tirer = "tir", viser = "arsenal", recharger = "recharge", armes = "Pulsar", scores = "scores", menu = "menu",
+	glisser = "glisse", dash = "dash", grappin = "grappin", tirer = "tir", viser = "arsenal", recharger = "recharge", armes = "Pulsar", scores = "scores", menu = "menu", signaler = "arsenal",
 }
 function Entrees.icone(action: string): string?
 	return if genre == "Tactile" then ICONES[action] else nil
@@ -94,6 +94,8 @@ function Entrees.touche(action: string): string
 		return T(K.R)
 	elseif action == "armes" then
 		return "1 2 3 4"
+	elseif action == "signaler" then
+		return T(K.F)
 	elseif action == "scores" then
 		return "Tab"
 	elseif action == "menu" then

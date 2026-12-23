@@ -1,9 +1,10 @@
 --!strict
--- ⚙️ RÉGLAGES : commandes, image, son, viseur ; et la liste des touches
+-- ⚙️ RÉGLAGES : commandes, image, son, viseur ; et la liste des touches (clavier, manette ou téléphone)
 
 local GuiService = game:GetService("GuiService")
 local UserInputService = game:GetService("UserInputService")
 
+local Entrees = require(script.Parent.Parent.Entrees)
 local Reglages = require(script.Parent.Parent.Reglages)
 local Sons = require(game:GetService("ReplicatedStorage").Shared.Sons)
 local UI = require(script.Parent.Parent.UI)
@@ -239,32 +240,43 @@ function ReglagesPage.creer(parent: Frame)
 	UI.section("TOUCHES", UDim2.fromOffset(0, 0), touches)
 	local K = Enum.KeyCode
 	local T = UI.touche
-	local LISTE = {
-		{ T(K.W) .. T(K.A) .. T(K.S) .. T(K.D), "Courir" },
-		{ "Espace", "Saut, double saut" },
-		{ "Espace (mur)", "Saut mural" },
-		{ `{T(K.C)} / Ctrl`, "Glisser, plonger" },
-		{ T(K.Q), "Dash" },
-		{ T(K.E), "Grappin" },
-		{ "Clic gauche", "Tirer" },
-		{ "Clic droit", "Viser" },
-		{ T(K.R), "Recharger" },
-		{ "1 2 3 4, molette", "Armes" },
-		{ "Tab", "Tableau des scores" },
-		{ "M", "Menu" },
-		{ T(K.K), "Arsenal" },
-		{ T(K.B), "Boutique" },
-		{ T(K.P), "Réglages" },
-		{ T(K.H), "Aide" },
-	}
-	local grille = UI.boite({ Size = UDim2.new(1, 0, 1, -40), Position = UDim2.fromOffset(0, 40) }, touches)
-	UI.creer("UIGridLayout", { CellSize = UDim2.new(0.5, -8, 0.125, -6), CellPadding = UDim2.fromOffset(16, 6), SortOrder = Enum.SortOrder.LayoutOrder }, grille)
-	for i, l in LISTE do
-		local c = UI.boite({ LayoutOrder = i }, grille)
-		local t = UI.texte({ Size = UDim2.new(0.44, 0, 1, 0), Text = l[1], TextSize = 17, BackgroundColor3 = UI.CLAIR, TextXAlignment = Enum.TextXAlignment.Center }, c)
-		UI.arrondi(t)
-		UI.texte({ Size = UDim2.new(0.52, 0, 1, 0), Position = UDim2.fromScale(0.48, 0), Text = l[2], Font = UI.TEXTE, TextSize = 18, TextColor3 = UI.GRIS }, c)
+	local E = Entrees.touche
+	local function listeTouches(): { { string } }
+		local liste: { { string } } = {
+			{ E("courir"), "Courir" },
+			{ E("saut"), "Saut, double saut" },
+			{ `{E("saut")} (mur)`, "Saut mural" },
+			{ if Entrees.genre() == "Clavier" then `{E("glisser")} / Ctrl` else E("glisser"), "Glisser, plonger" },
+			{ E("dash"), "Dash" },
+			{ E("grappin"), "Grappin" },
+			{ E("tirer"), "Tirer" },
+			{ E("viser"), "Viser" },
+			{ E("recharger"), "Recharger" },
+			{ if Entrees.genre() == "Clavier" then `{E("armes")}, molette` else E("armes"), "Armes" },
+			{ E("signaler"), "Montrer un ennemi (2V2)" },
+			{ E("scores"), "Tableau des scores" },
+			{ E("menu"), "Menu" },
+		}
+		if Entrees.genre() == "Clavier" then
+			for _, l in { { T(K.K), "Arsenal" }, { T(K.B), "Boutique" }, { T(K.P), "Réglages" }, { T(K.H), "Aide" } } do
+				table.insert(liste, l)
+			end
+		end
+		return liste
 	end
+	local grille = UI.boite({ Size = UDim2.new(1, 0, 1, -40), Position = UDim2.fromOffset(0, 40) }, touches)
+	UI.creer("UIGridLayout", { CellSize = UDim2.new(0.5, -8, 1 / 9, -6), CellPadding = UDim2.fromOffset(16, 6), SortOrder = Enum.SortOrder.LayoutOrder }, grille)
+	local function majTouches()
+		UI.vider(grille)
+		for i, l in listeTouches() do
+			local c = UI.boite({ LayoutOrder = i }, grille)
+			local t = UI.texte({ Size = UDim2.new(0.44, 0, 1, 0), Text = l[1], TextSize = 17, BackgroundColor3 = UI.CLAIR, TextXAlignment = Enum.TextXAlignment.Center }, c)
+			UI.arrondi(t)
+			UI.texte({ Size = UDim2.new(0.52, 0, 1, 0), Position = UDim2.fromScale(0.48, 0), Text = l[2], Font = UI.TEXTE, TextSize = 18, TextColor3 = UI.GRIS }, c)
+		end
+	end
+	majTouches()
+	Entrees.surChangement(majTouches)
 
 	local function maj()
 		for _, f in afficheurs do

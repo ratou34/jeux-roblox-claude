@@ -50,7 +50,12 @@ F.signalDe(uis, "LastInputTypeChanged"):tirer(E.UserInputType.Gamepad1) F.avance
 verifier(not gui.Enabled, "manette : les boutons tactiles s'effacent") photo("manette")
 F.touche("ButtonStart") F.avancer(0.5) F.touche("ButtonR1") F.avancer(0.5)
 verifier(table.concat(F.textes(), "|"):find("COLLECTION", 1, true) ~= nil, "manette : R1 passe à l'arsenal")
-F.touche("ButtonL1") F.avancer(0.3) F.touche("ButtonB") F.avancer(0.3)
+F.touche("ButtonL1") F.avancer(0.3)
+F.cliquer("RÉGLAGES") F.avancer(0.5) local r = table.concat(F.textes(), "|")
+verifier(r:find("Croix gauche", 1, true) ~= nil and r:find("Clic gauche", 1, true) == nil, "réglages : les boutons de la manette") photo("reglages_manette")
+F.signalDe(uis, "LastInputTypeChanged"):tirer(E.UserInputType.Touch) F.avancer(0.5) r = table.concat(F.textes(), "|")
+verifier(r:find("GLISSE", 1, true) ~= nil and r:find("Croix gauche", 1, true) == nil, "réglages : les boutons du téléphone") photo("reglages_tactile")
+F.touche("ButtonB") F.avancer(0.3)
 for i, x in F.erreurs do if type(i) == "number" then print("  💥 " .. x) rate += 1 end end
 ecrire()
 print(if rate == 0 then "OK" else `{rate} problèmes`)

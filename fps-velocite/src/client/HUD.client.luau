@@ -478,7 +478,8 @@ local bandeauMort = UI.cadre({ Size = UDim2.new(1, 0, 0, 190), Position = UDim2.
 local mortTitre = UI.texte({ Size = UDim2.new(1, 0, 0, 24), Position = UDim2.fromOffset(0, 20), TextSize = 20, TextColor3 = UI.ROUGE, TextXAlignment = AUCUN }, bandeauMort)
 local mortNom = UI.texte({ Size = UDim2.new(1, 0, 0, 60), Position = UDim2.fromOffset(0, 44), Font = UI.TITRE, TextSize = 62, TextXAlignment = AUCUN }, bandeauMort)
 local mortArme = UI.texte({ Size = UDim2.new(1, 0, 0, 24), Position = UDim2.fromOffset(0, 106), Font = UI.TEXTE, TextSize = 20, TextXAlignment = AUCUN }, bandeauMort)
-local mortReste = UI.texte({ Size = UDim2.new(1, 0, 0, 22), Position = UDim2.fromOffset(0, 142), TextSize = 18, Font = UI.TEXTE, TextColor3 = UI.GRIS, TextXAlignment = AUCUN }, bandeauMort)
+local mortReste = UI.texte({ Size = UDim2.new(1, 0, 0, 22), Position = UDim2.fromOffset(0, 158), TextSize = 18, Font = UI.TEXTE, TextColor3 = UI.GRIS, TextXAlignment = AUCUN }, bandeauMort)
+local mortVie = UI.texte({ Size = UDim2.new(1, 0, 0, 24), Position = UDim2.fromOffset(0, 131), TextSize = 20, TextXAlignment = AUCUN }, bandeauMort)
 local mortJauge = UI.jauge(UDim2.new(1, 0, 0, 5), UDim2.new(0, 0, 1, -5), bandeauMort, UI.BLANC)
 local mortA = -100
 
@@ -660,10 +661,14 @@ Remotes.Elimination.OnClientEvent:Connect(function(info: any)
 			local skin = Assembleur.skin(info.skin)
 			mortArme.Text = `{NOMS_ARMES[info.arme] or ""}  –  {skin.nom}` .. (if info.tete then ", dans la tête" else "")
 			mortArme.TextColor3 = skin.couleurRarete
+			local reste = tonumber(info.reste) or 0
+			mortVie.Text = if reste > 0 then `Vie restante : {reste}` else "Vous tombez en même temps"
+			mortVie.TextColor3 = if reste > 0 and reste <= 30 then UI.JAUNE else UI.BLANC -- (tout près !)
 		else
 			mortTitre.Text = "ÉLIMINÉ"
 			mortNom.Text = "Par toi-même"
 			mortArme.Text = ""
+			mortVie.Text = ""
 		end
 	elseif info.nomTueur and serie >= 5 and SERIES[serie] then
 		annoncer(SERIES[serie], `{info.nomTueur} enchaîne {serie} éliminations`, UI.BLANC, 1.8)
@@ -955,6 +960,9 @@ RunService.RenderStepped:Connect(function(dt: number)
 	local mort = not vivant and depuis < (if duel then 2.4 else Config.PARTIE.DELAI_REAPPARITION + 1.5)
 	local jouable = if duel then vivant else not mort
 	ecranMort.Visible = mort
+	if mort and aide.Visible then
+		aide.Visible = false -- le bandeau passe au même endroit
+	end
 	confirmation.Visible = not mort
 	gains.Visible = not mort and Etat.entrainement == nil
 	blocVitesse.Visible = jouable

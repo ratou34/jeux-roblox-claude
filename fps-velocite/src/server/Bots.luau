@@ -63,6 +63,8 @@ type Cerveau = {
 	prochainElan: number,
 	glisseJusqua: number,
 	vuLe: number, -- la dernière fois que la cible était en vue
+	signale: Instance?, -- l'ennemi que son coéquipier lui a montré, et jusqu'à quand il y pense
+	signaleJusqua: number,
 }
 
 local cerveaux: { [Instance]: Cerveau } = {}
@@ -458,7 +460,7 @@ function Bots.ajouter(duel: PourDuel?): Instance
 	corps.Parent = bot
 	cerveaux[bot] = {
 		bot = bot, perso = nil, hum = nil, racine = nil, tete = nil, orientation = nil, pistes = {}, pisteActive = "",
-		niveau = if duel then duel.niveau else alea:NextNumber(), points = if duel then duel.points else points, chemins = if duel then duel.chemins else nil, cible = nil, vueDepuis = 0, visible = false, reaction = 0.5, objectif = nil, objectifJusqua = 0,
+		niveau = if duel then duel.niveau else alea:NextNumber(), points = if duel then duel.points else points, signale = nil, signaleJusqua = 0, chemins = if duel then duel.chemins else nil, cible = nil, vueDepuis = 0, visible = false, reaction = 0.5, objectif = nil, objectifJusqua = 0,
 		bond = nil, rafaleJusqua = 0, pauseJusqua = 0, changementArme = 0, prochainePensee = 0, esquive = 1, immobile = 0, dernierePos = Vector3.zero,
 		elan = nil, elanJusqua = 0, prochainElan = 0, glisseJusqua = 0, vuLe = os.clock(),
 	}
@@ -530,7 +532,7 @@ local function choisirCible(c: Cerveau)
 		local perso = Combattants.personnage(autre)
 		if autre ~= c.bot and perso and not Combattants.allies(autre, c.bot) and vivant(perso) and not perso:FindFirstChildOfClass("ForceField") then
 			local vu, position = voit(c, perso)
-			local score = (position - ici).Magnitude + (if vu then 0 else 110) - (if autre == agresseur then 60 else 0) - (if autre == c.cible then 25 else 0) + math.min(3, poursuivants(autre, c)) * B.MEUTE - (if autre == porteur then 90 else 0)
+			local score = (position - ici).Magnitude + (if vu then 0 else 110) - (if autre == agresseur then 60 else 0) - (if autre == c.cible then 25 else 0) + math.min(3, poursuivants(autre, c)) * B.MEUTE - (if autre == porteur then 90 else 0) - (if autre == c.signale and os.clock() < c.signaleJusqua then 150 else 0)
 			if score < meilleurScore then
 				meilleure, meilleurScore, meilleurVu = autre, score, vu
 			end
@@ -543,6 +545,14 @@ local function choisirCible(c: Cerveau)
 	c.cible, c.visible = meilleure, meilleurVu
 	if meilleurVu then
 		c.vuLe = os.clock()
+	end
+end
+
+-- Son coéquipier lui montre un ennemi (2V2)
+function Bots.signaler(bot: Instance, cible: Instance)
+	local c = cerveaux[bot]
+	if c then
+		c.signale, c.signaleJusqua = cible, os.clock() + 6
 	end
 end
 

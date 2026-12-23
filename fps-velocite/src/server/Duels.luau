@@ -318,6 +318,62 @@ function Duels.noterGain(joueur: Player, eclats: number)
 	end
 end
 
+--------------------------------------------------------------------------------
+-- La revanche : les mêmes équipes, si tous les joueurs du duel disent oui
+--------------------------------------------------------------------------------
+
+type Revanche = { mode: string, equipes: { { Player } }, joueurs: { Player }, oui: { [Player]: boolean }, limite: number }
+local revanches: { [Player]: Revanche } = {}
+
+local function proposerRevanche(d: Duel): boolean
+	local equipes: { { Player } } = { {}, {} }
+	local joueurs: { Player } = {}
+	for _, m in d.membres do
+		if m.humain and m.c.Parent then
+			table.insert(equipes[m.equipe], m.c :: Player)
+			table.insert(joueurs, m.c :: Player)
+		end
+	end
+	if #equipes[1] == 0 or #equipes[2] == 0 then
+		return false -- (contre des bots, REJOUER suffit)
+	end
+	local r: Revanche = { mode = d.mode.id, equipes = equipes, joueurs = joueurs, oui = {}, limite = os.clock() + D.REVANCHE }
+	for _, j in joueurs do
+		revanches[j] = r
+	end
+	return true
+end
+
+-- `raison` : ce qu'on dit aux autres (rien : on ne les prévient pas)
+local function annulerRevanche(joueur: Player, raison: string?)
+	local r = revanches[joueur]
+	if not r then
+		return
+	end
+	for _, j in r.joueurs do
+		if revanches[j] == r then
+			revanches[j] = nil
+			if raison and j ~= joueur and j.Parent then
+				Remotes.Duel:FireClient(j, "revanche", nil, raison)
+			end
+		end
+	end
+end
+
+local function vouloirRevanche(joueur: Player)
+	local r = revanches[joueur]
+	if not r then
+		Remotes.Duel:FireClient(joueur, "revanche", nil, "La revanche n'est plus possible.")
+	elseif not r.oui[joueur] then
+		r.oui[joueur] = true
+		for _, j in r.joueurs do
+			if j ~= joueur then
+				Remotes.Duel:FireClient(j, "revanche", joueur)
+			end
+		end
+	end
+end
+
 -- Ce qu'un participant a fait, pour l'écran de fin
 local function ligneDe(m: Membre, gain: number): { [string]: any }
 	local c = m.c
@@ -349,6 +405,7 @@ local function resultat(d: Duel, gagnant: number, parAbandon: boolean)
 	for _, l in d.partis do
 		table.insert(lignes, l)
 	end
+	local revanche = proposerRevanche(d)
 	for _, m in d.membres do
 		local joueur = m.c
 		if not (m.humain and joueur:IsA("Player") and joueur.Parent) then
@@ -374,6 +431,7 @@ local function resultat(d: Duel, gagnant: number, parAbandon: boolean)
 		local apres = avant + variations[m]
 		Profil.fixer(joueur, "trophees", apres)
 		Profil.record(joueur, "record_trophees", apres)
+		local nouveauxRangs = Profil.recompenserRangs(joueur)
 		Profil.envoyer(joueur)
 		Remotes.Duel:FireClient(joueur, "resultat", {
 			victoire = victoire,
@@ -387,6 +445,8 @@ local function resultat(d: Duel, gagnant: number, parAbandon: boolean)
 			avant = avant,
 			apres = apres,
 			lignes = lignes,
+			revanche = revanche,
+			rangs = nouveauxRangs,
 		})
 	end
 end
@@ -474,6 +534,11 @@ function Duels.lancer(modeId: string, equipes: { { Player } }, voeux: { string }
 		return false
 	end
 	places[place] = true
+	for _, equipe in equipes do
+		for _, j in equipe do
+			annulerRevanche(j, `{j.DisplayName} a commencé un autre duel.`)
+		end
+	end
 	compteur += 1
 	local id = `Duel_{compteur}`
 	local carte = choisirCarte(voeux)
@@ -620,10 +685,43 @@ local function apparier()
 	end
 end
 
+-- Tout le monde a dit oui et l'ancienne arène est rangée : c'est reparti
+local function lancerRevanches()
+	local vues: { [Revanche]: boolean } = {}
+	for joueur, r in table.clone(revanches) do
+		if vues[r] then
+			continue
+		end
+		vues[r] = true
+		local tous, libres = true, true
+		for _, j in r.joueurs do
+			tous = tous and r.oui[j] == true
+			libres = libres and libre(j)
+		end
+		if tous and libres then
+			for _, j in r.joueurs do
+				revanches[j] = nil
+				annuler(j)
+			end
+			if not Duels.lancer(r.mode, r.equipes, {}) then
+				for _, j in r.joueurs do
+					Remotes.Duel:FireClient(j, "revanche", nil, "Toutes les arènes de duel sont prises.")
+				end
+			end
+		elseif os.clock() > r.limite then
+			for _, j in r.joueurs do
+				Remotes.Duel:FireClient(j, "revanche", nil, "Pas de réponse pour la revanche.")
+			end
+			annulerRevanche(joueur)
+		end
+	end
+end
+
 local function chercher(joueur: Player, modeId: any, carte: any)
 	if typeof(modeId) ~= "string" or not Modes.duel[modeId] or not libre(joueur) then
 		return
 	end
+	annulerRevanche(joueur, `{joueur.DisplayName} cherche un autre adversaire.`)
 	local voeu = if typeof(carte) == "string" and ArenesDuel.liste[carte] then carte else nil
 	local deja = file[joueur]
 	file[joueur] = { mode = modeId, depuis = if deja and deja.mode == modeId then deja.depuis else os.clock(), carte = voeu }
@@ -687,6 +785,7 @@ end
 
 local function partir(joueur: Player)
 	annuler(joueur)
+	annulerRevanche(joueur, `{joueur.DisplayName} est parti.`)
 	invitations[joueur] = nil
 	local d = Duels.de(joueur)
 	if d then
@@ -721,6 +820,12 @@ function Duels.demarrer(p: Partie)
 			defier(joueur, a, b, c)
 		elseif quoi == "repondre" then
 			repondre(joueur, a, b)
+		elseif quoi == "revanche" then
+			if a == false then
+				annulerRevanche(joueur, `{joueur.DisplayName} ne veut pas de revanche.`)
+			else
+				vouloirRevanche(joueur)
+			end
 		elseif quoi == "quitter" and Duels.actif(joueur) then
 			-- abandonner : retour au menu tout de suite, ça compte comme une défaite
 			local avant = trophees(joueur)
@@ -746,6 +851,7 @@ function Duels.demarrer(p: Partie)
 		if t >= prochainTri then
 			prochainTri = t + 0.5
 			apparier()
+			lancerRevanches()
 		end
 	end)
 end
