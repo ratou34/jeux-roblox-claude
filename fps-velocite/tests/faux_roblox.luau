@@ -806,6 +806,15 @@ function Faux.creer(chemin)
 		end
 		error(`rien à cliquer avec « {texte} »`, 2)
 	end
+	-- tous les boutons qu'on voit (tests/singe.luau)
+	function F.boutons()
+		local r = {}
+		for _, o in J:FindFirstChild("PlayerGui"):GetDescendants() do
+			if donnees[o].classe == "TextButton" and visible(o) then table.insert(r, o) end
+		end
+		return r
+	end
+	function F.appuyer(b) sig(b, "MouseEnter"):tirer() sig(b, "Activated"):tirer() end
 	function F.textes()
 		local r = {}
 		for _, o in J:FindFirstChild("PlayerGui"):GetDescendants() do

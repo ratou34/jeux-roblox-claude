@@ -175,6 +175,8 @@
   9 tests liés : OK.
 - **9 h 05** : se blesser soi-même (saut à la Comète) n'annule plus une manche parfaite ; le classement mondial suit la défaite de celui
   qui ferme le jeu. Suite complète sur la version envoyée à 8 h 40 : 56/56.
+- **9 h 41** : nouveau test `singe` : un faux joueur clique partout, appuie sur tout et envoie n'importe quoi au serveur, puis on vérifie
+  qu'un duel normal marche encore. 7 essais (4 PC, 3 téléphone), 3 150 actions : aucune erreur. Suite complète avec les dernières corrections : 57/57.
 - **Poids des cartes** : compté sur les vrais modèles (Temple 1,55 million de triangles, Toits 1,5). Presque tout vient
   des façades répétées. Pas touché : il faudrait réimporter des modèles, et le gain ne se mesure que dans Studio.
 
