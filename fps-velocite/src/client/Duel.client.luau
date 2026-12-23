@@ -224,7 +224,7 @@ local function presenter()
 	local mode = Modes.duel[tostring(lire("Mode"))] or Modes.duel["1V1"]
 	titreCarte.Text = UI.majuscules(tostring(lire("NomCarte")))
 	local tour = Modes.COUPE.TOURS[lire("Coupe")]
-	titreMode.Text = `{if tour then "La Coupe : " .. string.lower(tour.nom) else mode.nom}, premier à {lire("Manches")} manches` .. (if lire("Surprise") then ", arme surprise à chaque manche" elseif armeImposee() then `, {armeImposee()} seulement` else "")
+	titreMode.Text = `{if tour then `La Coupe {mode.nom} : {string.lower(tour.nom)}` else mode.nom}, premier à {lire("Manches")} manches` .. (if lire("Surprise") then ", arme surprise à chaque manche" elseif armeImposee() then `, {armeImposee()} seulement` else "")
 	local fin = os.clock() + 2
 	local nous, eux = equipes()
 	while (#nous < mode.equipe or #eux < mode.equipe) and os.clock() < fin and duel == d do
@@ -400,7 +400,7 @@ local finCoupe = false -- le duel qui vient de finir était un tour de la Coupe
 local rejouer = UI.bouton("REJOUER", UDim2.fromOffset(340, 80), UDim2.new(0, 80, 1, -150), racineFin, { plein = true, taille = 36, icone = "recharge", clic = function()
 	fermerFin()
 	if finCoupe then
-		DuelLocal.coupe()
+		DuelLocal.coupe(DuelLocal.dernier)
 	else
 		DuelLocal.chercher(DuelLocal.dernier)
 	end
@@ -483,7 +483,7 @@ local function montrerFin(r: any)
 	finCoupe = coupe ~= nil
 	montrerCoupe(coupe)
 	if coupe then
-		finSous.Text = `La Coupe, {string.lower(Modes.COUPE.TOURS[coupe.tour].nom)}, {CartesUI.nom(tostring(r.carte))}`
+		finSous.Text = `La Coupe {mode.nom}, {string.lower(Modes.COUPE.TOURS[coupe.tour].nom)}, {CartesUI.nom(tostring(r.carte))}`
 		rejouer:texte(if coupe.suivant then Modes.COUPE.TOURS[coupe.suivant].court else "NOUVELLE COUPE")
 		if coupe.gagnee then
 			finTitre.Text = "CHAMPION"

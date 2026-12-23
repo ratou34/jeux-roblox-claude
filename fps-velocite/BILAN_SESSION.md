@@ -15,7 +15,7 @@ date du 23 décembre, 7 h 45 (UTC), soit environ 9 h 30 de travail.
 - On peut imposer **une arme à tout le monde** : duel au sniper, au fusil à pompe…
 - Ou une **arme surprise** : elle change à chaque manche, la même pour tous.
 - Avant le duel, la caméra **survole l'arène** puis plonge dans tes yeux.
-- **La Coupe** : quart, demi, finale, contre des adversaires de plus en plus forts. La première gagnée chaque jour offre un coffre.
+- **La Coupe** (en 1V1 ou en 2V2) : quart, demi, finale, contre des adversaires de plus en plus forts. La première gagnée chaque jour offre un coffre.
 - **Les bots de duel ont un style** : Fonceur, Acrobate, Tireur ou Malin, annoncé avant le combat avec un conseil pour le battre.
 - L'écran « VS » montre **ton plus beau skin en 3D**, et celui de l'adversaire.
 - **Manche parfaite** : gagne sans être touché, tu as une annonce dorée et un bonus. Les défis du jour peuvent tous se faire en duel.

@@ -105,12 +105,27 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 		end)
 	end
 
-	-- la Coupe : trois duels à la suite contre des bots
-	local boutonCoupe = UI.bouton("LA COUPE", UDim2.fromOffset(430, 50), UDim2.fromOffset(64, 408), cadre, { plein = true, couleur = Color3.fromRGB(150, 98, 20), taille = 21, icone = "victoire", clic = function()
-		if not DuelLocal.enDuel() then
-			DuelLocal.coupe()
-		end
-	end })
+	-- la Coupe, en 1V1 ou en 2V2 : trois duels à la suite contre des bots
+	local OR = Color3.fromRGB(150, 98, 20)
+	type Coupe = { fond: Frame, titre: TextLabel, sous: UI.Riche }
+	local coupes: { [string]: Coupe } = {}
+	for i, id in Modes.DUELS do
+		local fond = UI.cadre({ Size = UDim2.fromOffset(209, 52), Position = UDim2.fromOffset(64 + (i - 1) * 221, 407), BackgroundColor3 = OR }, cadre)
+		UI.arrondi(fond)
+		Icones.creer(fond, "victoire", 26, UI.BLANC, { Position = UDim2.fromOffset(14, 13) })
+		coupes[id] = {
+			fond = fond,
+			titre = UI.texte({ Size = UDim2.new(1, -60, 0, 24), Position = UDim2.fromOffset(52, 4), Text = `COUPE {id}`, TextSize = 20 }, fond),
+			sous = UI.riche({ Size = UDim2.new(1, -60, 0, 20), Position = UDim2.fromOffset(52, 27), Font = UI.TEXTE, TextSize = 17 }, fond),
+		}
+		UI.zone(fond, function()
+			if not DuelLocal.enDuel() then
+				DuelLocal.coupe(id)
+			end
+		end, function(oui: boolean)
+			UI.anim(fond, 0.12, { BackgroundColor3 = if oui then OR:Lerp(UI.BLANC, 0.18) else OR })
+		end)
+	end
 
 	-- la grande arène et l'entraînement, plus discrets
 	local boutonJouer = UI.bouton("GRANDE ARÈNE", UDim2.fromOffset(430, 44), UDim2.fromOffset(64, 468), cadre, { taille = 21, icone = "jouer", clic = jouer })
@@ -462,12 +477,16 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 		end
 		majSaison()
 		boutonJouer:actif(not enDuel)
-		boutonCoupe:actif(not enDuel)
-		local tour = DuelLocal.tourCoupe()
 		local premiere = (d.stats.coupe_jour or 0) < Economie.jour(os.time())
-		boutonCoupe:texte(if tour and not enDuel then `LA COUPE : {Modes.COUPE.TOURS[tour].court}`
-			elseif premiere then `LA COUPE   +{Economie.COUPE.PREMIERE} {Economie.SYMBOLE} et un coffre`
-			else `LA COUPE   +{Economie.COUPE.SUIVANTES} {Economie.SYMBOLE}`)
+		for id, c in coupes do
+			local tour = DuelLocal.tourCoupe(id)
+			c.fond.BackgroundTransparency = if enDuel then 0.6 else 0
+			c.titre.Text = if tour and not enDuel then Modes.COUPE.TOURS[tour].court else `COUPE {id}`
+			c.sous:texte(if enDuel then "Après ce duel"
+				elseif tour then `Continuer en {id}`
+				elseif premiere then `{Economie.COUPE.PREMIERE} {Economie.SYMBOLE} et un coffre`
+				else `{Economie.COUPE.SUIVANTES} {Economie.SYMBOLE}`)
+		end
 		boutonJouer:texte(if enPartie() and not enDuel then "REPRENDRE LA PARTIE" else `GRANDE ARÈNE : {ReplicatedStorage:GetAttribute("NomCarte") or ""}`)
 		boutonEntrainement:actif(not enDuel)
 		-- un nouveau joueur : on lui propose le tutoriel, et ce qu'il rapporte

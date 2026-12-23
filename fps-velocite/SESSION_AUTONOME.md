@@ -163,6 +163,7 @@
 - **7 h 55** : nouveau : la **manche parfaite** (gagnée sans être touché : annonce dorée, bonus, titre « Fantôme »). Défis du jour : les deux
   qui obligeaient à quitter les duels (3 parties, 2 podiums) sont remplacés par trois défis de duel (gagner un 2V2, 2 manches parfaites,
   2 tours de la Coupe). 9 tests liés : OK.
+- **8 h 04** : la Coupe existe aussi en **2V2**, avec un coéquipier bot : deux tuiles dorées à l'accueil, sous 1V1 et 2V2.
 - **Poids des cartes** : compté sur les vrais modèles (Temple 1,55 million de triangles, Toits 1,5). Presque tout vient
   des façades répétées. Pas touché : il faudrait réimporter des modèles, et le gain ne se mesure que dans Studio.
 

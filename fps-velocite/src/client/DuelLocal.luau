@@ -45,20 +45,20 @@ function DuelLocal.chercher(mode: string)
 end
 
 -- La Coupe : la commencer, ou jouer le tour suivant
-function DuelLocal.coupe()
-	DuelLocal.recherche = nil
+function DuelLocal.coupe(mode: string)
+	DuelLocal.recherche, DuelLocal.dernier = nil, mode
 	prevenir()
 	local fin = os.clock() + 8
 	while DuelLocal.enDuel() and os.clock() < fin do
 		task.wait(0.1)
 	end
-	Remotes.Duel:FireServer("coupe")
+	Remotes.Duel:FireServer("coupe", mode)
 end
 
--- Le tour qui attend le joueur, s'il a une Coupe en cours
-function DuelLocal.tourCoupe(): number?
+-- Le tour qui attend le joueur, s'il a une Coupe en cours dans ce mode
+function DuelLocal.tourCoupe(mode: string): number?
 	local t = joueur:GetAttribute("Coupe")
-	return if typeof(t) == "number" then t else nil
+	return if typeof(t) == "number" and joueur:GetAttribute("CoupeMode") == mode then t else nil
 end
 
 function DuelLocal.annuler()

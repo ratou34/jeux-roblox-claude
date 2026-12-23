@@ -117,7 +117,7 @@ qui rapportent des Éclats la première fois). Les temps sont dans `src/shared/P
 - **Revanche** : après un duel contre un vrai joueur, bouton REVANCHE. Si tout le monde dit oui (30 s), les mêmes équipes repartent.
 - **Saisons** : une par mois. À la fin, un cadeau selon ton meilleur rang (il faut 3 duels joués), puis tu repars avec la
   moitié de tes trophées et le classement mondial recommence. Les règles et les cadeaux sont dans `src/shared/Saisons.luau`.
-- **La Coupe** : trois duels 1V1 à la suite contre des bots de plus en plus forts (`Modes.COUPE`, gains dans `Economie.COUPE`).
+- **La Coupe** : trois duels (1V1 ou 2V2) à la suite contre des bots de plus en plus forts (`Modes.COUPE`, gains dans `Economie.COUPE`).
 - **Styles des bots** : en duel, chaque bot est Fonceur, Acrobate, Tireur ou Malin (`src/shared/StylesBots.luau`).
 - **Titres** : gagnés avec les statistiques, affichés avant chaque duel, choisis dans le Profil (`src/shared/Titres.luau`).
 - **Cadeaux de rang** : la première fois qu'on atteint un rang, des Éclats et un coffre (`src/shared/Rangs.luau`).

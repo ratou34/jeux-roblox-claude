@@ -185,7 +185,7 @@ local function completer(d: Duel)
 			local niveau = math.clamp(d.niveauBots + (if d.coupe then 0 else (math.random() - 0.5) * 0.25), 0.05, 1)
 			local bot = Bots.ajouter({ id = d.id, equipe = equipe, niveau = niveau, points = d.points, chemins = d.chemins, trophees = math.floor(niveau * 1100) })
 			bot:SetAttribute("ArmeImposee", d.arme)
-			if d.coupe == #Modes.COUPE.TOURS then
+			if d.coupe == #Modes.COUPE.TOURS and equipe == 2 then
 				bot:SetAttribute("Titre", "champion") -- en finale : le tenant du titre
 			end
 			table.insert(d.membres, { c = bot, equipe = equipe, humain = false, manches = 0, eclats = 0 })
@@ -453,12 +453,13 @@ end
 -- La Coupe : trois duels à la suite contre des bots (voir Modes.COUPE)
 --------------------------------------------------------------------------------
 
-type Coupe = { tour: number, arenes: { string } } -- le prochain tour à jouer, et les arènes pas encore vues
+type Coupe = { mode: string, tour: number, arenes: { string } } -- le prochain tour à jouer, et les arènes pas encore vues
 local coupes: { [Player]: Coupe } = {}
 
 -- L'accueil affiche « continuer » grâce à cet attribut
 local function noterCoupe(joueur: Player, coupe: Coupe?)
 	coupes[joueur] = coupe :: any
+	joueur:SetAttribute("CoupeMode", if coupe then coupe.mode else nil)
 	joueur:SetAttribute("Coupe", if coupe then coupe.tour else nil)
 end
 
@@ -897,14 +898,15 @@ local function chercher(joueur: Player, modeId: any, carte: any, arme: any)
 end
 
 -- Commencer la Coupe, ou jouer le tour suivant. Pas d'attente : l'adversaire est toujours un bot.
-local function jouerCoupe(joueur: Player)
-	if not libre(joueur) then
+local function jouerCoupe(joueur: Player, modeId: any)
+	if not libre(joueur) or typeof(modeId) ~= "string" or not Modes.duel[modeId] then
 		return
 	end
 	annuler(joueur)
-	local c: Coupe = coupes[joueur] or { tour = 1, arenes = table.clone(ArenesDuel.ORDRE) }
+	local enCours = coupes[joueur]
+	local c: Coupe = if enCours and enCours.mode == modeId then enCours else { mode = modeId, tour = 1, arenes = table.clone(ArenesDuel.ORDRE) }
 	local arene = table.remove(c.arenes, math.random(#c.arenes)) :: string
-	if Duels.lancer("1V1", { { joueur }, {} }, { arene }, nil, c.tour) then
+	if Duels.lancer(modeId, { { joueur }, {} }, { arene }, nil, c.tour) then
 		noterCoupe(joueur, c)
 	else
 		table.insert(c.arenes, arene)
@@ -1005,7 +1007,7 @@ function Duels.demarrer(p: Partie)
 		elseif quoi == "annuler" then
 			annuler(joueur)
 		elseif quoi == "coupe" then
-			jouerCoupe(joueur)
+			jouerCoupe(joueur, a)
 		elseif quoi == "defier" then
 			defier(joueur, a, b, c, e)
 		elseif quoi == "repondre" then

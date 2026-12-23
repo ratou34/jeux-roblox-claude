@@ -20,9 +20,9 @@ local StylesBots = {}
 
 StylesBots.liste = {
 	{ id = "fonceur", nom = "Fonceur", conseil = "Il te colle : garde tes distances", distance = 11, peur = 18, courir = 0.75, sauts = 1, esquive = 1, patience = 1.2, eventail = 32, comete = 0.05 },
-	{ id = "acrobate", nom = "Acrobate", conseil = "Il est souvent en l'air : vise où il va atterrir", distance = 24, peur = 38, courir = 0.4, sauts = 2.6, esquive = 1.6, patience = 2.5, eventail = 18, comete = 0.16 },
+	{ id = "acrobate", nom = "Acrobate", conseil = "Souvent en l'air : vise son atterrissage", distance = 24, peur = 38, courir = 0.4, sauts = 2.6, esquive = 1.6, patience = 2.5, eventail = 18, comete = 0.16 },
 	{ id = "tireur", nom = "Tireur", conseil = "Il reste loin : approche à couvert", distance = 44, peur = 38, courir = 0.85, sauts = 0.5, esquive = 0.8, patience = 4, eventail = 10, comete = 0.1 },
-	{ id = "malin", nom = "Malin", conseil = "Blessé, il court se soigner : ne le lâche pas", distance = 28, peur = 62, courir = 0.7, sauts = 1, esquive = 1.2, patience = 3, eventail = 18, comete = 0.35 },
+	{ id = "malin", nom = "Malin", conseil = "Blessé, il fuit : ne le lâche pas", distance = 28, peur = 62, courir = 0.7, sauts = 1, esquive = 1.2, patience = 3, eventail = 18, comete = 0.35 },
 } :: { Style }
 
 function StylesBots.de(id: any): Style?

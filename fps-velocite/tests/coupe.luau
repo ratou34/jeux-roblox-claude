@@ -41,20 +41,20 @@ local function lancee() -- un nouveau duel, pas celui qui se termine
 	return ok
 end
 local stats = Profil.donnees(J).stats
-photo("accueil") verifier(vu("LA COUPE   +250 ◈ et un coffre") or vu("LA COUPE   +250"), "l'accueil propose la Coupe et ce qu'elle rapporte")
+photo("accueil") verifier(vu("COUPE 1V1") and vu("COUPE 2V2") and vu("et un coffre"), "l'accueil propose la Coupe et ce qu'elle rapporte")
 local coffres, arenes, forces = Profil.donnees(J).coffres.Arene or 0, {}, {}
 stats.rang_recompense = 3 Profil.fixer(J, "trophees", 400) Profil.envoyer(J)
-F.cliquer("LA COUPE")
+F.cliquer("COUPE 1V1")
 for tour, nom in { "quart de finale", "demi-finale", "finale" } do
 	verifier(lancee() and config():GetAttribute("Coupe") == tour and config():GetAttribute("Manches") == 3, `{nom} : le duel démarre, en 3 manches`)
-	F.avancer(1.2) verifier(vu("La Coupe : " .. nom), "la présentation le dit") if tour == 3 then photo("vs_finale") end
+	F.avancer(1.2) verifier(vu("La Coupe 1V1 : " .. nom), "la présentation le dit") if tour == 3 then photo("vs_finale") end
 	arenes[config():GetAttribute("Carte")] = true
 	table.insert(forces, bot():GetAttribute("Force"))
 	if tour == 3 then verifier(bot():GetAttribute("Titre") == "champion", "en finale, le tenant du titre") end
 	verifier(finir(true), "gagné") F.avancer(2.5) photo("fin_" .. tour)
 	if tour < 3 then
 		verifier(J:GetAttribute("Coupe") == tour + 1 and vu("DEMI-FINALE") and vu("FINALE") and not vu("CHAMPION"), "le tour suivant est proposé")
-		if tour == 1 then F.cliquer("MENU") F.avancer(6) verifier(vu("LA COUPE : DEMI-FINALE"), "on peut passer par le menu et continuer") photo("menu_demi") F.cliquer("LA COUPE") else F.cliquer("FINALE") end
+		if tour == 1 then F.cliquer("MENU") F.avancer(6) verifier(vu("DEMI-FINALE") and vu("Continuer en 1V1"), "on peut passer par le menu et continuer") photo("menu_demi") F.cliquer("Continuer en 1V1") else F.cliquer("FINALE") end
 	end
 end
 local n = 0 for _ in arenes do n += 1 end
@@ -62,17 +62,28 @@ verifier(n == 3, "trois arènes différentes")
 verifier(vu("CHAMPION") and stats.coupes == 1 and Profil.donnees(J).coffres.Arene == coffres + 1, "la Coupe est gagnée : un coffre")
 verifier(vu("Coupe : +250") and J:GetAttribute("Coupe") == nil, "et 250 Éclats, affichés")
 verifier(forces[1] < forces[2] and forces[2] < forces[3], `des adversaires de plus en plus forts ({string.format("%.2f %.2f %.2f", forces[1], forces[2], forces[3])})`)
-F.cliquer("MENU") F.avancer(6) verifier(vu("LA COUPE   +120") and not vu("et un coffre"), "la deuxième du jour rapporte moins") photo("accueil_2")
+F.cliquer("MENU") F.avancer(6) verifier(vu("COUPE 1V1") and vu("120") and not vu("et un coffre"), "la deuxième du jour rapporte moins") photo("accueil_2")
 -- une défaite : c'est fini
-F.cliquer("LA COUPE") verifier(lancee() and config():GetAttribute("Coupe") == 1, "une nouvelle Coupe reprend au quart")
+F.cliquer("COUPE 1V1") verifier(lancee() and config():GetAttribute("Coupe") == 1, "une nouvelle Coupe reprend au quart")
 verifier(finir(false), "perdu") F.avancer(2) photo("perdu") verifier(vu("DÉFAITE") and vu("NOUVELLE COUPE") and J:GetAttribute("Coupe") == nil, "une défaite élimine")
 -- partir en plein match : éliminé aussi ; lancer un autre duel abandonne la Coupe
 F.cliquer("NOUVELLE COUPE") verifier(lancee(), "on recommence") F.avancer(1) F.dire(J, RS.Remotes.Duel, "quitter") F.avancer(1) verifier(J:GetAttribute("Coupe") == nil, "abandonner élimine")
-F.avancer(6) F.dire(J, RS.Remotes.Duel, "coupe") verifier(lancee(), "relancée") finir(true) F.avancer(8) verifier(J:GetAttribute("Coupe") == 2, "quart gagné")
+F.avancer(6) F.dire(J, RS.Remotes.Duel, "coupe", "1V1") verifier(lancee(), "relancée") finir(true) F.avancer(8) verifier(J:GetAttribute("Coupe") == 2, "quart gagné")
 F.cliquer("MENU") F.avancer(1) F.dire(J, RS.Remotes.Duel, "chercher", "1V1") verifier(lancee() and J:GetAttribute("Coupe") == nil and config():GetAttribute("Coupe") == nil and config():GetAttribute("Manches") == 5, "un autre duel abandonne la Coupe")
-F.dire(J, RS.Remotes.Duel, "coupe") F.avancer(1) verifier(config():GetAttribute("Coupe") == nil, "pas de Coupe pendant un duel")
+F.dire(J, RS.Remotes.Duel, "coupe", "1V1") F.avancer(1) verifier(config():GetAttribute("Coupe") == nil, "pas de Coupe pendant un duel")
+-- en 2V2, avec un bot dans son équipe ; et les demandes bizarres
+F.dire(J, RS.Remotes.Duel, "quitter") F.avancer(3)
+for _, x in { "3V3", 7, {} } do F.dire(J, RS.Remotes.Duel, "coupe", x) F.avancer(0.5) verifier(config() == nil, "mode inconnu refusé") end
+F.cliquer("COUPE 2V2") verifier(lancee() and config():GetAttribute("Mode") == "2V2" and config():GetAttribute("Coupe") == 1, "la Coupe existe aussi en 2V2") F.avancer(1.2) photo("vs_2v2")
+verifier(vu("La Coupe 2V2 : quart de finale"), "annoncée")
+while config() and config():GetAttribute("Etat") ~= "Fin" do
+	if config():GetAttribute("Etat") == "EnCours" then for _, b in Combattants.bots() do if b:GetAttribute("Duel") == config().Name and b:GetAttribute("Equipe") == 2 then Combat.infliger(b, 500, J, "Pulsar") end end end
+	F.avancer(0.2)
+end
+verifier(attendre(function() return vu("VICTOIRE") and vu("DEMI-FINALE") end, 20) and J:GetAttribute("CoupeMode") == "2V2", "quart gagné en 2V2")
+F.cliquer("DEMI-FINALE") verifier(lancee() and config():GetAttribute("Mode") == "2V2" and config():GetAttribute("Coupe") == 2, "la demi-finale reste en 2V2")
 verifier(parfaites[true] >= 4 and stats.manches_parfaites >= parfaites[true], `manches parfaites annoncées et comptées ({parfaites[true]}, puis {stats.manches_parfaites} au total)`)
-verifier(stats.tours_coupe == 4, "quatre tours gagnés en tout")
+verifier(stats.tours_coupe == 5, "cinq tours gagnés en tout")
 verifier(stats.coupes == 1, "une seule Coupe comptée")
 if ecrire then ecrire() end
 for i, e in F.erreurs do if type(i) == "number" then print("  💥 " .. e) rate += 1 end end
