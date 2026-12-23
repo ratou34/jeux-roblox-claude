@@ -35,6 +35,7 @@ type Duel = {
 	mode: Modes.ModeDuel,
 	carte: string,
 	arme: string?, -- tout le monde joue avec celle-là (nil : toutes les armes)
+	surprise: { string }?, -- arme surprise : une différente à chaque manche (celles qui restent à tirer)
 	config: Configuration,
 	arene: Chantier.Arene,
 	points: { Vector3 }, -- où les bots peuvent aller, et comment passer de l'un à l'autre
@@ -187,6 +188,31 @@ local function completer(d: Duel)
 	end
 end
 
+-- Arme surprise : la même pour tous, tirée au sort à chaque manche. Les quatre passent avant qu'une revienne.
+local function tirerSurprise(d: Duel)
+	local reste = d.surprise
+	if not reste then
+		return
+	end
+	if #reste == 0 then
+		for _, nom in Armes.ORDRE do
+			if nom ~= d.arme then -- jamais deux fois de suite la même
+				table.insert(reste, nom)
+			end
+		end
+	end
+	d.arme = table.remove(reste, math.random(#reste)) :: string
+	d.config:SetAttribute("Arme", d.arme)
+	for _, m in d.membres do
+		m.c:SetAttribute("ArmeImposee", d.arme)
+	end
+end
+
+-- Ce qui a été choisi dans le menu, pour la revanche et l'historique
+local function armeChoisie(d: Duel): string?
+	return if d.surprise then "Surprise" else d.arme
+end
+
 local function placer(d: Duel)
 	-- on change de côté à chaque manche
 	for equipe = 1, 2 do
@@ -244,6 +270,7 @@ end
 -- Joue une manche ; renvoie l'équipe qui la gagne (nil : égalité, on la rejoue)
 local function jouerManche(d: Duel, compte: number): number?
 	completer(d)
+	tirerSurprise(d)
 	placer(d)
 	d.fige = true
 	fairePlace(d)
@@ -340,7 +367,7 @@ local function proposerRevanche(d: Duel): boolean
 	if #equipes[1] == 0 or #equipes[2] == 0 then
 		return false -- (contre des bots, REJOUER suffit)
 	end
-	local r: Revanche = { mode = d.mode.id, arme = d.arme, equipes = equipes, joueurs = joueurs, oui = {}, limite = os.clock() + D.REVANCHE }
+	local r: Revanche = { mode = d.mode.id, arme = armeChoisie(d), equipes = equipes, joueurs = joueurs, oui = {}, limite = os.clock() + D.REVANCHE }
 	for _, j in joueurs do
 		revanches[j] = r
 	end
@@ -389,7 +416,7 @@ end
 
 local function noterDuel(d: Duel, m: Membre, victoire: boolean, variation: number)
 	Profil.noterDuel(m.c :: Player, {
-		mode = d.mode.id, carte = d.carte, arme = d.arme, victoire = victoire,
+		mode = d.mode.id, carte = d.carte, arme = armeChoisie(d), victoire = victoire,
 		pour = d.score[m.equipe], contre = d.score[3 - m.equipe], trophees = variation,
 		date = os.time(), bots = d.contreBots[m.equipe],
 	})
@@ -543,8 +570,10 @@ local function choisirCarte(voeux: { string }): string
 	return parmi[math.random(#parmi)]
 end
 
--- Lance un duel entre deux équipes de joueurs (complétées par des bots). `arme` : imposée à tous.
-function Duels.lancer(modeId: string, equipes: { { Player } }, voeux: { string }, arme: string?): boolean
+-- Lance un duel entre deux équipes de joueurs (complétées par des bots). `choix` : l'arme imposée à tous, ou "Surprise".
+function Duels.lancer(modeId: string, equipes: { { Player } }, voeux: { string }, choix: string?): boolean
+	local surprise = choix == "Surprise"
+	local arme = if surprise then nil else choix
 	local mode = Modes.duel[modeId]
 	local place = 1
 	while places[place] do
@@ -570,6 +599,7 @@ function Duels.lancer(modeId: string, equipes: { { Player } }, voeux: { string }
 	config:SetAttribute("NomCarte", infos.nom)
 	config:SetAttribute("Manches", mode.manches)
 	config:SetAttribute("Arme", arme)
+	config:SetAttribute("Surprise", surprise)
 	config:SetAttribute("Manche", 0)
 	config:SetAttribute("Score1", 0)
 	config:SetAttribute("Score2", 0)
@@ -588,7 +618,7 @@ function Duels.lancer(modeId: string, equipes: { { Player } }, voeux: { string }
 	end
 	local points = Bots.releverArene(arene.centre, arene.demi, arene.haut, arene.vide)
 	local d: Duel = {
-		id = id, place = place, mode = mode, carte = carte, arme = arme, config = config, arene = arene,
+		id = id, place = place, mode = mode, carte = carte, arme = arme, surprise = if surprise then table.clone(Armes.ORDRE) else nil, config = config, arene = arene,
 		points = points, chemins = Bots.relier(points),
 		membres = {}, partis = {}, score = { 0, 0 }, manche = 1, placement = {},
 		-- les bots s'adaptent au classement des joueurs
@@ -753,7 +783,7 @@ local function lancerRevanches()
 end
 
 local function uneArme(v: any): string?
-	return if typeof(v) == "string" and Armes.liste[v] then v else nil
+	return if typeof(v) == "string" and (Armes.liste[v] or v == "Surprise") then v else nil
 end
 
 local function chercher(joueur: Player, modeId: any, carte: any, arme: any)

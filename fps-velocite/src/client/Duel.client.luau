@@ -180,7 +180,7 @@ local function presenter()
 	end
 	local mode = Modes.duel[tostring(lire("Mode"))] or Modes.duel["1V1"]
 	titreCarte.Text = UI.majuscules(tostring(lire("NomCarte")))
-	titreMode.Text = `{mode.nom}, premier à {lire("Manches")} manches` .. (if armeImposee() then `, {armeImposee()} seulement` else "")
+	titreMode.Text = `{mode.nom}, premier à {lire("Manches")} manches` .. (if lire("Surprise") then ", arme surprise à chaque manche" elseif armeImposee() then `, {armeImposee()} seulement` else "")
 	local fin = os.clock() + 2
 	local nous, eux = equipes()
 	while (#nous < mode.equipe or #eux < mode.equipe) and os.clock() < fin and duel == d do
@@ -498,7 +498,7 @@ Remotes.Duel.OnClientEvent:Connect(function(quoi: any, a: any, b: any, c: any, e
 		local de = a :: Player
 		invitation = { de = de, fin = os.clock() + (tonumber(c) or 20) }
 		carteTexte.Text = if b == "2V2" then `{de.DisplayName} t'invite en 2V2` else `{de.DisplayName} te défie en 1V1`
-		invitationArme = if Armes.liste[tostring(e)] then `{Armes.liste[tostring(e)].affichage} seulement   ` else ""
+		invitationArme = if e == "Surprise" then "Arme surprise   " elseif Armes.liste[tostring(e)] then `{Armes.liste[tostring(e)].affichage} seulement   ` else ""
 		carte.Visible = true
 		Sons.jouer("serie", { groupe = "Interface" })
 	elseif quoi == "revanche" then
@@ -561,7 +561,9 @@ local function surEtat()
 				if dernier == 4 then
 					local but = tonumber(lire("Manches")) or 5
 					local nous, eux = score(true), score(false)
-					annoncer(`MANCHE {lire("Manche")}`, if nous == but - 1 and eux == but - 1 then "La dernière : tout se joue maintenant" elseif nous == but - 1 then "Gagne celle-ci et c'est fini" elseif eux == but - 1 then "Tu n'as plus le droit à l'erreur" else nil, UI.BLANC, 2)
+					local enjeu = if nous == but - 1 and eux == but - 1 then "La dernière : tout se joue maintenant" elseif nous == but - 1 then "Gagne celle-ci et c'est fini" elseif eux == but - 1 then "Tu n'as plus le droit à l'erreur" else nil
+					local surprise = if lire("Surprise") then armeImposee() else nil
+					annoncer(if surprise then `MANCHE {lire("Manche")} : {surprise}` else `MANCHE {lire("Manche")}`, enjeu, UI.BLANC, 2)
 				end
 				dernier = n
 				if Etat.compter then

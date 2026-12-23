@@ -12,6 +12,7 @@ date du 23 décembre, 4 h 08 (UTC), soit environ 6 heures de travail.
 - **3 objets de saison** qui ne s'achètent pas : l'élimination Sacre (rang Or), la corde Branche d'or (Platine) et la traînée Lauriers (Diamant).
 - On peut défier un ami, demander une **revanche**, et montrer un ennemi à son coéquipier (touche F).
 - On peut imposer **une arme à tout le monde** : duel au sniper, au fusil à pompe…
+- Ou une **arme surprise** : elle change à chaque manche, la même pour tous.
 - À la fin, on revoit **l'action finale au ralenti**.
 - Le profil montre ton rang et tes **8 derniers duels**.
 - Ta **série de victoires** s'affiche avant et après chaque duel.

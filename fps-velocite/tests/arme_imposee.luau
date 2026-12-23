@@ -59,6 +59,35 @@ F.dire(J, RS.Remotes.Duel, "quitter") F.avancer(9)
 F.dire(J, RS.Remotes.Duel, "chercher", "1V1", nil, "Bazooka") F.dire(B, RS.Remotes.Duel, "chercher", "1V1", nil, { 1 }) F.avancer(1.5)
 verifier(config() ~= nil and config():GetAttribute("Arme") == nil, "une arme inventée est ignorée")
 
+print("L'arme surprise")
+F.dire(J, RS.Remotes.Duel, "quitter") F.avancer(9)
+DuelLocal.choisirArme("Surprise") F.avancer(0.3) photo("choix_surprise")
+verifier(DuelLocal.arme == "Surprise", "on la choisit dans le menu")
+F.dire(J, RS.Remotes.Duel, "chercher", "1V1", nil, "Surprise") F.dire(B, RS.Remotes.Duel, "chercher", "1V1", nil, "Surprise") F.avancer(1.5)
+verifier(config() ~= nil and J:GetAttribute("Duel") == B:GetAttribute("Duel") and config():GetAttribute("Surprise") == true, "le même choix : duel à arme surprise")
+verifier(vu("arme surprise à chaque manche"), "la présentation le dit")
+local vues, avant, pareil, main = {}, nil, true, true
+for manche = 1, 6 do
+	-- (chacun gagne à son tour : le duel dure plus que les quatre armes)
+	if not attendre("EnCours", 14) then break end F.avancer(0.3)
+	local arme = config():GetAttribute("Arme")
+	if manche == 1 then photo("surprise") end
+	pareil = pareil and arme ~= avant
+	main = main and Combat.arme(J) == arme and Combat.arme(B) == arme and Etat.arme == arme
+	if manche <= 4 then vues[arme] = true end
+	avant = arme
+	local mort = if manche % 2 == 0 then J else B
+	local perso = Combattants.personnage(mort) perso.Humanoid.Health = 0
+	local t = F.horloge while etat() == "EnCours" and F.horloge - t < 5 do F.avancer(0.1) end
+	if manche == 1 then attendre("Depart", 10) F.avancer(0.6) photo("surprise_manche") end
+end
+local combien = 0 for _ in vues do combien += 1 end
+verifier(combien == 4, `les quatre armes passent en quatre manches ({combien})`)
+verifier(pareil, "jamais deux fois de suite la même")
+verifier(main, "les deux joueurs ont bien la même arme en main, chez eux et au serveur")
+F.dire(J, RS.Remotes.Duel, "quitter") F.avancer(9)
+verifier(J:GetAttribute("ArmeImposee") == nil, "après le duel, plus rien n'est imposé")
+
 if ecrire then ecrire() end
 for i, e in F.erreurs do if type(i) == "number" then print("💥", e) rate += 1 end end
 print(if rate == 0 then "OK" else rate .. " problèmes")

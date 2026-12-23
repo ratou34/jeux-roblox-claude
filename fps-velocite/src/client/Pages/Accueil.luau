@@ -31,6 +31,7 @@ local Accueil = {}
 local ASTUCES = {
 	"En 2V2, montre un ennemi à ton coéquipier avec F : même un bot t'écoute.",
 	"Un duel tout le monde au sniper ? Choisis l'arme imposée au-dessus des arènes.",
+	"Le « ? » à côté des armes : une arme surprise à chaque manche, la même pour tout le monde.",
 	"En duel, le soin est au centre : le prendre au bon moment fait gagner la manche.",
 	"En duel, on change de côté à chaque manche.",
 	"Un trampoline ou un mur te fait arriver par le haut : l'adversaire regarde rarement en l'air.",
@@ -213,21 +214,24 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 			message(`{ArenesDuel.liste[id].nom} : {ArenesDuel.liste[id].description}`)
 		end)
 	end
-	-- au-dessus, à droite : une arme imposée à tout le monde (ou toutes les armes)
+	-- au-dessus, à droite : une arme imposée à tout le monde, une surprise à chaque manche, ou toutes les armes
 	local choixArmes: { { nom: string?, fond: Frame } } = {}
-	for k = 1, #Armes.ORDRE + 1 do
-		local i = k - 1 -- (la première case : toutes les armes)
-		local nom: string? = Armes.ORDRE[i]
-		local fond = UI.cadre({ Name = "Arme_" .. (nom or "Toutes"), Size = UDim2.fromOffset(if nom then 56 else 70, 42), Position = UDim2.fromOffset(if nom then 832 + (i - 1) * 60 else 758, -48), BackgroundColor3 = UI.CLAIR }, vues.Duels)
+	for k = 1, #Armes.ORDRE + 2 do
+		local i = k - 1 -- (la première case : toutes les armes ; la dernière : la surprise)
+		local surprise = i > #Armes.ORDRE
+		local nom: string? = if surprise then "Surprise" else Armes.ORDRE[i]
+		local fond = UI.cadre({ Name = "Arme_" .. (nom or "Toutes"), Size = UDim2.fromOffset(if nom then 48 else 62, 42), Position = UDim2.fromOffset(if nom then 814 + (i - 1) * 52 else 748, -48), BackgroundColor3 = UI.CLAIR }, vues.Duels)
 		UI.arrondi(fond)
-		if nom then
-			Icones.carre(fond, nom, 42, UI.BLANC, UDim2.fromScale(0.5, 0.5), Vector2.new(0.5, 0.5))
+		if surprise then
+			UI.texte({ Size = UDim2.fromScale(1, 1), Text = "?", Font = UI.TITRE, TextSize = 28, TextXAlignment = Enum.TextXAlignment.Center }, fond)
+		elseif nom then
+			Icones.carre(fond, nom, 40, UI.BLANC, UDim2.fromScale(0.5, 0.5), Vector2.new(0.5, 0.5))
 		else
 			UI.texte({ Size = UDim2.fromScale(1, 1), Text = "Toutes", TextSize = 17, TextXAlignment = Enum.TextXAlignment.Center }, fond)
 		end
 		UI.zone(fond, function()
 			DuelLocal.choisirArme(nom)
-			message(if nom then `Duel {Armes.liste[nom].affichage} : tout le monde joue avec cette arme (contre un joueur, il faut qu'il ait choisi la même).` else "Duel avec toutes les armes.")
+			message(if surprise then "Arme surprise : à chaque manche, tout le monde reçoit la même arme, tirée au sort." elseif nom then `Duel {Armes.liste[nom].affichage} : tout le monde joue avec cette arme (contre un joueur, il faut qu'il ait choisi la même).` else "Duel avec toutes les armes.")
 		end)
 		table.insert(choixArmes, { nom = nom, fond = fond })
 	end

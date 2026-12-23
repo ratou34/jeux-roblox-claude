@@ -678,7 +678,7 @@ lune run tests/effets_skins.luau build/Velocite.rbxlx     # tous les effets de t
 | `stand.luau`              | le stand de tir : cibles, score, médaille, scores inventés refusés                |
 | `triche.luau`            | un tricheur envoie n'importe quoi au serveur : aucun dégât, aucun gain, pas de plantage |
 | `saisons.luau`           | fin de saison : cadeau unique, moitié des trophées, vieille sauvegarde, absence, mois qui change en plein jeu |
-| `arme_imposee.luau`       | duel à arme imposée : menu, triche refusée, bots, défi, retour à son arme         |
+| `arme_imposee.luau`       | duel à arme imposée ou surprise : menu, triche refusée, bots, défi, retour à son arme |
 | `classement.luau`         | le classement mondial : lecture, tri, envoi des trophées                          |
 | `arenes_duel.luau`        | arènes équitables, départs cachés, trampolines dégagés                            |
 | `bots_duel.luau`          | des bots se battent dans une arène : ils se trouvent et finissent les manches     |

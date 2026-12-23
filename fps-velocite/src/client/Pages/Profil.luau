@@ -82,7 +82,7 @@ function Profil.creer(parent: Frame, aller: (string, any?) -> ())
 			UI.cadre({ Size = UDim2.new(0, 5, 1, 0), BackgroundColor3 = couleur }, l)
 			UI.texte({ Size = UDim2.new(0, 90, 1, 0), Position = UDim2.fromOffset(22, 0), Text = `{h.pour} – {h.contre}`, Font = UI.TITRE, TextSize = 34 }, l)
 			UI.texte({ Size = UDim2.new(1, -310, 0, 24), Position = UDim2.new(0, 124, 0.5, -24), Text = `{h.mode}  {if arene then arene.nom else h.carte}`, TextSize = 20, TextTruncate = Enum.TextTruncate.AtEnd }, l)
-			UI.texte({ Size = UDim2.new(1, -310, 0, 20), Position = UDim2.new(0, 124, 0.5, 2), Text = (if h.bots then "Contre des bots" else "Contre des joueurs") .. (if arme then `, {arme.affichage} seulement` else ""), Font = UI.TEXTE, TextSize = 16, TextColor3 = UI.GRIS, TextTruncate = Enum.TextTruncate.AtEnd }, l)
+			UI.texte({ Size = UDim2.new(1, -310, 0, 20), Position = UDim2.new(0, 124, 0.5, 2), Text = (if h.bots then "Contre des bots" else "Contre des joueurs") .. (if h.arme == "Surprise" then ", arme surprise" elseif arme then `, {arme.affichage} seulement` else ""), Font = UI.TEXTE, TextSize = 16, TextColor3 = UI.GRIS, TextTruncate = Enum.TextTruncate.AtEnd }, l)
 			UI.texte({ Size = UDim2.fromOffset(160, 24), Position = UDim2.new(1, -18, 0.5, -24), AnchorPoint = Vector2.new(1, 0), Text = `{if h.trophees >= 0 then "+" else ""}{h.trophees} trophées`, TextSize = 19, TextColor3 = couleur, TextXAlignment = Enum.TextXAlignment.Right }, l)
 			UI.texte({ Size = UDim2.fromOffset(160, 20), Position = UDim2.new(1, -18, 0.5, 2), AnchorPoint = Vector2.new(1, 0), Text = ilYA(h.date), Font = UI.TEXTE, TextSize = 16, TextColor3 = UI.GRIS, TextXAlignment = Enum.TextXAlignment.Right }, l)
 		end

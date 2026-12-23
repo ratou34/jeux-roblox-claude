@@ -132,6 +132,9 @@
   visé, seulement si l'on bouge, et n'attire jamais la visée. Mesuré : écart moyen de 3,8° au lieu de 6,2° (un cône de 5° ne servait
   presque à rien, 8° gardé). Vibrations au tir, aux dégâts, à l'élimination et au dash (`Vibrations.luau`). Trois réglages liés.
   Nouveau test `tests/manette.luau` ; mouvement 10/10 et trois parcours OK. À sentir avec une vraie manette.
+- **4 h 58** : suite complète sur la version « petits textes » : 51/51. Nouvelle option de duel, l'**arme surprise** (case « ? » à côté
+  des armes) : à chaque manche, tout le monde reçoit la même arme, tirée au sort ; les quatre passent avant qu'une revienne. Marche en file,
+  en défi et en revanche. 7 vérifications de plus dans `tests/arme_imposee.luau`. Duels, triche, saisons, économie : OK.
 - **Poids des cartes** : compté sur les vrais modèles (Temple 1,55 million de triangles, Toits 1,5). Presque tout vient
   des façades répétées. Pas touché : il faudrait réimporter des modèles, et le gain ne se mesure que dans Studio.
 
