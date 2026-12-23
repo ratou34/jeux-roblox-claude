@@ -159,6 +159,7 @@ verifier(RS:GetAttribute("Carte") == choix[1], `la carte {choix[1]} est chargée
 verifier(not contient("PROCHAINE PARTIE"), "le bilan se referme")
 F.avancer(3)
 F.touche("Semicolon") F.avancer(1) photo("22_menu_en_jeu")
+F.cliquer("GRANDES ARÈNES") F.avancer(0.3)
 F.cliquer(RS:GetAttribute("CarteNom_" .. (if RS:GetAttribute("Carte") == "Forge" then "Neon" else "Forge"))) F.avancer(8)
 verifier(RS:GetAttribute("Carte") ~= choix[1], `changement de carte tout seul : {RS:GetAttribute("Carte")}`)
 

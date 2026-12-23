@@ -670,6 +670,15 @@ Remotes.Elimination.OnClientEvent:Connect(function(info: any)
 	end
 end)
 
+-- un duel commence ou finit : les éliminations d'avant ne concernent plus cet endroit
+joueur:GetAttributeChangedSignal("Duel"):Connect(function()
+	for _, ligne in fil:GetChildren() do
+		if ligne:IsA("GuiObject") then
+			ligne:Destroy()
+		end
+	end
+end)
+
 --------------------------------------------------------------------------------
 -- Mise à jour à chaque image
 --------------------------------------------------------------------------------
