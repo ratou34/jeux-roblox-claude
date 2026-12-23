@@ -1,6 +1,7 @@
 -- ⚔️ Les duels de bout en bout : chercher, manches, score, mort subite, victoire, trophées, abandon, défi entre amis, 2V2.
 --   lune run tests/duels.luau build/Velocite.rbxlx [fichier.json des écrans | -] [1v1|2v2|amis]
 local process = require("@lune/process")
+local roblox = require("@lune/roblox")
 local Faux = require("./faux_roblox")
 local F = Faux.creer(process.args[1])
 local photo, ecrire = require("./photo")(F, if process.args[2] ~= "-" then process.args[2] else nil)
@@ -30,7 +31,7 @@ F.cliquer("Face à face") F.avancer(0.3)
 verifier(vu("Recherche d'un 1V1"), "la recherche s'affiche") photo("recherche")
 F.cliquer("ANNULER") F.avancer(0.3) verifier(not vu("Recherche d'un"), "on peut annuler")
 F.avancer(4) verifier(J:GetAttribute("Duel") == nil, "annulé : pas de duel")
-Profil.fixer(J, "serie_duels", 3) Profil.record(J, "meilleure_serie_duels", 3) Profil.envoyer(J) -- déjà trois victoires
+Profil.fixer(J, "serie_duels", 3) Profil.record(J, "meilleure_serie_duels", 3) Profil.fixer(J, "duel_tirs", 100) Profil.fixer(J, "duel_touches", 33) Profil.envoyer(J) -- déjà trois victoires, et 33 % de précision
 F.cliquer("Ruelle") F.cliquer("Face à face") F.avancer(3.2)
 verifier(J:GetAttribute("Duel") ~= nil and config():GetAttribute("Carte") == "Ruelle", "le duel démarre dans l'arène choisie")
 F.avancer(1.2) photo("presentation")
@@ -51,6 +52,18 @@ if not F.ignorer then verifier(ws:FindFirstChild("Arene") == nil and #ws.Duels:G
 verifier(vu("Manche 1") and not vu("Premier à 25"), "l'affichage du duel remplace celui de la mêlée")
 verifier(game == nil and F.service("Lighting"):FindFirstChild("Brume").Density == config():FindFirstChild("Brume"):GetAttribute("Density"), "la lumière de l'arène est appliquée")
 local avant = Profil.donnees(J).stats.elims or 0
+-- la visée se compte tir par tir (les tirs du test ci-dessous n'ont rien touché d'autre)
+do
+	local v, R, tete = Combat.visee(J), RS.Remotes, J.Character.Head
+	local perso = Combattants.personnage(lui)
+	local function tirer(p) perso.Humanoid.Health = 100 F.avancer(0.3) F.dire(J, R.Tirer, "Pulsar", tete.Position, { { d = perso.Head.Position - tete.Position, p = p, x = p and p.Position } }) end
+	v.tirs, v.touches, v.tetes = 0, 0, 0
+	perso:PivotTo(J.Character.HumanoidRootPart.CFrame * roblox.CFrame.new(0, 0, -9))
+	tirer(perso.HumanoidRootPart) tirer(perso.HumanoidRootPart) tirer(perso.Head) tirer(nil)
+	verifier(v.tirs == 4 and v.touches == 3 and v.tetes == 1, `4 tirs, 3 touchés dont 1 dans la tête (compté : {v.tirs}, {v.touches}, {v.tetes})`)
+	v.tirs, v.touches, v.tetes = 21, 6, 1
+	perso.Humanoid.Health = 100
+end
 tuer(lui, J) F.avancer(0.3)
 verifier(etat() == "FinManche" and config():GetAttribute("Score1") == 1, "éliminer l'adversaire gagne la manche") verifier(vu("MANCHE GAGNÉE"), "c'est annoncé") photo("manche_gagnee")
 verifier((Profil.donnees(J).stats.elims or 0) == avant + 1, "l'élimination est comptée")
@@ -77,6 +90,7 @@ F.avancer(1) photo("action_finale_2") F.avancer(0.9) photo("action_finale_3") F.
 local s = Profil.donnees(J).stats
 verifier(vu("VICTOIRE") and vu("REJOUER") and vu("Bronze") or vu("BRONZE"), "l'écran de fin s'affiche")
 verifier(s.serie_duels == 4 and vu("4 victoires d'affilée : ton record !"), "la série continue, et c'est un record")
+verifier(vu("Précision") and vu("29 %") and vu("17 %") and vu("33 %") and s.duel_tirs == 121 and s.duel_touches == 39, `la visée du duel est affichée, et comparée à d'habitude ({s.duel_touches} sur {s.duel_tirs} en tout)`)
 verifier(s.duels == 1 and s.duels_gagnes == 1 and s.gagnes_1V1 == 1 and (s.trophees or 0) > 0 and s.manches == 5, `trophées : {s.trophees}, manches : {s.manches}`)
 verifier(J:GetAttribute("Trophees") == s.trophees, "les trophées sont visibles des autres")
 F.avancer(3)

@@ -274,6 +274,24 @@ local function estTete(perso: Model, cible: BasePart): boolean
 	return cible.Parent ~= nil and cible.Parent:IsA("Accessory") and tete ~= nil and cible.Position.Y > tete.Position.Y - 0.3
 end
 
+-- La visée de chacun : tirs partis, tirs qui ont touché un adversaire, dont dans la tête.
+-- (une seule fois par tir, même au fusil à pompe ; gardé ici, sans rien envoyer aux joueurs)
+export type Visee = { tirs: number, touches: number, tetes: number }
+local visees: { [Combattant]: Visee } = {}
+
+function Combat.visee(c: Combattant): Visee
+	local v = visees[c]
+	if not v then
+		v = { tirs = 0, touches = 0, tetes = 0 }
+		visees[c] = v
+	end
+	return v
+end
+
+function Combat.remettreVisee(c: Combattant)
+	visees[c] = nil
+end
+
 local function tirerBalles(tireur: Combattant, arme: Armes.Arme, origine: Vector3, impacts: any)
 	if typeof(impacts) ~= "table" then
 		return
@@ -303,11 +321,17 @@ local function tirerBalles(tireur: Combattant, arme: Armes.Arme, origine: Vector
 			end
 		end
 	end
+	local visee = Combat.visee(tireur)
+	visee.tirs += 1
+	local touche, dansLaTete = false, false
 	for victime, cumul in total do
+		touche, dansLaTete = true, dansLaTete or cumul.tete
 		Combat.infliger(victime, cumul.degats, tireur, arme.nom, origine, cumul.tete)
 		local humVictime = vivant(Combattants.personnage(victime))
 		envoyer(Remotes.Touche, tireur, math.floor(cumul.degats + 0.5), cumul.tete, humVictime == nil)
 	end
+	visee.touches += if touche then 1 else 0
+	visee.tetes += if dansLaTete then 1 else 0
 	diffuser(Remotes.EffetTir, tireur, tireur, arme.nom, origine, fins)
 end
 
@@ -319,6 +343,8 @@ local function exploser(tireur: Combattant, arme: Armes.Arme, centre: Vector3, s
 	local rayon = arme.rayonExplosion or 12
 	diffuser(Remotes.Explosion, tireur, centre, rayon, skin)
 	majFiltreDecor()
+	local visee = Combat.visee(tireur)
+	local compte = false
 	for _, joueur in Combattants.autour(tireur) do
 		local persoTouche = Combattants.personnage(joueur)
 		local hum, racine = vivant(persoTouche)
@@ -338,6 +364,10 @@ local function exploser(tireur: Combattant, arme: Armes.Arme, centre: Vector3, s
 						Combat.infliger(joueur, degats, tireur, arme.nom, centre)
 					end
 					if touche and joueur ~= tireur then
+						if not compte then
+							compte = true
+							visee.touches += 1
+						end
 						envoyer(Remotes.Touche, tireur, math.floor(degats + 0.5), false, hum.Health <= 0)
 					end
 					-- Le souffle : appliqué par le joueur lui-même (c'est lui qui contrôle son personnage).
@@ -360,6 +390,7 @@ local function tirerRoquette(tireur: Combattant, arme: Armes.Arme, origine: Vect
 		return
 	end
 	direction = direction.Unit
+	Combat.visee(tireur).tirs += 1
 	local effets = workspace:FindFirstChild("Effets") or workspace
 	local skin = Assembleur.skinValide(tireur:GetAttribute("Skin_" .. arme.nom))
 	local modele = Assembleur.construire("Roquette", { ancre = true, collisions = false })
@@ -559,6 +590,7 @@ function Combat.oublier(c: Combattant)
 	agressions[c] = nil
 	derniersDegats[c] = nil
 	contributions[c] = nil
+	visees[c] = nil
 end
 
 -- Est-il en l'air ? (pour les défis)

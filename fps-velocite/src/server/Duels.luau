@@ -440,6 +440,13 @@ local function resultat(d: Duel, gagnant: number, parAbandon: boolean)
 		Profil.fixer(joueur, "trophees", apres)
 		Profil.record(joueur, "record_trophees", apres)
 		noterDuel(d, m, victoire, variations[m])
+		-- sa visée pendant ce duel, et sa moyenne d'avant (dès qu'il a tiré assez pour qu'elle veuille dire quelque chose)
+		local visee = Combat.visee(joueur)
+		local tirsAvant, touchesAvant = stats.duel_tirs or 0, stats.duel_touches or 0
+		if visee.tirs > 0 then
+			Profil.compter(joueur, "duel_tirs", visee.tirs)
+			Profil.compter(joueur, "duel_touches", visee.touches)
+		end
 		local nouveauxRangs = Profil.recompenserRangs(joueur)
 		Profil.envoyer(joueur)
 		Remotes.Duel:FireClient(joueur, "resultat", {
@@ -453,6 +460,7 @@ local function resultat(d: Duel, gagnant: number, parAbandon: boolean)
 			eclats = m.eclats,
 			avant = avant,
 			apres = apres,
+			visee = { tirs = visee.tirs, touches = visee.touches, tetes = visee.tetes, moyenne = if tirsAvant >= 40 then touchesAvant / tirsAvant else nil },
 			serie = if victoire then serieAvant + 1 else serieAvant, -- (perdu : la série qui vient de s'arrêter)
 			serieRecord = stats.meilleure_serie_duels or 0,
 			lignes = lignes,
@@ -601,6 +609,7 @@ function Duels.lancer(modeId: string, equipes: { { Player } }, voeux: { string }
 			for _, nom in { "Assists", "Tetes", "Degats", "Points" } do
 				j:SetAttribute(nom, 0)
 			end
+			Combat.remettreVisee(j)
 			j:SetAttribute("Equipe", e)
 			j:SetAttribute("ArmeImposee", arme)
 			j:SetAttribute("Duel", id)

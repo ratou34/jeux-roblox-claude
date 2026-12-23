@@ -107,7 +107,10 @@ function Profil.creer(parent: Frame, aller: (string, any?) -> ())
 		{ nom = "Record de trophées", icone = "medaille", lire = brut("record_trophees") },
 		{ nom = "Duels gagnés d'affilée", icone = "record", lire = brut("meilleure_serie_duels") },
 		{ nom = "Victoires en grande arène", icone = "victoire", lire = brut("victoires") },
-		{ nom = "Podiums", icone = "scores", lire = brut("podiums") },
+		{ nom = "Précision en duel", icone = "arsenal", lire = function()
+			local tirs = d.stats.duel_tirs or 0
+			return if tirs > 0 then `{math.floor((d.stats.duel_touches or 0) / tirs * 100 + 0.5)} %` else "—"
+		end },
 		{ nom = "Parties jouées", icone = "parties", lire = brut("parties") },
 		{ nom = "Minutes de jeu", icone = "temps", lire = brut("minutes") },
 		{ nom = "Meilleure série", icone = "serie", lire = brut("meilleure_serie") },

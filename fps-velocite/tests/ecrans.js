@@ -37,7 +37,7 @@ function dessiner(ecrans, W, H, polices, images, fond) {
       sp.style.justifyContent = { Left: 'flex-start', Right: 'flex-end', Center: 'center' }[o.TextXAlignment || 'Center'];
       sp.style.textAlign = (o.TextXAlignment || 'Center').toLowerCase();
       sp.style.alignItems = { Top: 'flex-start', Bottom: 'flex-end', Center: 'center' }[o.TextYAlignment || 'Center'];
-      const inn = document.createElement('span'); if (o.RichText) inn.innerHTML = o.Text; else inn.textContent = o.Text;
+      const inn = document.createElement('span'); if (o.RichText) inn.innerHTML = o.Text.replace(/<font ([^>]*?)size="(\d+)"/g, (_, avant, t) => `<font ${avant}style="font-size:${t * (F ? 0.853 : 0.8)}px"`); else inn.textContent = o.Text;
       inn.style.flexShrink = 0; if (o.TextWrapped) inn.style.maxWidth = '100%';
       if (deg) { inn.style.backgroundImage = image({ c: o.TextColor3, t: 0 }); inn.style.webkitBackgroundClip = 'text'; inn.style.color = 'transparent'; }
       sp.appendChild(inn); d.appendChild(sp);

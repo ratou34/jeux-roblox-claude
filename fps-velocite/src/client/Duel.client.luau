@@ -273,6 +273,31 @@ for _, c in COLONNES do
 end
 local lignes = UI.boite({ Size = UDim2.new(1, 0, 1, -34), Position = UDim2.fromOffset(0, 34) }, tableau)
 
+-- dessous : sa visée, comparée à d'habitude
+local blocVisee = UI.panneau({ Size = UDim2.new(0.58, -120, 0, 92), Position = UDim2.new(0.42, 40, 0, 634) }, racineFin)
+local viseeValeurs: { TextLabel } = {}
+for i, nom in { "Précision", "D'habitude", "Dans la tête" } do
+	local c = UI.boite({ Size = UDim2.new(1 / 3, -24, 1, 0), Position = UDim2.new((i - 1) / 3, 24, 0, 0) }, blocVisee)
+	UI.texte({ Size = UDim2.new(1, 0, 0, 22), Position = UDim2.fromOffset(0, 12), Text = nom, Font = UI.TEXTE, TextSize = 18, TextColor3 = UI.GRIS }, c)
+	viseeValeurs[i] = UI.texte({ Size = UDim2.new(1, 0, 0, 44), Position = UDim2.fromOffset(0, 36), Font = UI.TITRE, TextSize = 40, RichText = true }, c)
+end
+
+local function montrerVisee(v: any)
+	local tirs, touches = tonumber(v and v.tirs) or 0, tonumber(v and v.touches) or 0
+	blocVisee.Visible = tirs > 0
+	if tirs == 0 then
+		return
+	end
+	local function pourcent(x: number): number
+		return math.floor(x * 100 + 0.5)
+	end
+	local moyenne = tonumber(v.moyenne)
+	local ecart = if moyenne then pourcent(touches / tirs) - pourcent(moyenne) else 0
+	viseeValeurs[1].Text = `{pourcent(touches / tirs)} %` .. (if ecart ~= 0 then `  <font size="24" color="{if ecart > 0 then "#5CC484" else "#9EA2A9"}">{if ecart > 0 then "+" else ""}{ecart}</font>` else "")
+	viseeValeurs[3].Text = if touches > 0 then `{pourcent((tonumber(v.tetes) or 0) / touches)} %` else "—"
+	viseeValeurs[2].Text = if moyenne then `{pourcent(moyenne)} %` else "—"
+end
+
 local function fermerFin()
 	Etat.resultatOuvert = false
 	ecranFin.Enabled = false
@@ -326,6 +351,7 @@ local function montrerFin(r: any)
 	finSous.Text = `{mode.nom}, {CartesUI.nom(tostring(r.carte))}` .. (if r.abandon then (if victoire then " : l'adversaire a quitté" else " : abandon") else "")
 	finScore.Text = `{r.pour}<font color="#9EA2A9"> – </font>{r.contre}`
 	placerBoutons(r.revanche == true, mode.nom)
+	montrerVisee(r.visee)
 	UI.vider(lignes)
 	local ordre: { any } = {}
 	for _, l in r.lignes or {} do
@@ -337,6 +363,7 @@ local function montrerFin(r: any)
 		end
 		return a.elims > b.elims
 	end)
+	blocVisee.Position = UDim2.new(0.42, 40, 0, if #ordre > 2 then 634 else 528) -- juste sous le tableau
 	for i, l in ordre do
 		local allie = l.equipe == r.equipe
 		local h = 62

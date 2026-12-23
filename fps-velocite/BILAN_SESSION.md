@@ -15,6 +15,7 @@ date du 23 décembre, 4 h 08 (UTC), soit environ 6 heures de travail.
 - À la fin, on revoit **l'action finale au ralenti**.
 - Le profil montre ton rang et tes **8 derniers duels**.
 - Ta **série de victoires** s'affiche avant et après chaque duel.
+- L'écran de fin montre ta **précision**, comparée à d'habitude, et ta part de tirs dans la tête.
 - S'il n'y a personne, un bot de ton niveau prend la place.
 
 **La grande arène**
