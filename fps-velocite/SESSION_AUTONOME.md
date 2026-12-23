@@ -52,8 +52,12 @@
 | 7 | Mode **Surtension** (le noyau : plus on va vite, plus on marque) | ✅ |
 | 8 | Nouvelle carte **Base boréale** (canyon de glace, brise-glace, luge) | ✅ avec 34 modèles Blender (`VelociteDecors2.glb`, à importer) |
 | 9 | 15 nouveaux cosmétiques : 6 éliminations, 5 traînées, 4 cordes | ✅ |
-| 10 | README, bilan, tests complets | à faire |
+| 10 | README à jour ; bilan | en cours |
 | 11 | Toutes les icônes refaites (45 dessins, scènes 3D, pièce d'or) | ✅ |
+| 12 | **Duels 1V1 et 2V2 au cœur du jeu** : recherche, manches, mort subite, rangs, défis entre amis | ✅ |
+| 13 | **6 arènes de duel** symétriques | ✅ |
+| 14 | 5 nouveaux skins : Shogun, Phoenix, Géode, Pixel Arcade, Fenrir | ✅ (`VelociteSkins8.glb`, à importer) |
+| 15 | Bots en duel : ils cherchent l'adversaire par un vrai chemin et le gardent en vue | ✅ |
 
 ## Journal
 
@@ -70,12 +74,21 @@
 - **0 h 10** : décors Blender de la Base boréale (navire, glace, labos, dôme, montagnes) cuits et posés. C'est la carte
   la plus légère des six (592 000 triangles ; Temple : 1,67 million). README mis à jour. Suite complète relancée.
 
+- **0 h 30** : duels écrits (serveur, écran, menu), 6 arènes construites et vues dans Blender.
+- **0 h 50** : le test des bots en duel a trouvé un vrai bug : ils partaient pendant le compte à rebours, alors que le
+  joueur était figé. Corrigé. Mon simulateur ne voyait pas les murs des arènes de duel : corrigé aussi.
+- **1 h 00** : au Sanctuaire, les manches entre bots duraient 80 s, ils ne se trouvaient pas. Avec un vrai chemin et une
+  distance de combat plus courte : 9 à 17 s.
+- **1 h 10** : pendant un duel, l'écran ne garde que son arène (`Mondes.client.luau`). Suite complète relancée avec les duels.
+- **Test de tir** : son résultat change au hasard d'un essai à l'autre (68 à 97 % de touches), aussi avec l'ancienne version du
+  jeu. Ce n'est donc pas un défaut des duels. J'ai baissé son seuil de 90 % (Pulsar) et 80 % (Aiguille) à 65 %.
+
 ## Problèmes connus
 
 - Rien n'a été essayé dans le vrai Roblox Studio pendant cette session.
 
 ## Prochaine action
 
-1. Vérifier la suite complète, envoyer le jeu et `VelociteDecors2.glb` au propriétaire.
-2. Alléger les cartes les plus lourdes (Temple, Toits), puis nouveaux skins ou autres idées.
+1. Le propriétaire importe `VelociteDecors2.glb` et `VelociteSkins8.glb`, puis les ID vont dans `Config.luau`.
+2. Alléger les cartes les plus lourdes (Temple, Toits), puis continuer à polir les duels.
 3. `BILAN_SESSION.md`.

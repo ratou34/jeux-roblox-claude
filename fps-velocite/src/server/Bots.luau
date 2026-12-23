@@ -43,6 +43,7 @@ type Cerveau = {
 	pisteActive: string,
 	niveau: number, -- 0 (débutant) à 1 (très bon)
 	points: { Vector3 }, -- les endroits où il peut aller
+	chemins: { { number } }?, -- en duel : de chaque endroit, ceux qu'on atteint directement
 	cible: Instance?,
 	vueDepuis: number, -- date où la cible est devenue visible
 	visible: boolean,
@@ -398,7 +399,7 @@ local function skinAuHasard(): string
 end
 
 -- `duel` : son duel, son équipe, son niveau et les endroits de son arène (sinon : la grande arène)
-export type PourDuel = { id: string, equipe: number, niveau: number, points: { Vector3 }, trophees: number }
+export type PourDuel = { id: string, equipe: number, niveau: number, points: { Vector3 }, chemins: { { number } }, trophees: number }
 
 function Bots.ajouter(duel: PourDuel?): Instance
 	local dossier = Combattants.dossierBots()
@@ -457,7 +458,7 @@ function Bots.ajouter(duel: PourDuel?): Instance
 	corps.Parent = bot
 	cerveaux[bot] = {
 		bot = bot, perso = nil, hum = nil, racine = nil, tete = nil, orientation = nil, pistes = {}, pisteActive = "",
-		niveau = if duel then duel.niveau else alea:NextNumber(), points = if duel then duel.points else points, cible = nil, vueDepuis = 0, visible = false, reaction = 0.5, objectif = nil, objectifJusqua = 0,
+		niveau = if duel then duel.niveau else alea:NextNumber(), points = if duel then duel.points else points, chemins = if duel then duel.chemins else nil, cible = nil, vueDepuis = 0, visible = false, reaction = 0.5, objectif = nil, objectifJusqua = 0,
 		bond = nil, rafaleJusqua = 0, pauseJusqua = 0, changementArme = 0, prochainePensee = 0, esquive = 1, immobile = 0, dernierePos = Vector3.zero,
 		elan = nil, elanJusqua = 0, prochainElan = 0, glisseJusqua = 0, vuLe = os.clock(),
 	}
@@ -589,6 +590,71 @@ local function calculerBond(a: Vector3, b: Vector3): Bond?
 	return nil
 end
 
+-- Relie les endroits d'une petite arène entre eux (en courant, ou d'un bond pour monter et descendre)
+function Bots.relier(liste: { Vector3 }): { { number } }
+	local chemins: { { number } } = {}
+	for i, a in liste do
+		local voisins: { number } = {}
+		for j, b in liste do
+			local d = b - a
+			local plat = Vector3.new(d.X, 0, d.Z).Magnitude
+			if i ~= j and plat < 15 and (cheminDirect(a, b) or (math.abs(d.Y) > 3 and math.abs(d.Y) < 40 and calculerBond(a, b) ~= nil)) then
+				table.insert(voisins, j)
+			end
+		end
+		chemins[i] = voisins
+	end
+	return chemins
+end
+
+-- Les endroits à traverser pour aller de `a` à `b` (nil : pas de chemin connu)
+local function trouverChemin(c: Cerveau, a: Vector3, b: Vector3): { Vector3 }?
+	local chemins = c.chemins
+	if not chemins then
+		return nil
+	end
+	local depart, arrivee, da, db = 0, 0, math.huge, math.huge
+	for i, p in c.points do
+		-- (un endroit à une autre hauteur est « plus loin » qu'il n'y paraît)
+		local ea, eb = p - a, p - b
+		local la, lb = ea.Magnitude + math.abs(ea.Y) * 2, eb.Magnitude + math.abs(eb.Y) * 2
+		if la < da and #chemins[i] > 0 then
+			depart, da = i, la
+		end
+		if lb < db then
+			arrivee, db = i, lb
+		end
+	end
+	if depart == 0 or arrivee == 0 then
+		return nil
+	end
+	-- en partant de l'arrivée ou du départ, c'est pareil : on avance en vagues jusqu'à la trouver
+	local avant: { [number]: number } = { [depart] = depart }
+	local file = { depart }
+	local tete = 1
+	while file[tete] and not avant[arrivee] do
+		local i = file[tete]
+		tete += 1
+		for _, j in chemins[i] do
+			if not avant[j] then
+				avant[j] = i
+				table.insert(file, j)
+			end
+		end
+	end
+	if not avant[arrivee] then
+		return nil
+	end
+	local route: { Vector3 } = {}
+	local i = arrivee
+	while i ~= depart do
+		table.insert(route, 1, c.points[i])
+		i = avant[i]
+	end
+	table.insert(route, 1, c.points[depart])
+	return route
+end
+
 local function bondir(c: Cerveau, bond: Bond)
 	c.bond = bond
 	if bond.corde then
@@ -648,6 +714,7 @@ local function choisirObjectif(c: Cerveau)
 	local perdu = os.clock() - c.vuLe
 	local enDuel = c.bot:GetAttribute("Duel") ~= nil
 	if enDuel then
+		ideale = math.min(ideale, 26) -- (les arènes sont petites)
 		if perdu > 3 then
 			ideale = math.max(6, ideale - (perdu - 3) * 8)
 		end
@@ -666,6 +733,29 @@ local function choisirObjectif(c: Cerveau)
 				if (p - ici).Magnitude < 60 and cheminDirect(ici, p) then
 					c.objectif = p
 					c.objectifJusqua = os.clock() + (p - ici).Magnitude / B.VITESSE + 1
+					return
+				end
+			end
+		end
+	end
+	-- l'ennemi se cache depuis un moment : on va le chercher, par le vrai chemin
+	if enDuel and not blesse and racineCible and perdu > 2 + (1 - c.niveau) * 3 then
+		local route = trouverChemin(c, ici, racineCible.Position)
+		if route then
+			-- le point le plus loin sur la route où l'on peut courir tout droit
+			for k = math.min(#route, 6), 1, -1 do
+				local p = route[k]
+				if (p - ici).Magnitude > 4 and cheminDirect(ici, p) then
+					c.objectif = p
+					c.objectifJusqua = os.clock() + (p - ici).Magnitude / B.VITESSE + 0.6
+					return
+				end
+			end
+			for k = math.min(#route, 3), 1, -1 do
+				local bond = if (route[k] - ici).Magnitude > 4 then calculerBond(ici, route[k]) else nil
+				if bond then
+					c.objectif = nil
+					bondir(c, bond)
 					return
 				end
 			end
@@ -693,6 +783,8 @@ local function choisirObjectif(c: Cerveau)
 			score += math.abs((p - racineCible.Position).Magnitude - ideale) * 0.6
 			if blesse and not workspace:Raycast(racineCible.Position, p - racineCible.Position, decor) then
 				score += 60 -- à découvert
+			elseif enDuel and not blesse and workspace:Raycast(racineCible.Position, p - racineCible.Position, decor) then
+				score += 30 -- on garde l'ennemi en vue
 			end
 		end
 		if score < meilleurScore and (not aPied or cheminDirect(ici, p)) then

@@ -35,7 +35,8 @@ type Duel = {
 	carte: string,
 	config: Configuration,
 	arene: Chantier.Arene,
-	points: { Vector3 },
+	points: { Vector3 }, -- où les bots peuvent aller, et comment passer de l'un à l'autre
+	chemins: { { number } },
 	membres: { Membre },
 	partis: { { [string]: any } }, -- ceux qui ont quitté avant la fin
 	score: { number },
@@ -177,7 +178,7 @@ local function completer(d: Duel)
 		end
 		for _ = n + 1, d.mode.equipe do
 			local niveau = math.clamp(d.niveauBots + (math.random() - 0.5) * 0.25, 0.05, 1)
-			local bot = Bots.ajouter({ id = d.id, equipe = equipe, niveau = niveau, points = d.points, trophees = math.floor(niveau * 1100) })
+			local bot = Bots.ajouter({ id = d.id, equipe = equipe, niveau = niveau, points = d.points, chemins = d.chemins, trophees = math.floor(niveau * 1100) })
 			table.insert(d.membres, { c = bot, equipe = equipe, humain = false, manches = 0, eclats = 0 })
 		end
 	end
@@ -491,7 +492,7 @@ function Duels.lancer(modeId: string, equipes: { { Player } }, voeux: { string }
 	Chantier.ecrireLumiere(carte, config)
 	config.Parent = dossierEtats
 
-	local arene = Chantier.construire(carte, place, dossierArenes)
+	local arene = Chantier.construire(carte, place, dossierArenes, id)
 	local niveau, nb = 0, 0
 	for _, equipe in equipes do
 		for _, j in equipe do
@@ -499,9 +500,10 @@ function Duels.lancer(modeId: string, equipes: { { Player } }, voeux: { string }
 			nb += 1
 		end
 	end
+	local points = Bots.releverArene(arene.centre, arene.demi, arene.haut, arene.vide)
 	local d: Duel = {
 		id = id, place = place, mode = mode, carte = carte, config = config, arene = arene,
-		points = Bots.releverArene(arene.centre, arene.demi, arene.haut, arene.vide),
+		points = points, chemins = Bots.relier(points),
 		membres = {}, partis = {}, score = { 0, 0 }, manche = 1, placement = {},
 		-- les bots s'adaptent au classement des joueurs
 		niveauBots = math.clamp(0.12 + niveau / math.max(1, nb) / 1300, 0.1, 1),

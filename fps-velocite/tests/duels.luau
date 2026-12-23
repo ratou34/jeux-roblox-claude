@@ -7,6 +7,9 @@ local photo, ecrire = require("./photo")(F, if process.args[2] ~= "-" then proce
 local rate = 0
 local function verifier(ok, quoi) print((if ok then "  ✅ " else "  ❌ ") .. quoi) if not ok then rate += 1 end end
 local function vu(t) return table.concat(F.textes(), "|"):find(t, 1, true) ~= nil end
+-- (Mondes range la grande arène sur l'écran du joueur ; ici serveur et écran partagent le même monde : avec un
+-- deuxième joueur dans la grande arène, il ne faut pas la lui enlever)
+if process.args[3] ~= "1v1" and process.args[3] ~= "2v2" then F.ignorer = { Mondes = true } end
 F.demarrerServeur() F.connecter() F.avancer(3)
 local RS, J, ws = F.service("ReplicatedStorage"), F.joueur, F.service("Workspace")
 local serveur = F.service("ServerScriptService").Serveur
@@ -42,6 +45,7 @@ Combat.infliger(lui, 50, J, "Pulsar") verifier(Combattants.personnage(lui).Human
 verifier(table.find(Combattants.classement(), J) == nil, "on n'est plus au classement de la grande arène")
 verifier(attendre("EnCours", 8), "la manche commence") F.avancer(0.2)
 verifier(not J.Character.HumanoidRootPart.Anchored and not Etat.fige, "on peut bouger") photo("manche")
+if not F.ignorer then verifier(ws:FindFirstChild("Arene") == nil and #ws.Duels:GetChildren() == 1, "la grande arène est rangée pendant le duel") end
 verifier(vu("Manche 1") and not vu("Premier à 25"), "l'affichage du duel remplace celui de la mêlée")
 verifier(game == nil and F.service("Lighting"):FindFirstChild("Brume").Density == config():FindFirstChild("Brume"):GetAttribute("Density"), "la lumière de l'arène est appliquée")
 local avant = Profil.donnees(J).stats.elims or 0
@@ -71,7 +75,7 @@ verifier(s.duels == 1 and s.duels_gagnes == 1 and s.gagnes_1V1 == 1 and (s.troph
 verifier(J:GetAttribute("Trophees") == s.trophees, "les trophées sont visibles des autres")
 F.avancer(3)
 verifier(J:GetAttribute("Duel") == nil and #RS.Duels:GetChildren() == 0 and #ws.Duels:GetChildren() == 0, "l'arène est rangée")
-verifier(Etat.duel == nil and Etat.menuPrincipal, "retour au menu")
+verifier(Etat.duel == nil and Etat.menuPrincipal, "retour au menu") verifier(ws:FindFirstChild("Arene") ~= nil, "la grande arène est de retour")
 verifier(ws.Gravity == RS:GetAttribute("Gravite"), "la gravité est rendue")
 local n = 0 for _, b in Combattants.bots() do if b:GetAttribute("Duel") then n += 1 end end
 verifier(n == 0, "les bots du duel sont partis")
@@ -117,7 +121,8 @@ attendre("EnCours", 10) F.avancer(0.2)
 -- Zed est dans la grande arène, avec des bots : aucun des deux mondes ne peut toucher l'autre
 verifier(D.Character ~= nil and #Combattants.classement() > 2, "la grande arène continue sans nous")
 local bouclier = D.Character:FindFirstChildOfClass("ForceField") if bouclier then bouclier:Destroy() end
-tuer(J, D) tuer(D, J) verifier(J.Character.Humanoid.Health == 100 and D.Character.Humanoid.Health == 100, "les deux mondes ne peuvent pas se toucher")
+local va, vb = J.Character.Humanoid.Health, D.Character.Humanoid.Health -- (les bots ont pu blesser Zed avant)
+tuer(J, D) tuer(D, J) verifier(va > 0 and vb > 0 and J.Character.Humanoid.Health == va and D.Character.Humanoid.Health == vb, "les deux mondes ne peuvent pas se toucher")
 local gagnes = Profil.donnees(J).stats.duels_gagnes or 0
 F.retirerJoueur(D) F.retirerJoueur(B) F.avancer(3) photo("abandon")
 verifier(vu("VICTOIRE") and vu("quitté"), "l'autre s'en va : on gagne") verifier(Profil.donnees(J).stats.duels_gagnes == gagnes + 1, "la victoire compte")

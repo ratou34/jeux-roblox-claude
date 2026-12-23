@@ -624,7 +624,7 @@ function Faux.creer(chemin)
 		sig(joueurs, "PlayerAdded"):tirer(J)
 		F.client = ps:FindFirstChild("Client")
 		for _, s in ps:GetDescendants() do
-			if donnees[s].classe == "LocalScript" then table.insert(F.fils, { nom = donnees[s].nom, fil = lancer(function() F.executerClient(s) end) }) end
+			if donnees[s].classe == "LocalScript" and not (F.ignorer and F.ignorer[donnees[s].nom]) then table.insert(F.fils, { nom = donnees[s].nom, fil = lancer(function() F.executerClient(s) end) }) end
 		end
 	end
 

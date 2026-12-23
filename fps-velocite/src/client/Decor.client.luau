@@ -7,11 +7,13 @@
 local CollectionService = game:GetService("CollectionService")
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
 local Sons = require(ReplicatedStorage.Shared.Sons)
 local Reglages = require(script.Parent.Reglages)
 
+local joueur = Players.LocalPlayer
 local camera = workspace.CurrentCamera
 
 type Mobile = { objet: PVInstance, base: CFrame, tourne: number, hauteur: number, vitesse: number, phase: number, vers: Vector3?, duree: number }
@@ -147,7 +149,9 @@ local function trierLumieres(oeil: Vector3)
 			table.clear(eteintes)
 		end
 	end
-	local arene: Instance? = workspace:FindFirstChild("Arene")
+	-- (en duel, les autres arènes sont rangées par Mondes.client.luau : il n'y a que la nôtre)
+	local duels = if joueur:GetAttribute("Duel") then workspace:FindFirstChild("Duels") else nil
+	local arene: Instance? = if duels then duels else workspace:FindFirstChild("Arene")
 	if not reduit or not arene then
 		return
 	end

@@ -167,13 +167,14 @@ function Chantier.emplacement(place: number): Vector3
 	return V(((place - 1) % 4 - 1.5) * 700, 0, 4000 + ((place - 1) // 4) * 700)
 end
 
-function Chantier.construire(id: string, place: number, parent: Instance): Arene
+function Chantier.construire(id: string, place: number, parent: Instance, duel: string?): Arene
 	local plan = Chantier.plan(id)
 	local infos = ArenesDuel.liste[id]
 	local centre = Chantier.emplacement(place)
 	local dossier = Instance.new("Folder")
 	dossier.Name = `Arene_{place}`
 	dossier:SetAttribute("Carte", id)
+	dossier:SetAttribute("Duel", duel) -- (les écrans des autres joueurs la rangent, voir Mondes.client.luau)
 	local kit = Kit.nouveau(dossier, infos.accent)
 	kit.repere = CFrame.new(centre)
 	kit.gravite = Parcours.GRAVITE

@@ -1,12 +1,13 @@
 # ⚡ VÉLOCITÉ (nom provisoire)
 
 Un **FPS Roblox basé sur le mouvement** : glissades, courses sur les murs, double saut, dash,
-grappin, escalade, frappe au sol, bunny hop et rocket jump, sur **6 cartes** où celui qui
-bouge le mieux gagne.
+grappin, escalade, frappe au sol, bunny hop et rocket jump. Celui qui bouge le mieux gagne.
 
-- **2 modes de jeu** : Mêlée, et Surtension (porte le noyau : plus tu vas vite, plus tu marques).
+- **Le cœur du jeu : les duels 1V1 et 2V2**, en 5 manches gagnantes, sur **6 petites arènes** faites pour ça, avec un
+  **rang** (de Bronze à Vélocité) et des trophées. On défie ses amis, ou on tombe sur un bot de son niveau.
+- **La grande arène** : 6 grandes cartes et 2 modes, Mêlée et Surtension (porte le noyau : plus tu vas vite, plus tu marques).
 - **Un centre d'entraînement** : un tutoriel et des parcours chronométrés avec médailles.
-- **27 skins par arme**, avec leurs sculptures 3D, leurs effets de tir et leur **aura** animée.
+- **32 skins par arme**, avec leurs sculptures 3D, leurs effets de tir et leur **aura** animée.
 - **Boutique, coffres, niveaux, défis du jour** : tout se gagne **en jouant** (pas d'argent réel).
 - **Des bots** complètent la partie quand il n'y a pas assez de joueurs.
 
@@ -99,7 +100,31 @@ qui rapportent des Éclats la première fois). Les temps sont dans `src/shared/P
 | 3. **Comète**   | lance-roquettes              | explosion, souffle qui projette (rocket jump !)    |
 | 4. **Aiguille** | fusil de précision (railgun) | 80 dégâts, tir dans la tête = élimination          |
 
-## La partie
+## Les duels
+
+- Dans le menu, **1V1** ou **2V2** lance la recherche. S'il n'y a personne après quelques secondes, des bots
+  de ton niveau prennent la place (ils rapportent moins).
+- Une **manche** se gagne en éliminant l'équipe d'en face : pas de réapparition, pas de protection. On change de côté à
+  chaque manche. Au bout d'une minute (1 min 15 en 2V2), c'est la **mort subite** : la vie de tout le monde descend.
+- **Premier à 5 manches** : la victoire donne des **trophées**, la défaite en retire. Les rangs sont dans `src/shared/Rangs.luau`.
+- **Défier un ami** : menu, onglet JOUEURS, « DÉFIER EN 1V1 » ou « ÉQUIPE 2V2 ». Il accepte avec Y, refuse avec N.
+- En 2V2, pas de tir ami : le coéquipier a un contour bleu qu'on voit à travers les murs. Éliminé, on regarde jouer son coéquipier.
+- Abandonner compte comme une défaite.
+
+| Arène de duel | Décor             | Le terrain                                                            |
+| ------------- | ----------------- | --------------------------------------------------------------------- |
+| Ruelle néon   | Arène Néon        | deux immeubles, une passerelle, des murs partout                      |
+| Terrasse      | Toits de Néo-Cité | deux toits face à face, une rue entre les deux                        |
+| Fournaise     | Forge infernale   | une enclume au centre, des colonnes de basalte autour                 |
+| Sas 7         | Station orbitale  | un quai de chargement dans l'espace, deux coursives                   |
+| Sanctuaire    | Temple perdu      | une pyramide, le soin au sommet                                       |
+| Crevasse      | Base boréale      | un couloir de glace étroit, un pont suspendu                          |
+
+Chaque arène est un fichier de `src/server/CartesDuel/`. On ne dessine qu'**une moitié** : l'autre est la même, tournée d'un
+demi-tour, donc c'est toujours équitable. Le déroulement est dans `src/server/Duels.luau`, les réglages dans `Config.DUEL`.
+Plusieurs duels peuvent se jouer en même temps ; chaque écran n'affiche que le sien (`src/client/Mondes.client.luau`).
+
+## La grande arène
 
 - Le jeu commence sur le **menu principal** (jouer, arsenal, boutique, coffres, profil, réglages),
   avec l'arme équipée au centre et le choix de l'arène en bas.
@@ -260,7 +285,7 @@ connecteurs, **écrans de munitions** lumineux, culasses visibles, canons cannel
 cellules d'énergie, modules laser, mires repliées, prises « neurales »… (19 000 à 25 000 triangles par arme,
 découpées en plusieurs meshes pour respecter la limite de Roblox).
 
-Chaque arme a **27 skins**, peints en procédural puis **cuits en textures PBR** (couleur, métal, rugosité,
+Chaque arme a **32 skins**, peints en procédural puis **cuits en textures PBR** (couleur, métal, rugosité,
 relief), avec leurs **sculptures 3D** (`blender/ornements.py`) : cornes, crânes, cristaux, fleurs, engrenages…
 
 | Rareté     | Skins                                                  |
@@ -269,8 +294,8 @@ relief), avec leurs **sculptures 3D** (`blender/ornements.py`) : cornes, crânes
 | Rare       | Fibre de carbone, Fuite toxique, Mur de rue            |
 | Épique     | Néon digital, Givre éternel, Circuit vivant            |
 | Légendaire | Or royal, Fleur de cerisier, Machine à vapeur          |
-| Mythique   | Dragon, Cosmos, Abysses, Candy Pop                     |
-| Ultime     | Infernal Wrath, Céleste, Frostbite, Cyber Core, Abyss Galaxy, Golden Sun, Toxic Mutation, Steampunk, Stormbreaker, Jade Serpent, Phantom Reaper |
+| Mythique   | Dragon, Cosmos, Abysses, Candy Pop, Pixel Arcade       |
+| Ultime     | Infernal Wrath, Céleste, Frostbite, Cyber Core, Abyss Galaxy, Golden Sun, Toxic Mutation, Steampunk, Stormbreaker, Jade Serpent, Phantom Reaper, Shogun, Phoenix, Géode, Fenrir |
 
 ![Les sculptures](blender/apercus/Planche_reliefs.jpg)
 
@@ -302,8 +327,13 @@ Comète, le mouvement de l'arme, ses lumières et la hauteur du son. Les autres 
 | Candy Pop        | sucette et bonbons                                       | taches de glaçage               | pluie de bonbons, anneaux arc-en-ciel  |
 | Jade Serpent     | serpent de lumière                                       | serpent et crocs d'or           | deux serpents géants                   |
 | Phantom Reaper   | coup de faux                                             | croix de faux, une âme s'envole | trois faux et des âmes                 |
+| Shogun           | deux coups de sabre                                      | croix de sabres et fleur        | trois sabres, une fleur géante         |
+| Phoenix          | deux ailes de feu                                        | ailes et flammes                | le phénix s'élève                      |
+| Géode            | couronne de cristaux                                     | le mur se fend d'or             | améthystes géantes                     |
+| Pixel Arcade     | cubes de couleur                                         | un cœur en gros pixels          | explosion en damier                    |
+| Fenrir           | trois griffures                                          | griffures et givre              | cercle de runes                        |
 
-Les dix derniers sont dans `src/client/StylesCollection.luau`. Les 11 autres skins ont aussi leurs effets (`src/client/StylesPlus.luau`). Le reste est dans `src/client/EffetsSkins.luau`.
+Les quinze derniers sont dans `src/client/StylesCollection.luau`. Les 11 autres skins ont aussi leurs effets (`src/client/StylesPlus.luau`). Le reste est dans `src/client/EffetsSkins.luau`.
 
 ### Les animations de recharge
 
@@ -351,9 +381,10 @@ Même méthode que pour les armes, avec six fichiers de plus :
 | `blender/export/VelociteSkins5.glb` | **Infernal Wrath** et les lunettes en rectangle                | `ID_SKINS[5]`        |
 | `blender/export/VelociteSkins6.glb` | Frostbite, Cyber Core, Abyss Galaxy, Golden Sun, Toxic Mutation | `ID_SKINS[6]`        |
 | `blender/export/VelociteSkins7.glb` | Steampunk, Stormbreaker, Candy Pop, Jade Serpent, Phantom Reaper | `ID_SKINS[7]`        |
+| `blender/export/VelociteSkins8.glb` | Shogun, Phoenix, Géode, Pixel Arcade, Fenrir                    | `ID_SKINS[8]`        |
 
 **Importer 3D** → clic droit sur le modèle → **Enregistrer sur Roblox** → copie l'ID dans
-`Config.ARMES_3D.ID_SKINS` (ou dans les attributs `IdSkins2` à `IdSkins7` de ReplicatedStorage).
+`Config.ARMES_3D.ID_SKINS` (ou dans les attributs `IdSkins2` à `IdSkins8` de ReplicatedStorage).
 
 > ✅ **Déjà fait** : `76772061929357`, `89293941951365`, `125704890052906`, `78193664100579`,
 > `130301752526858` et `107990179184664` sont dans `Config.luau`.
@@ -395,6 +426,16 @@ arme, et chaque skin décide de ses formes :
 | Candy Pop      | sucette et ourson                          | donuts, vermicelles, glaçage qui coule              |
 | Jade Serpent   | cobra au capuchon ouvert                   | son corps s'enroule le long du canon                |
 | Phantom Reaper | faucheur sous sa capuche, avec sa faux     | chaînes, lunes, voile de fantôme transparent        |
+
+![Les cinq derniers](blender/apercus/Planche_Collection2.jpg)
+
+| Skin (`blender/collection2.py`) | Sculpture centrale               | Autour                                       |
+| -------------- | ------------------------------------------ | --------------------------------------------------- |
+| Shogun         | masque de démon et sa barbe blanche        | laque rouge, fleurs de cerisier, sabres             |
+| Phoenix        | oiseau de feu aux ailes ouvertes           | plumes et flammes en or                             |
+| Géode          | roche ouverte pleine d'améthystes          | veines d'or, cristaux                               |
+| Pixel Arcade   | fantôme couronné sur l'écran d'une borne   | cœurs, pièces et cubes                              |
+| Fenrir         | loup sur un bouclier rond                  | bois, fer forgé, runes gelées, chaîne brisée        |
 
 Trois sortes de pièces : `Orne_…` (plein, texturé), `OrneLum_…` (néon) et `OrneVerre_…` (verre transparent, couleur
 `verre` du skin). Leurs auras sont volontairement légères et se coupent dans les réglages.
@@ -517,10 +558,11 @@ fps-velocite/
 │   ├── ornements.py            les sculptures 3D de chaque skin
 │   ├── infernal.py             le skin Infernal Wrath
 │   ├── collection.py           les dix skins de la collection (Frostbite… Phantom Reaper)
+│   ├── collection2.py          Shogun, Phoenix, Géode, Pixel Arcade, Fenrir
 │   ├── generer_decors.py       les décors 3D des cartes (textures cuites) → VelociteDecors.glb et VelociteDecors2.glb
 │   ├── decors_*.py             les modèles de chaque carte, et decors_outils.py (les formes de base)
 │   ├── generer_modeles.py      roquette, bras, arène et objets → FBX
-│   ├── export/                 VelociteArmes.glb, VelociteSkins2 à 7.glb, VelociteDecors.glb et 2, FBX, OBJ, .blend, textures des skins
+│   ├── export/                 VelociteArmes.glb, VelociteSkins2 à 8.glb, VelociteDecors.glb et 2, FBX, OBJ, .blend, textures des skins
 │   └── apercus/                rendus des modèles (armes/ : chaque arme dans chaque skin)
 ├── sons/
 │   ├── sources/                vrais enregistrements CC0 (voir SOURCES.md)
@@ -536,6 +578,8 @@ fps-velocite/
     │   ├── Ornements3D.luau     manifeste des sculptures (généré)
     │   ├── Modes.luau           les modes de jeu et leurs règles
     │   ├── Style.luau           les enchaînements de mouvements
+    │   ├── ArenesDuel.luau      le nom et les couleurs des arènes de duel
+    │   ├── Rangs.luau           les rangs et les trophées
     │   ├── Parcours.luau        les parcours d'entraînement : temps et médailles
     │   ├── Economie.luau        prix, raretés, coffres, offres et défis du jour, niveaux
     │   ├── Combattants.luau     joueurs et bots vus de la même façon
@@ -549,6 +593,9 @@ fps-velocite/
     │   ├── Cartes/              les 6 cartes, et Kit.luau (les briques communes)
     │   ├── Decors.luau          range les décors 3D importés et les pose sur les cartes
     │   ├── Bots.luau            les bots : chemins, combat
+    │   ├── Duels.luau           les duels : recherche, invitations, manches, trophées
+    │   ├── ChantierDuel.luau    les outils pour construire une arène de duel
+    │   ├── CartesDuel/          les 6 arènes de duel
     │   ├── Surtension.luau      le noyau : qui le porte, les points
     │   ├── Entrainement.luau    construit les parcours et vérifie les temps
     │   ├── Combat.luau          tirs vérifiés (anti-triche), roquettes, dégâts, sons des mouvements
@@ -561,6 +608,10 @@ fps-velocite/
     │   ├── HUD.client.luau          l'affichage pendant la partie
     │   ├── Bilan.client.luau        résultats, classement et vote
     │   ├── Entrainement.client.luau le tutoriel et le chronomètre
+    │   ├── Duel.client.luau        le duel à l'écran : présentation, score, résultat, invitations
+    │   ├── DuelLocal.luau          lancer une recherche, défier un ami
+    │   ├── RangUI.luau             les blasons des rangs
+    │   ├── Mondes.client.luau      range les arènes où l'on n'est pas
     │   ├── Surtension.client.luau   le noyau à l'écran
     │   ├── Tactile.client.luau      les boutons du téléphone
     │   ├── Entrees.luau             le nom des touches (clavier, manette ou tactile)
@@ -603,6 +654,9 @@ lune run tests/effets_skins.luau build/Velocite.rbxlx     # tous les effets de t
 | `economie.luau`           | chances des coffres, garantie, triche, sauvegarde                                 |
 | `mouvement.luau`          | course, sauts, glissade, dash, grappins enchaînés, murs, jeu au hasard             |
 | `cartes.luau`, `bots.luau` | apparitions, soins, blocs qui flottent ; bots qui se déplacent partout             |
+| `duels.luau`              | un duel entier : manches, mort subite, trophées, abandon, défi entre amis, 2V2    |
+| `arenes_duel.luau`        | arènes équitables, départs cachés, trampolines dégagés                            |
+| `bots_duel.luau`          | des bots se battent dans une arène : ils se trouvent et finissent les manches     |
 | `surtension.luau`         | le mode Surtension : prise, points selon la vitesse, victoire                     |
 | `entrainement.luau`, `parcours.luau` | le tutoriel, le chronomètre et un parcours couru en entier             |
 | `tactile.luau`            | tous les boutons du téléphone                                                     |
