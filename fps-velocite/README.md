@@ -613,7 +613,7 @@ Bon à savoir :
 2. **Game Settings > Avatar** : choisis **R15** (le personnage tient l'arme avec l'animation d'outil).
 3. **Game Settings > Places** : 8 à 10 joueurs maximum (il y a 8 zones d'apparition).
 
-L'icône, l'image et la description (anglais et français) sont dans `publication/`. L'icône et l'image sont faites avec les
+L'icône, l'image, les images des 8 produits Robux et la description (anglais et français) sont dans `publication/`. L'icône et l'image sont faites avec les
 modèles du jeu : `blender/affiche/faire.sh` les refait.
 
 ## Où modifier quoi
