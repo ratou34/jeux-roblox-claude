@@ -59,9 +59,9 @@ local avant = Profil.donnees(J).stats.elims or 0
 do
 	local v, R, tete = Combat.visee(J), RS.Remotes, J.Character.Head
 	local perso = Combattants.personnage(lui)
-	local function tirer(p) perso.Humanoid.Health = 100 F.avancer(0.3) F.dire(J, R.Tirer, "Pulsar", tete.Position, { { d = if p then p.Position - tete.Position else roblox.Vector3.new(0, 50, 0), p = p, x = p and p.Position } }) end
+	local function tirer(p) perso.Humanoid.Health = 100 F.avancer(0.3) perso:PivotTo(J.Character.HumanoidRootPart.CFrame * roblox.CFrame.new(0, 0, -9)) F.dire(J, R.Tirer, "Pulsar", tete.Position, { { d = if p then p.Position - tete.Position else roblox.Vector3.new(0, 50, 0), p = p, x = p and p.Position } }) end
 	v.tirs, v.touches, v.tetes = 0, 0, 0
-	perso:PivotTo(J.Character.HumanoidRootPart.CFrame * roblox.CFrame.new(0, 0, -9))
+	-- (le bot bouge au hasard : `tirer` le remet devant nous avant chaque tir)
 	tirer(perso.HumanoidRootPart) tirer(perso.HumanoidRootPart) tirer(perso.Head) tirer(nil)
 	verifier(v.tirs == 4 and v.touches == 3 and v.tetes == 1, `4 tirs, 3 touchés dont 1 dans la tête (compté : {v.tirs}, {v.touches}, {v.tetes})`)
 	v.tirs, v.touches, v.tetes = 21, 6, 1
