@@ -142,6 +142,8 @@ Config.DUEL = {
 	FORCE_BOTS = { 0.5, 0.85 }, -- dégâts des bots par rapport à un joueur (débutant, expert)
 	PREMIERS = 2, -- les premiers duels 1V1 d'un nouveau joueur sont doux :
 	FORCE_PREMIERS = 0.35, -- dégâts des bots en face pendant ceux-là
+	-- défaites de suite contre des bots : à partir de la 2e, ceux d'en face baissent un peu à chaque fois (4 au plus)
+	COUP_DE_POUCE = { maximum = 4, niveau = 0.05, degats = 0.1 },
 	MAX = 12, -- duels en même temps sur un serveur
 }
 

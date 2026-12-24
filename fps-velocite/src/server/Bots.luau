@@ -458,8 +458,8 @@ local function skinAuHasard(): string
 end
 
 -- `duel` : son duel, son équipe, son niveau et les endroits de son arène (sinon : la grande arène)
--- doux : contre un joueur qui découvre le jeu
-export type PourDuel = { id: string, equipe: number, niveau: number, reseau: Nav.Reseau, trophees: number, doux: boolean? }
+-- doux : contre un joueur qui découvre le jeu ; pouce : contre un joueur qui vient de perdre plusieurs fois (0 = normal)
+export type PourDuel = { id: string, equipe: number, niveau: number, reseau: Nav.Reseau, trophees: number, doux: boolean?, pouce: number? }
 
 function Bots.ajouter(duel: PourDuel?): Instance
 	local dossier = Combattants.dossierBots()
@@ -500,7 +500,7 @@ function Bots.ajouter(duel: PourDuel?): Instance
 		if alea:NextNumber() < 0.7 then -- un titre ordinaire : les rares se méritent
 			bot:SetAttribute("Titre", Titres.liste[alea:NextInteger(1, 10)].id)
 		end
-		bot:SetAttribute("Force", Config.DUEL.FORCE_BOTS[1] + (Config.DUEL.FORCE_BOTS[2] - Config.DUEL.FORCE_BOTS[1]) * duel.niveau)
+		bot:SetAttribute("Force", (Config.DUEL.FORCE_BOTS[1] + (Config.DUEL.FORCE_BOTS[2] - Config.DUEL.FORCE_BOTS[1]) * duel.niveau) * (1 - (duel.pouce or 0) * Config.DUEL.COUP_DE_POUCE.degats))
 		if duel.doux then
 			bot:SetAttribute("Force", Config.DUEL.FORCE_PREMIERS)
 		end

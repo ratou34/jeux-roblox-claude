@@ -237,8 +237,11 @@
   touchait les messages rapides, « NOUVEAU TITRE » cachait VICTOIRE, les noms de skins étaient coupés avant le duel, la recherche couvrait les trophées.
   Le test des duels se joue maintenant aussi au doigt (`ECRAN=667x375 TACTILE=1`). Tablette : rien à corriger.
 - **06 h 46** : suite complète : 87 tests sur 87, fichier envoyé.
-- **06 h 55** : les mêmes écrans en anglais : nombres à l'anglaise (« 0.45% »), boutons du haut de la boutique serrés sur petit téléphone,
+- **06 h 50** : les mêmes écrans en anglais : nombres à l'anglaise (« 0.45% »), boutons du haut de la boutique serrés sur petit téléphone,
   phrase du coffre sur deux lignes, le menu ne se devine plus derrière l'écran de fin.
+- **06 h 58** : suite complète : 87 tests sur 87.
+- **07 h 00** : coup de pouce : après 2 défaites de suite ou plus contre des bots, ceux du duel suivant frappent et visent un peu moins fort
+  (−10 % de dégâts par défaite, 3 crans au plus). Jamais contre de vrais joueurs ni en Coupe ; tout redevient normal après une victoire.
 
 ## Problèmes connus
 

@@ -50,6 +50,7 @@ type Duel = {
 	placement: { [Instance]: CFrame }, -- où chacun apparaît pour cette manche
 	niveauBots: number,
 	doux: boolean, -- que des nouveaux joueurs, contre des bots
+	pouce: number, -- contre des bots, après plusieurs défaites de suite : de combien de crans ils baissent (0 = normal)
 	contreBots: { boolean }, -- pour chaque équipe : ses adversaires sont-ils tous des bots ?
 	fige: boolean,
 	manches: number, -- à gagner
@@ -182,6 +183,19 @@ local function ancrer(d: Duel, oui: boolean)
 end
 
 -- Un coéquipier est parti : un bot prend sa place (seulement s'il reste quelqu'un dans l'équipe)
+-- Combien de duels il vient de perdre d'affilée contre des bots
+local function defaitesDeSuite(j: Player): number
+	local p = Profil.donnees(j)
+	local n = 0
+	for _, joue in (if p then p.historique else {}) :: { any } do
+		if joue.victoire or not joue.bots then
+			break
+		end
+		n += 1
+	end
+	return n
+end
+
 local function completer(d: Duel)
 	for equipe = 1, 2 do
 		local n = 0
@@ -189,8 +203,9 @@ local function completer(d: Duel)
 			n += if m.equipe == equipe then 1 else 0
 		end
 		for _ = n + 1, d.mode.equipe do
-			local niveau = math.clamp(d.niveauBots + (if d.coupe or d.doux then 0 else (math.random() - 0.5) * 0.25), 0.05, 1)
-			local bot = Bots.ajouter({ id = d.id, equipe = equipe, niveau = niveau, doux = d.doux and equipe == 2, reseau = d.reseau, trophees = math.floor(niveau * 1100) })
+			local pouce = if equipe == 2 then d.pouce else 0
+			local niveau = math.clamp(d.niveauBots - pouce * D.COUP_DE_POUCE.niveau + (if d.coupe or d.doux then 0 else (math.random() - 0.5) * 0.25), 0.05, 1)
+			local bot = Bots.ajouter({ id = d.id, equipe = equipe, niveau = niveau, doux = d.doux and equipe == 2, pouce = pouce, reseau = d.reseau, trophees = math.floor(niveau * 1100) })
 			bot:SetAttribute("ArmeImposee", d.arme)
 			if d.coupe == #Modes.COUPE.TOURS and equipe == 2 then
 				bot:SetAttribute("Titre", "champion") -- en finale : le tenant du titre
@@ -767,6 +782,15 @@ function Duels.lancer(modeId: string, equipes: { { Player } }, voeux: { string }
 		local p = Profil.donnees(j)
 		doux = doux and p ~= nil and (p.stats.duels or 0) < D.PREMIERS
 	end
+	-- jamais contre de vrais joueurs, ni en Coupe (ses tours ont leur propre difficulté)
+	local pouce = 0
+	if coupe == nil and #(equipes[2] or {}) == 0 then
+		pouce = math.huge
+		for _, j in (equipes[1] or {}) :: { Player } do
+			pouce = math.min(pouce, defaitesDeSuite(j) - 1) -- (à deux : selon celui qui en a le moins besoin)
+		end
+		pouce = math.clamp(pouce, 0, D.COUP_DE_POUCE.maximum - 1)
+	end
 	local reseau = Bots.releverArene(arene.centre, arene.demi, arene.haut, arene.vide)
 	local d: Duel = {
 		id = id, place = place, mode = mode, carte = carte, arme = arme, surprise = if surprise then table.clone(Armes.ORDRE) else nil, config = config, arene = arene,
@@ -774,7 +798,7 @@ function Duels.lancer(modeId: string, equipes: { { Player } }, voeux: { string }
 		membres = {}, partis = {}, score = { 0, 0 }, manche = 1, placement = {},
 		-- les bots s'adaptent au classement des joueurs
 		niveauBots = math.clamp(0.12 + niveau / math.max(1, nb) / 1300 + (if coupe then Modes.COUPE.TOURS[coupe].niveau else 0), 0.1, 1),
-		doux = doux,
+		doux = doux, pouce = pouce,
 		contreBots = { #(equipes[2] or {}) == 0, #(equipes[1] or {}) == 0 },
 		fige = true, manches = manches, coupe = coupe, folie = folie, folies = {},
 	}
