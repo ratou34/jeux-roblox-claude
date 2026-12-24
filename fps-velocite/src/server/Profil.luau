@@ -466,6 +466,22 @@ function Profil.compter(joueur: Player, mesure: string, combien: number?)
 			Profil.gagner(joueur, defi.gain, "Défi réussi")
 		end
 	end
+	-- le défi de la semaine
+	local semaine = Economie.semaine(j)
+	local s, stats = Economie.defiSemaine(semaine), d.stats
+	if s.mesure == mesure then
+		if stats.semaine ~= semaine then
+			stats.semaine, stats.semaine_fait = semaine, 0
+		end
+		local fait = stats.semaine_fait or 0
+		stats.semaine_fait = fait + n
+		if fait < s.but and fait + n >= s.but then
+			local coffre = Economie.COFFRE_SEMAINE
+			d.coffres[coffre] = (d.coffres[coffre] or 0) + 1
+			notifier(joueur, "semaine", s.texte)
+			envoyer(joueur)
+		end
+	end
 	modifies[joueur] = true
 end
 

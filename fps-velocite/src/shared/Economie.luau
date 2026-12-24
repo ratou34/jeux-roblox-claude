@@ -447,6 +447,26 @@ local DEFIS_DUEL: { Defi } = {
 	{ id = "coupe", texte = "Gagne 2 tours de la Coupe", mesure = "tours_coupe", but = 2, gain = 280 },
 }
 
+-- 📅 LE DÉFI DE LA SEMAINE : le même pour tout le monde, du lundi au dimanche (UTC). Il donne un coffre.
+Economie.COFFRE_SEMAINE = "Forge"
+local DEFIS_SEMAINE: { Defi } = {
+	{ id = "sem_gagnes", texte = "Gagne 12 duels cette semaine", mesure = "duels_gagnes", but = 12, gain = 0 },
+	{ id = "sem_elims", texte = "Élimine 100 adversaires cette semaine", mesure = "elims", but = 100, gain = 0 },
+	{ id = "sem_manches", texte = "Gagne 60 manches cette semaine", mesure = "manches", but = 60, gain = 0 },
+	{ id = "sem_tetes", texte = "30 éliminations dans la tête", mesure = "tetes", but = 30, gain = 0 },
+	{ id = "sem_duels", texte = "Joue 18 duels cette semaine", mesure = "duels", but = 18, gain = 0 },
+	{ id = "sem_air", texte = "40 éliminations sans toucher le sol", mesure = "elims_air", but = 40, gain = 0 },
+}
+
+-- (le 1er janvier 1970 était un jeudi)
+function Economie.semaine(jour: number): number
+	return (jour + 3) // 7
+end
+
+function Economie.defiSemaine(semaine: number): Defi
+	return DEFIS_SEMAINE[semaine % #DEFIS_SEMAINE + 1]
+end
+
 function Economie.defis(jour: number): { Defi }
 	local alea = Random.new(jour * 104729 + 5)
 	local liste: { Defi } = {}

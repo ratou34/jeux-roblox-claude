@@ -226,6 +226,8 @@
 - **05 h 00** : codes cadeaux (`Codes.luau`) : une case dans la boutique, chaque code une fois par joueur, gardé dans la sauvegarde
   (`stats.code_…`). `HOOKSHOT` = 500 Éclats, `GRAPPIN` = un coffre d'arène. Nouveau test `codes.luau`.
 - **05 h 20** : vidéo 5 (Folie du jour, 29 s) montée et envoyée. Suite complète : 84 tests sur 84.
+- **05 h 31** : défi de la semaine, sous les défis du jour (du lundi au dimanche, 6 défis à tour de rôle, un coffre de la forge à gagner).
+  Au téléphone, « COMMENCE ICI » ne cache plus « Face à face ». Nouveau test `semaine.luau`.
 
 ## Problèmes connus
 

@@ -464,7 +464,7 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 	type Ligne = { texte: TextLabel, gain: UI.Riche, compte: TextLabel, jauge: UI.Jauge, icone: Frame, montre: string }
 	local lignes: { Ligne } = {}
 	local blocsDefis: { Frame } = {}
-	for i = 1, 3 do
+	for i = 1, 4 do -- (le 4e est celui de la semaine)
 		local l = UI.boite({ Size = UDim2.new(1, -48, 0, 92), Position = UDim2.fromOffset(24, 62 + (i - 1) * 100) }, droite)
 		UI.filet(UDim2.new(), UDim2.new(1, 0, 0, 1), l)
 		blocsDefis[i] = l
@@ -473,7 +473,7 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 			icone = UI.cadre({ Size = UDim2.fromOffset(48, 48), Position = UDim2.fromOffset(0, 20), BackgroundColor3 = UI.CLAIR }, l),
 			texte = UI.texte({ Size = UDim2.new(1, -62, 0, 24), Position = UDim2.fromOffset(62, 14), Font = UI.TEXTE, TextSize = 18 }, l),
 			gain = UI.riche({ Size = UDim2.fromOffset(90, 24), Position = UDim2.new(1, 0, 0, 40), AnchorPoint = Vector2.new(1, 0), TextSize = 19, TextColor3 = UI.JAUNE, TextXAlignment = Enum.TextXAlignment.Right }, l),
-			compte = UI.texte({ Size = UDim2.fromOffset(90, 22), Position = UDim2.fromOffset(62, 41), TextSize = 17, TextColor3 = UI.GRIS }, l),
+			compte = UI.texte({ Size = UDim2.fromOffset(170, 22), Position = UDim2.fromOffset(62, 41), TextSize = 17, TextColor3 = UI.GRIS }, l),
 			jauge = UI.jauge(UDim2.new(1, -62, 0, 5), UDim2.fromOffset(62, 69), l, UI.BLANC),
 		}
 	end
@@ -515,7 +515,8 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 			b:couleur(if i == vueDroite then UI.ACCENT else UI.CLAIR)
 		end
 		titreDefis.Visible, titreCadeau.Visible = not petit, not petit
-		for _, l in blocsDefis do
+		for i, l in blocsDefis do
+			l.Position = UDim2.fromOffset(24, 62 + (i - 1) * (if petit then 77 else 96))
 			l.Visible = not petit or vueDroite == 1
 		end
 		for _, c in cases do
@@ -535,6 +536,11 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 			return if petit then telephone else normal
 		end
 		grandTitre.Visible = not petit
+		-- (les petits textes sont plus grands au téléphone : l'étiquette y prend la place de « Face à face »)
+		debut.AnchorPoint = if petit then Vector2.new(0, 1) else Vector2.new(1, 1)
+		debut.Position = if petit then UDim2.new(0, 16, 1, -10) else UDim2.new(1, -8, 1, -12)
+		debut.Size = UDim2.fromOffset(if petit then 130 else 106, 24)
+		duels["1V1"].sous.Visible = not (petit and debut.Visible)
 		monRang.Position = UDim2.fromOffset(64, y(198, 76))
 		for i, id in Modes.DUELS do
 			local x = 64 + (i - 1) * 221
@@ -586,6 +592,7 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 			Invitation.favori(d.stats.duels_gagnes or 0)
 		end
 		debut.Visible = ProfilLocal.recu and (d.stats.duels or 0) == 0 and not enDuel
+		duels["1V1"].sous.Visible = not (debut.Visible and UI.telephone())
 		local trophees = d.stats.trophees or 0
 		local rang, _, part, suivant = Rangs.de(trophees)
 		blason:montrer(trophees)
@@ -640,23 +647,27 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 		end
 		boutonCadeau:actif(d.cadeauDispo)
 		boutonCadeau:texte(if d.cadeauDispo then "RÉCUPÉRER MON CADEAU" elseif ProfilLocal.recu then "REVIENS DEMAIN !" else "…")
-		for i, defi in Economie.defis(Economie.jour(os.time())) do
+		local semaine = Economie.semaine(Economie.jour(os.time()))
+		local defis = Economie.defis(Economie.jour(os.time()))
+		table.insert(defis, Economie.defiSemaine(semaine))
+		for i, defi in defis do
 			local l = lignes[i]
-			local fait = math.min(defi.but, d.defis[defi.mesure] or 0)
-			local fini = d.defisPris[defi.id] == true
+			local hebdo = i == 4
+			local fait = math.min(defi.but, if hebdo then (if d.stats.semaine == semaine then d.stats.semaine_fait or 0 else 0) else d.defis[defi.mesure] or 0)
+			local fini = if hebdo then fait >= defi.but else d.defisPris[defi.id] == true
 			l.texte.Text = defi.texte
 			l.texte.TextSize = if utf8.len(defi.texte) :: number > 32 then 18 else UI.lisible(18)
 			l.texte.TextColor3 = if fini then UI.VERT else UI.BLANC
-			l.gain:texte(if fini then "" else `+{defi.gain} {Economie.SYMBOLE}`)
+			l.gain:texte(if fini then "" elseif hebdo then "+1 coffre" else `+{defi.gain} {Economie.SYMBOLE}`)
 			local icone = if fini then "coche" else iconeDefi(defi.mesure)
 			if l.montre ~= icone then
 				l.montre = icone
 				UI.vider(l.icone)
-				Icones.carre(l.icone, icone, if Armes.liste[icone] then 42 else 28, if fini then UI.VERT else UI.BLEU, UDim2.fromScale(0.5, 0.5), Vector2.new(0.5, 0.5))
+				Icones.carre(l.icone, icone, if Armes.liste[icone] then 42 else 28, if fini then UI.VERT elseif hebdo then UI.JAUNE else UI.BLEU, UDim2.fromScale(0.5, 0.5), Vector2.new(0.5, 0.5))
 			end
-			l.compte.Text = if fini then "Fait" else `{fait} / {defi.but}`
+			l.compte.Text = if fini then "Fait" elseif hebdo then `Semaine : {fait} / {defi.but}` else `{fait} / {defi.but}`
 			l.compte.TextColor3 = if fini then UI.VERT else UI.GRIS
-			l.jauge.barre.BackgroundColor3 = if fini then UI.VERT else UI.BLANC
+			l.jauge.barre.BackgroundColor3 = if fini then UI.VERT elseif hebdo then UI.JAUNE else UI.BLANC
 			l.jauge:regler(if fini then 1 else fait / defi.but, 0.3)
 		end
 	end

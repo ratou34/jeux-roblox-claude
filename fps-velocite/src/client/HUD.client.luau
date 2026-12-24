@@ -452,6 +452,7 @@ local ordreGain = 0
 local NOUVELLES: { [string]: { icone: string, titre: string, couleur: Color3 } } = {
 	niveau = { icone = "record", titre = "", couleur = UI.JAUNE },
 	defi = { icone = "coche", titre = "DÉFI RÉUSSI", couleur = UI.VERT },
+	semaine = { icone = "coffres", titre = "DÉFI DE LA SEMAINE", couleur = UI.JAUNE },
 	titre = { icone = "medaille", titre = "NOUVEAU TITRE", couleur = UI.JAUNE },
 	achat = { icone = "boutique", titre = "MERCI !", couleur = UI.VERT },
 }
@@ -459,7 +460,7 @@ Remotes.Gain.OnClientEvent:Connect(function(genre: any, t: any, valeur: any)
 	local n = NOUVELLES[genre]
 	if n then
 		local titre = if genre == "niveau" then `NIVEAU {valeur}` else n.titre
-		local texte = if genre == "defi" then `{t}   +{valeur} {Economie.MONNAIE}` elseif genre == "titre" then `« {t} » : à choisir dans ton profil` else tostring(t)
+		local texte = if genre == "defi" then `{t}   +{valeur} {Economie.MONNAIE}` elseif genre == "semaine" then "Un coffre de la forge t'attend !" elseif genre == "titre" then `« {t} » : à choisir dans ton profil` else tostring(t)
 		if gui.Enabled and not Etat.duel then
 			annoncer(titre, texte, n.couleur, 3)
 			Sons.jouer(if genre == "niveau" then "partie_fin" else "serie", { groupe = "Interface", volume = 0.7 })
