@@ -9,7 +9,7 @@ local function lancer(avant)
 	local F = Faux.creer(process.args[1])
 	F.magasin, F.studio = {}, false
 	if avant then avant(F) end
-	F.demarrerServeur() F.connecter() F.avancer(3)
+	F.publier() F.demarrerServeur() F.connecter() F.avancer(3)
 	return F
 end
 local function etapes(F) local l = {} for _, a in F.analyses do if a[1] == "etape" and a.qui == F.joueur.Name then table.insert(l, a[2]) end end return table.concat(l, " ") end
@@ -41,19 +41,23 @@ local function duel()
 		if c:GetAttribute("Etat") == "EnCours" then for _, b in Combattants.bots() do if b:GetAttribute("Duel") == c.Name then Combat.infliger(b, 500, J, "Pulsar") end end end
 		F.avancer(0.15)
 	end
+	F.avancer(1) F.cliquer("MENU") F.avancer(3)
 	return force
 end
 local f1 = duel() verifier(etapes(F) == "1 2 3 4 5", `après son premier duel : {etapes(F)}`)
-local f2, f3 = duel(), duel()
+local f2 = duel() verifier(F.favoris == 0, "deux victoires : on ne demande rien")
+local f3 = duel() verifier(F.favoris == 1, `3e victoire, de retour au menu : proposé en favori ({F.favoris} fois)`)
+duel() verifier(F.favoris == 1, "plus jamais ensuite")
 verifier(f1 == 0.35 and f2 == 0.35 and f3 >= 0.5, `bots doux pour les 2 premiers duels : {f1}, {f2}, puis {f3}`)
 verifier(etapes(F) == "1 2 3 4 5 6 7", `après trois duels : {etapes(F)}`)
 local finis = 0 for _, a in F.analyses do if a[1] == "compte" then finis += 1 end end
-verifier(finis == 3, `{finis} duels comptés`)
+verifier(finis == 4, `{finis} duels comptés`)
 ecrire() erreurs(F)
 
 -- un ancien joueur ne compte pas comme un nouveau ; sans droit d'inviter, pas de bouton ; service en panne : on joue
 local garde = F.magasin
 F = lancer(function(f) f.magasin = garde f.invitationInterdite = true end)
+verifier(F.favoris == 0, "il revient demain : on ne redemande pas")
 verifier(etapes(F) == "", "un ancien joueur ne refait pas les étapes")
 F.cliquer("JOUEURS") F.avancer(0.3)
 verifier(not table.concat(F.textes(), "|"):find("INVITER UN AMI", 1, true), "pas le droit d'inviter : pas de bouton") erreurs(F)

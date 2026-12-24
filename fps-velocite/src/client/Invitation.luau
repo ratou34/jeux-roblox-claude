@@ -1,7 +1,9 @@
 --!strict
 -- 💌 INVITER UN AMI : la fenêtre de Roblox où l'on choisit à qui envoyer l'invitation.
+-- Et, une seule fois, la fenêtre de Roblox pour mettre le jeu en favori.
 -- Roblox décide si le joueur a le droit d'inviter (âge, réglages du compte) : sinon, le bouton n'existe pas.
 
+local AvatarEditorService = game:GetService("AvatarEditorService")
 local Players = game:GetService("Players")
 local SocialService = game:GetService("SocialService")
 
@@ -19,6 +21,21 @@ end
 function Invitation.ouvrir()
 	pcall(function()
 		SocialService:PromptGameInvite(joueur)
+	end)
+end
+
+-- À sa 3e victoire en duel, de retour au menu : jamais avant, jamais deux fois
+local avant: number? = nil -- ses victoires quand il est arrivé (il en avait déjà 3 : on lui a déjà proposé)
+function Invitation.favori(victoires: number)
+	avant = avant or victoires
+	if (avant :: number) >= 3 or victoires < 3 or game.PlaceId == 0 then
+		return
+	end
+	avant = victoires
+	task.delay(1.5, function()
+		pcall(function()
+			AvatarEditorService:PromptSetFavorite(game.PlaceId, Enum.AvatarItemType.Asset, true)
+		end)
 	end)
 end
 

@@ -208,6 +208,7 @@
   par seconde. Bouton « Inviter un ami » (onglet JOUER ENTRE AMIS), message quand un ami arrive. Étapes des nouveaux joueurs
   envoyées aux Analyses (`Mesures.luau`). Les 2 premiers duels d'un nouveau joueur sont toujours contre des bots doux.
   Étiquette « COMMENCE ICI » sur le 1V1. Nouveaux tests `tir_auto.luau` et `invitations.luau`. Pas essayé sur un vrai téléphone.
+- **02 h 28** : vidéo 3 (coffre) envoyée. Fenêtre officielle « mettre en favori », une seule fois, après la 3e victoire en duel.
 
 ## Problèmes connus
 

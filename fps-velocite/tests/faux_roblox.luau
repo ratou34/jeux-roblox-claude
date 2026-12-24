@@ -677,6 +677,9 @@ function Faux.creer(chemin)
 	F.invitations, F.analyses, F.amis = 0, {}, {}
 	donnees[service("SocialService")].extra = { CanSendGameInviteAsync = function() task.wait(0.1) return F.invitationInterdite ~= true end, PromptGameInvite = function() F.invitations += 1 end }
 	local function noter(genre) return function(_, j, ...) assert(j and j:IsA("Player"), "Analyses : il faut un joueur") if F.analysesPanne then error("indisponible") end table.insert(F.analyses, { genre, (...), qui = j.Name }) end end
+	F.favoris = 0 -- F.publier() : comme dans le jeu en ligne
+	donnees[service("AvatarEditorService")].extra = { PromptSetFavorite = function() F.favoris += 1 end }
+	function F.publier() donnees[jeu].extra.PlaceId = 123 end
 	donnees[service("AnalyticsService")].extra = { LogOnboardingFunnelStepEvent = noter("etape"), LogCustomEvent = noter("compte"), LogEconomyEvent = noter("depense") }
 	donnees[jeu].extra = { GetService = function(_, n) return service(n) end, BindToClose = function(_, f)
 		local avant = F.fermeture

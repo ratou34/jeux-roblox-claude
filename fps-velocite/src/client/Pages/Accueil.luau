@@ -576,6 +576,9 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 			t.sous.Text = if enDuel then (if i == 1 then "Retour au duel" else "Le duel est perdu") elseif cherche then "Annuler" elseif i == 1 then "Face à face" else "Avec un coéquipier"
 			t.fond.BackgroundColor3 = teinte(i)
 		end
+		if ProfilLocal.recu and (d.stats.duels_gagnes or 0) < 3 then
+			Invitation.favori(d.stats.duels_gagnes or 0)
+		end
 		debut.Visible = ProfilLocal.recu and (d.stats.duels or 0) == 0 and not enDuel
 		local trophees = d.stats.trophees or 0
 		local rang, _, part, suivant = Rangs.de(trophees)
@@ -666,6 +669,9 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 			majJoueurs()
 			maj()
 			montrerArme(true)
+			if ProfilLocal.recu and not DuelLocal.enDuel() then
+				Invitation.favori(ProfilLocal.donnees.stats.duels_gagnes or 0)
+			end
 		end,
 		fermer = function() end,
 		maj = function()
