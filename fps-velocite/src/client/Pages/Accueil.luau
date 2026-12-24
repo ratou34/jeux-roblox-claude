@@ -22,6 +22,7 @@ local DuelLocal = require(script.Parent.Parent.DuelLocal)
 local Etat = require(script.Parent.Parent.Etat)
 local ProfilLocal = require(script.Parent.Parent.ProfilLocal)
 local Icones = require(script.Parent.Parent.Icones)
+local Invitation = require(script.Parent.Parent.Invitation)
 local RangUI = require(script.Parent.Parent.RangUI)
 local Scores = require(script.Parent.Parent.Scores)
 local UI = require(script.Parent.Parent.UI)
@@ -106,6 +107,11 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 			UI.anim(fond, 0.12, { BackgroundColor3 = if oui then teinte(i):Lerp(UI.BLANC, 0.18) else teinte(i) })
 		end)
 	end
+
+	-- jamais joué : on montre par où commencer
+	local debut = UI.cadre({ Size = UDim2.fromOffset(106, 24), Position = UDim2.new(1, -8, 1, -12), AnchorPoint = Vector2.new(1, 1), BackgroundColor3 = UI.JAUNE, Visible = false }, duels["1V1"].fond)
+	UI.arrondi(debut)
+	UI.texte({ Size = UDim2.fromScale(1, 1), Text = "COMMENCE ICI", TextSize = 15, TextColor3 = UI.FOND, TextXAlignment = Enum.TextXAlignment.Center }, debut)
 
 	-- la Coupe, en 1V1 ou en 2V2 : trois duels à la suite contre des bots
 	local OR = Color3.fromRGB(150, 98, 20)
@@ -349,7 +355,8 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 	-- 3. les joueurs du serveur : les défier, ou faire équipe avec eux
 	local listeJoueurs = UI.boite({ Size = UDim2.fromScale(1, 1) }, vues.Joueurs)
 	UI.liste(listeJoueurs, false, 12)
-	local personne = UI.texte({ Size = UDim2.fromScale(1, 1), Text = "Personne d'autre ici pour l'instant. Invite un ami dans le jeu, ou lance un duel contre un bot.", Font = UI.TEXTE, TextSize = 20, TextColor3 = UI.GRIS, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top }, vues.Joueurs)
+	local personne = UI.texte({ Size = UDim2.new(1, 0, 0, 60), Text = "Personne d'autre ici pour l'instant. Invite un ami dans le jeu, ou lance un duel contre un bot.", Font = UI.TEXTE, TextSize = 20, TextColor3 = UI.GRIS, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top }, vues.Joueurs)
+	local boutonInviter = UI.bouton("INVITER UN AMI", UDim2.fromOffset(260, 56), UDim2.fromOffset(0, 72), vues.Joueurs, { plein = true, couleur = UI.ACCENT, taille = 20, icone = "profil", clic = Invitation.ouvrir })
 	local function majJoueurs()
 		UI.vider(listeJoueurs)
 		local n = 0
@@ -379,11 +386,25 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 			end })
 		end
 		personne.Visible = n == 0
-		ongletsBas.Joueurs:texte(if n > 0 then `JOUEURS ({n})` else "JOUEURS")
+		boutonInviter.objet.Visible = n == 0 and Invitation.possible
+		if n > 0 and n < 5 and Invitation.possible then -- après les joueurs présents, la place d'un ami
+			local c = UI.panneau({ Size = UDim2.fromOffset(204, 204), LayoutOrder = 1 }, listeJoueurs)
+			UI.texte({ Size = UDim2.new(1, -24, 0, 70), Position = UDim2.fromOffset(12, 12), Text = "Joue avec tes amis, en 1V1 ou dans la même équipe.", Font = UI.TEXTE, TextSize = 17, TextColor3 = UI.GRIS, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top }, c)
+			UI.bouton("INVITER UN AMI", UDim2.new(1, -24, 0, 50), UDim2.fromOffset(12, 142), c, { plein = true, couleur = UI.ACCENT, taille = 17, clic = Invitation.ouvrir })
+		end
+		ongletsBas.Joueurs:texte(if n > 0 then `JOUEURS ({n})` elseif Invitation.possible then "JOUER ENTRE AMIS" else "JOUEURS")
 	end
-	Players.PlayerAdded:Connect(function()
+	Invitation.surChangement(majJoueurs)
+	Players.PlayerAdded:Connect(function(j: Player)
 		task.defer(majJoueurs)
 		majCartes()
+		-- un ami arrive pendant qu'on est au menu : on montre où le défier
+		task.spawn(function()
+			if Invitation.estAmi(j) and cadre.Visible and not DuelLocal.enDuel() then
+				montrerVue("Joueurs")
+				message(`{j.DisplayName} est là ! Lance un défi en 1V1, ou faites équipe en 2V2.`)
+			end
+		end)
 	end)
 	Players.PlayerRemoving:Connect(function()
 		task.defer(majJoueurs)
@@ -555,6 +576,7 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 			t.sous.Text = if enDuel then (if i == 1 then "Retour au duel" else "Le duel est perdu") elseif cherche then "Annuler" elseif i == 1 then "Face à face" else "Avec un coéquipier"
 			t.fond.BackgroundColor3 = teinte(i)
 		end
+		debut.Visible = ProfilLocal.recu and (d.stats.duels or 0) == 0 and not enDuel
 		local trophees = d.stats.trophees or 0
 		local rang, _, part, suivant = Rangs.de(trophees)
 		blason:montrer(trophees)

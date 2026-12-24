@@ -1,0 +1,63 @@
+-- 💌 Inviter un ami, l'arrivée d'un ami, et les étapes d'un nouveau joueur envoyées aux Analyses.
+--   lune run tests/invitations.luau build/Hookshot.rbxlx [fichier.json des écrans]
+local process = require("@lune/process")
+local Faux = require("./faux_roblox")
+local rate = 0
+local function verifier(ok, quoi) print((if ok then "  ✅ " else "  ❌ ") .. quoi) if not ok then rate += 1 end end
+local function erreurs(F) for i, x in F.erreurs do if type(i) == "number" then print("  💥 " .. x) rate += 1 end end end
+local function lancer(avant)
+	local F = Faux.creer(process.args[1])
+	F.magasin, F.studio = {}, false
+	if avant then avant(F) end
+	F.demarrerServeur() F.connecter() F.avancer(3)
+	return F
+end
+local function etapes(F) local l = {} for _, a in F.analyses do if a[1] == "etape" and a.qui == F.joueur.Name then table.insert(l, a[2]) end end return table.concat(l, " ") end
+
+-- un nouveau joueur : ses étapes, dans l'ordre et une seule fois
+local F = lancer()
+local photo, ecrire = require("./photo")(F, process.args[2])
+verifier(etapes(F) == "1 2", `il arrive et voit le menu (étapes {etapes(F)})`)
+F.cliquer("JOUER ENTRE AMIS") F.avancer(0.3) photo("seul")
+F.cliquer("INVITER UN AMI") F.avancer(0.2)
+verifier(F.invitations == 1, "INVITER UN AMI ouvre la fenêtre de Roblox")
+F.amis.Lea = true
+local lea = F.ajouterJoueur("Lea") F.avancer(1) photo("ami")
+verifier(table.concat(F.textes(), "|"):find("est là", 1, true) ~= nil, "un ami arrive : on le dit, et on montre où le défier")
+F.cliquer("INVITER UN AMI") F.avancer(0.2) verifier(F.invitations == 2, "on peut encore inviter quand quelqu'un est là")
+F.retirerJoueur(lea) F.avancer(0.5)
+local RS = F.service("ReplicatedStorage")
+local serveur = F.service("ServerScriptService").Serveur
+local Combat, Combattants = F.requerirServeur(serveur.Combat), F.requerirServeur(RS.Shared.Combattants)
+local J = F.joueur
+local function duel()
+	F.dire(J, RS.Remotes.Duel, "chercher", "1V1", "Sas")
+	local t = F.horloge while not J:GetAttribute("Duel") and F.horloge - t < 20 do F.avancer(0.2) end
+	local c = RS.Duels:FindFirstChild(J:GetAttribute("Duel"))
+	F.avancer(0.5)
+	local force for _, b in Combattants.bots() do if b:GetAttribute("Duel") == c.Name then force = b:GetAttribute("Force") end end
+	t = F.horloge
+	while J:GetAttribute("Duel") and F.horloge - t < 200 do
+		if c:GetAttribute("Etat") == "EnCours" then for _, b in Combattants.bots() do if b:GetAttribute("Duel") == c.Name then Combat.infliger(b, 500, J, "Pulsar") end end end
+		F.avancer(0.15)
+	end
+	return force
+end
+local f1 = duel() verifier(etapes(F) == "1 2 3 4 5", `après son premier duel : {etapes(F)}`)
+local f2, f3 = duel(), duel()
+verifier(f1 == 0.35 and f2 == 0.35 and f3 >= 0.5, `bots doux pour les 2 premiers duels : {f1}, {f2}, puis {f3}`)
+verifier(etapes(F) == "1 2 3 4 5 6 7", `après trois duels : {etapes(F)}`)
+local finis = 0 for _, a in F.analyses do if a[1] == "compte" then finis += 1 end end
+verifier(finis == 3, `{finis} duels comptés`)
+ecrire() erreurs(F)
+
+-- un ancien joueur ne compte pas comme un nouveau ; sans droit d'inviter, pas de bouton ; service en panne : on joue
+local garde = F.magasin
+F = lancer(function(f) f.magasin = garde f.invitationInterdite = true end)
+verifier(etapes(F) == "", "un ancien joueur ne refait pas les étapes")
+F.cliquer("JOUEURS") F.avancer(0.3)
+verifier(not table.concat(F.textes(), "|"):find("INVITER UN AMI", 1, true), "pas le droit d'inviter : pas de bouton") erreurs(F)
+F = lancer(function(f) f.analysesPanne = true end) F.avancer(1)
+verifier(#F.analyses == 0, "Analyses en panne : le jeu continue") erreurs(F)
+print(if rate == 0 then "OK" else `{rate} problèmes`)
+if rate > 0 then process.exit(1) end

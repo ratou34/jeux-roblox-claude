@@ -202,10 +202,17 @@
 - **Poids des cartes** : compté sur les vrais modèles (Temple 1,55 million de triangles, Toits 1,5). Presque tout vient
   des façades répétées. Pas touché : il faudrait réimporter des modèles, et le gain ne se mesure que dans Studio.
 
+### Deuxième session continue (24 décembre 2026, jeu en ligne ; règles identiques, jamais de publication)
+
+- **02 h 23 UTC** : téléphone : tir automatique refait (`TirAuto.luau`). Avec le même pouce simulé, Pulsar à 30 studs : 0 → 4,2 touches
+  par seconde. Bouton « Inviter un ami » (onglet JOUER ENTRE AMIS), message quand un ami arrive. Étapes des nouveaux joueurs
+  envoyées aux Analyses (`Mesures.luau`). Les 2 premiers duels d'un nouveau joueur sont toujours contre des bots doux.
+  Étiquette « COMMENCE ICI » sur le 1V1. Nouveaux tests `tir_auto.luau` et `invitations.luau`. Pas essayé sur un vrai téléphone.
+
 ## Problèmes connus
 
 - Rien n'a été essayé dans le vrai Roblox Studio pendant cette session.
 
 ## Prochaine action
 
-1. Session terminée à la demande du propriétaire : attendre ses retours d'essai dans Studio.
+1. Continuer d'améliorer le jeu jusqu'à ce que le propriétaire dise stop.

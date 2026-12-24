@@ -313,6 +313,13 @@ Chaque achat est livré, sauvegardé, **puis** confirmé à Roblox (`src/server/
 représente le reçu plus tard : rien n'est perdu, rien n'est donné deux fois. Si l'objet choisi n'est plus à donner, le joueur
 reçoit un bon pour un autre objet de la même rareté.
 
+## Savoir où les nouveaux joueurs s'arrêtent
+
+`src/server/Mesures.luau` envoie quelques étapes aux Analyses de Roblox (gratuit, rien de personnel) : arrive, voit le menu,
+choisit un mode, joue sa première manche, finit son premier duel, en commence un deuxième, en finit trois.
+Pour les voir : create.roblox.com > Hookshot > **Analyses** > **Entonnoirs** (Funnels). Il faut quelques jours de joueurs.
+Seulement dans le jeu publié, jamais dans Studio.
+
 ## Jouer à 240 images par seconde
 
 Roblox limite chaque joueur à 60 FPS par défaut, et un jeu n'a pas le droit de changer ce réglage à sa place. Dans le jeu
@@ -702,6 +709,7 @@ fps-velocite/
     │   ├── Surtension.luau      le noyau : qui le porte, les points
     │   ├── Entrainement.luau    construit les parcours et vérifie les temps
     │   ├── Combat.luau          tirs vérifiés (anti-triche), roquettes, dégâts, sons des mouvements
+    │   ├── Mesures.luau         les étapes d'un nouveau joueur, envoyées aux Analyses
     │   ├── Profil.luau          Éclats, objets, coffres, défis, statistiques (vérifiés, sauvegardés)
     │   ├── Modeles.luau         télécharge les modèles 3D, et dit pourquoi si Roblox refuse
     │   ├── Ventes.luau          les achats en Robux : reçus, livraison, joueurs qui y ont droit
@@ -740,6 +748,8 @@ fps-velocite/
     │   ├── Eclairage.luau           luminosité, halo, lumière du studio
     │   ├── Scores.luau              portraits et tableau des scores
     │   ├── ViseeAir.luau            aide à la visée en l'air
+    │   ├── TirAuto.luau             tir automatique au doigt (téléphone)
+    │   ├── Invitation.luau          inviter un ami (la fenêtre de Roblox)
     │   ├── Adversaires.client.luau  contour et barre de vie des adversaires
     │   ├── Effets.client.luau       effets et sons 3D des autres joueurs, soins animés
     │   ├── AnimationsArmes.luau     recharges, pompe, verrou et culasse
@@ -783,6 +793,7 @@ lune run tests/effets_skins.luau build/Hookshot.rbxlx     # tous les effets de t
 | `bots_duel.luau`          | des bots se battent dans une arène : ils se trouvent et finissent les manches     |
 | `surtension.luau`         | le mode Surtension : prise, points selon la vitesse, victoire                     |
 | `entrainement.luau`, `parcours.luau` | le tutoriel, le chronomètre et un parcours couru en entier             |
+| `invitations.luau`        | inviter un ami, son arrivée, et les étapes d'un nouveau joueur envoyées aux Analyses |
 | `tir_auto.luau`           | le tir automatique au doigt, avec un pouce qui tremble : temps avant le tir, touches par seconde |
 | `tactile.luau`            | tous les boutons du téléphone, tir automatique, double appui, boutons déplacés    |
 | `qualite.luau`            | ce qui s'éteint à chaque qualité, et la baisse automatique (`TACTILE=1`)          |

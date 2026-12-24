@@ -18,6 +18,7 @@ local Arene = require(script.Parent.Arene)
 local Bots = require(script.Parent.Bots)
 local Duels = require(script.Parent.Duels)
 local Entrainement = require(script.Parent.Entrainement)
+local Mesures = require(script.Parent.Mesures)
 local Profil = require(script.Parent.Profil)
 local Surtension = require(script.Parent.Surtension)
 
@@ -704,6 +705,7 @@ function Partie.demarrer()
 		if enJeu[joueur] then
 			return
 		end
+		Mesures.etape(joueur, 3)
 		enJeu[joueur] = true
 		if not joueur.Character then
 			chargerPersonnage(joueur)

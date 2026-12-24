@@ -458,7 +458,8 @@ local function skinAuHasard(): string
 end
 
 -- `duel` : son duel, son équipe, son niveau et les endroits de son arène (sinon : la grande arène)
-export type PourDuel = { id: string, equipe: number, niveau: number, reseau: Nav.Reseau, trophees: number }
+-- doux : contre un joueur qui découvre le jeu
+export type PourDuel = { id: string, equipe: number, niveau: number, reseau: Nav.Reseau, trophees: number, doux: boolean? }
 
 function Bots.ajouter(duel: PourDuel?): Instance
 	local dossier = Combattants.dossierBots()
@@ -500,6 +501,9 @@ function Bots.ajouter(duel: PourDuel?): Instance
 			bot:SetAttribute("Titre", Titres.liste[alea:NextInteger(1, 10)].id)
 		end
 		bot:SetAttribute("Force", Config.DUEL.FORCE_BOTS[1] + (Config.DUEL.FORCE_BOTS[2] - Config.DUEL.FORCE_BOTS[1]) * duel.niveau)
+		if duel.doux then
+			bot:SetAttribute("Force", Config.DUEL.FORCE_PREMIERS)
+		end
 	end
 	for _, arme in Armes.ORDRE do
 		bot:SetAttribute("Skin_" .. arme, skinAuHasard())

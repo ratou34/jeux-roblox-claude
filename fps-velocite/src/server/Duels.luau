@@ -22,6 +22,7 @@ local Bots = require(script.Parent.Bots)
 local NavBots = require(script.Parent.NavBots)
 local Chantier = require(script.Parent.ChantierDuel)
 local Combat = require(script.Parent.Combat)
+local Mesures = require(script.Parent.Mesures)
 local Profil = require(script.Parent.Profil)
 local Rencontres = require(script.Parent.Rencontres)
 
@@ -48,6 +49,7 @@ type Duel = {
 	manche: number,
 	placement: { [Instance]: CFrame }, -- où chacun apparaît pour cette manche
 	niveauBots: number,
+	doux: boolean, -- que des nouveaux joueurs, contre des bots
 	contreBots: { boolean }, -- pour chaque équipe : ses adversaires sont-ils tous des bots ?
 	fige: boolean,
 	manches: number, -- à gagner
@@ -187,8 +189,8 @@ local function completer(d: Duel)
 			n += if m.equipe == equipe then 1 else 0
 		end
 		for _ = n + 1, d.mode.equipe do
-			local niveau = math.clamp(d.niveauBots + (if d.coupe then 0 else (math.random() - 0.5) * 0.25), 0.05, 1)
-			local bot = Bots.ajouter({ id = d.id, equipe = equipe, niveau = niveau, reseau = d.reseau, trophees = math.floor(niveau * 1100) })
+			local niveau = math.clamp(d.niveauBots + (if d.coupe or d.doux then 0 else (math.random() - 0.5) * 0.25), 0.05, 1)
+			local bot = Bots.ajouter({ id = d.id, equipe = equipe, niveau = niveau, doux = d.doux and equipe == 2, reseau = d.reseau, trophees = math.floor(niveau * 1100) })
 			bot:SetAttribute("ArmeImposee", d.arme)
 			if d.coupe == #Modes.COUPE.TOURS and equipe == 2 then
 				bot:SetAttribute("Titre", "champion") -- en finale : le tenant du titre
@@ -330,6 +332,9 @@ local function jouerManche(d: Duel, compte: number): number?
 	ancrer(d, false)
 	Combat.duelsActifs[d.id] = true
 	phase(d, "EnCours", d.mode.duree)
+	for _, j in humains(d) do
+		Mesures.manche(j)
+	end
 	local fin = os.clock() + d.mode.duree
 	local debut = os.clock()
 	local avant = debut
@@ -570,6 +575,7 @@ local function resultat(d: Duel, gagnant: number, parAbandon: boolean)
 		local victoire = m.equipe == gagnant
 		recompenser(d, m, if victoire then Economie.GAINS.DUEL_VICTOIRE else Economie.GAINS.DUEL_DEFAITE, if victoire then "Duel gagné !" else "Duel terminé")
 		Profil.compter(joueur, "duels")
+		Mesures.duelFini(joueur, d.mode.id, victoire)
 		local stats = (Profil.donnees(joueur) or { stats = {} } :: any).stats
 		local serieAvant: number = stats.serie_duels or 0
 		if victoire then
@@ -756,6 +762,11 @@ function Duels.lancer(modeId: string, equipes: { { Player } }, voeux: { string }
 			nb += 1
 		end
 	end
+	local doux = coupe == nil and #(equipes[2] or {}) == 0
+	for _, j in (equipes[1] or {}) :: { Player } do
+		local p = Profil.donnees(j)
+		doux = doux and p ~= nil and (p.stats.duels or 0) < D.PREMIERS
+	end
 	local reseau = Bots.releverArene(arene.centre, arene.demi, arene.haut, arene.vide)
 	local d: Duel = {
 		id = id, place = place, mode = mode, carte = carte, arme = arme, surprise = if surprise then table.clone(Armes.ORDRE) else nil, config = config, arene = arene,
@@ -763,6 +774,7 @@ function Duels.lancer(modeId: string, equipes: { { Player } }, voeux: { string }
 		membres = {}, partis = {}, score = { 0, 0 }, manche = 1, placement = {},
 		-- les bots s'adaptent au classement des joueurs
 		niveauBots = math.clamp(0.12 + niveau / math.max(1, nb) / 1300 + (if coupe then Modes.COUPE.TOURS[coupe].niveau else 0), 0.1, 1),
+		doux = doux,
 		contreBots = { #(equipes[2] or {}) == 0, #(equipes[1] or {}) == 0 },
 		fige = true, manches = manches, coupe = coupe, folie = folie, folies = {},
 	}
@@ -1059,6 +1071,9 @@ function Duels.demarrer(p: Partie)
 	dossierArenes.Parent = workspace
 
 	Remotes.Duel.OnServerEvent:Connect(function(joueur: Player, quoi: any, a: any, b: any, c: any, e: any)
+		if quoi == "chercher" or quoi == "coupe" or quoi == "defier" then
+			Mesures.etape(joueur, 3)
+		end
 		if quoi == "chercher" then
 			chercher(joueur, a, b, c)
 		elseif quoi == "annuler" then

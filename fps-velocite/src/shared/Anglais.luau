@@ -22,6 +22,7 @@ return {
 	["Saison {1} : encore {2} jours"] = "Season {1}: {2} days left", ["Saison {1} : dernier jour !"] = "Season {1}: last day!",
 	["Personne n'a encore de trophées. Gagne un duel pour ouvrir le classement !"] = "Nobody has trophies yet. Win a duel to open the leaderboard!",
 	["Personne d'autre ici pour l'instant. Invite un ami dans le jeu, ou lance un duel contre un bot."] = "Nobody else here for now. Invite a friend, or start a duel against a bot.",
+	["COMMENCE ICI"] = "START HERE", ["JOUER ENTRE AMIS"] = "PLAY WITH FRIENDS", ["INVITER UN AMI"] = "INVITE A FRIEND", ["Joue avec tes amis, en 1V1 ou dans la même équipe."] = "Play with your friends, 1V1 or on the same team.", ["{1} est là ! Lance un défi en 1V1, ou faites équipe en 2V2."] = "{1} is here! Challenge them 1V1, or team up in 2V2.",
 	["DÉFIER EN 1V1"] = "CHALLENGE 1V1", ["ÉQUIPE 2V2"] = "TEAM UP 2V2",
 	["Arme surprise : à chaque manche, tout le monde reçoit la même arme, tirée au sort."] = "Surprise weapon: each round, everyone gets the same random weapon.",
 	["Duel {1} : tout le monde joue avec cette arme (contre un joueur, il faut qu'il ait choisi la même)."] = "{1} duel: everyone uses this weapon (against a player, they must have picked it too).",

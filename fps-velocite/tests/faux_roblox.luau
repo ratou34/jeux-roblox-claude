@@ -507,6 +507,7 @@ function Faux.creer(chemin)
 	local J = nouveau("Player", nil, nom)
 	donnees[J].extra = {
 		UserId = numero, DisplayName = nom,
+		IsFriendsWithAsync = function(_, id) for _, autre in joueurs:GetPlayers() do if autre.UserId == id then return F.amis[autre.Name] == true end end return false end,
 		GetJoinData = function() return (F.entrees or {})[nom] or {} end, -- F.entrees[nom] : ce que la téléportation a transmis
 		LoadCharacterAsync = function(j)
 			local vieux = donnees[j].props.Character
@@ -672,6 +673,11 @@ function Faux.creer(chemin)
 		return function() return rep end
 	end
 	donnees[service("PolicyService")].extra = { GetPolicyInfoForPlayerAsync = function() task.wait(0.1) if F.politiquePanne then error("indisponible") end return { ArePaidRandomItemsRestricted = F.hasardInterdit == true } end }
+	-- inviter un ami : F.invitationInterdite, F.invitations ; les étapes envoyées aux Analyses : F.analyses ; F.amis[nom]
+	F.invitations, F.analyses, F.amis = 0, {}, {}
+	donnees[service("SocialService")].extra = { CanSendGameInviteAsync = function() task.wait(0.1) return F.invitationInterdite ~= true end, PromptGameInvite = function() F.invitations += 1 end }
+	local function noter(genre) return function(_, j, ...) assert(j and j:IsA("Player"), "Analyses : il faut un joueur") if F.analysesPanne then error("indisponible") end table.insert(F.analyses, { genre, (...), qui = j.Name }) end end
+	donnees[service("AnalyticsService")].extra = { LogOnboardingFunnelStepEvent = noter("etape"), LogCustomEvent = noter("compte"), LogEconomyEvent = noter("depense") }
 	donnees[jeu].extra = { GetService = function(_, n) return service(n) end, BindToClose = function(_, f)
 		local avant = F.fermeture
 		F.fermeture = if avant then function() task.spawn(avant) f() end else f

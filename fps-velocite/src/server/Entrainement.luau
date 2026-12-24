@@ -11,6 +11,7 @@ local RunService = game:GetService("RunService")
 local Parcours = require(ReplicatedStorage.Shared.Parcours)
 local Remotes = require(ReplicatedStorage.Shared.Reseau)
 local Kit = require(script.Parent.Cartes.Kit)
+local Mesures = require(script.Parent.Mesures)
 local Profil = require(script.Parent.Profil)
 
 local M = Enum.Material
@@ -556,6 +557,7 @@ function Entrainement.demarrer(replacer: (Player) -> ())
 			if not def or (c and c.id == def.id) or joueur:GetAttribute("Duel") then
 				return
 			end
+			Mesures.etape(joueur, 3)
 			construire()
 			local portes = portesDe(def.id)
 			local depart = if stand

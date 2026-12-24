@@ -19,6 +19,8 @@ local VentesRobux = require(ReplicatedStorage.Shared.VentesRobux)
 local Remotes = require(ReplicatedStorage.Shared.Reseau)
 local Saisons = require(ReplicatedStorage.Shared.Saisons)
 
+local Mesures = require(script.Parent.Mesures)
+
 local Profil = {}
 
 export type Donnees = {
@@ -299,6 +301,9 @@ local function charger(joueur: Player)
 	profils[joueur] = d
 	envoyer(joueur)
 	modifies[joueur] = saisonFinie
+	if lu and brut == nil then
+		Mesures.nouveau(joueur)
+	end
 end
 
 -- Sauve le profil. `rendre` : le joueur s'en va, un autre serveur pourra l'ouvrir ; on insiste plus.
@@ -537,6 +542,7 @@ function ACTIONS.acheterCoffre(joueur, d, id, quantite)
 	end
 	d.eclats -= c.prix * n
 	d.coffres[c.id] = (d.coffres[c.id] or 0) + n
+	Mesures.depense(joueur, c.prix * n, d.eclats, `Coffre {c.id}`)
 	envoyer(joueur)
 	return { ok = true }
 end
@@ -714,7 +720,10 @@ function Profil.demarrer(rafraichir: (Player, string) -> ())
 		end
 	end)
 	-- le joueur demande son profil quand son interface est prête
-	Remotes.Profil.OnServerEvent:Connect(envoyer)
+	Remotes.Profil.OnServerEvent:Connect(function(joueur: Player)
+		Mesures.etape(joueur, 2)
+		envoyer(joueur)
+	end)
 
 	local function surJoueur(joueur: Player)
 		for _, nom in Armes.ORDRE do
