@@ -372,6 +372,12 @@ function Faux.creer(chemin)
 	-- F.latence : secondes que met un message pour arriver (nil : tout de suite)
 	-- F.gigue : retard en plus, au hasard (connexion irrégulière) ; les messages gardent toujours leur ordre
 	local arrivees, graine = {}, 7
+	-- INTERNET=200,150 : n'importe quel test, avec 200 ms de ping et jusqu'à 150 ms de retard au hasard en plus
+	local internet = require("@lune/process").env.INTERNET
+	if internet then
+		local ping, gigue = string.match(internet, "^(%d+),(%d+)$")
+		F.latence, F.gigue = tonumber(ping) / 2000, tonumber(gigue) / 1000
+	end
 	local function enChemin(sens, f)
 		if not F.latence then task.defer(f) return end
 		graine = (graine * 16807) % 2147483647
@@ -387,11 +393,11 @@ function Faux.creer(chemin)
 	function F.demander(r, ...)
 		local a, rep = table.pack(...), nil
 		task.spawn(function() rep = table.pack(r:InvokeServer(table.unpack(a, 1, a.n))) end)
-		F.avancer(0.2)
+		F.avancer(0.2 + if F.latence then F.latence * 2 + (F.gigue or 0) else 0)
 		assert(rep, `{r.Name} : pas de réponse`)
 		return table.unpack(rep, 1, rep.n)
 	end
-	function M.InvokeServer(r, ...) if coroutine.running() == filDuTest then error("dans un test : F.demander(remote, …), pas InvokeServer", 2) end local a = envoi(r.Name, ...) task.wait(0.05) return table.unpack(envoi(r.Name .. " (réponse)", donnees[r].props.OnServerInvoke(F.joueur, table.unpack(a, 1, a.n)))) end
+	function M.InvokeServer(r, ...) if coroutine.running() == filDuTest then error("dans un test : F.demander(remote, …), pas InvokeServer", 2) end local a = envoi(r.Name, ...) task.wait(if F.latence then F.latence * 2 + (F.gigue or 0) else 0.05) return table.unpack(envoi(r.Name .. " (réponse)", donnees[r].props.OnServerInvoke(F.joueur, table.unpack(a, 1, a.n)))) end
 
 	----------------------------------------------------------------------------
 	-- Le jeu, chargé depuis le vrai fichier

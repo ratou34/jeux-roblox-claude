@@ -283,6 +283,10 @@
      (au lieu d'une) peuvent compter au même instant ; `triche.luau` a été changé pour ça et vérifie en plus la cadence et le rechargement ;
   3. cible qui vient de dasher ou de finir un grappin : le serveur retient où chacun est passé pendant 0,45 s, un tir bien visé compte.
   Tests : `connexion_lente.luau`, `cible_rapide.luau` (10 cas ratés sur 20 avant, 0 maintenant). À confirmer en vrai : ce sont des retards simulés.
+- **10 h 23** : vérification complète 94 sur 94, fichier envoyé.
+- **10 h 29** : n'importe quel test peut maintenant tourner avec un mauvais internet (`INTERNET=200,150`). 20 tests essayés comme ça : aucun bug du jeu.
+  Les vérifications ratées de `duels.luau` (5) et `rencontres.luau` (2) n'attendent pas assez longtemps pour ce réglage ; elles passent sans lui. « Singe » :
+  8 parties au hasard (4 seul, 4 à six joueurs) avec ce mauvais internet, 0 erreur. Le jeu n'a pas changé depuis 10 h 23.
 
 ## Problèmes connus
 
