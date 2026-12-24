@@ -268,6 +268,8 @@
   avec beaucoup d'élan n'y butait pas contre les murs, alors que Roblox l'arrête. Corrigé, même exigence : 24 essais, tous bons (un frôlement au plus).
 - `server/Rencontres.luau` relu en entier. Pendant le voyage vers le serveur d'un adversaire, la case 1V1 de l'accueil proposait encore d'annuler
   alors qu'il était trop tard : elle dit maintenant « On y va ! » et ne fait plus rien (testé dans `rencontres.luau`).
+- **09 h 03** : vérification complète : 90 bons sur 91. Le raté (vibrations de la manette) : un bot touchait parfois le joueur pendant la mesure. Test
+  corrigé (bots au loin) et rejoué 24 fois, tous bons. Le jeu n'a pas changé depuis. Fichier envoyé.
 
 ## Problèmes connus
 

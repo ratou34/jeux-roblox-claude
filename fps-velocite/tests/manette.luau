@@ -92,12 +92,20 @@ verifier(math.abs(fige - sans) < 0.3, "sans toucher aux sticks, aucune aide")
 Etat.zoomFov = nil
 
 print("Les vibrations")
-F.avancer(1) moteurs.maxi, moteurs.appels = 0, 0 F.avancer(0.5)
+-- (les bots au loin : un tir reçu fait vibrer la manette aussi, et fausserait la mesure)
+local function calme(duree)
+	local fin = F.horloge + duree
+	while F.horloge < fin - 1e-6 do
+		for _, b in Combattants.bots() do local p = Combattants.personnage(b) if p then p:PivotTo(CF.new(0, 5000, 0)) end end
+		F.avancer(math.min(1 / 30, fin - F.horloge))
+	end
+end
+calme(1) moteurs.maxi, moteurs.appels = 0, 0 calme(0.5)
 verifier(moteurs.appels == 0, "au repos, on ne parle pas à la manette")
-Etat.commandes.HookshotTir(true) F.avancer(0.12) Etat.commandes.HookshotTir(false) local fort = moteurs.maxi F.avancer(0.6)
+Etat.commandes.HookshotTir(true) calme(0.12) Etat.commandes.HookshotTir(false) local fort = moteurs.maxi calme(0.6)
 verifier(fort > 0.1 and moteurs.Large == 0 and moteurs.Small == 0, string.format("elle vibre au tir (%.2f), puis s'arrête", fort))
 Reglages.valeurs.vibrations = false moteurs.maxi = 0
-Etat.commandes.HookshotTir(true) F.avancer(0.12) Etat.commandes.HookshotTir(false) F.avancer(0.4)
+Etat.commandes.HookshotTir(true) calme(0.12) Etat.commandes.HookshotTir(false) calme(0.4)
 verifier(moteurs.maxi == 0, "réglage éteint : rien")
 for i, e in F.erreurs do if type(i) == "number" then print("  💥 " .. e) rate += 1 end end
 print(if rate == 0 then "OK" else `{rate} problèmes`)
