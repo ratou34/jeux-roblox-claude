@@ -59,6 +59,7 @@ function Conseils.fait(nom: string)
 		end)
 	end
 end
+Etat.gesteFait = Conseils.fait
 
 -- Une manche commence
 function Conseils.manche()

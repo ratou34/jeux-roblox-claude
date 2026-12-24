@@ -140,7 +140,7 @@ Config.DUEL = {
 	ATTENTE_MONDE = 10, -- la même chose quand le jeu cherche sur tous les serveurs (voir server/Rencontres.luau)
 	MORT_SUBITE = { 3, 9 }, -- vie perdue par seconde quand la manche dure trop : au début, puis 10 s après
 	FORCE_BOTS = { 0.5, 0.85 }, -- dégâts des bots par rapport à un joueur (débutant, expert)
-	PREMIERS = 2, -- les premiers duels d'un nouveau joueur sont doux :
+	PREMIERS = 2, -- les premiers duels 1V1 d'un nouveau joueur sont doux :
 	FORCE_PREMIERS = 0.35, -- dégâts des bots en face pendant ceux-là
 	MAX = 12, -- duels en même temps sur un serveur
 }

@@ -61,6 +61,7 @@ local Etat = {
 	hautArmes = 0, -- au doigt : la place prise en bas au centre par les cases des armes (pixels)
 	milieuArmes = 0, -- (doigt) décalage du milieu des cases des armes, en pixels
 	surPlaceTactile = nil :: (() -> ())?, -- appelé quand les boutons du téléphone changent de place (HUD)
+	gesteFait = nil :: ((string) -> ())?, -- appelé à chaque dash, glissade, grappin… (conseils des premiers duels)
 	commandes = {} :: { [string]: (boolean) -> () }, -- les actions du jeu, pour les boutons tactiles
 	secousse = Vector2.zero, -- tremblement de l'image (explosions, dégâts) : ne change JAMAIS où on vise
 	regard = nil :: CFrame?, -- là où on vise vraiment, sans les tremblements

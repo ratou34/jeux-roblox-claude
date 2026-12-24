@@ -762,7 +762,7 @@ function Duels.lancer(modeId: string, equipes: { { Player } }, voeux: { string }
 			nb += 1
 		end
 	end
-	local doux = coupe == nil and #(equipes[2] or {}) == 0
+	local doux = coupe == nil and mode.equipe == 1 and #(equipes[2] or {}) == 0 -- (en 2V2, les manches traîneraient)
 	for _, j in (equipes[1] or {}) :: { Player } do
 		local p = Profil.donnees(j)
 		doux = doux and p ~= nil and (p.stats.duels or 0) < D.PREMIERS
