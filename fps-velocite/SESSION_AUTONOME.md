@@ -270,6 +270,10 @@
   alors qu'il était trop tard : elle dit maintenant « On y va ! » et ne fait plus rien (testé dans `rencontres.luau`).
 - **09 h 03** : vérification complète : 90 bons sur 91. Le raté (vibrations de la manette) : un bot touchait parfois le joueur pendant la mesure. Test
   corrigé (bots au loin) et rejoué 24 fois, tous bons. Le jeu n'a pas changé depuis. Fichier envoyé.
+- **09 h 34** : `server/Combat.luau` et `server/Profil.luau` relus en entier. **Vrai bug corrigé** : tirer, changer d'arme et tirer tout de suite : le deuxième
+  tir se voyait mais ne comptait pas (le serveur appliquait la cadence de la nouvelle arme depuis le tir de l'ancienne). Chaque arme a maintenant
+  son propre délai, à l'écran comme au serveur ; changer d'arme ne permet plus non plus de tirer plus vite. Un tricheur qui demande des centaines
+  de changements d'arme ne fait plus ramer le serveur. Test `changer_tirer.luau` (8 échecs sur l'ancienne version, 0 sur la nouvelle).
 
 ## Problèmes connus
 

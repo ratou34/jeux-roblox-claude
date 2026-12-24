@@ -169,6 +169,7 @@ local Armes = {
 	-- ordre des touches 1, 2, 3, 4
 	ORDRE = { "Pulsar", "Eventail", "Comete", "Aiguille" },
 	PAR_DEFAUT = "Pulsar",
+	SORTIE = 0.3, -- secondes pour sortir une arme, avant de pouvoir tirer
 }
 
 -- Multiplicateur de dégâts selon la distance.

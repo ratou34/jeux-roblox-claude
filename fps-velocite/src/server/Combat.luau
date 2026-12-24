@@ -24,6 +24,9 @@ type EtatJoueur = {
 	arme: string,
 	munitions: { [string]: number },
 	dernierTir: number,
+	tirs: { [string]: number }, -- le dernier tir de chaque arme : chacune a sa propre cadence
+	changeA: number, -- quand il a pris l'arme qu'il tient
+	visuelA: number, -- quand on lui a mis cette arme dans la main
 	jetonRecharge: number,
 	enRecharge: boolean,
 }
@@ -87,7 +90,7 @@ local function nouvelEtat(): EtatJoueur
 	for nom, arme in Armes.liste do
 		munitions[nom] = arme.chargeur
 	end
-	return { arme = Armes.PAR_DEFAUT, munitions = munitions, dernierTir = 0, jetonRecharge = 0, enRecharge = false }
+	return { arme = Armes.PAR_DEFAUT, munitions = munitions, dernierTir = 0, tirs = {}, changeA = 0, visuelA = 0, jetonRecharge = 0, enRecharge = false }
 end
 
 local paramsDecor = RaycastParams.new()
@@ -485,9 +488,9 @@ local function surTir(joueur: Player, nomArme: any, origine: any, donnees: any)
 	if not hum or not racine or not perso then
 		return
 	end
-	-- Cadence (avec une marge pour la latence du réseau)
+	-- Cadence de cette arme, et le temps de la sortir (avec une marge pour la latence du réseau)
 	local t = maintenant()
-	if t - etat.dernierTir < (1 / arme.cadence) * 0.75 then
+	if t - (etat.tirs[nomArme] or 0) < (1 / arme.cadence) * 0.75 or t - etat.changeA < Armes.SORTIE * 0.5 then
 		return
 	end
 	if etat.munitions[nomArme] <= 0 then
@@ -500,7 +503,7 @@ local function surTir(joueur: Player, nomArme: any, origine: any, donnees: any)
 	if (origine - reference).Magnitude > 8 + retard(racine) then
 		return
 	end
-	etat.dernierTir = t
+	etat.dernierTir, etat.tirs[nomArme] = t, t
 	etat.munitions[nomArme] -= 1
 	-- Une forcefield de réapparition disparaît dès qu'on tire.
 	local bouclier = perso:FindFirstChildOfClass("ForceField")
@@ -524,10 +527,24 @@ local function surChangement(joueur: Combattant, nomArme: any)
 	if imposee and nomArme ~= imposee then
 		return
 	end
-	etat.arme = nomArme
+	local t = maintenant()
+	etat.arme, etat.changeA = nomArme, t
 	etat.enRecharge = false
 	etat.jetonRecharge += 1
-	equiperVisuel(joueur, nomArme)
+	-- l'arme dans la main : au plus dix fois par seconde (la construire coûte cher, un tricheur en demanderait des centaines)
+	local attente = etat.visuelA + 0.1 - t
+	if attente <= 0 then
+		etat.visuelA = t
+		equiperVisuel(joueur, nomArme)
+	elseif attente <= 0.1 then
+		etat.visuelA = t + attente + 0.1 -- (déjà prévu : les demandes suivantes attendent celle-ci)
+		task.delay(attente, function()
+			if etats[joueur] == etat then
+				etat.visuelA = maintenant()
+				equiperVisuel(joueur, etat.arme)
+			end
+		end)
+	end
 end
 
 local function surRecharge(joueur: Combattant)

@@ -59,6 +59,7 @@ type Vue = {
 local vue: Vue? = nil
 local armeActuelle = Armes.PAR_DEFAUT
 local pretA = 0
+local pretes: { [string]: number } = {} -- quand chaque arme pourra retirer (en changer n'y change rien)
 local tirEnfonce = false
 local tirDemandeA = -10 -- moment du dernier clic : gardé un court instant seulement (voir TAMPON_TIR)
 local boutonTir: Enum.UserInputType? = nil -- la souris, pour vérifier qu'elle est vraiment enfoncée
@@ -322,7 +323,7 @@ local function changerArme(nom: string, force: boolean?)
 	tirAnime = -10
 	chaleur, tirsDeSuite = 0, 0
 	jetonRecharge += 1
-	pretA = os.clock() + 0.3
+	pretA = math.max(os.clock() + Armes.SORTIE, pretes[nom] or 0)
 	construireVue(nom)
 	if not force then
 		Sons.jouer("changer_arme", { variation = 0.05 })
@@ -452,6 +453,7 @@ local function tirer()
 	Vibrations.choc(if a.cadence < 3 then 0.4 * coup else 0, 0.28 * coup, if a.cadence < 3 then 0.12 else 0.05)
 	-- le petit retard dû à l'image en cours est rattrapé : même cadence à 60 et à 240 images par seconde
 	pretA = (if t - pretA < 0.04 then math.max(pretA, t - 0.5 / a.cadence) else t) + 1 / a.cadence
+	pretes[a.nom] = pretA
 	Etat.munitions[a.nom] -= 1
 
 	local viseeReelle = Etat.regard or camera.CFrame
