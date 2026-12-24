@@ -3,6 +3,7 @@
 -- Chaque écran s'inscrit ici. Celui du dessus garde le choix ; quand il se ferme, on revient à celui d'en dessous.
 
 local GuiService = game:GetService("GuiService")
+local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
 local Entrees = require(script.Parent.Entrees)
@@ -18,6 +19,7 @@ type Ecran = {
 
 local ATTENTE = 0.5 -- secondes : celui qui sautait encore (A) ne doit pas valider un écran qui vient d'arriver
 
+local ecransJoueur = Players.LocalPlayer:WaitForChild("PlayerGui")
 local ecrans: { Ecran } = {}
 local partout: { Instance } = {}
 local actuel: Ecran? = nil
@@ -74,7 +76,8 @@ RunService.Heartbeat:Connect(function()
 	end
 	prochain = t + 0.1
 	local dessus: Ecran? = nil
-	if Entrees.genre() == "Manette" then
+	-- (l'écran de chargement choisit lui-même son bouton PASSER)
+	if Entrees.genre() == "Manette" and not ecransJoueur:FindFirstChild("Chargement") then
 		for _, e in ecrans do
 			if e.ouvert() then
 				dessus = e

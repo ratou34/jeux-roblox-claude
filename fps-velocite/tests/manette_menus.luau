@@ -62,5 +62,32 @@ uis.GamepadEnabled, uis.KeyboardEnabled = false, true
 F.donnees[F.service("UserInputService")].signaux.LastInputTypeChanged:tirer(require("@lune/roblox").Enum.UserInputType.MouseButton1) F.avancer(0.5)
 verifier(choisi() == nil, "à la souris, plus de cadre autour des boutons")
 for i, e in F.erreurs do if type(i) == "number" then print("  💥 " .. e) rate += 1 end end
+
+-- pendant le chargement : seulement PASSER, jamais le menu caché derrière
+F = require("./faux_roblox").creer(process.args[1])
+F.chargement, F.delaiChargement = true, 1
+uis = F.donnees[F.service("UserInputService")].extra
+uis.GamepadEnabled, uis.KeyboardEnabled = true, false
+F.demarrerServeur() F.connecter()
+J, Gui = F.joueur, F.service("GuiService")
+local derriere, passer, debut, branche = false, false, F.horloge, false
+while J.PlayerGui:FindFirstChild("Chargement") and F.horloge - debut < 100 do
+	F.avancer(1 / 60, 1 / 60)
+	if not branche and J:GetAttribute("InterfacePrete") then
+		-- (Roblox lit les boutons de la manette juste après Heartbeat : c'est là qu'il faut regarder)
+		branche = true
+		F.service("RunService").Heartbeat:Connect(function()
+			local o = choisi()
+			if o and ecran(o) ~= "Chargement" and J.PlayerGui:FindFirstChild("Chargement") then derriere = true end
+		end)
+	end
+	local o = choisi()
+	if o and J.PlayerGui:FindFirstChild("Chargement") then if ecran(o) == "Chargement" then passer = true else derriere = true end end
+	if F.horloge - debut > 16 and passer then F.appuyer(choisi() or J.PlayerGui.Chargement) break end
+end
+verifier(passer and not derriere, "pendant le chargement, seulement le bouton PASSER")
+F.avancer(3)
+verifier(J.PlayerGui:FindFirstChild("Chargement") == nil and choisi() ~= nil and ecran(choisi()) == "MenuHookshot", "puis un bouton du menu (" .. dit() .. ")")
+for i, e in F.erreurs do if type(i) == "number" then print("  💥 " .. e) rate += 1 end end
 print(if rate == 0 then "OK" else `{rate} problèmes`)
 process.exit(if rate == 0 then 0 else 1)

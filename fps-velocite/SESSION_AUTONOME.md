@@ -258,6 +258,8 @@
   Nouveau `client/Manette.luau` : l'écran du dessus garde le choix (fin de duel, fin de saison, menu, vote), et on attend une demi-seconde
   avant de choisir. LB, RB et B ne changent plus la page derrière l'écran de fin. Nouveau test `manette_menus.luau` (le faux Roblox ne retenait
   pas le bouton choisi : corrigé). 8 parties du « singe » sur iPad : aucune erreur. À essayer avec une vraie manette.
+- **08 h 05** : vérification complète : 89 bons sur 89. Fichier envoyé.
+- **08 h 08** : manette, suite : pendant le chargement, le nouveau module disputait la sélection au bouton PASSER. Il attend maintenant la fin (testé avant et après).
 
 ## Problèmes connus
 
