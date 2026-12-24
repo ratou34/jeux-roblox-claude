@@ -248,6 +248,9 @@
   pourrait encore gonfler un peu son score au stand : les cibles n'existent que sur l'écran du joueur.
 - **07 h 24** : suite complète : 85 sur 88 ; les 3 ratés étaient les tests des parcours, à qui il manquait un faux module `Combat` (pas un bug du jeu).
   Corrigés et rejoués : 88 bons sur cette version.
+- **07 h 25** : fichier envoyé. 16 parties du « singe » (petit téléphone en anglais, ordinateur en français) : aucune erreur.
+- **07 h 32** : trois Folies du jour de plus : Voltige, Snipers volants, Corps à corps. Il y en a dix : la même règle ne tombe plus toujours le même
+  jour de la semaine. Celle d'aujourd'hui (24 décembre) ne change pas.
 
 ## Problèmes connus
 

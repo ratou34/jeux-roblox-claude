@@ -16,10 +16,10 @@ local function attendre(f, duree) local t = F.horloge while not f() and F.horlog
 local function hum(c) local p = Combattants.personnage(c) return p and p:FindFirstChildOfClass("Humanoid") end
 local function etat(e) return attendre(function() local c = config() return c ~= nil and c:GetAttribute("Etat") == e end, 14) end
 
--- les sept règles, une par jour, et on revient au début
+-- les dix règles, une par jour, et on revient au début
 local vues, n = {}, 0
-for j = 20000, 20006 do local f = Folies.duJour(j * 86400 + 5) if not vues[f.id] then vues[f.id] = true n += 1 end end
-verifier(n == 7 and Folies.duJour(20000 * 86400).id == Folies.duJour(20007 * 86400 + 86399).id, "sept règles, une par jour")
+for j = 20000, 20009 do local f = Folies.duJour(j * 86400 + 5) if not vues[f.id] then vues[f.id] = true n += 1 end end
+verifier(n == 10 and Folies.duJour(20000 * 86400).id == Folies.duJour(20010 * 86400 + 86399).id, "dix règles, une par jour")
 
 local T0 = 1766400000
 local jour = Folies.duJour(T0)

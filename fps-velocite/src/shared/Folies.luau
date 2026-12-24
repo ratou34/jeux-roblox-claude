@@ -21,7 +21,7 @@ export type Folie = {
 }
 
 -- Une par jour, dans cet ordre
-Folies.ORDRE = { "Lune", "Verre", "Vampire", "Roquettes", "Tetes", "Dash", "Chaos" }
+Folies.ORDRE = { "Chaos", "Lune", "Verre", "Vampire", "Voltige", "Roquettes", "Tetes", "Snipers", "Dash", "Corps" }
 
 Folies.liste = {
 	Lune = { id = "Lune", nom = "Gravité lunaire", regle = "Tu sautes très haut et tu retombes tout doucement.", icone = "air", gravite = 0.4, saut = 1.7 },
@@ -30,6 +30,9 @@ Folies.liste = {
 	Roquettes = { id = "Roquettes", nom = "Roquettes sur la Lune", regle = "Que des roquettes, et presque plus de gravité.", icone = "trampoline", arme = "Comete", gravite = 0.5, saut = 1.5 },
 	Tetes = { id = "Tetes", nom = "Têtes seulement", regle = "Dans le corps, tes tirs ne font presque rien.", icone = "tete", arme = "Pulsar", tetes = true },
 	Dash = { id = "Dash", nom = "Dash à gogo", regle = "Le dash se recharge presque tout de suite.", icone = "dash", dash = 0.2 },
+	Voltige = { id = "Voltige", nom = "Voltige", regle = "Presque plus de gravité, et le dash revient vite.", icone = "enchainement", gravite = 0.45, saut = 1.5, dash = 0.3 },
+	Snipers = { id = "Snipers", nom = "Snipers volants", regle = "Tout le monde au sniper, et presque plus de gravité.", icone = "tir", arme = "Aiguille", gravite = 0.45, saut = 1.6 },
+	Corps = { id = "Corps", nom = "Corps à corps", regle = "Que des Éventails, et le dash se recharge vite.", icone = "dash", arme = "Eventail", dash = 0.35 },
 	Chaos = { id = "Chaos", nom = "Chaos total", regle = "Une autre règle folle à chaque manche.", icone = "eclair", melange = true },
 } :: { [string]: Folie }
 
