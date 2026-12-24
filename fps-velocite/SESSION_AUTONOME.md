@@ -260,6 +260,10 @@
   pas le bouton choisi : corrigé). 8 parties du « singe » sur iPad : aucune erreur. À essayer avec une vraie manette.
 - **08 h 05** : vérification complète : 89 bons sur 89. Fichier envoyé.
 - **08 h 08** : manette, suite : pendant le chargement, le nouveau module disputait la sélection au bouton PASSER. Il attend maintenant la fin (testé avant et après).
+- **08 h 17** : vérification complète : 89 bons sur 89.
+- **08 h 31** : `server/Duels.luau` relu en entier. Nouveau test `singe_duels.luau` : six joueurs qui cherchent, défient, abandonnent, quittent et
+  reviennent n'importe quand. Trouvé et corrigé : quand l'adversaire partait entre deux manches, le serveur préparait la manche suivante pour rien
+  avant d'annoncer la victoire. Le duel finit maintenant tout de suite (test `adversaire_parti.luau`, 3 cas). Ensuite : 12 parties à six, 0 souci.
 
 ## Problèmes connus
 

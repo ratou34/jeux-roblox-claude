@@ -182,7 +182,6 @@ local function ancrer(d: Duel, oui: boolean)
 	end
 end
 
--- Un coéquipier est parti : un bot prend sa place (seulement s'il reste quelqu'un dans l'équipe)
 -- Combien de duels il vient de perdre d'affilée contre des bots
 local function defaitesDeSuite(j: Player): number
 	local p = Profil.donnees(j)
@@ -196,6 +195,7 @@ local function defaitesDeSuite(j: Player): number
 	return n
 end
 
+-- Un coéquipier est parti : un bot prend sa place (seulement s'il reste quelqu'un dans l'équipe)
 local function completer(d: Duel)
 	for equipe = 1, 2 do
 		local n = 0
@@ -332,6 +332,10 @@ local function jouerManche(d: Duel, compte: number): number?
 	d.config:SetAttribute("Manche", d.manche)
 	phase(d, "Depart", compte)
 	attendre(d, compte)
+	if abandon(d) then
+		ancrer(d, false)
+		return nil -- l'adversaire est parti avant le signal : la manche n'a pas lieu
+	end
 	-- un joueur dont le personnage charge encore : on lui laisse un peu de temps
 	local limite = os.clock() + 5
 	while os.clock() < limite and not abandon(d) do
@@ -670,7 +674,8 @@ local function jouer(d: Duel)
 	local parAbandon = false
 	local compte = D.PRESENTATION
 	while true do
-		local equipe = jouerManche(d, compte)
+		-- (l'adversaire est parti entre deux manches : on ne prépare pas la suivante pour rien)
+		local equipe = if abandon(d) then nil else jouerManche(d, compte)
 		compte = D.COMPTE_A_REBOURS
 		if #humains(d) == 0 then
 			return -- plus personne : inutile de continuer

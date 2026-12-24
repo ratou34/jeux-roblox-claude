@@ -756,6 +756,11 @@ local function surEtat()
 	jetonPhase += 1
 	local jeton = jetonPhase
 	Etat.fige = etat == "Construction" or etat == "Depart"
+	if etat == "EnCours" or etat == "FinManche" or etat == "Fin" then
+		-- (« Fin » arrive sans « EnCours » quand l'adversaire part pendant la présentation)
+		Survol.arreter()
+		presentation.Visible = false
+	end
 	if etat == "Depart" then
 		suivre(nil)
 		local premiere = lire("Manche") == 1 and score(true) + score(false) == 0
@@ -793,8 +798,6 @@ local function surEtat()
 			task.wait(0.05)
 		end
 	elseif etat == "EnCours" then
-		Survol.arreter()
-		presentation.Visible = false
 		if Etat.compter then
 			Etat.compter("GO !", UI.BLANC)
 		end
