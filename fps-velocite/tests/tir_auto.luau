@@ -49,7 +49,8 @@ local function duel(nom, loin, vite, duree, graine)
 				local bas = 0
 				while bas < 11 and not F.murs(oeil + r * loin, V.new(0, -bas - 0.2, 0)) do bas += 0.2 end
 				r += V.new(0, (3 - bas) / loin, 0)
-				if bas < 11 and bas > 1 and not F.murs(oeil, r * loin) and not F.murs(oeil, r * loin + cc * 7) and not F.murs(oeil, r * loin - cc * 7) then centre, cote = oeil + r * loin, cc break end
+				if bas < 11 and bas > 1 and not F.murs(oeil, r * loin) and not F.murs(oeil, r * loin + cc * 7) and not F.murs(oeil, r * loin - cc * 7)
+					and F.murs(oeil + r * loin + cc * 6.5, V.new(0, -4, 0)) and F.murs(oeil + r * loin - cc * 6.5, V.new(0, -4, 0)) then centre, cote = oeil + r * loin, cc break end
 			end
 		end
 		if centre then break end
@@ -60,6 +61,8 @@ local function duel(nom, loin, vite, duree, graine)
 	end
 	if not centre then return nil end
 	local dt = 1 / 60
+	-- (les explosions des autres bots le pousseraient : le serveur refuserait alors des tirs partis d'ailleurs)
+	local place = CF.new(oeil - perso.Head.Position) * perso:GetPivot()
 	local pos, sens = 0, 1
 	local depart = CF.lookAt(oeil, centre).LookVector
 	local lacet, tangage = angles(depart)
@@ -71,6 +74,7 @@ local function duel(nom, loin, vite, duree, graine)
 		if math.abs(pos) > 6 or math.random() < 0.012 then sens = if pos > 0 then -1 else 1 end
 		local but = centre + cote * pos
 		bot.Humanoid.MaxHealth, bot.Humanoid.Health = 1e6, 1e6
+		perso:PivotTo(place) perso.HumanoidRootPart.AssemblyLinearVelocity = V.zero
 		bot:PivotTo(CF.new(but))
 		for _, p in bot:GetDescendants() do if p:IsA("BasePart") then p.AssemblyLinearVelocity = cote * (sens * vite) end end
 		-- le pouce : il corrige ce qu'il a vu il y a 0,2 s, et tremble d'environ 2 degrés

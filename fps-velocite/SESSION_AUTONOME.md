@@ -228,6 +228,9 @@
 - **05 h 20** : vidéo 5 (Folie du jour, 29 s) montée et envoyée. Suite complète : 84 tests sur 84.
 - **05 h 31** : défi de la semaine, sous les défis du jour (du lundi au dimanche, 6 défis à tour de rôle, un coffre de la forge à gagner).
   Au téléphone, « COMMENCE ICI » ne cache plus « Face à face ». Nouveau test `semaine.luau`.
+- **05 h 55** : tir automatique à la roquette : on vise les pieds seulement si on voit le sol, sinon le corps (au bord d'un toit, la roquette
+  passait dessous). Mesuré sur 10 endroits : 5 → 7 bons au bord du vide, 10 → 10 sur un vrai sol. Le test `tir_auto.luau` échouait parfois :
+  son personnage était poussé par les explosions des bots, et l'adversaire flottait à côté des toits ; les deux sont corrigés.
 
 ## Problèmes connus
 

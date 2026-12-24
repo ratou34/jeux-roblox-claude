@@ -124,7 +124,7 @@ function TirAuto.recharge(a: Armes.Arme, balles: number, t: number): boolean
 	return TirAuto.actif() and balles <= a.chargeur / 2 and t - vueA > RECHARGE_CALME and t - Etat.dernierTir > RECHARGE_CALME
 end
 
--- La roquette met du temps à arriver : on la lance là où il sera, à ses pieds s'il est au sol (5 degrés au plus)
+-- La roquette met du temps à arriver : on la lance là où il sera, à ses pieds si on voit le sol (5 degrés au plus)
 function TirAuto.viserRoquette(a: Armes.Arme, origine: Vector3, direction: Vector3): Vector3
 	local c = if TirAuto.actif() then TirAuto.chercher(a, origine, direction) else nil
 	local r = c and c:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -134,7 +134,14 @@ function TirAuto.viserRoquette(a: Armes.Arme, origine: Vector3, direction: Vecto
 	local v = r.AssemblyLinearVelocity
 	local ou = r.Position + v * ((r.Position - origine).Magnitude / (a.vitesseRoquette or 190))
 	if math.abs(v.Y) < 4 then
-		ou = Vector3.new(ou.X, r.Position.Y - 3, ou.Z)
+		-- à ses pieds, seulement s'il y a un sol là-bas et si on le voit d'ici : au bord d'un toit, la roquette
+		-- passerait dessous ; sur une marche plus haute que nous, elle taperait le rebord. Sinon : en plein corps.
+		murs.FilterDescendantsInstances = Lieux.solides()
+		local sol = workspace:Raycast(ou, Vector3.new(0, -5, 0), murs)
+		local pieds = sol and sol.Position + Vector3.new(0, 0.3, 0)
+		if pieds and not workspace:Raycast(origine, pieds - origine, murs) then
+			ou = pieds
+		end
 	end
 	local voulue = (ou - origine).Unit
 	local angle = math.acos(math.clamp(voulue:Dot(direction), -1, 1))
