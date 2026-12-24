@@ -380,6 +380,8 @@ Economie.GAINS = {
 	COFFRE_TOUS_LES = 5, -- un coffre de la forge offert tous les 5 niveaux
 }
 
+Economie.BONUS_AMIS = 0.2 -- en plus, tant qu'un ami joue sur le même serveur
+
 -- Gagner la Coupe : la première du jour offre un coffre en plus
 Economie.FOLIE = 150 -- la première Folie du jour gagnée, chaque jour
 Economie.COUPE = { PREMIERE = 250, COFFRE = "Arene", SUIVANTES = 120 }

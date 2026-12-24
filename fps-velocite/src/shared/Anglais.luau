@@ -27,7 +27,7 @@ return {
 	["Appuie encore en l'air pour sauter une deuxième fois."] = "Press again in the air to jump a second time.",
 	["Le dash te sort du danger, même en l'air."] = "The dash gets you out of danger, even in the air.",
 	["Saute contre un mur, puis encore : tu rebondis dessus."] = "Jump against a wall, then again: you bounce off it.",
-	["COMMENCE ICI"] = "START HERE", ["JOUER ENTRE AMIS"] = "PLAY WITH FRIENDS", ["INVITER UN AMI"] = "INVITE A FRIEND", ["Joue avec tes amis, en 1V1 ou dans la même équipe."] = "Play with your friends, 1V1 or on the same team.", ["{1} est là ! Lance un défi en 1V1, ou faites équipe en 2V2."] = "{1} is here! Challenge them 1V1, or team up in 2V2.",
+	["COMMENCE ICI"] = "START HERE", ["JOUER ENTRE AMIS"] = "PLAY WITH FRIENDS", ["INVITER UN AMI"] = "INVITE A FRIEND", ["Un ami est là : +{1} % d'Éclats en jouant !"] = "A friend is here: +{1}% Shards while playing!", ["Invite un ami : +{1} % d'Éclats tant que vous êtes ensemble."] = "Invite a friend: +{1}% Shards while you're together.", ["+{1} % d'Éclats tant que vous jouez ensemble"] = "+{1}% Shards while you play together", ["{1} est là ! Lance un défi en 1V1, ou faites équipe en 2V2."] = "{1} is here! Challenge them 1V1, or team up in 2V2.",
 	["DÉFIER EN 1V1"] = "CHALLENGE 1V1", ["ÉQUIPE 2V2"] = "TEAM UP 2V2",
 	["Arme surprise : à chaque manche, tout le monde reçoit la même arme, tirée au sort."] = "Surprise weapon: each round, everyone gets the same random weapon.",
 	["Duel {1} : tout le monde joue avec cette arme (contre un joueur, il faut qu'il ait choisi la même)."] = "{1} duel: everyone uses this weapon (against a player, they must have picked it too).",

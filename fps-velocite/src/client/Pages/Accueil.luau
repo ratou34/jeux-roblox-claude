@@ -28,7 +28,10 @@ local Scores = require(script.Parent.Parent.Scores)
 local UI = require(script.Parent.Parent.UI)
 local Vitrine = require(script.Parent.Parent.Vitrine)
 
+local joueur = Players.LocalPlayer
 local Accueil = {}
+
+local BONUS = math.floor(Economie.BONUS_AMIS * 100 + 0.5) -- en pourcent
 
 local ASTUCES = {
 	"La Folie du jour change de règle chaque jour, et tu n'y perds jamais de trophées.",
@@ -357,6 +360,7 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 	UI.liste(listeJoueurs, false, 12)
 	local personne = UI.texte({ Size = UDim2.new(1, 0, 0, 60), Text = "Personne d'autre ici pour l'instant. Invite un ami dans le jeu, ou lance un duel contre un bot.", Font = UI.TEXTE, TextSize = 20, TextColor3 = UI.GRIS, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top }, vues.Joueurs)
 	local boutonInviter = UI.bouton("INVITER UN AMI", UDim2.fromOffset(260, 56), UDim2.fromOffset(0, 72), vues.Joueurs, { plein = true, couleur = UI.ACCENT, taille = 20, icone = "profil", clic = Invitation.ouvrir })
+	local bonusAmis = UI.texte({ Size = UDim2.fromOffset(420, 56), Position = UDim2.fromOffset(280, 72), Text = `+{BONUS} % d'Éclats tant que vous jouez ensemble`, TextSize = 19, TextColor3 = UI.JAUNE }, vues.Joueurs)
 	local function majJoueurs()
 		UI.vider(listeJoueurs)
 		local n = 0
@@ -387,14 +391,16 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 		end
 		personne.Visible = n == 0
 		boutonInviter.objet.Visible = n == 0 and Invitation.possible
+		bonusAmis.Visible = boutonInviter.objet.Visible
 		if n > 0 and n < 5 and Invitation.possible then -- après les joueurs présents, la place d'un ami
 			local c = UI.panneau({ Size = UDim2.fromOffset(204, 204), LayoutOrder = 1 }, listeJoueurs)
-			UI.texte({ Size = UDim2.new(1, -24, 0, 70), Position = UDim2.fromOffset(12, 12), Text = "Joue avec tes amis, en 1V1 ou dans la même équipe.", Font = UI.TEXTE, TextSize = 17, TextColor3 = UI.GRIS, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top }, c)
+			UI.texte({ Size = UDim2.new(1, -24, 0, 70), Position = UDim2.fromOffset(12, 12), Text = if joueur:GetAttribute("Amis") then `Un ami est là : +{BONUS} % d'Éclats en jouant !` else `Invite un ami : +{BONUS} % d'Éclats tant que vous êtes ensemble.`, Font = UI.TEXTE, TextSize = 17, TextColor3 = if joueur:GetAttribute("Amis") then UI.JAUNE else UI.GRIS, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top }, c)
 			UI.bouton("INVITER UN AMI", UDim2.new(1, -24, 0, 50), UDim2.fromOffset(12, 142), c, { plein = true, couleur = UI.ACCENT, taille = 17, clic = Invitation.ouvrir })
 		end
 		ongletsBas.Joueurs:texte(if n > 0 then `JOUEURS ({n})` elseif Invitation.possible then "JOUER ENTRE AMIS" else "JOUEURS")
 	end
 	Invitation.surChangement(majJoueurs)
+	joueur:GetAttributeChangedSignal("Amis"):Connect(majJoueurs)
 	Players.PlayerAdded:Connect(function(j: Player)
 		task.defer(majJoueurs)
 		majCartes()

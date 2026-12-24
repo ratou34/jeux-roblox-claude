@@ -13,6 +13,7 @@ local Assembleur = require(ReplicatedStorage.Shared.Assembleur)
 local Combattants = require(ReplicatedStorage.Shared.Combattants)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Economie = require(ReplicatedStorage.Shared.Economie)
+local Amis = require(script.Parent.Amis)
 local Combat = require(script.Parent.Combat)
 local Arene = require(script.Parent.Arene)
 local Bots = require(script.Parent.Bots)
@@ -48,7 +49,7 @@ local function bilanDe(joueur: Player): Bilan
 end
 
 local function recompenser(joueur: Player, eclats: number, texte: string)
-	local gagnes = Profil.gagner(joueur, eclats, texte)
+	local gagnes = Profil.gagner(joueur, eclats * Amis.part(joueur), texte, eclats)
 	if Duels.actif(joueur) then
 		Duels.noterGain(joueur, gagnes)
 	else
@@ -689,7 +690,7 @@ function Partie.demarrer()
 			ajusterBots()
 		end,
 		recompenser = function(joueur: Player, eclats: number, texte: string): number
-			return Profil.gagner(joueur, eclats, texte)
+			return Profil.gagner(joueur, eclats * Amis.part(joueur), texte, eclats)
 		end,
 	})
 

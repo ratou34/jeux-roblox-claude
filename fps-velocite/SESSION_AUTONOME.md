@@ -215,6 +215,8 @@
   d'un tiers (angle 14 → 10°, suivi 0,8 → 0,55, attirance 26 → 17°/s). Le panneau des touches ne s'ouvre plus tout seul au doigt.
 - **03 h 55** : à sa demande, le compte propriétaire du jeu a tout débloqué (skins, effets, titres), sans rien écrire dans sa sauvegarde.
   Nouveau test `proprietaire.luau`.
+- **04 h 35** : bonus entre amis (`Amis.luau`) : +20 % d'Éclats gagnés en jouant tant qu'un ami est sur le serveur (l'expérience ne change pas),
+  affiché à côté du bouton « Inviter un ami ».
 
 ## Problèmes connus
 

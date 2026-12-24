@@ -24,8 +24,15 @@ verifier(F.invitations == 1, "INVITER UN AMI ouvre la fenêtre de Roblox")
 F.amis.Lea = true
 local lea = F.ajouterJoueur("Lea") F.avancer(1) photo("ami")
 verifier(table.concat(F.textes(), "|"):find("est là", 1, true) ~= nil, "un ami arrive : on le dit, et on montre où le défier")
+local serveur0 = F.service("ServerScriptService").Serveur
+local Amis = F.requerirServeur(serveur0.Amis)
+verifier(F.joueur:GetAttribute("Amis") == 1 and lea:GetAttribute("Amis") == 1 and Amis.part(F.joueur) == 1.2, "un ami est là : +20 % d'Éclats, pour les deux")
+verifier(table.concat(F.textes(), "|"):find("Un ami est là", 1, true) ~= nil, "et c'est écrit")
+local inconnu = F.ajouterJoueur("Inconnu") F.avancer(1)
+verifier(inconnu:GetAttribute("Amis") == nil and Amis.part(inconnu) == 1, "quelqu'un d'autre n'a pas le bonus") F.retirerJoueur(inconnu) F.avancer(0.3)
 F.cliquer("INVITER UN AMI") F.avancer(0.2) verifier(F.invitations == 2, "on peut encore inviter quand quelqu'un est là")
 F.retirerJoueur(lea) F.avancer(0.5)
+verifier(F.joueur:GetAttribute("Amis") == nil and Amis.part(F.joueur) == 1, "il part : plus de bonus")
 local RS = F.service("ReplicatedStorage")
 local serveur = F.service("ServerScriptService").Serveur
 local Combat, Combattants = F.requerirServeur(serveur.Combat), F.requerirServeur(RS.Shared.Combattants)

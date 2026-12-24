@@ -4,6 +4,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Amis = require(script.Parent.Amis)
 local Arene = require(script.Parent.Arene)
 local Classement = require(script.Parent.Classement)
 local Combat = require(script.Parent.Combat)
@@ -19,6 +20,7 @@ Decors.charger()
 Combat.demarrer()
 Profil.demarrer(Combat.rafraichirVisuel)
 Ventes.demarrer()
+Amis.demarrer()
 Partie.demarrer()
 Classement.demarrer()
 Signaux.demarrer()

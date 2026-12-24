@@ -701,6 +701,7 @@ fps-velocite/
     │   └── Reseau.luau          les RemoteEvents
     ├── server/   (ServerScriptService > Serveur)
     │   ├── Main.server.luau     démarre tout
+    │   ├── Amis.luau            le bonus d'Éclats quand un ami est sur le serveur (`Economie.BONUS_AMIS`)
     │   ├── Arene.luau           charge une carte et son éclairage
     │   ├── Cartes/              les 6 cartes, et Kit.luau (les briques communes)
     │   ├── Decors.luau          range les décors 3D importés et les pose sur les cartes
