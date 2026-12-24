@@ -869,8 +869,10 @@ RunService.RenderStepped:Connect(function(dt: number)
 		tableau.cadre.Visible = false
 		if visible and premiereFois and Etat.entrainement == nil then
 			premiereFois = false
-			-- (sur un téléphone, l'aide laisse d'abord passer les grands messages du début)
-			task.delay(if UI.telephone() then 4 else 0, montrerAide, if Etat.duel then 9 else 14)
+			-- (au doigt, jamais : les boutons sont déjà à l'écran, et la liste en cachait la moitié)
+			if Entrees.genre() ~= "Tactile" then
+				montrerAide(if Etat.duel then 9 else 14)
+			end
 			if Etat.duel then
 				modeAnnonce = "" -- la présentation du duel est dans Duel.client.luau
 			elseif Sons.etat() == "ok" or Sons.etat() == "chargement" then

@@ -211,6 +211,8 @@
 - **02 h 28** : vidéo 3 (coffre) envoyée. Fenêtre officielle « mettre en favori », une seule fois, après la 3e victoire en duel.
 - **02 h 32** : conseils des premiers duels (`Conseils.luau`) : un geste jamais fait par manche, avec sa touche, « Bien joué ! » quand c'est fait.
   Écrans vus sur PC et téléphone. Nouveau test `conseils.luau`.
+- **03 h 15** : retour du propriétaire après essai sur téléphone : le tir automatique lui plaît, mais la vue s'accroche trop. Suivi baissé
+  d'un tiers (angle 14 → 10°, suivi 0,8 → 0,55, attirance 26 → 17°/s). Le panneau des touches ne s'ouvre plus tout seul au doigt.
 
 ## Problèmes connus
 
