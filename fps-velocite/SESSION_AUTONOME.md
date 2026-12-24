@@ -223,6 +223,9 @@
 - **04 h 57** : « murs traversés » par les bots sur Néon : c'était surtout le simulateur des tests, qui poussait le bot sans regarder les murs
   à l'atterrissage (corrigé dans `faux_roblox.luau`). Il reste parfois un coin coupé de 0,2 stud en fin de vol ; dans Roblox, le corps bute dessus.
 
+- **05 h 00** : codes cadeaux (`Codes.luau`) : une case dans la boutique, chaque code une fois par joueur, gardé dans la sauvegarde
+  (`stats.code_…`). `HOOKSHOT` = 500 Éclats, `GRAPPIN` = un coffre d'arène. Nouveau test `codes.luau`.
+
 ## Problèmes connus
 
 - Rien n'a été essayé dans le vrai Roblox Studio pendant cette session.

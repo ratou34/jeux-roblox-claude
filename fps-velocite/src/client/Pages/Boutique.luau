@@ -65,6 +65,40 @@ function Boutique.creer(parent: Frame, message: (string, Color3?) -> (), aller: 
 		aller("Arsenal")
 	end })
 
+	-- un code cadeau, donné dans une vidéo par exemple (le serveur vérifie, voir server/Codes.luau)
+	local fondCode = UI.cadre({ Size = UDim2.fromOffset(230, 44), Position = UDim2.fromOffset(340, 104), BackgroundColor3 = UI.CLAIR }, cadre)
+	UI.arrondi(fondCode)
+	local indice = UI.texte({ Size = UDim2.new(1, -28, 1, 0), Position = UDim2.fromOffset(14, 0), Text = "Un code cadeau ?", Font = UI.TEXTE, TextSize = 18, TextColor3 = UI.GRIS }, fondCode)
+	local saisie = UI.creer("TextBox", {
+		Name = "Code", Size = UDim2.new(1, -28, 1, 0), Position = UDim2.fromOffset(14, 0), BackgroundTransparency = 1, BorderSizePixel = 0,
+		Text = "", PlaceholderText = "", ClearTextOnFocus = false, FontFace = UI.GRAS, TextSize = UI.lisible(18), TextColor3 = UI.BLANC, TextXAlignment = Enum.TextXAlignment.Left,
+	}, fondCode) :: TextBox
+	saisie:GetPropertyChangedSignal("Text"):Connect(function()
+		if #saisie.Text > 24 then
+			saisie.Text = string.sub(saisie.Text, 1, 24)
+		end
+		indice.Visible = saisie.Text == ""
+	end)
+	local envoi = false
+	local function valider()
+		if envoi or saisie.Text == "" then
+			return
+		end
+		envoi = true
+		local r = ProfilLocal.demander("code", saisie.Text)
+		envoi = false
+		if r.ok then
+			saisie.Text = ""
+		end
+		message(r.message or "", if r.ok then UI.VERT else UI.ROUGE)
+	end
+	UI.bouton("VALIDER", UDim2.fromOffset(120, 44), UDim2.fromOffset(578, 104), cadre, { taille = 18, clic = valider })
+	saisie.FocusLost:Connect(function(entree: boolean)
+		if entree then
+			valider()
+		end
+	end)
+
 	local function maj()
 		local actuel = choisi
 		local idChoisi = if actuel then actuel.id else ""

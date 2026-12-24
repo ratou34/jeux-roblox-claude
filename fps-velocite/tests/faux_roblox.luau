@@ -698,7 +698,7 @@ function Faux.creer(chemin)
 	local commun = table.clone(base)
 	commun.game, commun.workspace, commun.task = jeu, ws, task
 	commun.Instance = { new = function(c, p) if F.compteurs then F.compteurs.crees += 1 F.compteurs["new:" .. c] = (F.compteurs["new:" .. c] or 0) + 1 end if not modele(c) then error(`classe inconnue : {c}`, 2) end return nouveau(c, p) end }
-	commun.os = setmetatable({ clock = function() return F.horloge end, time = function() return 1766400000 + math.floor(F.horloge) + (F.temps or 0) end }, { __index = os })
+	commun.os = setmetatable({ clock = function() return F.horloge end, time = function(date) if date then return os.time(date) end return 1766400000 + math.floor(F.horloge) + (F.temps or 0) end }, { __index = os })
 	commun.TweenInfo = { new = function(d) return { duree = d or 1 } end }
 	commun.RaycastParams = { new = function() return {} end }
 	commun.OverlapParams = { new = function() return {} end }
