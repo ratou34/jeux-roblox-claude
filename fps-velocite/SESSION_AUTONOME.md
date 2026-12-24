@@ -215,11 +215,11 @@
   d'un tiers (angle 14 → 10°, suivi 0,8 → 0,55, attirance 26 → 17°/s). Le panneau des touches ne s'ouvre plus tout seul au doigt.
 - **03 h 55** : à sa demande, le compte propriétaire du jeu a tout débloqué (skins, effets, titres), sans rien écrire dans sa sauvegarde.
   Nouveau test `proprietaire.luau`.
-- **04 h 35** : bonus entre amis (`Amis.luau`) : +20 % d'Éclats gagnés en jouant tant qu'un ami est sur le serveur (l'expérience ne change pas),
+- **04 h 28** : bonus entre amis (`Amis.luau`) : +20 % d'Éclats gagnés en jouant tant qu'un ami est sur le serveur (l'expérience ne change pas),
   affiché à côté du bouton « Inviter un ami ».
-- **04 h 40** : record du monde des trois parcours et du stand de tir (`RecordsMonde.luau`), à la place du record du serveur ; annonce
+- **04 h 34** : record du monde des trois parcours et du stand de tir (`RecordsMonde.luau`), à la place du record du serveur ; annonce
   « RECORD DU MONDE ! ». Rangé à part des profils ; rien n'est écrit depuis Studio. Nouveau test `records_monde.luau`.
-- **04 h 50** : fin d'un duel contre des bots, seul sur le serveur : bouton « Inviter un ami » à côté de « Menu ».
+- **04 h 38** : fin d'un duel contre des bots, seul sur le serveur : bouton « Inviter un ami » à côté de « Menu ».
 
 ## Problèmes connus
 
