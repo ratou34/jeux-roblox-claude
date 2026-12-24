@@ -274,6 +274,15 @@
   tir se voyait mais ne comptait pas (le serveur appliquait la cadence de la nouvelle arme depuis le tir de l'ancienne). Chaque arme a maintenant
   son propre délai, à l'écran comme au serveur ; changer d'arme ne permet plus non plus de tirer plus vite. Un tricheur qui demande des centaines
   de changements d'arme ne fait plus ramer le serveur. Test `changer_tirer.luau` (8 échecs sur l'ancienne version, 0 sur la nouvelle).
+- **09 h 45** : vérification complète 92 sur 92, fichier envoyé.
+- **10 h 12** : **les tirs avec une vraie connexion** (le simulateur sait maintenant retarder les messages). Trois vrais problèmes corrigés :
+  1. après un rechargement, le message « chargeur plein » arrivait en retard et rendait des balles déjà tirées : elles se voyaient mais ne
+     comptaient pas (2 à 8 balles de Pulsar sur 90) ;
+  2. connexion irrégulière (wifi, 4G) : le serveur refusait des tirs honnêtes arrivés collés (15 à 40 % des balles du Pulsar dans le simulateur). Il accepte
+     maintenant 0,2 s d'avance, qui ne se cumule pas : sur la durée la cadence est plus stricte qu'avant. En échange, trois balles au plus
+     (au lieu d'une) peuvent compter au même instant ; `triche.luau` a été changé pour ça et vérifie en plus la cadence et le rechargement ;
+  3. cible qui vient de dasher ou de finir un grappin : le serveur retient où chacun est passé pendant 0,45 s, un tir bien visé compte.
+  Tests : `connexion_lente.luau`, `cible_rapide.luau` (10 cas ratés sur 20 avant, 0 maintenant). À confirmer en vrai : ce sont des retards simulés.
 
 ## Problèmes connus
 

@@ -248,6 +248,43 @@ local function retard(racine: BasePart?): number
 	return if v < Config.MOUVEMENT.VITESSE_MAX then v * 0.16 else Config.MOUVEMENT.VITESSE_MAX * 0.16
 end
 
+-- Où chacun est passé pendant la dernière demi-seconde. Un joueur voit les autres avec un peu de retard :
+-- quand il tire juste, il touche la cible là où elle était, pas là où elle est (elle a pu dasher entre-temps).
+local PASSAGES = 40 -- positions gardées par personnage
+local PASSE_MAX = 0.45 -- secondes de retard acceptées
+type Passage = { suivant: number, positions: { Vector3 }, dates: { number } }
+local passages: { [Combattant]: Passage } = {}
+
+local function noterPassages()
+	local t = maintenant()
+	for c in etats do
+		local _, racine = vivant(Combattants.personnage(c))
+		if racine then
+			local p = passages[c]
+			if not p then
+				p = { suivant = 1, positions = {}, dates = {} }
+				passages[c] = p
+			end
+			p.positions[p.suivant], p.dates[p.suivant] = racine.Position, t
+			p.suivant = p.suivant % PASSAGES + 1
+		end
+	end
+end
+
+-- Est-il passé à moins de `rayon` de ce point, il y a un instant ?
+local function estPasse(c: Combattant?, point: Vector3, rayon: number): boolean
+	local p = if c then passages[c] else nil
+	if p then
+		local t = maintenant()
+		for i, position in p.positions do
+			if t - p.dates[i] <= PASSE_MAX and (position - point).Magnitude <= rayon then
+				return true
+			end
+		end
+	end
+	return false
+end
+
 local function validerImpact(tireur: Combattant, origine: Vector3, impact: any, arme: Armes.Arme): (Model?, Humanoid?, BasePart?, Vector3?)
 	local RIEN = nil :: any
 	if typeof(impact) ~= "table" then
@@ -274,9 +311,12 @@ local function validerImpact(tireur: Combattant, origine: Vector3, impact: any, 
 	end
 	-- La position touchée doit être proche de la pièce (on tolère la latence).
 	local racineCible = perso:FindFirstChild("HumanoidRootPart") :: BasePart?
-	local tolerance = cible.Size.Magnitude / 2 + 5 + retard(racineCible)
-	if (pos - cible.Position).Magnitude > tolerance then
-		return RIEN
+	local proche = cible.Size.Magnitude / 2 + 5
+	if (pos - cible.Position).Magnitude > proche + retard(racineCible) then
+		local decalage = if racineCible then cible.Position - racineCible.Position else Vector3.zero
+		if not estPasse(Combattants.duPersonnage(perso), pos - decalage, proche) then
+			return RIEN
+		end
 	end
 	-- Pas de mur entre le tireur et la cible.
 	local versCible = pos - origine
@@ -643,6 +683,7 @@ function Combat.oublier(c: Combattant)
 	derniersDegats[c] = nil
 	contributions[c] = nil
 	visees[c] = nil
+	passages[c] = nil
 end
 
 -- Est-il en l'air ? (pour les défis)
@@ -665,6 +706,7 @@ function Combat.preparerPersonnage(joueur: Combattant)
 		etat.arme = imposee
 	end
 	etats[joueur] = etat
+	passages[joueur] = nil -- (une nouvelle vie : son ancien chemin ne compte plus)
 	enchainements[joueur] = nil
 	agressions[joueur] = nil
 	equiperVisuel(joueur, etat.arme)
@@ -722,6 +764,7 @@ end
 
 function Combat.demarrer()
 	majFiltreDecor()
+	RunService.Heartbeat:Connect(noterPassages)
 	Remotes.Tirer.OnServerEvent:Connect(surTir)
 	Remotes.ChangerArme.OnServerEvent:Connect(surChangement)
 	Remotes.Recharger.OnServerEvent:Connect(surRecharge)

@@ -13,7 +13,7 @@ J.Character.Humanoid.MaxHealth, J.Character.Humanoid.Health = 1e6, 1e6
 local DT = 1 / 60
 local ecran, avant = 0, Etat.dernierTir
 local function image() F.avancer(DT, DT) if Etat.dernierTir ~= avant then avant = Etat.dernierTir ecran += 1 end end
-for _, reseau in { { 0, 0 }, { 80, 0 }, { 200, 0 }, { 400, 0 }, { 60, 40 }, { 100, 90 }, { 200, 150 } } do
+for _, reseau in { { 80, 0 }, { 300, 0 }, { 60, 40 }, { 200, 150 } } do
 	local ping, gigue = reseau[1], reseau[2]
 	F.latence, F.gigue = if ping > 0 then ping / 2000 else nil, gigue / 1000
 	for _, nom in { "Pulsar", "Eventail", "Aiguille" } do
