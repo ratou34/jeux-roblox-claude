@@ -293,6 +293,9 @@
   3. à 15 images par seconde, la manette ne vibrait pas au tir.
   Le serveur accepte aussi un tir parti 12 studs (au lieu de 8) plus loin que là où il voit le joueur : au début d'un dash, il le voit en retard.
   `Partie.luau` et `Surtension.luau` relus : rien à corriger.
+- **10 h 55** : vérification complète : 95 bons sur 96. Le raté (`bm_Temple`, bots qui traversent un mur dans le simulateur) est un hasard d'avant :
+  sur 16 parties, 3 ratées avec la version de 10 h 23, 1 avec la nouvelle. À surveiller en vrai : un bot qui passe à travers un mur sur Temple.
+  Fichier final envoyé. **Arrêt demandé par le propriétaire** : réveil automatique supprimé.
 
 ## Problèmes connus
 
