@@ -30,6 +30,7 @@ local Eclairage = require(Client.Eclairage)
 local Entrees = require(Client.Entrees)
 local Etat = require(Client.Etat)
 local Icones = require(Client.Icones)
+local Manette = require(Client.Manette)
 local Nouveautes = require(Client.Nouveautes)
 local RangUI = require(Client.RangUI)
 local Scores = require(Client.Scores)
@@ -501,6 +502,14 @@ local function placerBoutons(avecRevanche: boolean, mode: string)
 	inviter.objet.Position, inviter.objet.Size = UDim2.new(0, 80 + l2 + l3 + 32, 1, bas), UDim2.fromOffset(y(300, if UI.etroit() then 250 else 270), haut)
 end
 
+Manette.ecran(20, function()
+	return ecranFin.Enabled
+end, function()
+	return racineFin
+end, function()
+	return if revanche.objet.Visible then revanche.objet else rejouer.objet
+end)
+
 joueur:GetAttributeChangedSignal("Duel"):Connect(function()
 	if joueur:GetAttribute("Duel") and ecranFin.Enabled then
 		fermerFin() -- la revanche commence
@@ -640,6 +649,7 @@ end
 --------------------------------------------------------------------------------
 
 local guiFile, racineFile = UI.ecran("FileDuel", 15)
+Manette.partout(racineFile)
 local recherche = UI.panneau({ Size = UDim2.fromOffset(470, 60), Position = UDim2.new(0.5, 0, 0, 74), AnchorPoint = Vector2.new(0.5, 0), BackgroundColor3 = UI.ACCENT, BackgroundTransparency = 0, Visible = false }, racineFile)
 UI.suivreEtroit(function(etroit: boolean)
 	recherche.Size, recherche.Position = UDim2.fromOffset(if etroit then 420 else 470, 60), UDim2.new(0.5, if etroit then 38 else 0, 0, 74)

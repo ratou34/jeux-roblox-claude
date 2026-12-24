@@ -110,7 +110,7 @@ function Faux.creer(chemin)
 		if essais[classe] == nil and modele(classe) then essais[classe] = modele(classe):Clone() end
 		return essais[classe]
 	end
-	local REFERENCES = { Parent = true, PrimaryPart = true, CurrentCamera = true, Part0 = true, Part1 = true, Attachment0 = true, Attachment1 = true, Adornee = true, Value = true, Character = true, CameraSubject = true, SoundGroup = true, SelectedObject = true, NextSelectionLeft = true, NextSelectionRight = true, WorldRoot = true, Root = true }
+	local REFERENCES = { SelectedObject = true, Parent = true, PrimaryPart = true, CurrentCamera = true, Part0 = true, Part1 = true, Attachment0 = true, Attachment1 = true, Adornee = true, Value = true, Character = true, CameraSubject = true, SoundGroup = true, SelectedObject = true, NextSelectionLeft = true, NextSelectionRight = true, WorldRoot = true, Root = true }
 	local EVENEMENTS = { PromptProductPurchaseFinished = true, TeleportInitFailed = true }
 	for _, n in { "ChildAdded", "ChildRemoved", "DescendantAdded", "DescendantRemoving", "AncestryChanged", "Changed", "AttributeChanged", "Destroying", "MouseEnter", "MouseLeave", "MouseButton1Click", "MouseButton1Down", "MouseButton1Up", "Activated", "InputBegan", "InputChanged", "InputEnded", "Died", "StateChanged", "Touched", "Ended", "Loaded", "OnClientEvent", "OnServerEvent", "PlayerAdded", "PlayerRemoving", "CharacterAdded", "CharacterRemoving", "Heartbeat", "RenderStepped", "Stepped", "PreSimulation", "PostSimulation", "PreRender", "JumpRequest", "WindowFocusReleased", "WindowFocused", "LastInputTypeChanged", "FocusLost", "HealthChanged", "Running" } do EVENEMENTS[n] = true end
 	local M = {} -- méthodes
@@ -178,7 +178,7 @@ function Faux.creer(chemin)
 		error(`« {k} » n'existe pas dans {d.classe} ({o:GetFullName()})`, 2)
 	end
 	local verifies = {}
-	local LIBRES = { ProcessReceipt = true, AssemblyLinearVelocity = true, AssemblyAngularVelocity = true, LocalTransparencyModifier = true, Character = true, WorldPosition = true, WorldCFrame = true, OnServerInvoke = true, OnClientInvoke = true, RespawnTime = true, SelectedObject = true, UserId = true, DisplayName = true, Shape = true, TimePosition = true, SourceAssetId = true, MouseIconEnabled = true, MouseDeltaSensitivity = true, MouseBehavior = true, TextureID = true, FocusBehavior = true, WalkSpeed = true }
+	local LIBRES = { SelectedObject = true, ProcessReceipt = true, AssemblyLinearVelocity = true, AssemblyAngularVelocity = true, LocalTransparencyModifier = true, Character = true, WorldPosition = true, WorldCFrame = true, OnServerInvoke = true, OnClientInvoke = true, RespawnTime = true, SelectedObject = true, UserId = true, DisplayName = true, Shape = true, TimePosition = true, SourceAssetId = true, MouseIconEnabled = true, MouseDeltaSensitivity = true, MouseBehavior = true, TextureID = true, FocusBehavior = true, WalkSpeed = true }
 	meta.__newindex = function(o, k, v)
 		local d = donnees[o]
 		if F.compteurs and k ~= "Parent" then F.compteurs.ecrits += 1 local c = d.classe .. "." .. k F.compteurs[c] = (F.compteurs[c] or 0) + 1 end
@@ -589,7 +589,7 @@ function Faux.creer(chemin)
 		end,
 		GetValue = function(_, a) return a end,
 	}
-	donnees[service("GuiService")].extra = { SelectedObject = false, GetGuiInset = function() return roblox.Vector2.new(0, 36), roblox.Vector2.new(0, 0) end }
+	donnees[service("GuiService")].extra = { GetGuiInset = function() return roblox.Vector2.new(0, 36), roblox.Vector2.new(0, 0) end }
 	donnees[service("Debris")].extra = { AddItem = function(_, o, d) task.delay(d or 10, function() o:Destroy() end) end }
 	donnees[service("ContentProvider")].extra = { PreloadAsync = function(_, l, f)
 		F.precharges = F.precharges or {} -- ce qui a été préparé à l'avance ; F.delaiChargement : secondes par demande

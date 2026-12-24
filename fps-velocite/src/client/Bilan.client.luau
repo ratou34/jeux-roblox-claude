@@ -12,6 +12,7 @@ local Remotes = require(ReplicatedStorage.Shared.Reseau)
 local Sons = require(ReplicatedStorage.Shared.Sons)
 local CartesUI = require(script.Parent.CartesUI)
 local Etat = require(script.Parent.Etat)
+local Manette = require(script.Parent.Manette)
 local ProfilLocal = require(script.Parent.ProfilLocal)
 local Icones = require(script.Parent.Icones)
 local UI = require(script.Parent.UI)
@@ -125,6 +126,13 @@ ReplicatedStorage.AttributeChanged:Connect(function(nom: string)
 	if string.sub(nom, 1, 6) == "Votes_" then
 		majVotes()
 	end
+end)
+
+-- à la manette : on vote avec A
+Manette.ecran(5, function()
+	return gui.Enabled
+end, function()
+	return rangee
 end)
 
 local TOUCHES = { [Enum.KeyCode.One] = 1, [Enum.KeyCode.Two] = 2, [Enum.KeyCode.Three] = 3 }

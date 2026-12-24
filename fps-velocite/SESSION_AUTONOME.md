@@ -254,6 +254,10 @@
 - **07 h 48** : vérification complète : 87 bons sur 88. Le raté était le test du tir automatique, pas le jeu : son joueur simulé commençait parfois
   dos à l'adversaire (`CFrame.lookAt` de Lune est faux vers +Z), ou avec un mur au milieu du trajet. Test corrigé : 80 mesures sur 80 bonnes,
   puis le test entier rejoué 4 fois.
+- **07 h 56** : manette : à la fin d'un duel, le bouton choisi était celui du menu caché derrière (A pouvait le lancer sans qu'on le voie).
+  Nouveau `client/Manette.luau` : l'écran du dessus garde le choix (fin de duel, fin de saison, menu, vote), et on attend une demi-seconde
+  avant de choisir. LB, RB et B ne changent plus la page derrière l'écran de fin. Nouveau test `manette_menus.luau` (le faux Roblox ne retenait
+  pas le bouton choisi : corrigé). 8 parties du « singe » sur iPad : aucune erreur. À essayer avec une vraie manette.
 
 ## Problèmes connus
 

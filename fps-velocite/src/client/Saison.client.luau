@@ -2,9 +2,7 @@
 -- 🗓️ FIN DE SAISON : au menu, on montre une fois le meilleur rang de la saison finie, le cadeau reçu et les
 -- trophées avec lesquels on repart (shared/Saisons.luau pour les règles, server/Profil.luau les applique)
 
-local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local UserInputService = game:GetService("UserInputService")
 
 local Economie = require(ReplicatedStorage.Shared.Economie)
 local Rangs = require(ReplicatedStorage.Shared.Rangs)
@@ -12,6 +10,7 @@ local Saisons = require(ReplicatedStorage.Shared.Saisons)
 local Sons = require(ReplicatedStorage.Shared.Sons)
 local DuelLocal = require(script.Parent.DuelLocal)
 local Etat = require(script.Parent.Etat)
+local Manette = require(script.Parent.Manette)
 local ProfilLocal = require(script.Parent.ProfilLocal)
 local RangUI = require(script.Parent.RangUI)
 local UI = require(script.Parent.UI)
@@ -35,8 +34,15 @@ local suite = UI.texte({ Size = UDim2.new(1, -80, 0, 50), Position = UDim2.fromO
 local vue = 0 -- la dernière saison montrée
 local bouton = UI.bouton("CONTINUER", UDim2.fromOffset(300, 56), UDim2.new(0.5, -150, 1, -84), carte, { plein = true, couleur = UI.ACCENT, taille = 22, clic = function()
 	gui.Enabled = false
-	GuiService.SelectedObject = nil
 end })
+
+Manette.ecran(16, function()
+	return gui.Enabled
+end, function()
+	return racine
+end, function()
+	return bouton.objet
+end)
 
 local function maj()
 	local fin = ProfilLocal.donnees.finSaison
@@ -65,11 +71,6 @@ local function maj()
 	suite.Text = `Une nouvelle saison commence !\nTu repars avec {fin.apres} trophées (la moitié de {fin.avant}).`
 	gui.Enabled = true
 	Sons.jouer("partie_fin", { groupe = "Interface", volume = 0.7 })
-	if UserInputService.GamepadEnabled then
-		task.defer(function()
-			GuiService.SelectedObject = bouton.objet
-		end)
-	end
 end
 ProfilLocal.surChangement(maj) -- (le menu redemande le profil à chaque ouverture)
 maj()

@@ -14,6 +14,7 @@ local Sons = require(ReplicatedStorage.Shared.Sons)
 local Client = script.Parent
 local DuelLocal = require(Client.DuelLocal)
 local Etat = require(Client.Etat)
+local Manette = require(Client.Manette)
 local ProfilLocal = require(Client.ProfilLocal)
 local UI = require(Client.UI)
 local Vitrine = require(Client.Vitrine)
@@ -228,9 +229,6 @@ aller = function(id: string, arg: any?)
 		page.cadre.Visible = true
 		page.ouvrir(arg)
 		UserInputService.MouseIconEnabled = true
-		if UserInputService.GamepadEnabled then
-			GuiService.SelectedObject = page.cadre:FindFirstChildWhichIsA("TextButton", true)
-		end
 	else
 		Vitrine.fermer()
 		camera.CameraType = Enum.CameraType.Custom
@@ -239,10 +237,16 @@ aller = function(id: string, arg: any?)
 			camera.CameraSubject = h
 		end
 		UserInputService.MouseIconEnabled = Etat.bilanOuvert
-		GuiService.SelectedObject = nil
 	end
 	majBarre()
 end
+
+-- à la manette : on arrive sur le premier bouton de la page ; les onglets se changent avec LB et RB
+Manette.ecran(10, function()
+	return ouverte ~= nil
+end, function()
+	return if ouverte then pages[ouverte].cadre else nil
+end)
 
 ProfilLocal.surChangement(function()
 	majBarre()
@@ -277,12 +281,12 @@ pcall(function()
 end)
 UserInputService.InputBegan:Connect(function(e: InputObject, pris: boolean)
 	local id = TOUCHES[e.KeyCode]
-	if e.KeyCode == Enum.KeyCode.ButtonB and ouverte and enPartie and barre.Visible then
+	if e.KeyCode == Enum.KeyCode.ButtonB and ouverte and enPartie and barre.Visible and not Etat.resultatOuvert then
 		aller("") -- manette : B ferme le menu
 		return
 	end
 	-- manette : les gâchettes hautes passent d'une page à l'autre
-	if ouverte and barre.Visible and (e.KeyCode == Enum.KeyCode.ButtonL1 or e.KeyCode == Enum.KeyCode.ButtonR1) then
+	if ouverte and barre.Visible and not Etat.resultatOuvert and (e.KeyCode == Enum.KeyCode.ButtonL1 or e.KeyCode == Enum.KeyCode.ButtonR1) then
 		for i, d in ONGLETS do
 			if d.id == ouverte then
 				Sons.jouer("menu_clic", { groupe = "Interface" })
