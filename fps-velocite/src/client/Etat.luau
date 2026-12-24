@@ -56,6 +56,7 @@ local Etat = {
 	survol = false, -- présentation d'un duel : la caméra est au-dessus de l'arène (Survol)
 	hudCache = false, -- … et l'affichage du jeu attend que la caméra redescende
 	replacer = nil :: ((CFrame) -> ())?, -- pose le joueur quelque part, arrêté net (Mouvement)
+	surCible = {} :: { (Instance) -> boolean }, -- « cet objet est-il une cible de l'entraînement ? » (pour le tir automatique)
 	surImpact = {} :: { (Instance) -> () }, -- appelés quand une de nos balles touche un objet (les cibles de l'entraînement)
 	hautArmes = 0, -- au doigt : la place prise en bas au centre par les cases des armes (pixels)
 	milieuArmes = 0, -- (doigt) décalage du milieu des cases des armes, en pixels

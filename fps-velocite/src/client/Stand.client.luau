@@ -214,6 +214,14 @@ local function terminer()
 	bilan.Visible = true
 end
 
+table.insert(Etat.surCible, function(objet: Instance): boolean
+	for _, c in cibles do
+		if objet.Parent == c.modele then
+			return true
+		end
+	end
+	return false
+end)
 table.insert(Etat.surImpact, function(objet: Instance)
 	for _, c in cibles do
 		if objet.Parent == c.modele then

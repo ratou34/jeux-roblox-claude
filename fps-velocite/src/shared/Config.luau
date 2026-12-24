@@ -98,6 +98,10 @@ Config.MOUVEMENT = {
 	VISEE_SOL_SUIVI = 0.5,
 	VISEE_SOL_SUIVI_HANCHE = 0.3,
 	VISEE_SOL_FREIN = 0.6,
+	-- Avec le tir automatique (téléphone) : plus fort, et la vue accompagne l'adversaire déjà visé
+	VISEE_AUTO_ANGLE = 14,
+	VISEE_AUTO_SUIVI = 0.8,
+	VISEE_AUTO_VITESSE = 26, -- degrés par seconde vers lui, au plus
 
 	-- Caméra
 	FOV_BASE = 80,

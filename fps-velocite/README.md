@@ -55,8 +55,8 @@ menu et scores, et une case par arme en bas ; le doigt posé sur le tir, la vis�
 **Sur téléphone et tablette** (Réglages, TÉLÉPHONE ET TABLETTE) :
 
 - **PLACER** : chaque bouton se déplace et change de taille, même celui du saut ; tout est sauvegardé.
-- **Tir automatique** (bouton AUTO, éteint au départ) : l'arme tire quand un ennemi reste dans le viseur.
-  Contre de vrais joueurs en duel, il réagit toujours à la vitesse « Lent ».
+- **Tir automatique** (bouton AUTO, éteint au départ) : l'arme tire dès qu'un ennemi est près du viseur, reprend sans attendre
+  s'il en sort un instant, et se recharge quand il n'y a personne. La vue accompagne doucement l'ennemi visé (`TirAuto.luau`).
 - **Double appui** : toucher deux fois l'écran, sans lâcher la deuxième fois, tire.
 - Taille et opacité des boutons, sensibilité au doigt, force de l'aide à la visée.
 - **Qualité** (Auto, Haute, Moyenne, Basse) : Auto part de Moyenne sur téléphone, de Haute sur ordinateur, et
@@ -207,6 +207,7 @@ Plusieurs duels peuvent se jouer en même temps ; chaque écran n'affiche que le
   éliminations, assistances, morts, ratio, tirs à la tête, dégâts, niveau).
 - **Viser en l'air** : le clic droit fait planer un instant, et la visée reste posée sur l'adversaire visé sans jamais être
   attirée vers lui (`src/client/ViseeAir.luau`, constantes `PLANE_…` et `VISEE_AIR_…` de `Config.luau`).
+  Une exception : le tir automatique au doigt, où la vue accompagne doucement l'adversaire (`TirAuto.luau`).
 - **Image** : luminosité, halo et contours se règlent dans RÉGLAGES (`src/client/Eclairage.luau`).
 - **Confort** : « Mode confort » coupe d'un coup ce qui peut donner mal à la tête (caméra penchée, champ de vision
   qui s'élargit, traits de vitesse). Si le jeu rame, la qualité baisse toute seule (`src/client/Qualite.client.luau`).
@@ -782,6 +783,7 @@ lune run tests/effets_skins.luau build/Hookshot.rbxlx     # tous les effets de t
 | `bots_duel.luau`          | des bots se battent dans une arène : ils se trouvent et finissent les manches     |
 | `surtension.luau`         | le mode Surtension : prise, points selon la vitesse, victoire                     |
 | `entrainement.luau`, `parcours.luau` | le tutoriel, le chronomètre et un parcours couru en entier             |
+| `tir_auto.luau`           | le tir automatique au doigt, avec un pouce qui tremble : temps avant le tir, touches par seconde |
 | `tactile.luau`            | tous les boutons du téléphone, tir automatique, double appui, boutons déplacés    |
 | `qualite.luau`            | ce qui s'éteint à chaque qualité, et la baisse automatique (`TACTILE=1`)          |
 | `cosmetiques.luau`        | joue chaque élimination, traînée et corde                                         |

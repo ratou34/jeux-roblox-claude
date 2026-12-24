@@ -21,9 +21,9 @@ local Sons = require(ReplicatedStorage.Shared.Sons)
 local Animations = require(script.Parent.AnimationsArmes)
 local Auras = require(script.Parent.Auras)
 local EffetsSkins = require(script.Parent.EffetsSkins)
-local Entrees = require(script.Parent.Entrees)
 local Etat = require(script.Parent.Etat)
 local Reglages = require(script.Parent.Reglages)
+local TirAuto = require(script.Parent.TirAuto)
 local Vibrations = require(script.Parent.Vibrations)
 
 local Remotes = require(ReplicatedStorage.Shared.Reseau)
@@ -406,9 +406,15 @@ end
 
 -- La balle passe à côté, mais tout près d'un ennemi visible ? Elle le touche.
 -- (à 100 studs/s, sans ça, un écran en retard d'une image suffit pour rater)
--- (`large` : studs autour du corps, si l'arme n'a pas d'aide)
-local function rattraper(a: Armes.Arme, origine: Vector3, direction: Vector3, large: number?): (BasePart?, Vector3?)
-	local aide = if a.aide > 0 then a.aide else large or 0
+-- (avec le tir automatique, au doigt : tout ce qui a déclenché le tir touche, mais jamais dans la tête par hasard)
+local function rattraper(a: Armes.Arme, origine: Vector3, direction: Vector3): (BasePart?, Vector3?)
+	if a.plombs == 1 and TirAuto.actif() then
+		local corps, point = TirAuto.chercher(a, origine, direction)
+		if corps and point then
+			return (corps:FindFirstChild("UpperTorso") or corps:FindFirstChild("Torso") or corps:FindFirstChild("HumanoidRootPart")) :: BasePart, point
+		end
+	end
+	local aide = a.aide
 	if aide <= 0 then
 		return nil, nil
 	end
@@ -468,7 +474,7 @@ local function tirer()
 	paramsMurs.FilterDescendantsInstances = Lieux.solides()
 
 	if a.type == "Roquette" then
-		Remotes.Tirer:FireServer(a.nom, origine, regard)
+		Remotes.Tirer:FireServer(a.nom, origine, TirAuto.viserRoquette(a, origine, regard))
 	else
 		local dispersion = dispersionActuelle(a)
 		local impacts = {}
@@ -558,42 +564,6 @@ local function relacherTir()
 	tirDemandeA = -10
 end
 
--- LE TIR AUTOMATIQUE (téléphone et tablette, si le joueur l'allume) : l'arme tire toute seule quand un ennemi
--- est dans le viseur depuis un petit instant. Contre de vrais joueurs en duel, cet instant est toujours le plus
--- long : viser et tirer soi-même reste plus rapide.
-local ATTENTES: { [string]: number } = { Lent = 0.36, Normal = 0.22, Rapide = 0.1 }
--- d'assez près seulement : plus loin, on gâcherait ses balles
-local PORTEES_AUTO: { [string]: number } = { Pulsar = 200, Eventail = 38, Comete = 90, Aiguille = 500 }
-local prochainRegardAuto, cibleDepuis, cibleVueA = 0, 0, -10
-local function tirAutomatique(a: Armes.Arme, t: number): boolean
-	if not Reglages.valeurs.tirAuto or Entrees.genre() ~= "Tactile" then
-		return false
-	end
-	-- la lunette : il faut viser, comme pour un vrai tir
-	if a.nom == "Aiguille" and (not Etat.vise or progressionVisee < 0.8) then
-		cibleVueA = -10
-		return false
-	end
-	if t >= prochainRegardAuto then
-		prochainRegardAuto = t + 0.05
-		local regard = Etat.regard or camera.CFrame
-		paramsMurs.FilterDescendantsInstances = Lieux.solides()
-		local part, point = rattraper(a, regard.Position, regard.LookVector, 1.4)
-		if part and point and (point - regard.Position).Magnitude <= (PORTEES_AUTO[a.nom] or 150) then
-			if t - cibleVueA > 0.15 then
-				cibleDepuis = t -- une nouvelle cible : on attend un instant
-			end
-			cibleVueA = t
-		end
-	end
-	if t - cibleVueA > 0.1 then
-		return false
-	end
-	local duel = Etat.duel
-	local vraiDuel = duel ~= nil and duel:GetAttribute("ContreJoueurs") == true
-	return t - cibleDepuis >= (if vraiDuel then ATTENTES.Lent else ATTENTES[Reglages.valeurs.vitesseTirAuto] or ATTENTES.Normal)
-end
-
 local function boucleTir()
 	-- le relâchement du clic peut se perdre (fenêtre quittée, menu ouvert…) : on vérifie la vraie souris
 	if tirEnfonce and boutonTir == Enum.UserInputType.MouseButton1 and not UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton1) then
@@ -606,8 +576,10 @@ local function boucleTir()
 	local a = arme()
 	local t = os.clock()
 	local clic = t - tirDemandeA <= TAMPON_TIR
+	-- (la lunette : il faut viser, comme pour un vrai tir)
+	local auto = TirAuto.tire(a, Etat.regard or camera.CFrame, t, a.nom ~= "Aiguille" or (Etat.vise and progressionVisee > 0.6))
 	-- bouton maintenu : seules les armes automatiques continuent
-	if (clic or (tirEnfonce and a.auto) or tirAutomatique(a, t)) and t >= pretA and not Etat.enRecharge then
+	if (clic or (tirEnfonce and a.auto) or auto) and t >= pretA and not Etat.enRecharge then
 		tirDemandeA = -10
 		if Etat.munitions[a.nom] > 0 then
 			tirer()
@@ -617,6 +589,8 @@ local function boucleTir()
 			end
 			recharger()
 		end
+	elseif not Etat.enRecharge and TirAuto.recharge(a, Etat.munitions[a.nom], t) then
+		recharger()
 	end
 end
 

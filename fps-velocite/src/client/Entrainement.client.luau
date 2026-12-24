@@ -425,6 +425,14 @@ workspace:GetPropertyChangedSignal("Gravity"):Connect(function()
 	end
 end)
 
+table.insert(Etat.surCible, function(objet: Instance): boolean
+	for _, c in cibles do
+		if not c.touchee and objet:IsDescendantOf(c.modele) then
+			return true
+		end
+	end
+	return false
+end)
 table.insert(Etat.surImpact, function(objet: Instance)
 	if not def then
 		return
