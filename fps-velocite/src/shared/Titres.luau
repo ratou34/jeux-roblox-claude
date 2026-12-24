@@ -51,6 +51,9 @@ for i, b in BRUT do
 end
 Titres.liste = liste
 
+-- le propriétaire du jeu peut porter tous les titres (server/Profil.luau) ; jamais sauvegardé
+Titres.TOUT = "tout_debloque"
+
 function Titres.titre(id: any): Titre?
 	return if typeof(id) == "string" then parId[id] else nil
 end
@@ -60,7 +63,7 @@ function Titres.couleur(t: Titre): Color3
 end
 
 function Titres.gagne(t: Titre, stats: { [string]: number }): boolean
-	return (stats[t.stat] or 0) >= t.but
+	return stats[Titres.TOUT] == 1 or (stats[t.stat] or 0) >= t.but
 end
 
 -- Celui qu'on voit : le titre choisi s'il est mérité, sinon le plus rare qu'on ait
@@ -73,7 +76,7 @@ function Titres.porte(stats: { [string]: number }, choix: string?): Titre?
 		return choisi
 	end
 	for i = #liste, 1, -1 do
-		if Titres.gagne(liste[i], stats) then
+		if (stats[liste[i].stat] or 0) >= liste[i].but then
 			return liste[i]
 		end
 	end

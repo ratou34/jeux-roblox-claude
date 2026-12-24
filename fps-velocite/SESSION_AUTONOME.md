@@ -213,6 +213,8 @@
   Écrans vus sur PC et téléphone. Nouveau test `conseils.luau`.
 - **03 h 15** : retour du propriétaire après essai sur téléphone : le tir automatique lui plaît, mais la vue s'accroche trop. Suivi baissé
   d'un tiers (angle 14 → 10°, suivi 0,8 → 0,55, attirance 26 → 17°/s). Le panneau des touches ne s'ouvre plus tout seul au doigt.
+- **03 h 55** : à sa demande, le compte propriétaire du jeu a tout débloqué (skins, effets, titres), sans rien écrire dans sa sauvegarde.
+  Nouveau test `proprietaire.luau`.
 
 ## Problèmes connus
 

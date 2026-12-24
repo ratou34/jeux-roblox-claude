@@ -97,6 +97,35 @@ local function jour(): number
 end
 
 --------------------------------------------------------------------------------
+-- 🔑 Le propriétaire du jeu a tout : skins, effets, cordes, traînées, titres
+--------------------------------------------------------------------------------
+-- Ça ne s'écrit jamais dans ses objets sauvegardés : ce qu'il a vraiment gagné reste à part, et ses trophées et son
+-- niveau ne bougent pas.
+
+local complets: { [Donnees]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+
+local function proprietaire(joueur: Player): boolean
+	return game.CreatorType == Enum.CreatorType.User and game.CreatorId > 0 and joueur.UserId == game.CreatorId
+end
+
+local function tousLesObjets(): { [string]: boolean }
+	local tous = {}
+	for _, o in Economie.objets() do
+		tous[o.id] = true
+	end
+	return tous
+end
+
+local function pourTitres(d: Donnees): { [string]: number }
+	if not complets[d] then
+		return d.stats
+	end
+	local copie = table.clone(d.stats)
+	copie[Titres.TOUT] = 1
+	return copie
+end
+
+--------------------------------------------------------------------------------
 -- Envoi au joueur
 --------------------------------------------------------------------------------
 
@@ -111,7 +140,7 @@ local function publier(joueur: Player)
 	joueur:SetAttribute("Saison", d.stats.saison)
 	joueur:SetAttribute("SerieDuels", d.stats.serie_duels or 0)
 	joueur:SetAttribute("Trophees", d.stats.trophees or 0)
-	local titre = Titres.porte(d.stats, d.equipe.titre)
+	local titre = Titres.porte(pourTitres(d), d.equipe.titre)
 	joueur:SetAttribute("Titre", if titre then titre.id else nil)
 	joueur:SetAttribute("XpDans", dans)
 	joueur:SetAttribute("XpPour", pour)
@@ -129,10 +158,10 @@ local function envoyer(joueur: Player)
 	if d then
 		publier(joueur)
 		Remotes.Profil:FireClient(joueur, {
-			objets = d.objets,
+			objets = if complets[d] then tousLesObjets() else d.objets,
 			coffres = d.coffres,
 			equipe = d.equipe,
-			stats = d.stats,
+			stats = pourTitres(d),
 			garantie = d.garantie,
 			cadeauDispo = d.cadeauJour < jour(),
 			cadeauSerie = if d.cadeauJour >= jour() - 1 then d.cadeauSerie else 0,
@@ -157,11 +186,14 @@ end
 --------------------------------------------------------------------------------
 
 local function possede(d: Donnees, id: string): boolean
-	return d.objets[id] == true
+	return d.objets[id] == true or (complets[d] == true and Economie.objet(id) ~= nil)
 end
 
-local function completer(brut: any): Donnees
+local function completer(brut: any, tout: boolean): Donnees
 	local d = neuf()
+	if tout then
+		complets[d] = true
+	end
 	if typeof(brut) == "table" then
 		for cle, defaut in d :: any do
 			local v = brut[cle]
@@ -272,7 +304,7 @@ local function charger(joueur: Player)
 	if not joueur.Parent then
 		return
 	end
-	local d = completer(brut)
+	local d = completer(brut, proprietaire(joueur))
 	if lu and brut == nil and ancienMagasin then
 		-- les skins choisis avant la boutique restent à leur propriétaire
 		local ok, anciens = pcall(function()
@@ -608,7 +640,7 @@ end
 -- Le titre affiché sous le nom : un titre mérité, ou "aucun"
 function ACTIONS.titre(joueur, d, id)
 	local t = Titres.titre(id)
-	if t and Titres.gagne(t, d.stats) then
+	if t and Titres.gagne(t, pourTitres(d)) then
 		d.equipe.titre = t.id
 	elseif id == Titres.AUCUN then
 		d.equipe.titre = Titres.AUCUN

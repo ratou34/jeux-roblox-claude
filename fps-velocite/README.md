@@ -313,6 +313,12 @@ Chaque achat est livré, sauvegardé, **puis** confirmé à Roblox (`src/server/
 représente le reçu plus tard : rien n'est perdu, rien n'est donné deux fois. Si l'objet choisi n'est plus à donner, le joueur
 reçoit un bon pour un autre objet de la même rareté.
 
+## Le compte propriétaire a tout
+
+Le compte Roblox qui possède le jeu a tous les skins, effets, cordes, traînées et titres (`src/server/Profil.luau`, `proprietaire`).
+Rien n'est écrit dans sa sauvegarde ; ses trophées, son niveau et ses Éclats sont les vrais. Dans un fichier ouvert dans Studio
+sans être publié, Roblox ne connaît pas le propriétaire : ça ne marche que dans le jeu publié.
+
 ## Savoir où les nouveaux joueurs s'arrêtent
 
 `src/server/Mesures.luau` envoie quelques étapes aux Analyses de Roblox (gratuit, rien de personnel) : arrive, voit le menu,
@@ -794,6 +800,7 @@ lune run tests/effets_skins.luau build/Hookshot.rbxlx     # tous les effets de t
 | `bots_duel.luau`          | des bots se battent dans une arène : ils se trouvent et finissent les manches     |
 | `surtension.luau`         | le mode Surtension : prise, points selon la vitesse, victoire                     |
 | `entrainement.luau`, `parcours.luau` | le tutoriel, le chronomètre et un parcours couru en entier             |
+| `proprietaire.luau`       | le propriétaire du jeu a tout débloqué, les autres non, et sa sauvegarde n'est pas modifiée |
 | `conseils.luau`           | les conseils des trois premiers duels : seulement les gestes jamais faits |
 | `invitations.luau`        | inviter un ami, son arrivée, et les étapes d'un nouveau joueur envoyées aux Analyses |
 | `tir_auto.luau`           | le tir automatique au doigt, avec un pouce qui tremble : temps avant le tir, touches par seconde |

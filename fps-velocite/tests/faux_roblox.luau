@@ -680,11 +680,12 @@ function Faux.creer(chemin)
 	F.favoris = 0 -- F.publier() : comme dans le jeu en ligne
 	donnees[service("AvatarEditorService")].extra = { PromptSetFavorite = function() F.favoris += 1 end }
 	function F.publier() donnees[jeu].extra.PlaceId = 123 end
+	function F.changerCreateur(n) donnees[jeu].extra.CreatorId = n end
 	donnees[service("AnalyticsService")].extra = { LogOnboardingFunnelStepEvent = noter("etape"), LogCustomEvent = noter("compte"), LogEconomyEvent = noter("depense") }
 	donnees[jeu].extra = { GetService = function(_, n) return service(n) end, BindToClose = function(_, f)
 		local avant = F.fermeture
 		F.fermeture = if avant then function() task.spawn(avant) f() end else f
-	end, IsLoaded = function() return F.jeuCharge ~= false end, PlaceId = 0, JobId = F.serveurId or "", PrivateServerId = "", Workspace = ws, workspace = ws }
+	end, IsLoaded = function() return F.jeuCharge ~= false end, CreatorId = F.createur or 0, CreatorType = ENUM.CreatorType.User, PlaceId = 0, JobId = F.serveurId or "", PrivateServerId = "", Workspace = ws, workspace = ws }
 
 	----------------------------------------------------------------------------
 	-- Exécuter les scripts
