@@ -11,6 +11,7 @@ local RunService = game:GetService("RunService")
 local Parcours = require(ReplicatedStorage.Shared.Parcours)
 local Remotes = require(ReplicatedStorage.Shared.Reseau)
 local Kit = require(script.Parent.Cartes.Kit)
+local Combat = require(script.Parent.Combat)
 local Mesures = require(script.Parent.Mesures)
 local Profil = require(script.Parent.Profil)
 local RecordsMonde = require(script.Parent.RecordsMonde)
@@ -395,7 +396,7 @@ end
 -- Les joueurs qui s'entraînent
 --------------------------------------------------------------------------------
 
-type Course = { stand: boolean, id: string, etape: number, debut: number, avant: Vector3?, portes: { Vector3 }, depart: CFrame, attente: number?, tempsJoueur: number? }
+type Course = { stand: boolean, id: string, etape: number, debut: number, avant: Vector3?, portes: { Vector3 }, depart: CFrame, attente: number?, tempsJoueur: number?, tirs: number? }
 local courses: { [Player]: Course } = {}
 
 function Entrainement.actif(joueur: Player): boolean
@@ -455,12 +456,13 @@ local function finir(joueur: Player, c: Course, temps: number)
 	Remotes.Entrainement:FireClient(joueur, "resultat", { id = c.id, temps = temps, record = record, ancien = if ancien then ancien / 1000 else nil, medaille = medaille, gain = gain, monde = monde })
 end
 
--- La fin d'une série au stand de tir. Les cibles sont chez le joueur : on vérifie la durée, et que le score est possible.
+-- La fin d'une série au stand de tir. Les cibles sont chez le joueur : on vérifie la durée, et que le score est possible
+-- (trois cibles par seconde au plus, et autant de tirs reçus ici qu'il en faut : l'Éventail peut en toucher trois d'un coup).
 local function finirStand(joueur: Player, c: Course, score: number)
 	local def = Parcours.STAND
 	local duree = os.clock() - c.debut
 	local d = Profil.donnees(joueur)
-	if not d or c.etape ~= 1 or duree < def.duree - 1 or duree > def.duree + 6 or score ~= math.floor(score) or score < 0 or score > def.duree * 5 then
+	if not d or c.etape ~= 1 or duree < def.duree - 1 or duree > def.duree + 6 or score ~= math.floor(score) or score < 0 or score > def.duree * 3 or score > (Combat.visee(joueur).tirs - (c.tirs or 0)) * 3 then
 		return
 	end
 	c.etape = 0
@@ -481,11 +483,13 @@ local function finirStand(joueur: Player, c: Course, score: number)
 	Remotes.Entrainement:FireClient(joueur, "resultat", { id = def.id, gain = gain, monde = monde })
 end
 
+local ECART_TEMPS = 0.3 -- secondes : au-delà, c'est le temps du serveur qui compte
+
 -- Arrivée vue par le serveur : on garde le temps du joueur s'il est crédible (il est plus précis)
 local function valider(joueur: Player, c: Course)
 	local serveur, sien = c.debut, c.tempsJoueur
 	c.attente, c.tempsJoueur, c.etape = nil, nil, 0
-	finir(joueur, c, if sien and math.abs(sien - serveur) < 0.7 then sien else serveur)
+	finir(joueur, c, if sien and math.abs(sien - serveur) < ECART_TEMPS then sien else serveur)
 end
 
 local function suivre()
@@ -568,7 +572,7 @@ function Entrainement.demarrer(replacer: (Player) -> ())
 			c.etape, c.avant, c.attente, c.tempsJoueur = 0, nil, nil, nil
 		elseif c and c.stand then
 			if quoi == "debut" then
-				c.etape, c.debut = 1, os.clock()
+				c.etape, c.debut, c.tirs = 1, os.clock(), Combat.visee(joueur).tirs
 			elseif quoi == "fini" and typeof(valeur) == "number" and valeur == valeur then
 				finirStand(joueur, c, valeur)
 			end

@@ -242,6 +242,10 @@
 - **06 h 58** : suite complète : 87 tests sur 87.
 - **07 h 00** : coup de pouce : après 2 défaites de suite ou plus contre des bots, ceux du duel suivant frappent et visent un peu moins fort
   (−10 % de dégâts par défaite, 3 crans au plus). Jamais contre de vrais joueurs ni en Coupe ; tout redevient normal après une victoire.
+- **07 h 09** : suite complète : 88 tests sur 88, fichier envoyé.
+- **07 h 11** : relecture du code serveur de la nuit. Records du monde : au stand, le serveur croyait le score annoncé ; il compte maintenant les tirs reçus
+  et refuse plus de 3 cibles par seconde. Parcours : le temps du joueur n'est cru qu'à 0,3 s près (avant : 0,7 s). Un tricheur qui tire dans le vide
+  pourrait encore gonfler un peu son score au stand : les cibles n'existent que sur l'écran du joueur.
 
 ## Problèmes connus
 
