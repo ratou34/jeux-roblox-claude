@@ -52,7 +52,7 @@ local function courir(v, duree)
 	while F.horloge - t0 < duree do
 		local q = racine().Position
 		if (F.horloge - t0) % 2 > 1 then sens = -1 else sens = 1 end
-		J.Character:PivotTo(CF.new(q.X + v * sens / 30, q.Y, q.Z)) J.Character.Humanoid.Health = 100 F.avancer(1 / 30)
+		J.Character:PivotTo(CF.new(q.X + v * sens / 30, q.Y, q.Z)) J.Character.Humanoid.Health = 100 F.avancer(1 / 30, 1 / 30)
 	end
 	return points(J) - a
 end

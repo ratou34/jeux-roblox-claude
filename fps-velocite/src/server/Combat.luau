@@ -553,10 +553,10 @@ local function surTir(joueur: Player, nomArme: any, origine: any, donnees: any)
 		Remotes.Munitions:FireClient(joueur, nomArme, 0)
 		return
 	end
-	-- Le tir doit partir de la tête du joueur (marge selon sa vitesse)
+	-- Le tir doit partir de la tête du joueur (marge selon sa vitesse ; au début d'un dash, le serveur le voit encore derrière)
 	local tete = perso:FindFirstChild("Head") :: BasePart?
 	local reference = if tete then tete.Position else racine.Position
-	if (origine - reference).Magnitude > 8 + retard(racine) then
+	if (origine - reference).Magnitude > 12 + retard(racine) then
 		return
 	end
 	etat.dernierTir = t

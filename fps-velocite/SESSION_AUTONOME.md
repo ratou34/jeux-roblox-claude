@@ -287,6 +287,12 @@
 - **10 h 29** : n'importe quel test peut maintenant tourner avec un mauvais internet (`INTERNET=200,150`). 20 tests essayés comme ça : aucun bug du jeu.
   Les vérifications ratées de `duels.luau` (5) et `rencontres.luau` (2) n'attendent pas assez longtemps pour ce réglage ; elles passent sans lui. « Singe » :
   8 parties au hasard (4 seul, 4 à six joueurs) avec ce mauvais internet, 0 erreur. Le jeu n'a pas changé depuis 10 h 23.
+- **10 h 39** : **vieux téléphones** (15 à 30 images par seconde ; `IMAGES=15` pour n'importe quel test). Trois vrais défauts corrigés :
+  1. à 30 images par seconde ou moins, sauter juste avant d'atterrir gâchait le double saut (le jeu ne laissait que 0,03 s pour décider, moins qu'une image) ;
+  2. le Pulsar tirait 15 % moins vite à 15 images par seconde, 5 % à 20 : même cadence maintenant, de 15 à 240 ;
+  3. à 15 images par seconde, la manette ne vibrait pas au tir.
+  Le serveur accepte aussi un tir parti 12 studs (au lieu de 8) plus loin que là où il voit le joueur : au début d'un dash, il le voit en retard.
+  `Partie.luau` et `Surtension.luau` relus : rien à corriger.
 
 ## Problèmes connus
 

@@ -793,7 +793,7 @@ function Faux.creer(chemin)
 	end
 	function F.murs(o, d) return donnees[ws].extra.Raycast(ws, o, d, { FilterDescendantsInstances = solides(), FilterType = "Include" }) ~= nil end
 	function F.avancer(duree, dt)
-		dt = dt or 1 / 30
+		dt = dt or 1 / (tonumber(require("@lune/process").env.IMAGES or "") or 30) -- IMAGES=15 : un très vieux téléphone
 		local fin = F.horloge + duree
 		while F.horloge < fin - 1e-6 do
 			F.horloge += dt

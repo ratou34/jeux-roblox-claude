@@ -765,15 +765,18 @@ end
 
 -- Va-t-on toucher le sol dans un instant ? Alors le saut attend l'atterrissage au lieu de gâcher
 -- le double saut (on ne se décide qu'une fois : sinon on changerait d'avis en cours de chute).
+local sautExamine = -10 -- la demande de saut déjà examinée
 local function presqueAuSol(): boolean
 	local r = racine
 	local t = os.clock()
 	if t < sautAuSolJusqua then
 		return true
 	end
-	if not r or plongeon or t - sautDemandeA > 0.03 then
+	-- (une demande n'est examinée qu'une fois, quelle que soit la durée d'une image)
+	if not r or plongeon or sautExamine == sautDemandeA then
 		return false
 	end
+	sautExamine = sautDemandeA
 	local vy = r.AssemblyLinearVelocity.Y
 	if vy > -8 then
 		return false

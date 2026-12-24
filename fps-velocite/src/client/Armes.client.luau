@@ -59,6 +59,7 @@ type Vue = {
 local vue: Vue? = nil
 local armeActuelle = Armes.PAR_DEFAUT
 local pretA = 0
+local dureeImage = 1 / 60 -- le temps de la dernière image (long sur un vieux téléphone)
 local tirsDepuis: { [string]: number } = {} -- tirs partis depuis le début du dernier rechargement de chaque arme
 local pretes: { [string]: number } = {} -- quand chaque arme pourra retirer (en changer n'y change rien)
 local tirEnfonce = false
@@ -453,8 +454,8 @@ local function tirer()
 	tirAnime = t
 	local coup = EffetsSkins.force(a.nom)
 	Vibrations.choc(if a.cadence < 3 then 0.4 * coup else 0, 0.28 * coup, if a.cadence < 3 then 0.12 else 0.05)
-	-- le petit retard dû à l'image en cours est rattrapé : même cadence à 60 et à 240 images par seconde
-	pretA = (if t - pretA < 0.04 then math.max(pretA, t - 0.5 / a.cadence) else t) + 1 / a.cadence
+	-- le petit retard dû à l'image en cours est rattrapé : même cadence à 15, 60 ou 240 images par seconde
+	pretA = (if t - pretA < math.max(0.04, dureeImage * 1.2) then math.max(pretA, t - math.max(0.5 / a.cadence, dureeImage)) else t) + 1 / a.cadence
 	pretes[a.nom] = pretA
 	Etat.munitions[a.nom] -= 1
 	tirsDepuis[a.nom] = (tirsDepuis[a.nom] or 0) + 1
@@ -569,7 +570,8 @@ local function relacherTir()
 	tirDemandeA = -10
 end
 
-local function boucleTir()
+local function boucleTir(dt: number)
+	dureeImage = math.min(dt, 0.1)
 	-- le relâchement du clic peut se perdre (fenêtre quittée, menu ouvert…) : on vérifie la vraie souris
 	if tirEnfonce and boutonTir == Enum.UserInputType.MouseButton1 and not UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton1) then
 		tirEnfonce = false

@@ -11,7 +11,7 @@ local Reglages = require(script.Parent.Reglages)
 local Vibrations = {}
 
 local MANETTE = Enum.UserInputType.Gamepad1
-type Choc = { lourd: number, leger: number, fin: number }
+type Choc = { lourd: number, leger: number, fin: number, senti: boolean }
 local chocs: { Choc } = {}
 local connexion: RBXScriptConnection? = nil
 
@@ -27,7 +27,7 @@ function Vibrations.choc(lourd: number, leger: number, duree: number)
 	if Entrees.genre() ~= "Manette" or not Reglages.valeurs.vibrations then
 		return
 	end
-	table.insert(chocs, { lourd = math.clamp(lourd, 0, 1), leger = math.clamp(leger, 0, 1), fin = os.clock() + duree })
+	table.insert(chocs, { lourd = math.clamp(lourd, 0, 1), leger = math.clamp(leger, 0, 1), fin = os.clock() + duree, senti = false })
 	if connexion then
 		return
 	end
@@ -37,11 +37,12 @@ function Vibrations.choc(lourd: number, leger: number, duree: number)
 		local vif = 0
 		for i = #chocs, 1, -1 do
 			local c = chocs[i]
-			if t >= c.fin then
+			if t >= c.fin and c.senti then -- (toujours au moins une image, même si elle dure longtemps)
 				table.remove(chocs, i)
 			else -- plusieurs chocs à la fois : le plus fort l'emporte
 				fort = math.max(fort, c.lourd)
 				vif = math.max(vif, c.leger)
+				c.senti = true
 			end
 		end
 		regler(fort, vif)
