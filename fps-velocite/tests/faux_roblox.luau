@@ -806,6 +806,11 @@ function Faux.creer(chemin)
 					local v = donnees[r].props.AssemblyLinearVelocity -- pendant un bond, la vitesse est imposée à chaque image
 					local p = r.Position
 					if v and v.Magnitude > 1 then
+						-- (un petit élan donné à l'atterrissage, au ras du sol : son corps bute sur les murs, comme dans Roblox.
+						-- Un vol, lui, n'est jamais arrêté ici : les tests vérifient qu'il ne traverse rien)
+						local plat = V3.new(v.X, 0, v.Z)
+						if v.Y <= 0 and plat.Magnitude > 0.1 and plat.Magnitude < 15 and donnees[ws].extra.Raycast(ws, p, V3.new(0, -4, 0), filtre)
+							and donnees[ws].extra.Raycast(ws, p, plat * dt + plat.Unit * 1.2, filtre) then v = V3.new(0, v.Y, 0) end
 						p += v * dt
 						donnees[r].props.AssemblyLinearVelocity = V0
 						donnees[h].chute = 0

@@ -220,6 +220,8 @@
 - **04 h 34** : record du monde des trois parcours et du stand de tir (`RecordsMonde.luau`), à la place du record du serveur ; annonce
   « RECORD DU MONDE ! ». Rangé à part des profils ; rien n'est écrit depuis Studio. Nouveau test `records_monde.luau`.
 - **04 h 38** : fin d'un duel contre des bots, seul sur le serveur : bouton « Inviter un ami » à côté de « Menu ».
+- **04 h 57** : « murs traversés » par les bots sur Néon : c'était surtout le simulateur des tests, qui poussait le bot sans regarder les murs
+  à l'atterrissage (corrigé dans `faux_roblox.luau`). Il reste parfois un coin coupé de 0,2 stud en fin de vol ; dans Roblox, le corps bute dessus.
 
 ## Problèmes connus
 
