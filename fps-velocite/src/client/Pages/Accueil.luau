@@ -585,7 +585,7 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 			local cherche = DuelLocal.recherche == id
 			t.titre.Text = if enDuel then (if i == 1 then "JOUER" else "QUITTER") else id
 			t.titre.TextSize = if enDuel then 50 else 92
-			t.sous.Text = if enDuel then (if i == 1 then "Retour au duel" else "Le duel est perdu") elseif cherche then "Annuler" elseif i == 1 then "Face à face" else "Avec un coéquipier"
+			t.sous.Text = if enDuel then (if i == 1 then "Retour au duel" else "Le duel est perdu") elseif cherche then (if DuelLocal.enRoute() then "On y va !" else "Annuler") elseif i == 1 then "Face à face" else "Avec un coéquipier"
 			t.fond.BackgroundColor3 = teinte(i)
 		end
 		if ProfilLocal.recu and (d.stats.duels_gagnes or 0) < 3 then
@@ -629,7 +629,7 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 		end
 		folieFond.BackgroundTransparency = if enDuel then 0.6 else 0
 		folieTitre.Text = `FOLIE : {UI.majuscules(folie.nom)}`
-		folieSous.Text = if enDuel then "Après ce duel" elseif DuelLocal.recherche == "Folie" then "Annuler" else folie.regle
+		folieSous.Text = if enDuel then "Après ce duel" elseif DuelLocal.recherche == "Folie" then (if DuelLocal.enRoute() then "On y va !" else "Annuler") else folie.regle
 		folieGain:texte(if (d.stats.folie_jour or 0) < Economie.jour(os.time()) then `+{Economie.FOLIE} {Economie.SYMBOLE}` else "")
 		boutonJouer:texte(if enPartie() and not enDuel then "REPRENDRE" else "GRANDE ARÈNE")
 		boutonEntrainement:actif(not enDuel)

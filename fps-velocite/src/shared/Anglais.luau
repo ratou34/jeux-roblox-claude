@@ -11,7 +11,7 @@ return {
 	["RETOUR AU JEU"] = "BACK TO GAME", ["MENU"] = "MENU", ["Niveau {1}"] = "Level {1}", ["NIVEAU {1}"] = "LEVEL {1}",
 	["COUPE {1}"] = "CUP {1}", ["GRANDE ARÈNE"] = "BIG ARENA", ["ENTRAÎNEMENT"] = "TRAINING", ["ARÈNES DE DUEL"] = "DUEL ARENAS", ["GRANDES ARÈNES"] = "BIG ARENAS",
 	["JOUEURS"] = "PLAYERS", ["JOUEURS ({1})"] = "PLAYERS ({1})", ["CLASSEMENT"] = "LEADERBOARD", ["Au hasard"] = "Random", ["Toutes"] = "All",
-	["Face à face"] = "One on one", ["Avec un coéquipier"] = "With a teammate", ["Annuler"] = "Cancel", ["QUITTER"] = "LEAVE", ["Retour au duel"] = "Back to the duel",
+	["Face à face"] = "One on one", ["Avec un coéquipier"] = "With a teammate", ["On y va !"] = "On our way!", ["Annuler"] = "Cancel", ["QUITTER"] = "LEAVE", ["Retour au duel"] = "Back to the duel",
 	["Le duel est perdu"] = "Counts as a loss", ["Après ce duel"] = "After this duel", ["Continuer en {1}"] = "Continue in {1}",
 	["{1} et un coffre"] = "{1} and a chest", ["et un coffre"] = "and a chest", ["+ {1}"] = "+ {1}", ["FOLIE : {1}"] = "MADNESS: {1}", ["FOLIE"] = "MADNESS", ["REPRENDRE"] = "RESUME", ["TUTORIEL  {1}"] = "TUTORIAL  {1}", ["TUTORIEL"] = "TUTORIAL",
 	["Ce jour"] = "Today", ["Jour {1}"] = "Day {1}", ["RÉCUPÉRER MON CADEAU"] = "CLAIM MY GIFT", ["REVIENS DEMAIN !"] = "COME BACK TOMORROW!",

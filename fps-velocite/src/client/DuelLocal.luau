@@ -32,7 +32,15 @@ function DuelLocal.enDuel(): boolean
 	return joueur:GetAttribute("Duel") ~= nil
 end
 
+-- Adversaire trouvé, on part chez lui : trop tard pour annuler ou changer d'avis (si le voyage rate, le serveur nous le dit)
+function DuelLocal.enRoute(): boolean
+	return DuelLocal.recherche ~= nil and DuelLocal.voyage == "depart"
+end
+
 function DuelLocal.chercher(mode: string)
+	if DuelLocal.enRoute() then
+		return
+	end
 	DuelLocal.recherche, DuelLocal.dernier, DuelLocal.depuis, DuelLocal.voyage = mode, mode, os.clock(), ""
 	prevenir()
 	-- on sort à peine d'un duel : le serveur range encore l'arène
@@ -47,6 +55,9 @@ end
 
 -- La Coupe : la commencer, ou jouer le tour suivant
 function DuelLocal.coupe(mode: string)
+	if DuelLocal.enRoute() then
+		return
+	end
 	DuelLocal.recherche, DuelLocal.dernier = nil, mode
 	prevenir()
 	local fin = os.clock() + 8
@@ -63,6 +74,9 @@ function DuelLocal.tourCoupe(mode: string): number?
 end
 
 function DuelLocal.annuler()
+	if DuelLocal.enRoute() then
+		return
+	end
 	DuelLocal.recherche = nil
 	Remotes.Duel:FireServer("annuler")
 	prevenir()
