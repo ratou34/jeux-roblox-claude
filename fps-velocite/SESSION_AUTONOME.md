@@ -246,6 +246,8 @@
 - **07 h 11** : relecture du code serveur de la nuit. Records du monde : au stand, le serveur croyait le score annoncé ; il compte maintenant les tirs reçus
   et refuse plus de 3 cibles par seconde. Parcours : le temps du joueur n'est cru qu'à 0,3 s près (avant : 0,7 s). Un tricheur qui tire dans le vide
   pourrait encore gonfler un peu son score au stand : les cibles n'existent que sur l'écran du joueur.
+- **07 h 24** : suite complète : 85 sur 88 ; les 3 ratés étaient les tests des parcours, à qui il manquait un faux module `Combat` (pas un bug du jeu).
+  Corrigés et rejoués : 88 bons sur cette version.
 
 ## Problèmes connus
 

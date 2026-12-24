@@ -14,7 +14,7 @@ local entree = Sim.signal()
 ctx.services.RunService = { Heartbeat = Sim.signal() }
 ctx.services.Players = { PlayerRemoving = Sim.signal() }
 ctx.cache.Reseau = { Entrainement = { OnServerEvent = entree } }
-ctx.cache.Profil = {}
+ctx.cache.Profil, ctx.cache.Combat = {}, {} -- (pas besoin d'eux : on ne finit pas de course, on n'est pas au stand)
 local Parcours = ctx.charger(place:GetService("ReplicatedStorage").Shared.Parcours)
 local Entrainement = ctx.charger(place:GetService("ServerScriptService").Serveur.Entrainement)
 Entrainement.demarrer(function() end)
