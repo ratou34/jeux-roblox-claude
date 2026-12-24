@@ -251,6 +251,9 @@
 - **07 h 25** : fichier envoyé. 16 parties du « singe » (petit téléphone en anglais, ordinateur en français) : aucune erreur.
 - **07 h 32** : trois Folies du jour de plus : Voltige, Snipers volants, Corps à corps. Il y en a dix : la même règle ne tombe plus toujours le même
   jour de la semaine. Celle d'aujourd'hui (24 décembre) ne change pas.
+- **07 h 48** : vérification complète : 87 bons sur 88. Le raté était le test du tir automatique, pas le jeu : son joueur simulé commençait parfois
+  dos à l'adversaire (`CFrame.lookAt` de Lune est faux vers +Z), ou avec un mur au milieu du trajet. Test corrigé : 80 mesures sur 80 bonnes,
+  puis le test entier rejoué 4 fois.
 
 ## Problèmes connus
 

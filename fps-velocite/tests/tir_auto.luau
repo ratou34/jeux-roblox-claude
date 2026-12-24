@@ -49,7 +49,9 @@ local function duel(nom, loin, vite, duree, graine)
 				local bas = 0
 				while bas < 11 and not F.murs(oeil + r * loin, V.new(0, -bas - 0.2, 0)) do bas += 0.2 end
 				r += V.new(0, (3 - bas) / loin, 0)
-				if bas < 11 and bas > 1 and not F.murs(oeil, r * loin) and not F.murs(oeil, r * loin + cc * 7) and not F.murs(oeil, r * loin - cc * 7)
+				local libre = true
+				for d = -7, 7 do libre = libre and not F.murs(oeil, r * loin + cc * d) end
+				if bas < 11 and bas > 1 and libre
 					and F.murs(oeil + r * loin + cc * 6.5, V.new(0, -4, 0)) and F.murs(oeil + r * loin - cc * 6.5, V.new(0, -4, 0)) then centre, cote = oeil + r * loin, cc break end
 			end
 		end
@@ -64,7 +66,7 @@ local function duel(nom, loin, vite, duree, graine)
 	-- (les explosions des autres bots le pousseraient : le serveur refuserait alors des tirs partis d'ailleurs)
 	local place = CF.new(oeil - perso.Head.Position) * perso:GetPivot()
 	local pos, sens = 0, 1
-	local depart = CF.lookAt(oeil, centre).LookVector
+	local depart = (centre - oeil).Unit -- (pas CFrame.lookAt : celui de Lune se trompe de côté selon la direction)
 	local lacet, tangage = angles(depart)
 	lacet += math.rad(14) -- le pouce arrive sur lui
 	local vus, tremble, t, premier, tirs, n = {}, V.zero, 0, nil, 0, Etat.munitions[nom]
