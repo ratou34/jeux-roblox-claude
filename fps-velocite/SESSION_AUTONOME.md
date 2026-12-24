@@ -233,9 +233,12 @@
   son personnage était poussé par les explosions des bots, et l'adversaire flottait à côté des toits ; les deux sont corrigés.
 - **06 h 11** : suite complète : 85 tests sur 85, fichier envoyé.
 - **06 h 31** : vidéo 4 (les 6 maps, 28 s) montée et envoyée. Les 5 vidéos sont faites.
-- **06 h 50** : petits téléphones (16:9, 667 × 375) : tous les écrans regardés. Corrigé : les gains passaient sous le bouton VISER, « INVITER UN AMI »
+- **06 h 38** : petits téléphones (16:9, 667 × 375) : tous les écrans regardés. Corrigé : les gains passaient sous le bouton VISER, « INVITER UN AMI »
   touchait les messages rapides, « NOUVEAU TITRE » cachait VICTOIRE, les noms de skins étaient coupés avant le duel, la recherche couvrait les trophées.
   Le test des duels se joue maintenant aussi au doigt (`ECRAN=667x375 TACTILE=1`). Tablette : rien à corriger.
+- **06 h 46** : suite complète : 87 tests sur 87, fichier envoyé.
+- **06 h 55** : les mêmes écrans en anglais : nombres à l'anglaise (« 0.45% »), boutons du haut de la boutique serrés sur petit téléphone,
+  phrase du coffre sur deux lignes, le menu ne se devine plus derrière l'écran de fin.
 
 ## Problèmes connus
 

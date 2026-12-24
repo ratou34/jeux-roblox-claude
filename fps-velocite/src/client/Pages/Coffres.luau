@@ -58,7 +58,7 @@ function Coffres.creer(parent: Frame, message: (string, Color3?) -> (), aller: (
 	local milieu = Vector2.new(0.5, 0)
 	UI.panneau({ Size = UDim2.new(1, -20, 1, 28), Position = UDim2.fromOffset(10, -8), BackgroundTransparency = 0.12, ZIndex = 0 }, bas)
 	local nom = UI.texte({ Size = UDim2.new(1, 0, 0, 50), Font = UI.TITRE, TextSize = 46, TextXAlignment = Enum.TextXAlignment.Center }, bas)
-	local description = UI.texte({ Size = UDim2.new(1, 0, 0, 24), Position = UDim2.fromOffset(0, 58), Font = UI.TEXTE, TextSize = 18, TextColor3 = UI.GRIS, TextXAlignment = Enum.TextXAlignment.Center }, bas)
+	local description = UI.texte({ Size = UDim2.new(1, -44, 0, 48), Position = UDim2.fromOffset(22, 58), Font = UI.TEXTE, TextSize = 18, TextColor3 = UI.GRIS, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, TextXAlignment = Enum.TextXAlignment.Center }, bas)
 	local boutons = UI.boite({ Size = UDim2.fromOffset(700, 64), Position = UDim2.new(0.5, 0, 0, 112), AnchorPoint = milieu }, bas)
 	-- petit téléphone : les trois boutons se serrent pour tenir entre les coffres et les chances
 	local serre = UI.creer("UIScale", {}, boutons) :: UIScale

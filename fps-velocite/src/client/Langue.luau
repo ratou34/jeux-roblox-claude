@@ -175,6 +175,9 @@ function Langue.traduire(t: string): string
 		combien = 0
 	end
 	local r = traduire(t, 0) or t
+	if string.find(t, "%d,%d") or string.find(t, "%d %%") then -- « 0,45 % » : « 0.45% »
+		r = string.gsub(string.gsub(r, "(%d),(%d)", "%1.%2"), "(%d) %%", "%1%%")
+	end
 	memoire[t] = r
 	combien += 1
 	return r

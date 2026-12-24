@@ -312,7 +312,7 @@ end
 local ecranFin, racineFin = UI.ecran("ResultatDuel", 20)
 ecranFin.Enabled = false
 UI.creer("TextButton", { Name = "LibereSouris", Size = UDim2.fromOffset(1, 1), BackgroundTransparency = 1, Text = "", Modal = true }, racineFin)
-UI.cadre({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = UI.FOND, BackgroundTransparency = 0.05 }, racineFin)
+UI.cadre({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = UI.FOND }, racineFin)
 local bande = UI.cadre({ Size = UDim2.new(0, 10, 1, 0), BackgroundColor3 = BLEU }, racineFin)
 local finTitre = UI.texte({ Size = UDim2.fromOffset(900, 130), Position = UDim2.fromOffset(80, 70), Font = UI.TITRE, TextSize = 140 }, racineFin)
 local finSous = UI.texte({ Size = UDim2.fromOffset(700, 30), Position = UDim2.fromOffset(86, 204), Font = UI.TEXTE, TextSize = 24, TextColor3 = UI.GRIS }, racineFin)

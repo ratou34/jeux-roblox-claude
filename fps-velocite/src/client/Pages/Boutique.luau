@@ -61,7 +61,7 @@ function Boutique.creer(parent: Frame, message: (string, Color3?) -> (), aller: 
 	local pied = UI.riche({ Size = UDim2.new(1, -48, 0, 20), Position = UDim2.fromOffset(24, 776), Text = `{Economie.SYMBOLE} Les {Economie.MONNAIE} se gagnent en jouant. Aucun objet ne donne d'avantage en combat.`, Font = UI.TEXTE, TextSize = 16, TextColor3 = UI.GRIS }, liste)
 
 	local fiche = Fiche.creer(cadre, UDim2.new(0, 64, 1, -44), UDim2.new(1, -64 - 772, 0, 164), message, aller)
-	UI.bouton("VOIR TOUS LES OBJETS", UDim2.fromOffset(260, 44), UDim2.fromOffset(64, 104), cadre, { taille = 18, icone = "arsenal", clic = function()
+	local voirTout = UI.bouton("VOIR TOUS LES OBJETS", UDim2.fromOffset(260, 44), UDim2.fromOffset(64, 104), cadre, { taille = 18, icone = "arsenal", clic = function()
 		aller("Arsenal")
 	end })
 
@@ -92,7 +92,12 @@ function Boutique.creer(parent: Frame, message: (string, Color3?) -> (), aller: 
 		end
 		message(r.message or "", if r.ok then UI.VERT else UI.ROUGE)
 	end
-	UI.bouton("VALIDER", UDim2.fromOffset(120, 44), UDim2.fromOffset(578, 104), cadre, { taille = 18, clic = valider })
+	local boutonValider = UI.bouton("VALIDER", UDim2.fromOffset(120, 44), UDim2.fromOffset(578, 104), cadre, { taille = 18, clic = valider })
+	UI.suivreEtroit(function(etroit: boolean) -- (téléphone peu large : le panneau de droite commence plus tôt)
+		voirTout.objet.Size = UDim2.fromOffset(if etroit then 236 else 260, 44)
+		fondCode.Size, fondCode.Position = UDim2.fromOffset(if etroit then 190 else 230, 44), UDim2.fromOffset(if etroit then 308 else 336, 104)
+		boutonValider.objet.Size, boutonValider.objet.Position = UDim2.fromOffset(if etroit then 112 else 120, 44), UDim2.fromOffset(if etroit then 506 else 578, 104)
+	end)
 	saisie.FocusLost:Connect(function(entree: boolean)
 		if entree then
 			valider()

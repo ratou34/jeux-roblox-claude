@@ -30,7 +30,7 @@ do
 	for fr, en in {
 		["Niveau 12"] = "Level 12", ["RANG DIAMANT"] = "DIAMOND RANK", ["Médaille or"] = "Gold medal", ["Encore 3 cibles à toucher !"] = "3 targets left to hit!", ["Toi (2e)"] = "You (#2)",
 		["PULSAR  –  Givre éternel"] = "PULSAR  –  Eternal Frost", ["12 trophées  <font color=\"#9EA2A9\">rien à perdre ici</font>"] = "12 trophies  <font color=\"#9EA2A9\">nothing to lose here</font>",
-		["Folie du jour, Vampires : chaque tir qui touche te rend de la vie."] = "Daily Madness, Vampires: every shot that hits gives you health.", ["123"] = "123", ["Zed42"] = "Zed42", ["Fournaise : 4"] = "Furnace: 4",
+		["Folie du jour, Vampires : chaque tir qui touche te rend de la vie."] = "Daily Madness, Vampires: every shot that hits gives you health.", ["123"] = "123", ["0,45 %"] = "0.45%", ["1,25"] = "1.25", ["Zed42"] = "Zed42", ["Fournaise : 4"] = "Furnace: 4",
 		["L'Anneau : Une centrifugeuse. Cours sur le mur sans jamais t'arrêter : il n'a pas de fin."] = "The Ring: A centrifuge. Run on the wall and never stop: it has no end.",
 		["Acrobate. Souvent en l'air : vise son atterrissage"] = "Acrobat. Often in the air: aim where they land",
 	} do verifier(L.traduire(fr) == en, `{fr}  →  {L.traduire(fr)}`) end
