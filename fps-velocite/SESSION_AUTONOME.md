@@ -264,6 +264,10 @@
 - **08 h 31** : `server/Duels.luau` relu en entier. Nouveau test `singe_duels.luau` : six joueurs qui cherchent, défient, abandonnent, quittent et
   reviennent n'importe quand. Trouvé et corrigé : quand l'adversaire partait entre deux manches, le serveur préparait la manche suivante pour rien
   avant d'annoncer la victoire. Le duel finit maintenant tout de suite (test `adversaire_parti.luau`, 3 cas). Ensuite : 12 parties à six, 0 souci.
+- **08 h 50** : vérification complète : 90 bons sur 91. Le raté (bots de Glacier, « murs traversés : 2 ») venait du simulateur : un bot qui atterrissait
+  avec beaucoup d'élan n'y butait pas contre les murs, alors que Roblox l'arrête. Corrigé, même exigence : 24 essais, tous bons (un frôlement au plus).
+- `server/Rencontres.luau` relu en entier. Pendant le voyage vers le serveur d'un adversaire, la case 1V1 de l'accueil proposait encore d'annuler
+  alors qu'il était trop tard : elle dit maintenant « On y va ! » et ne fait plus rien (testé dans `rencontres.luau`).
 
 ## Problèmes connus
 

@@ -47,6 +47,12 @@ do -- 1. un 1V1 entre deux serveurs
 	verifier(B.voyages ~= nil and A.voyages == nil, "le dernier arrivé part chez celui qui attend depuis plus longtemps")
 	local v = B.voyages and B.voyages[1]
 	verifier(v and v.serveur == "A" and v.donnees.duel == "1V1", "vers le bon serveur, pour le bon mode")
+	-- il est déjà en train de partir : plus moyen d'annuler ni de changer de mode, et l'accueil le dit
+	local function vu(t) return table.concat(B.textes(), "|"):find(t, 1, true) ~= nil end
+	local Local = B.requerirClient(B.client.DuelLocal)
+	verifier(vu("on te téléporte") and vu("On y va !") and not vu("Annuler"), "pendant le voyage : « On y va ! » au lieu de « Annuler »")
+	Local.annuler() Local.chercher("2V2") B.avancer(0.3)
+	verifier(Local.recherche == "1V1" and vu("on te téléporte"), "un clic de trop ne change rien")
 	ensemble({ A, B }, 9)
 	verifier(duel(A, A.joueur) == nil, "l'hôte attend son invité au lieu de prendre un bot")
 	local a = emmener(B, A, v)[1]
