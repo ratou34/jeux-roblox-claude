@@ -75,7 +75,33 @@ local dix = essai(function(o, r)
 end)
 verifier(dix <= vrai + 0.01, string.format("dix impacts pour une balle : un seul compte (%.0f)", dix))
 local rafale = essai(function(o, r) for _ = 1, 20 do F.dire(J, R.Tirer, "Pulsar", o, { { d = (r.Position - o).Unit, p = r, x = r.Position } }) end end)
-verifier(rafale <= vrai + 0.01, string.format("vingt tirs au même instant : un seul compte (%.0f)", rafale))
+-- (une connexion irrégulière livre parfois deux ou trois balles honnêtes d'un coup : voir connexion_lente.luau)
+verifier(rafale <= vrai * 3 + 0.01, string.format("vingt tirs au même instant : trois au plus comptent (%.0f)", rafale))
+-- cette avance ne se cumule pas : en tirant à chaque image, on ne dépasse pas la vraie cadence
+for _, nom in Armes.ORDRE do
+	local arme = Armes.liste[nom]
+	J.Character.Humanoid.MaxHealth, J.Character.Humanoid.Health = 1e6, 1e6
+	F.dire(J, R.ChangerArme, nom) F.avancer(0.5) F.dire(J, R.Recharger) F.avancer(4)
+	Combat.remettreVisee(J)
+	local duree = math.min(2.6, (arme.chargeur - 1) / arme.cadence)
+	for _ = 1, math.floor(duree * 60) do
+		local o = J.Character.Head.Position
+		F.dire(J, R.Tirer, nom, o, if arme.type == "Roquette" then V.new(0, 1, 0) else { { d = V.new(0, 1, 0) } })
+		F.avancer(1 / 60, 1 / 60)
+	end
+	local tirs, permis = Combat.visee(J).tirs, 1 + (duree + 0.2) * arme.cadence * 1.035
+	verifier(tirs >= 2 and tirs <= permis, string.format("%s, un tir par image pendant %.1f s : %d comptent (au plus %.1f)", nom, duree, tirs, permis))
+end
+-- et recharger ne va pas plus vite non plus
+F.dire(J, R.ChangerArme, "Pulsar") F.avancer(1)
+local function vider() for _ = 1, 400 do F.dire(J, R.Tirer, "Pulsar", J.Character.Head.Position, { { d = V.new(0, 1, 0) } }) F.avancer(1 / 60, 1 / 60) end end
+vider() Combat.remettreVisee(J) F.dire(J, R.Recharger)
+local attente = 0
+while Combat.visee(J).tirs == 0 and attente < 5 do
+	F.dire(J, R.Tirer, "Pulsar", J.Character.Head.Position, { { d = V.new(0, 1, 0) } }) F.avancer(1 / 60, 1 / 60) attente += 1 / 60
+end
+verifier(attente > Armes.liste.Pulsar.rechargement - 0.25 and attente < 5, string.format("rechargement : %.2f s avant de pouvoir retirer (réglage %.1f)", attente, Armes.liste.Pulsar.rechargement))
+J.Character.Humanoid.MaxHealth, J.Character.Humanoid.Health = 100, 100
 
 print("Roquettes, grappin, mouvements, signaux")
 F.dire(J, R.ChangerArme, "Comete") F.avancer(1)

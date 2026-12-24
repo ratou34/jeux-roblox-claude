@@ -59,6 +59,7 @@ type Vue = {
 local vue: Vue? = nil
 local armeActuelle = Armes.PAR_DEFAUT
 local pretA = 0
+local tirsDepuis: { [string]: number } = {} -- tirs partis depuis le début du dernier rechargement de chaque arme
 local pretes: { [string]: number } = {} -- quand chaque arme pourra retirer (en changer n'y change rien)
 local tirEnfonce = false
 local tirDemandeA = -10 -- moment du dernier clic : gardé un court instant seulement (voir TAMPON_TIR)
@@ -295,6 +296,7 @@ local function recharger()
 		return
 	end
 	Etat.enRecharge = true
+	tirsDepuis[a.nom] = 0
 	Etat.debutRecharge = os.clock()
 	Etat.finRecharge = os.clock() + a.rechargement
 	jetonRecharge += 1
@@ -455,6 +457,7 @@ local function tirer()
 	pretA = (if t - pretA < 0.04 then math.max(pretA, t - 0.5 / a.cadence) else t) + 1 / a.cadence
 	pretes[a.nom] = pretA
 	Etat.munitions[a.nom] -= 1
+	tirsDepuis[a.nom] = (tirsDepuis[a.nom] or 0) + 1
 
 	local viseeReelle = Etat.regard or camera.CFrame
 	local origine = viseeReelle.Position
@@ -896,8 +899,10 @@ end)
 
 -- Correction des munitions par le serveur (il a toujours le dernier mot).
 Remotes.Munitions.OnClientEvent:Connect(function(nom: string, quantite: number)
-	if Armes.liste[nom] then
-		Etat.munitions[nom] = quantite
+	local a = Armes.liste[nom]
+	if a then
+		-- « chargeur plein » met un moment à arriver : les balles déjà tirées depuis ne reviennent pas
+		Etat.munitions[nom] = if quantite >= a.chargeur then math.max(0, quantite - (tirsDepuis[nom] or 0)) else quantite
 	end
 end)
 
@@ -909,6 +914,7 @@ local function surPersonnage(p: Model)
 	perso = p
 	for nom, a in Armes.liste do
 		Etat.munitions[nom] = a.chargeur
+		tirsDepuis[nom] = 0
 	end
 	relacherTir()
 	Etat.vise = false

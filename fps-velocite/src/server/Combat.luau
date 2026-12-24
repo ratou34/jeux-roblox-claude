@@ -24,7 +24,8 @@ type EtatJoueur = {
 	arme: string,
 	munitions: { [string]: number },
 	dernierTir: number,
-	tirs: { [string]: number }, -- le dernier tir de chaque arme : chacune a sa propre cadence
+	prets: { [string]: number }, -- quand chaque arme pourra retirer : chacune a sa propre cadence
+	debutRecharge: number,
 	changeA: number, -- quand il a pris l'arme qu'il tient
 	visuelA: number, -- quand on lui a mis cette arme dans la main
 	jetonRecharge: number,
@@ -90,7 +91,7 @@ local function nouvelEtat(): EtatJoueur
 	for nom, arme in Armes.liste do
 		munitions[nom] = arme.chargeur
 	end
-	return { arme = Armes.PAR_DEFAUT, munitions = munitions, dernierTir = 0, tirs = {}, changeA = 0, visuelA = 0, jetonRecharge = 0, enRecharge = false }
+	return { arme = Armes.PAR_DEFAUT, munitions = munitions, dernierTir = 0, prets = {}, debutRecharge = 0, changeA = 0, visuelA = 0, jetonRecharge = 0, enRecharge = false }
 end
 
 local paramsDecor = RaycastParams.new()
@@ -474,13 +475,18 @@ end
 -- Réception des demandes des joueurs
 --------------------------------------------------------------------------------
 
+-- Sur une connexion irrégulière (wifi, 4G), les messages arrivent parfois en retard puis collés les uns aux
+-- autres : un tir peut arriver jusqu'à ce nombre de secondes en avance. L'avance ne se cumule pas : sur la durée,
+-- personne ne tire plus vite que la cadence de son arme.
+local TOLERANCE_RESEAU = 0.2
+
 local function surTir(joueur: Player, nomArme: any, origine: any, donnees: any)
 	local etat = etats[joueur]
 	if not etat or not Combat.enCours(joueur) or typeof(nomArme) ~= "string" or not vecteur(origine) then
 		return
 	end
 	local arme = Armes.liste[nomArme]
-	if not arme or nomArme ~= etat.arme or etat.enRecharge then
+	if not arme or nomArme ~= etat.arme then
 		return
 	end
 	local perso = joueur.Character
@@ -488,10 +494,20 @@ local function surTir(joueur: Player, nomArme: any, origine: any, donnees: any)
 	if not hum or not racine or not perso then
 		return
 	end
-	-- Cadence de cette arme, et le temps de la sortir (avec une marge pour la latence du réseau)
+	-- Cadence de cette arme, et le temps de la sortir
 	local t = maintenant()
-	if t - (etat.tirs[nomArme] or 0) < (1 / arme.cadence) * 0.75 or t - etat.changeA < Armes.SORTIE * 0.5 then
+	local pret = etat.prets[nomArme] or 0
+	if t < pret - TOLERANCE_RESEAU or t - etat.changeA < Armes.SORTIE - TOLERANCE_RESEAU then
 		return
+	end
+	if etat.enRecharge then
+		if t - etat.debutRecharge < arme.rechargement - TOLERANCE_RESEAU then
+			return
+		end
+		-- chez lui le rechargement est fini : c'est sa demande de recharger qui est arrivée en retard
+		etat.enRecharge = false
+		etat.jetonRecharge += 1
+		etat.munitions[nomArme] = arme.chargeur
 	end
 	if etat.munitions[nomArme] <= 0 then
 		Remotes.Munitions:FireClient(joueur, nomArme, 0)
@@ -503,7 +519,8 @@ local function surTir(joueur: Player, nomArme: any, origine: any, donnees: any)
 	if (origine - reference).Magnitude > 8 + retard(racine) then
 		return
 	end
-	etat.dernierTir, etat.tirs[nomArme] = t, t
+	etat.dernierTir = t
+	etat.prets[nomArme] = math.max(pret, t) + 0.97 / arme.cadence
 	etat.munitions[nomArme] -= 1
 	-- Une forcefield de réapparition disparaît dès qu'on tire.
 	local bouclier = perso:FindFirstChildOfClass("ForceField")
@@ -558,6 +575,7 @@ local function surRecharge(joueur: Combattant)
 		return
 	end
 	etat.enRecharge = true
+	etat.debutRecharge = maintenant()
 	etat.jetonRecharge += 1
 	local jeton = etat.jetonRecharge
 	task.delay(arme.rechargement * 0.95, function()

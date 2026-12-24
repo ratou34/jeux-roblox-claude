@@ -369,8 +369,18 @@ function Faux.creer(chemin)
 		end
 		return a
 	end
-	function M.FireServer(r, ...) local a = envoi(r.Name, ...) task.defer(function() F.messages = (F.messages or 0) + 1 sig(r, "OnServerEvent"):tirer(F.joueur, table.unpack(a, 1, a.n)) end) end
-	function M.FireClient(r, j, ...) assert(donnees[j].classe == "Player") if j ~= F.joueur then local l = F.recus or {} F.recus = l table.insert(l, { j, r.Name, table.unpack(envoi(r.Name, ...)) }) return end local a = envoi(r.Name, ...) task.defer(function() sig(r, "OnClientEvent"):tirer(table.unpack(a, 1, a.n)) end) end
+	-- F.latence : secondes que met un message pour arriver (nil : tout de suite)
+	-- F.gigue : retard en plus, au hasard (connexion irrégulière) ; les messages gardent toujours leur ordre
+	local arrivees, graine = {}, 7
+	local function enChemin(sens, f)
+		if not F.latence then task.defer(f) return end
+		graine = (graine * 16807) % 2147483647
+		local quand = math.max(arrivees[sens] or 0, F.horloge + F.latence + (F.gigue or 0) * graine / 2147483647)
+		arrivees[sens] = quand
+		task.delay(quand - F.horloge, f)
+	end
+	function M.FireServer(r, ...) local a = envoi(r.Name, ...) enChemin("serveur", function() F.messages = (F.messages or 0) + 1 sig(r, "OnServerEvent"):tirer(F.joueur, table.unpack(a, 1, a.n)) end) end
+	function M.FireClient(r, j, ...) assert(donnees[j].classe == "Player") if j ~= F.joueur then local l = F.recus or {} F.recus = l table.insert(l, { j, r.Name, table.unpack(envoi(r.Name, ...)) }) return end local a = envoi(r.Name, ...) enChemin("client", function() sig(r, "OnClientEvent"):tirer(table.unpack(a, 1, a.n)) end) end
 	function M.FireAllClients(r, ...) local a = envoi(r.Name, ...) task.defer(function() sig(r, "OnClientEvent"):tirer(table.unpack(a, 1, a.n)) end) end
 	-- (un test qui se mettrait lui-même en pause s'arrêterait là, sans erreur : il passe par F.demander)
 	local filDuTest = coroutine.running()
