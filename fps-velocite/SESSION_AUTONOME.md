@@ -219,6 +219,7 @@
   affiché à côté du bouton « Inviter un ami ».
 - **04 h 40** : record du monde des trois parcours et du stand de tir (`RecordsMonde.luau`), à la place du record du serveur ; annonce
   « RECORD DU MONDE ! ». Rangé à part des profils ; rien n'est écrit depuis Studio. Nouveau test `records_monde.luau`.
+- **04 h 50** : fin d'un duel contre des bots, seul sur le serveur : bouton « Inviter un ami » à côté de « Menu ».
 
 ## Problèmes connus
 

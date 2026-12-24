@@ -23,6 +23,7 @@ local Sons = require(ReplicatedStorage.Shared.Sons)
 local Client = script.Parent
 local CartesUI = require(Client.CartesUI)
 local ActionFinale = require(Client.ActionFinale)
+local AmiRoblox = require(Client.Invitation)
 local Conseils = require(Client.Conseils)
 local DuelLocal = require(Client.DuelLocal)
 local Eclairage = require(Client.Eclairage)
@@ -426,6 +427,9 @@ local retourMenu = UI.bouton("MENU", UDim2.fromOffset(220, 80), UDim2.new(0, 436
 	end
 end })
 
+-- seul sur le serveur, contre des bots : c'est le moment de proposer un vrai adversaire
+local inviter = UI.bouton("INVITER UN AMI", UDim2.fromOffset(300, 80), UDim2.new(0, 672, 1, -150), racineFin, { taille = 24, icone = "profil", clic = AmiRoblox.ouvrir })
+
 -- en bas à droite : dire quelque chose de gentil ; la phrase s'affiche sous le nom, chez tout le monde
 local boutonsPhrases: { UI.Bouton } = {}
 for i, phrase in Modes.PHRASES do
@@ -493,6 +497,8 @@ local function placerBoutons(avecRevanche: boolean, mode: string)
 	rejouer:couleur(if avecRevanche then UI.CLAIR else UI.ACCENT)
 	rejouer:texte(if avecRevanche then "AUTRE DUEL" else `REJOUER EN {mode}`)
 	retourMenu.objet.Position = UDim2.new(0, 80 + l2 + 16 + (if avecRevanche then l1 + 16 else 0), 1, bas)
+	inviter.objet.Visible = not avecRevanche and AmiRoblox.possible and #Players:GetPlayers() == 1
+	inviter.objet.Position, inviter.objet.Size = UDim2.new(0, 80 + l2 + l3 + 32, 1, bas), UDim2.fromOffset(y(300, 270), haut)
 end
 
 joueur:GetAttributeChangedSignal("Duel"):Connect(function()

@@ -37,7 +37,7 @@ local RS = F.service("ReplicatedStorage")
 local serveur = F.service("ServerScriptService").Serveur
 local Combat, Combattants = F.requerirServeur(serveur.Combat), F.requerirServeur(RS.Shared.Combattants)
 local J = F.joueur
-local function duel()
+local function duel(avantMenu)
 	F.dire(J, RS.Remotes.Duel, "chercher", "1V1", "Sas")
 	local t = F.horloge while not J:GetAttribute("Duel") and F.horloge - t < 20 do F.avancer(0.2) end
 	local c = RS.Duels:FindFirstChild(J:GetAttribute("Duel"))
@@ -48,11 +48,17 @@ local function duel()
 		if c:GetAttribute("Etat") == "EnCours" then for _, b in Combattants.bots() do if b:GetAttribute("Duel") == c.Name then Combat.infliger(b, 500, J, "Pulsar") end end end
 		F.avancer(0.15)
 	end
-	F.avancer(1) F.cliquer("MENU") F.avancer(3)
+	F.avancer(1) if avantMenu then F.avancer(6) avantMenu() end F.cliquer("MENU") F.avancer(3)
 	return force
 end
 local f1 = duel() verifier(etapes(F) == "1 2 3 4 5", `après son premier duel : {etapes(F)}`)
-local f2 = duel() verifier(F.favoris == 0, "deux victoires : on ne demande rien")
+local f2 = duel(function()
+	local n = F.invitations photo("fin_seul") F.cliquer("INVITER UN AMI") F.avancer(0.2)
+	local boutons = 0 for _, t in F.textes() do if t == "INVITER UN AMI" then boutons += 1 end end
+	verifier(boutons == 2 and F.invitations == n + 1, "seul contre des bots : la fin du duel propose d'inviter un ami")
+end)
+local ami = F.ajouterJoueur("Zoe") F.avancer(1)
+F.retirerJoueur(ami) F.avancer(0.5) verifier(F.favoris == 0, "deux victoires : on ne demande rien")
 local f3 = duel() verifier(F.favoris == 1, `3e victoire, de retour au menu : proposé en favori ({F.favoris} fois)`)
 duel() verifier(F.favoris == 1, "plus jamais ensuite")
 verifier(f1 == 0.35 and f2 == 0.35 and f3 >= 0.5, `bots doux pour les 2 premiers duels : {f1}, {f2}, puis {f3}`)
