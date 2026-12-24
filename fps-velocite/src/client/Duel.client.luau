@@ -23,6 +23,7 @@ local Sons = require(ReplicatedStorage.Shared.Sons)
 local Client = script.Parent
 local CartesUI = require(Client.CartesUI)
 local ActionFinale = require(Client.ActionFinale)
+local Conseils = require(Client.Conseils)
 local DuelLocal = require(Client.DuelLocal)
 local Eclairage = require(Client.Eclairage)
 local Entrees = require(Client.Entrees)
@@ -779,7 +780,9 @@ local function surEtat()
 			Etat.compter("GO !", UI.BLANC)
 		end
 		Sons.jouer("partie_debut", { groupe = "Interface" })
+		Conseils.manche()
 	elseif etat == "FinManche" or etat == "Fin" then
+		Conseils.cacher()
 		local gagnant = lire("Gagnant")
 		local moi = gagnant == monEquipe()
 		local texte = `{score(true)} – {score(false)}`

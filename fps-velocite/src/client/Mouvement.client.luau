@@ -30,6 +30,7 @@ local Remotes = require(ReplicatedStorage.Shared.Reseau)
 local Style = require(ReplicatedStorage.Shared.Style)
 local EffetsVisuels = require(script.Parent.EffetsVisuels)
 local Entrees = require(script.Parent.Entrees)
+local Conseils = require(script.Parent.Conseils)
 local Etat = require(script.Parent.Etat)
 local Reglages = require(script.Parent.Reglages)
 local Vibrations = require(script.Parent.Vibrations)
@@ -207,6 +208,7 @@ end
 local function signaler(nom: string)
 	Style.noter(Etat.enchainement, nom, os.clock())
 	Remotes.Mouvement:FireServer(nom)
+	Conseils.fait(nom)
 end
 
 local function secouer(force: number)
@@ -390,6 +392,7 @@ local function lancerGrappin()
 	end
 	Style.noter(Etat.enchainement, "grappin", os.clock())
 	Remotes.Grappin:FireServer(point)
+	Conseils.fait("grappin")
 end
 
 --------------------------------------------------------------------------------

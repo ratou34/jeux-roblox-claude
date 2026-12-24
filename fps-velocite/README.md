@@ -749,6 +749,7 @@ fps-velocite/
     │   ├── Scores.luau              portraits et tableau des scores
     │   ├── ViseeAir.luau            aide à la visée en l'air
     │   ├── TirAuto.luau             tir automatique au doigt (téléphone)
+    │   ├── Conseils.luau            un conseil par manche pendant les trois premiers duels
     │   ├── Invitation.luau          inviter un ami (la fenêtre de Roblox)
     │   ├── Adversaires.client.luau  contour et barre de vie des adversaires
     │   ├── Effets.client.luau       effets et sons 3D des autres joueurs, soins animés
@@ -793,6 +794,7 @@ lune run tests/effets_skins.luau build/Hookshot.rbxlx     # tous les effets de t
 | `bots_duel.luau`          | des bots se battent dans une arène : ils se trouvent et finissent les manches     |
 | `surtension.luau`         | le mode Surtension : prise, points selon la vitesse, victoire                     |
 | `entrainement.luau`, `parcours.luau` | le tutoriel, le chronomètre et un parcours couru en entier             |
+| `conseils.luau`           | les conseils des trois premiers duels : seulement les gestes jamais faits |
 | `invitations.luau`        | inviter un ami, son arrivée, et les étapes d'un nouveau joueur envoyées aux Analyses |
 | `tir_auto.luau`           | le tir automatique au doigt, avec un pouce qui tremble : temps avant le tir, touches par seconde |
 | `tactile.luau`            | tous les boutons du téléphone, tir automatique, double appui, boutons déplacés    |
