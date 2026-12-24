@@ -39,7 +39,7 @@ local eclats, faites, cachees = J:GetAttribute("Eclats"), 0, 0
 local x0 = nil
 while #cibles() == 3 and faites < 60 do
 	local bouge = cibles()[1]:GetChildren()[1].CFrame.Position
-	F.avancer(1.2) -- (+ 0,1 s de tir)
+	F.avancer(1.1) -- (+ le tir et une recharge)
 	if faites == 15 then photo("milieu") x0 = (cibles()[1]:GetChildren()[1].CFrame.Position - bouge).Magnitude end
 	if #cibles() ~= 3 then break end
 	local r2 = tirer(cibles()[1]) faites += 1
