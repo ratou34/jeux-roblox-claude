@@ -13,6 +13,7 @@ local Remotes = require(ReplicatedStorage.Shared.Reseau)
 local Kit = require(script.Parent.Cartes.Kit)
 local Mesures = require(script.Parent.Mesures)
 local Profil = require(script.Parent.Profil)
+local RecordsMonde = require(script.Parent.RecordsMonde)
 
 local M = Enum.Material
 local S = Kit.style
@@ -448,14 +449,10 @@ local function finir(joueur: Player, c: Course, temps: number)
 		Profil.gagner(joueur, gain, `{def.nom} : médaille {string.lower(Parcours.MEDAILLES[medaille])}`)
 	end
 	Profil.compter(joueur, "parcours")
-	-- le meilleur temps de ce serveur
-	local meilleur = ReplicatedStorage:GetAttribute("RecordTemps_" .. c.id)
-	if typeof(meilleur) ~= "number" or temps < meilleur then
-		ReplicatedStorage:SetAttribute("RecordTemps_" .. c.id, temps)
-		ReplicatedStorage:SetAttribute("RecordNom_" .. c.id, joueur.DisplayName)
-	end
+	local monde = RecordsMonde.proposer(c.id, temps, joueur.DisplayName) and RecordsMonde.connu(c.id)
+	RecordsMonde.envoyer(joueur, c.id, d.stats[cle] or 0)
 	Profil.envoyer(joueur)
-	Remotes.Entrainement:FireClient(joueur, "resultat", { id = c.id, temps = temps, record = record, ancien = if ancien then ancien / 1000 else nil, medaille = medaille, gain = gain })
+	Remotes.Entrainement:FireClient(joueur, "resultat", { id = c.id, temps = temps, record = record, ancien = if ancien then ancien / 1000 else nil, medaille = medaille, gain = gain, monde = monde })
 end
 
 -- La fin d'une série au stand de tir. Les cibles sont chez le joueur : on vérifie la durée, et que le score est possible.
@@ -478,13 +475,10 @@ local function finirStand(joueur: Player, c: Course, score: number)
 		Profil.fixer(joueur, "medaille_Stand", 4 - medaille)
 		Profil.gagner(joueur, gain, `{def.nom} : médaille {string.lower(Parcours.MEDAILLES[medaille])}`)
 	end
-	local meilleur = ReplicatedStorage:GetAttribute("RecordTemps_Stand")
-	if score > 0 and (typeof(meilleur) ~= "number" or score > meilleur) then
-		ReplicatedStorage:SetAttribute("RecordTemps_Stand", score)
-		ReplicatedStorage:SetAttribute("RecordNom_Stand", joueur.DisplayName)
-	end
+	local monde = RecordsMonde.proposer(def.id, score, joueur.DisplayName) and RecordsMonde.connu(def.id)
+	RecordsMonde.envoyer(joueur, def.id, d.stats.score_Stand or 0)
 	Profil.envoyer(joueur)
-	Remotes.Entrainement:FireClient(joueur, "resultat", { id = def.id, gain = gain })
+	Remotes.Entrainement:FireClient(joueur, "resultat", { id = def.id, gain = gain, monde = monde })
 end
 
 -- Arrivée vue par le serveur : on garde le temps du joueur s'il est crédible (il est plus précis)

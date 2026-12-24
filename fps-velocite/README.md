@@ -718,6 +718,7 @@ fps-velocite/
     │   ├── Combat.luau          tirs vérifiés (anti-triche), roquettes, dégâts, sons des mouvements
     │   ├── Mesures.luau         les étapes d'un nouveau joueur, envoyées aux Analyses
     │   ├── Profil.luau          Éclats, objets, coffres, défis, statistiques (vérifiés, sauvegardés)
+    │   ├── RecordsMonde.luau    le record du monde de chaque parcours et du stand de tir
     │   ├── Modeles.luau         télécharge les modèles 3D, et dit pourquoi si Roblox refuse
     │   ├── Ventes.luau          les achats en Robux : reçus, livraison, joueurs qui y ont droit
     │   └── Partie.luau          menu → arène, compte à rebours, score, séries, vie, soins, vote

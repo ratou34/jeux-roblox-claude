@@ -30,7 +30,7 @@ function Page.creer(parent: Frame, entrer: () -> ())
 
 	type Ligne = { fond: Frame, etat: UI.Riche }
 	type Fiche = { id: string, nom: string, niveau: string, description: string, gains: { number }, buts: { string } }
-	type Carte = { def: Fiche, lignes: { Ligne }, moi: TextLabel, serveur: TextLabel, bouton: UI.Bouton }
+	type Carte = { def: Fiche, lignes: { Ligne }, moi: TextLabel, serveur: TextLabel, titreServeur: TextLabel, bouton: UI.Bouton }
 	local cartes: { Carte } = {}
 	local fiches: { Fiche } = {}
 	local function fiche(d: any, buts: { string })
@@ -70,10 +70,11 @@ function Page.creer(parent: Frame, entrer: () -> ())
 			lignes[m] = { fond = l, etat = UI.riche({ Size = UDim2.fromOffset(110, 46), Position = UDim2.new(1, -14, 0, 0), AnchorPoint = Vector2.new(1, 0), TextSize = 20, TextColor3 = UI.JAUNE, TextXAlignment = DROITE }, l) }
 		end
 		UI.texte({ Size = UDim2.fromOffset(200, 24), Position = UDim2.fromOffset(24, 344), Text = "Ton record", Font = UI.TEXTE, TextSize = 19, TextColor3 = UI.GRIS }, c)
-		UI.texte({ Size = UDim2.fromOffset(200, 24), Position = UDim2.fromOffset(24, 374), Text = "Record du serveur", Font = UI.TEXTE, TextSize = 19, TextColor3 = UI.GRIS }, c)
+		local titreServeur = UI.texte({ Size = UDim2.fromOffset(200, 24), Position = UDim2.fromOffset(24, 374), Text = "Record du serveur", Font = UI.TEXTE, TextSize = 19, TextColor3 = UI.GRIS }, c)
 		cartes[i] = {
 			def = def,
 			lignes = lignes,
+			titreServeur = titreServeur,
 			moi = UI.texte({ Size = UDim2.new(0.6, 0, 0, 24), Position = UDim2.new(1, -24, 0, 344), AnchorPoint = Vector2.new(1, 0), TextSize = 22, TextXAlignment = DROITE }, c),
 			serveur = UI.texte({ Size = UDim2.new(0.6, 0, 0, 24), Position = UDim2.new(1, -24, 0, 374), AnchorPoint = Vector2.new(1, 0), TextSize = 19, TextXAlignment = DROITE, TextTruncate = Enum.TextTruncate.AtEnd }, c),
 			bouton = UI.bouton("COMMENCER", UDim2.new(1, -48, 0, 60), UDim2.new(0, 24, 1, -84), c, { plein = true, taille = 24, icone = "parcours", clic = function()
@@ -92,7 +93,9 @@ function Page.creer(parent: Frame, entrer: () -> ())
 
 	local function maj()
 		local stats = ProfilLocal.donnees.stats
+		local monde = ReplicatedStorage:GetAttribute("RecordsMonde") == true
 		for _, c in cartes do
+			c.titreServeur.Text = if monde then "Record du monde" else "Record du serveur"
 			local gagnee = stats["medaille_" .. c.def.id] or 0 -- 3 = or, 2 = argent, 1 = bronze
 			for m, l in c.lignes do
 				local prise = 4 - m <= gagnee

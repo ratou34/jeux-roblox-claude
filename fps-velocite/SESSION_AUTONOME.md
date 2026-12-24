@@ -217,6 +217,8 @@
   Nouveau test `proprietaire.luau`.
 - **04 h 35** : bonus entre amis (`Amis.luau`) : +20 % d'Éclats gagnés en jouant tant qu'un ami est sur le serveur (l'expérience ne change pas),
   affiché à côté du bouton « Inviter un ami ».
+- **04 h 40** : record du monde des trois parcours et du stand de tir (`RecordsMonde.luau`), à la place du record du serveur ; annonce
+  « RECORD DU MONDE ! ». Rangé à part des profils ; rien n'est écrit depuis Studio. Nouveau test `records_monde.luau`.
 
 ## Problèmes connus
 

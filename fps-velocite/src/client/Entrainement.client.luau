@@ -16,6 +16,7 @@ local Client = script.Parent
 local Eclairage = require(Client.Eclairage)
 local Entrees = require(Client.Entrees)
 local Etat = require(Client.Etat)
+local Nouveautes = require(Client.Nouveautes)
 local ProfilLocal = require(Client.ProfilLocal)
 local UI = require(Client.UI)
 
@@ -464,6 +465,9 @@ Remotes.Entrainement.OnClientEvent:Connect(function(quoi: any, r: any)
 			bilanDetail:texte(`{detail}   +{r.gain} {Economie.SYMBOLE}`)
 		end
 		majButs()
+		if r.monde then
+			Nouveautes.dire("record", "RECORD DU MONDE !", `{def.nom} : personne n'a fait mieux.`, UI.JAUNE)
+		end
 	end
 end)
 
