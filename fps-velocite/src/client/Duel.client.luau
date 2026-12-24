@@ -203,7 +203,7 @@ local function carteJoueur(bande: Frame, c: Instance, gauche: boolean, i: number
 	local arme, idSkin, rarete = plusBelleArme(c)
 	local skin = Assembleur.skin(idSkin)
 	local grande = total == 1
-	local vitrine = UI.boite({ Size = if grande then UDim2.fromOffset(290, 180) else UDim2.fromOffset(220, 100), Position = UDim2.new(if gauche then 1 else 0, if gauche then -500 else 500, 0, y + h / 2 - (if grande then 110 else 62)), AnchorPoint = Vector2.new(if gauche then 1 else 0, 0), ZIndex = 21 }, bande)
+	local vitrine = UI.boite({ Size = if grande then UDim2.fromOffset(if UI.etroit() then 170 else 290, 180) else UDim2.fromOffset(if UI.etroit() then 170 else 220, 100), Position = UDim2.new(if gauche then 1 else 0, if gauche then -500 else 500, 0, y + h / 2 - (if grande then 110 else 62)), AnchorPoint = Vector2.new(if gauche then 1 else 0, 0), ZIndex = 21 }, bande)
 	Vignettes.arme(vitrine, arme, skin.id, skin.neon, gauche)
 	UI.texte({ Size = UDim2.new(1, 0, 0, 22), Position = UDim2.new(0, 0, 1, if grande then 6 else -8), Text = if rarete then skin.nom else Armes.liste[arme].affichage, TextSize = if grande then 21 else 18, TextColor3 = if rarete then rarete.couleur:Lerp(UI.BLANC, 0.45) else UI.BLANC, TextXAlignment = CENTRE, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 22 }, vitrine)
 	-- un bot : sa façon de jouer, et comment l'affronter
@@ -483,7 +483,7 @@ local function placerBoutons(avecRevanche: boolean, mode: string)
 	blocVisee.Position = UDim2.new(0.42, 40, 0, y(634, 518))
 	revancheTexte.Position = UDim2.new(0, 82, 1, -y(192, 132))
 	local bas, haut = -y(150, 92), y(80, 72)
-	local l1, l2, l3 = y(340, 300), y(340, if avecRevanche then 260 else 340), y(220, 180)
+	local l1, l2, l3 = y(340, 300), y(340, if avecRevanche then 260 elseif UI.etroit() then 300 else 340), y(220, if UI.etroit() then 160 else 180)
 	revanche.objet.Position, revanche.objet.Size = UDim2.new(0, 80, 1, bas), UDim2.fromOffset(l1, haut)
 	rejouer.objet.Size, retourMenu.objet.Size = UDim2.fromOffset(l2, haut), UDim2.fromOffset(l3, haut)
 	for i, b in boutonsPhrases do
@@ -498,7 +498,7 @@ local function placerBoutons(avecRevanche: boolean, mode: string)
 	rejouer:texte(if avecRevanche then "AUTRE DUEL" else `REJOUER EN {mode}`)
 	retourMenu.objet.Position = UDim2.new(0, 80 + l2 + 16 + (if avecRevanche then l1 + 16 else 0), 1, bas)
 	inviter.objet.Visible = not avecRevanche and AmiRoblox.possible and #Players:GetPlayers() == 1
-	inviter.objet.Position, inviter.objet.Size = UDim2.new(0, 80 + l2 + l3 + 32, 1, bas), UDim2.fromOffset(y(300, 270), haut)
+	inviter.objet.Position, inviter.objet.Size = UDim2.new(0, 80 + l2 + l3 + 32, 1, bas), UDim2.fromOffset(y(300, if UI.etroit() then 250 else 270), haut)
 end
 
 joueur:GetAttributeChangedSignal("Duel"):Connect(function()
@@ -641,6 +641,9 @@ end
 
 local guiFile, racineFile = UI.ecran("FileDuel", 15)
 local recherche = UI.panneau({ Size = UDim2.fromOffset(470, 60), Position = UDim2.new(0.5, 0, 0, 74), AnchorPoint = Vector2.new(0.5, 0), BackgroundColor3 = UI.ACCENT, BackgroundTransparency = 0, Visible = false }, racineFile)
+UI.suivreEtroit(function(etroit: boolean)
+	recherche.Size, recherche.Position = UDim2.fromOffset(if etroit then 420 else 470, 60), UDim2.new(0.5, if etroit then 38 else 0, 0, 74)
+end)
 local rechercheTexte = UI.texte({ Size = UDim2.new(1, -170, 1, 0), Position = UDim2.fromOffset(20, 0), TextSize = 22 }, recherche)
 local boutonAnnuler = UI.bouton("ANNULER", UDim2.fromOffset(126, 40), UDim2.new(1, -136, 0, 10), recherche, { taille = 18, clic = DuelLocal.annuler })
 

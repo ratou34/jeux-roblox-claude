@@ -566,6 +566,8 @@ local function placerSelonEntree()
 	blocVie.Position = if tactile then UDim2.new(0.5, milieu + 24, 1, bas) else UDim2.new(0, 40, 1, -36)
 	blocVie.AnchorPoint = if tactile then Vector2.new(1, 1) else Vector2.new(0, 1)
 	blocArme.Position = if tactile then UDim2.new(0.5, milieu + 220, 1, bas + 6) else UDim2.new(1, -40, 1, -36)
+	-- (téléphone peu large : à droite, les gains passeraient sous le bouton VISER)
+	gains.Position = UDim2.new(0.5, if tactile and UI.etroit() then -430 else 130, 0.5, 44)
 	blocStyle.Position = UDim2.new(0.5, 0, 1, if tactile then bas - 100 else -118)
 	fil.Position = if tactile then UDim2.new(1, -40, 0, math.max(150, (if UI.telephone() then 60 else 103) / UI.facteur() + 14)) else UDim2.new(1, -40, 0, 104)
 	for _, x in { vitesseTexte, modeTexte, dashTexte.cadre, grappinTexte.cadre, dashs[1].fond, dashs[2].fond, jaugeGrappin.fond } :: { GuiObject } do

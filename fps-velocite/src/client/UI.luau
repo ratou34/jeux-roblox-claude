@@ -445,6 +445,17 @@ function UI.facteur(): number
 	return math.clamp(math.min(v.X / LARGEUR, v.Y / HAUTEUR), 0.42, 2.2)
 end
 
+-- Un écran peu large (téléphone 16:9) : 1360 unités au lieu de 1600. « f » est appelée tout de suite, puis à chaque changement.
+function UI.etroit(): boolean
+	return camera.ViewportSize.X / UI.facteur() < 1480
+end
+function UI.suivreEtroit(f: (boolean) -> ())
+	f(UI.etroit())
+	camera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+		f(UI.etroit())
+	end)
+end
+
 -- La place prise en haut à gauche par les boutons de Roblox (menu, discussion), dans nos unités
 function UI.boutonsRoblox(): (number, number)
 	local x, y = 170, 58

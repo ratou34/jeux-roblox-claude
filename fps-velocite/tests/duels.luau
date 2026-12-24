@@ -23,16 +23,17 @@ local function attendre(quoi, limite) local t = F.horloge while etat() ~= quoi a
 local function ennemis(c) local r = {} for _, x in Combattants.dans(J:GetAttribute("Duel")) do if not Combattants.allies(c, x) then table.insert(r, x) end end return r end
 local function tuer(c, par) Combat.infliger(c, 500, par, "Pulsar") end
 
+local DUEL = if F.taille == nil and process.env.TACTILE == "1" then "COMMENCE ICI" else "Face à face" -- (petit écran : le badge du débutant remplace la phrase)
 local partie = process.args[3] -- « 1v1 », « 2v2 » ou « amis » : une seule partie du test (sinon tout)
 if not partie or partie == "1v1" then
 print("1V1 contre un bot")
 verifier(vu("1V1") and vu("2V2") and vu("Bronze"), "l'accueil met les duels en premier") photo("accueil")
-F.cliquer("Face à face") F.avancer(0.3)
+F.cliquer(DUEL) F.avancer(0.3)
 verifier(vu("Recherche d'un 1V1"), "la recherche s'affiche") photo("recherche")
 F.cliquer("ANNULER") F.avancer(0.3) verifier(not vu("Recherche d'un"), "on peut annuler")
 F.avancer(4) verifier(J:GetAttribute("Duel") == nil, "annulé : pas de duel")
 Profil.fixer(J, "serie_duels", 3) Profil.record(J, "meilleure_serie_duels", 3) Profil.fixer(J, "duel_tirs", 100) Profil.fixer(J, "duel_touches", 33) Profil.envoyer(J) -- déjà trois victoires, et 33 % de précision
-F.cliquer("Ruelle") F.cliquer("Face à face") F.avancer(3.2)
+F.cliquer("Ruelle") F.cliquer(DUEL) F.avancer(3.2)
 verifier(J:GetAttribute("Duel") ~= nil and config():GetAttribute("Carte") == "Ruelle", "le duel démarre dans l'arène choisie")
 F.avancer(1.2) photo("presentation")
 verifier(vu("VS") and vu("RUELLE NÉON") and vu("Testeur"), "la présentation montre les deux camps")
