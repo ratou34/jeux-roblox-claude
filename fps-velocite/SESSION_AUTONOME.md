@@ -458,6 +458,10 @@ le 3e duel ; 4. ensuite, le plus utile trouvé en route.
 - **Fait : le ciel des arènes de duel** (`client/Ciel.luau`, qualité Haute seulement, rien sur téléphone) : nuages de la couleur du thème, aurores dans
   l'espace, projecteurs et étoiles filantes sur la ville, lueur de lave, rayons de soleil au temple. Test `ciel.luau`. Vu dans un rendu Blender, sans le
   vrai ciel ni les vrais nuages de Roblox. **À voir dans le vrai Roblox** : leur force, et la fluidité.
+- **Fait : arme en main** : en qualité Haute, ses bords prennent la couleur de l'arène.
+- **Fait : l'armure des bots** (`server/Armures.luau`) : casque, plastron, épaulières, sac à dos ; quatre modèles, un par façon de jouer (fonceur à cornes,
+  acrobate à ailerons, tireur à un œil, malin masqué). La zone à toucher ne change pas. Test `armures.luau`, vu dans un rendu Blender sur un corps en blocs.
+  **À voir dans le vrai Roblox** : si tout tombe bien en place sur le vrai corps R15 et pendant les animations.
 
 ## Problèmes connus
 

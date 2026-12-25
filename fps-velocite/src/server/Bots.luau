@@ -18,6 +18,7 @@ local Economie = require(ReplicatedStorage.Shared.Economie)
 local StylesBots = require(ReplicatedStorage.Shared.StylesBots)
 local Titres = require(ReplicatedStorage.Shared.Titres)
 local Remotes = require(ReplicatedStorage.Shared.Reseau)
+local Armures = require(script.Parent.Armures)
 local Combat = require(script.Parent.Combat)
 local Nav = require(script.Parent.NavBots)
 
@@ -274,7 +275,7 @@ local function corpsSimple(): Model
 	return m
 end
 
-local function fabriquerCorps(couleur: Color3): Model
+local function fabriquerCorps(couleur: Color3, facon: string?, nom: string): Model
 	local desc = Instance.new("HumanoidDescription")
 	local sombre = Color3.fromRGB(44, 48, 60)
 	desc.HeadColor = Color3.fromRGB(70, 76, 92)
@@ -294,35 +295,7 @@ local function fabriquerCorps(couleur: Color3): Model
 			end
 		end
 	end
-	-- une armure légère à sa couleur : visière, plastron, épaulières
-	local function plaque(sur: string, autre: string, taille: Vector3, cf: CFrame, neon: boolean)
-		local base = (m:FindFirstChild(sur) or m:FindFirstChild(autre)) :: BasePart?
-		if base then
-			local p = Instance.new("Part")
-			p.Name = "Armure"
-			p.Size = taille
-			p.CFrame = base.CFrame * cf
-			p.Color = if neon then couleur else Color3.fromRGB(26, 28, 36)
-			p.Material = if neon then Enum.Material.Neon else Enum.Material.Metal
-			p.CanCollide = false
-			p.CanQuery = false
-			p.CanTouch = false
-			p.Massless = true
-			local w = Instance.new("WeldConstraint")
-			w.Part0 = base
-			w.Part1 = p
-			w.Parent = p
-			p.Parent = m
-		end
-	end
-	plaque("Head", "Head", Vector3.new(1.05, 0.32, 0.3), CFrame.new(0, 0.1, -0.52), true)
-	plaque("Head", "Head", Vector3.new(1.3, 0.5, 1.3), CFrame.new(0, 0.48, 0), false)
-	plaque("UpperTorso", "Torso", Vector3.new(1.7, 1.1, 0.35), CFrame.new(0, 0.1, -0.5), false)
-	plaque("UpperTorso", "Torso", Vector3.new(0.9, 0.16, 0.4), CFrame.new(0, 0.25, -0.52), true)
-	plaque("UpperTorso", "Torso", Vector3.new(1.2, 1.2, 0.5), CFrame.new(0, 0.1, 0.65), false)
-	plaque("UpperTorso", "Torso", Vector3.new(0.2, 1, 0.2), CFrame.new(0, 0.1, 0.92), true)
-	plaque("LeftUpperArm", "Left Arm", Vector3.new(1.15, 0.5, 1.15), CFrame.new(-0.05, 0.4, 0), false)
-	plaque("RightUpperArm", "Right Arm", Vector3.new(1.15, 0.5, 1.15), CFrame.new(0.05, 0.4, 0), false)
+	Armures.poser(m, couleur, facon, nom) -- (casque, plastron… à sa couleur)
 	return m
 end
 
@@ -349,7 +322,7 @@ function Bots.apparaitre(bot: Instance, cf: CFrame)
 	if c.perso then
 		c.perso:Destroy()
 	end
-	local perso = fabriquerCorps(bot:GetAttribute("Couleur") :: Color3)
+	local perso = fabriquerCorps(bot:GetAttribute("Couleur") :: Color3, bot:GetAttribute("Style") :: string?, bot.Name)
 	if cerveaux[bot] ~= c or not bot.Parent then
 		perso:Destroy() -- retiré pendant la fabrication
 		return

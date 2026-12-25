@@ -42,9 +42,9 @@ local function copier(perso: Model, regler: ((BasePart) -> ())?): { Morceau }
 	local morceaux: { Morceau } = {}
 	local dossier = workspace:FindFirstChild("EffetsLocaux") or workspace
 	for _, d in perso:GetDescendants() do
-		if d:IsA("BasePart") and d.Transparency < 1 and d.Name ~= "HumanoidRootPart" and #morceaux < 40 then
+		if d:IsA("BasePart") and d.Transparency < 1 and d.Name ~= "HumanoidRootPart" then
 			local estArme = d:FindFirstAncestor("ArmeVisible") ~= nil
-			if not estArme then
+			if not estArme and #morceaux < 48 then -- (au-delà, on le cache sans le copier)
 				local c = d:Clone()
 				for _, e in c:GetDescendants() do
 					if not (e:IsA("DataModelMesh") or e:IsA("Decal") or e:IsA("SurfaceAppearance")) then
