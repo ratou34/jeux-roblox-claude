@@ -51,6 +51,7 @@ type Vue = {
 	lumieres: { BasePart }, -- les pièces lumineuses, qui vivent et s'embrasent au tir
 	mobiles: { [string]: { { part: BasePart, base: CFrame } } }, -- chargeur, pompe, culasse…
 	verres: { { part: BasePart, normal: number } }, -- vitres du viseur : elles s'effacent quand on vise
+	contour: PointLight?,
 	fixes: { BasePart }, -- toutes les autres pièces visibles (pour cacher l'arme dans la lunette)
 	aura: Auras.Aura?, -- l'aura du skin
 	objet: Model?, -- cartouche, roquette ou cellule tenue par la main gauche pendant la recharge
@@ -221,6 +222,9 @@ local function construireVue(nom: string)
 		m.Parent = modele
 	end
 	-- une petite lumière douce pour bien voir son arme dans les coins sombres
+	-- (en qualité Haute, une autre, de la couleur de l'arène, souligne ses bords)
+	local belle = Reglages.niveau() == 0
+	local contour: PointLight? = nil
 	local racineArme = a.PrimaryPart
 	if racineArme then
 		local attache = Instance.new("Attachment")
@@ -228,10 +232,23 @@ local function construireVue(nom: string)
 		attache.Parent = racineArme
 		local lumiere = Instance.new("PointLight")
 		lumiere.Color = Color3.fromRGB(200, 215, 255)
-		lumiere.Range = 4
-		lumiere.Brightness = 0.6
+		lumiere.Range = if belle then 5 else 4
+		lumiere.Brightness = if belle then 1.1 else 0.6
 		lumiere.Shadows = false
 		lumiere.Parent = attache
+		if belle then
+			local devant = Instance.new("Attachment")
+			devant.Position = Vector3.new(-0.9, 0.7, -1.5)
+			devant.Parent = racineArme
+			local c = Instance.new("PointLight")
+			c.Name = "Contour"
+			c.Color = Etat.accentArene
+			c.Range = 4
+			c.Brightness = 1.6
+			c.Shadows = false
+			c.Parent = devant
+			contour = c
+		end
 	end
 	-- (elle n'apparaît à l'écran qu'une fois à sa place : voir « animer »)
 	local fixes: { BasePart } = {}
@@ -259,6 +276,7 @@ local function construireVue(nom: string)
 		mobiles = mobiles,
 		fixes = fixes,
 		verres = verres,
+		contour = contour,
 		aura = aura,
 		objet = objet,
 	}
@@ -639,6 +657,9 @@ local function animer(dt: number)
 		return
 	elseif not v.modele.Parent then
 		v.modele.Parent = camera
+	end
+	if v.contour and v.contour.Color ~= Etat.accentArene then
+		v.contour.Color = Etat.accentArene
 	end
 	local a = arme()
 	local lissage = 1 - math.exp(-12 * dt)

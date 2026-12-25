@@ -376,6 +376,8 @@ RunService.RenderStepped:Connect(function()
 			derniere, dernierNiveau = arene, niveau
 			rayonPieds.FilterDescendantsInstances = if arene then { arene } else {}
 			changerTemps(arene, niveau)
+			local duel = if arene then ArenesDuel.liste[tostring(arene:GetAttribute("Carte"))] else nil
+			Etat.accentArene = if duel then duel.accent else rgb(150, 190, 255)
 			local fiche = if arene and arene.Name ~= "Arene" and niveau == 0 then ArenesDuel.liste[tostring(arene:GetAttribute("Carte"))] else nil
 			Ciel.changer(if fiche then fiche.theme else nil, if arene and fiche then centreDe(arene) else nil)
 			if arene then
