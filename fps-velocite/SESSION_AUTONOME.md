@@ -351,6 +351,14 @@ trois niveaux : perdu, moyen, joueur correct). C'est un modèle, pas de vrais jo
 premiers duels et duel suivant qui s'enchaîne ; 5. choix du tir (à la main ou automatique) sur la première carte du téléphone, à la main par défaut ;
 6. bots plus doux avec les débutants en Grande arène ; 7. qualité qui baisse plus vite quand ça rame beaucoup ; 8. mesures plus précises.
 
+**Fait (12 h 05 - 13 h 30)** : les huit points du plan, et en plus « OUVRIR MON COFFRE » à la fin d'un duel qui donne un coffre, « Ton prochain
+adversaire sera plus facile » après une défaite, les bots doux aussi en 2V2, la flèche aussi dans la Grande arène (couleur du contour des ennemis),
+le 3e duel en 2 manches gagnantes. Défaut trouvé et corrigé : pendant une Coupe, le cadeau de début était donné sans être montré ; il attend le duel suivant.
+
+**Mesuré dans la vraie version** (faux débutants sur téléphone, 21 joueurs, 6 duels de suite) : premier duel gagné **20 fois sur 21**, en 27 à 216 s ;
+le perdu tourne autour des marches 1-3, le moyen 3-5, le joueur correct 4-6. Ces parties ont été jouées avec le 3e duel encore en 3 manches.
+Toujours des simulations : le vrai taux se lira dans l'Entonnoir, sur les joueurs arrivés après la publication.
+
 ## Problèmes connus
 
 - Rien n'a été essayé dans le vrai Roblox Studio pendant cette session.

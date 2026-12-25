@@ -332,13 +332,21 @@ choisit un mode, joue sa première manche, finit son premier duel, en commence u
 Pour les voir : create.roblox.com > Hookshot > **Analyses** > **Entonnoirs** (Funnels). Il faut quelques jours de joueurs.
 Seulement dans le jeu publié, jamais dans Studio. « Voit le menu » compte à partir de la fin de l'écran de chargement.
 D'autres chiffres sur les nouveaux joueurs, dans les événements personnalisés (Custom events) : `Chargement en secondes`,
-`Part pendant le chargement` (après combien de secondes), `Quitte son premier duel` et `Quitte un duel suivant` (à quelle manche).
+`Part pendant le chargement` (après combien de secondes), `Quitte son premier duel` et `Quitte un duel suivant` (à quelle manche),
+`Premier choix : …` (1V1, grande arène, entraînement…) et `Premier duel : bouge / tire / touche` (1 ou 0).
 
 ## Les premiers duels d'un nouveau joueur
 
-Ses trois premiers 1V1 se jouent tout de suite contre un bot facile, et ils sont courts : 2 manches à gagner, puis 3, puis 3
-(5 ensuite). Ce bot met du temps à réagir, tire peu, bouge moins, et tape encore moins fort quand le joueur perd.
-Tout se règle dans `Config.DUEL.DEBUTS`.
+Ses premiers 1V1 se jouent tout de suite contre un bot facile, et ils sont courts. C'est un **escalier de 6 marches** : une de plus
+à chaque duel gagné, une de moins à chaque duel perdu. En bas, 2 manches à gagner contre un bot lent, qui a moins de vie ; en haut,
+un bot presque normal. Après la dernière marche (ou 20 duels), ce sont les duels normaux, premier à 5. Tout se règle dans `Config.DUEL.DEBUTS`.
+
+- **La flèche** (`Boussole.client.luau`) montre où est l'adversaire quand il ne le voit pas ; aussi dans la grande arène, jusqu'à ses
+  premières éliminations. Jamais vers un vrai joueur.
+- **La visée** est plus aidée, seulement contre des bots, et de moins en moins.
+- **Les conseils** commencent par l'essentiel (courir, regarder, tirer) ; au doigt, le bouton dont on parle s'allume.
+- **Trois cadeaux** (`Economie.DEBUTS`) : 200 Éclats, un coffre d'arène, un coffre de la forge, même en cas de défaite.
+- **Le duel suivant** part tout seul après 10 secondes, sauf si on touche à quelque chose (ou si on n'a pas joué).
 
 ## Jouer à 240 images par seconde
 
@@ -774,6 +782,7 @@ fps-velocite/
     │   ├── Scores.luau              portraits et tableau des scores
     │   ├── ViseeAir.luau            aide à la visée en l'air
     │   ├── TirAuto.luau             tir automatique au doigt (téléphone)
+    │   ├── Boussole.client.luau     la flèche vers l'adversaire, pour les débutants
     │   ├── Conseils.luau            un conseil par manche pendant les trois premiers duels
     │   ├── Invitation.luau          inviter un ami (la fenêtre de Roblox)
     │   ├── Adversaires.client.luau  contour et barre de vie des adversaires
@@ -821,6 +830,7 @@ lune run tests/effets_skins.luau build/Hookshot.rbxlx     # tous les effets de t
 | `entrainement.luau`, `parcours.luau` | le tutoriel, le chronomètre et un parcours couru en entier             |
 | `proprietaire.luau`       | le propriétaire du jeu a tout débloqué, les autres non, et sa sauvegarde n'est pas modifiée |
 | `conseils.luau`           | les conseils des trois premiers duels : seulement les gestes jamais faits |
+| `debutants.luau`          | les premiers duels : la flèche, l'escalier de difficulté, les cadeaux, le duel suivant |
 | `invitations.luau`        | inviter un ami, son arrivée, et les étapes d'un nouveau joueur envoyées aux Analyses |
 | `tir_auto.luau`           | le tir automatique au doigt, avec un pouce qui tremble : temps avant le tir, touches par seconde |
 | `tactile.luau`            | tous les boutons du téléphone, tir automatique, double appui, boutons déplacés    |

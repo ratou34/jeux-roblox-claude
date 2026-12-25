@@ -69,16 +69,22 @@ do
 	essayer(0, -30, 1.2)
 	verifier(fleche.Visible and math.abs((fleche.Rotation + 90 + 180) % 360 - 180) < 25, string.format("à gauche : elle montre la gauche (%.0f°)", fleche.Rotation))
 	-- devant lui : rien s'il le voit, un losange s'il y a un mur entre eux (on essaie plusieurs places)
-	local vus, caches, justes = 0, 0, true
-	for _, d in { 4, 7, 12, 20, 30, 45, 60, 80 } do
-		essayer(d, d * 0.15, 1.2)
-		-- (depuis la vraie caméra, comme le jeu ; le corps et la tête cachés tous les deux)
+	-- (depuis la vraie caméra, comme le jeu ; caché : le corps et la tête à la fois. La vue bouge un peu : au bord d'un mur,
+	-- il apparaît et disparaît sans arrêt ; ces places-là ne prouvent rien, on ne les compte pas)
+	local function cache()
 		local oeil, b = F.service("Workspace").CurrentCamera.CFrame.Position, bot.HumanoidRootPart.Position
-		local corps, tete = F.murs(oeil, b - oeil) and true or false, F.murs(oeil, b + V.new(0, 1.8, 0) - oeil) and true or false
+		return (F.murs(oeil, b - oeil) and F.murs(oeil, b + V.new(0, 1.8, 0) - oeil)) and true or false
+	end
+	local vus, caches, limites, justes = 0, 0, 0, true
+	for _, d in { 4, 7, 12, 20, 30, 45, 60, 80 } do
+		essayer(d, d * 0.15, 0.4)
+		local non, oui = 0, 0
+		for _ = 1, 20 do essayer(d, d * 0.15, 0.05) if cache() then oui += 1 else non += 1 end end
 		local montre = J.PlayerGui.Boussole.Enabled
-		if corps and tete then caches += 1 photo("losange") else vus += 1 end
-		local juste = if corps and tete then montre and losange.Visible and not fleche.Visible else not montre
-		if not juste then print("    à", d, "corps caché", corps, "tête cachée", tete, "montré", montre, "losange", losange.Visible) end
+		if oui > 0 and non > 0 then limites += 1 print(`    à {d} : au bord d'un mur, caché {oui} fois sur {oui + non}`) continue end
+		if oui > 0 then caches += 1 photo("losange") else vus += 1 end
+		local juste = if oui > 0 then montre and losange.Visible and not fleche.Visible else not montre
+		if not juste then print("    à", d, "caché", oui > 0, "montré", montre, "losange", losange.Visible) end
 		justes = justes and juste
 	end
 	verifier(justes and vus > 0 and caches > 0, `devant lui : rien quand il le voit ({vus} fois), un losange derrière un mur ({caches} fois)`)
