@@ -17,7 +17,10 @@ local function etapes(F) local l = {} for _, a in F.analyses do if a[1] == "etap
 -- un nouveau joueur : ses étapes, dans l'ordre et une seule fois
 local F = lancer()
 local photo, ecrire = require("./photo")(F, process.args[2])
-verifier(etapes(F) == "1 2", `il arrive et voit le menu (étapes {etapes(F)})`)
+verifier(etapes(F) == "1", `il arrive, son écran charge encore (étapes {etapes(F)})`)
+F.dire(F.joueur, F.service("ReplicatedStorage").Remotes.Profil, "charge") F.dire(F.joueur, F.service("ReplicatedStorage").Remotes.Profil, "charge") F.avancer(0.2)
+local function comptes(F, nom) local l = {} for _, a in F.analyses do if a[1] == "compte" and a[2] == nom then table.insert(l, a.n or a[3] or 0) end end return l end
+verifier(etapes(F) == "1 2" and #comptes(F, "Chargement en secondes") == 1, `il voit le menu (étapes {etapes(F)}), et on sait combien de secondes il a attendu`)
 F.cliquer("JOUER ENTRE AMIS") F.avancer(0.3) photo("seul")
 F.cliquer("INVITER UN AMI") F.avancer(0.2)
 verifier(F.invitations == 1, "INVITER UN AMI ouvre la fenêtre de Roblox")
@@ -61,9 +64,9 @@ local ami = F.ajouterJoueur("Zoe") F.avancer(1)
 F.retirerJoueur(ami) F.avancer(0.5) verifier(F.favoris == 0, "deux victoires : on ne demande rien")
 local f3 = duel() verifier(F.favoris == 1, `3e victoire, de retour au menu : proposé en favori ({F.favoris} fois)`)
 duel() verifier(F.favoris == 1, "plus jamais ensuite")
-verifier(f1 == 0.35 and f2 == 0.35 and f3 >= 0.5, `bots doux pour les 2 premiers duels : {f1}, {f2}, puis {f3}`)
+verifier(f1 < 0.2 and f2 < 0.25 and f3 < 0.35, `bots de plus en plus forts pendant les 3 premiers duels : {f1}, {f2}, puis {f3}`)
 verifier(etapes(F) == "1 2 3 4 5 6 7", `après trois duels : {etapes(F)}`)
-local finis = 0 for _, a in F.analyses do if a[1] == "compte" then finis += 1 end end
+local finis = 0 for _, a in F.analyses do if a[1] == "compte" and string.sub(a[2], 1, 9) == "Duel fini" then finis += 1 end end
 verifier(finis == 4, `{finis} duels comptés`)
 ecrire() erreurs(F)
 
@@ -76,5 +79,17 @@ F.cliquer("JOUEURS") F.avancer(0.3)
 verifier(not table.concat(F.textes(), "|"):find("INVITER UN AMI", 1, true), "pas le droit d'inviter : pas de bouton") erreurs(F)
 F = lancer(function(f) f.analysesPanne = true end) F.avancer(1)
 verifier(#F.analyses == 0, "Analyses en panne : le jeu continue") erreurs(F)
+-- il s'en va au milieu de son premier duel, ou pendant le chargement
+for _, enDuel in { true, false } do
+	F = lancer()
+	if enDuel then
+		F.dire(F.joueur, F.service("ReplicatedStorage").Remotes.Profil, "charge")
+		F.dire(F.joueur, F.service("ReplicatedStorage").Remotes.Duel, "premier") F.avancer(12)
+	end
+	local avant = #F.analyses
+	F.retirerJoueur(F.joueur) F.avancer(0.5)
+	local parti = #comptes(F, if enDuel then "Quitte son premier duel" else "Part pendant le chargement")
+	verifier(parti == 1 and #F.analyses == avant + 1, if enDuel then "il ferme le jeu pendant son premier duel : on le sait" else "il part pendant le chargement : on le sait") erreurs(F)
+end
 print(if rate == 0 then "OK" else `{rate} problèmes`)
 if rate > 0 then process.exit(1) end

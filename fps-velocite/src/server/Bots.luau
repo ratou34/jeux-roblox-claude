@@ -46,6 +46,7 @@ type Cerveau = {
 	pisteActive: string,
 	niveau: number, -- 0 (débutant) à 1 (très bon)
 	style: StylesBots.Style?, -- en duel : sa façon de jouer
+	debut: Debut?, -- face à un joueur qui découvre le jeu : plus lent, et il lui laisse le temps
 	reseau: Nav.Reseau?, -- en duel : les chemins de son arène (sinon : ceux de la grande arène)
 	cible: Instance?,
 	vueDepuis: number, -- date où la cible est devenue visible
@@ -452,14 +453,18 @@ end
 -- Ajouter et retirer des bots
 --------------------------------------------------------------------------------
 
+-- Face à un nouveau joueur : à distance moyenne, presque toujours au sol, sans esquive, et il ne s'enfuit pas
+local STYLE_DEBUT: StylesBots.Style = { id = "debut", nom = "", conseil = "", distance = 26, peur = 0, courir = 0.95, sauts = 0.25, esquive = 0, patience = 1.5, eventail = 0, comete = 0 }
+
 local function skinAuHasard(): string
 	-- les bots montrent les beaux skins : autant en profiter
 	return Armes3D.skins[alea:NextInteger(1, #Armes3D.skins)].id
 end
 
 -- `duel` : son duel, son équipe, son niveau et les endroits de son arène (sinon : la grande arène)
--- doux : contre un joueur qui découvre le jeu ; pouce : contre un joueur qui vient de perdre plusieurs fois (0 = normal)
-export type PourDuel = { id: string, equipe: number, niveau: number, reseau: Nav.Reseau, trophees: number, doux: boolean?, pouce: number? }
+-- debut : contre un joueur qui découvre le jeu (Config.DUEL.DEBUTS) ; pouce : contre un joueur qui vient de perdre plusieurs fois (0 = normal)
+export type Debut = { manches: number, presentation: number, degats: number, reaction: number, pause: number, allure: number }
+export type PourDuel = { id: string, equipe: number, niveau: number, reseau: Nav.Reseau, trophees: number, debut: Debut?, pouce: number? }
 
 function Bots.ajouter(duel: PourDuel?): Instance
 	local dossier = Combattants.dossierBots()
@@ -496,13 +501,17 @@ function Bots.ajouter(duel: PourDuel?): Instance
 		bot:SetAttribute("Equipe", duel.equipe)
 		bot:SetAttribute("Trophees", duel.trophees)
 		style = StylesBots.liste[alea:NextInteger(1, #StylesBots.liste)]
-		bot:SetAttribute("Style", (style :: StylesBots.Style).id)
+		if duel.debut then
+			style = STYLE_DEBUT -- (il n'est pas annoncé)
+		else
+			bot:SetAttribute("Style", (style :: StylesBots.Style).id)
+		end
 		if alea:NextNumber() < 0.7 then -- un titre ordinaire : les rares se méritent
 			bot:SetAttribute("Titre", Titres.liste[alea:NextInteger(1, 10)].id)
 		end
 		bot:SetAttribute("Force", (Config.DUEL.FORCE_BOTS[1] + (Config.DUEL.FORCE_BOTS[2] - Config.DUEL.FORCE_BOTS[1]) * duel.niveau) * (1 - (duel.pouce or 0) * Config.DUEL.COUP_DE_POUCE.degats))
-		if duel.doux then
-			bot:SetAttribute("Force", Config.DUEL.FORCE_PREMIERS)
+		if duel.debut then
+			bot:SetAttribute("Force", duel.debut.degats)
 		end
 	end
 	for _, arme in Armes.ORDRE do
@@ -536,7 +545,7 @@ function Bots.ajouter(duel: PourDuel?): Instance
 	corps.Parent = bot
 	cerveaux[bot] = {
 		bot = bot, perso = nil, hum = nil, racine = nil, tete = nil, orientation = nil, pistes = {}, pisteActive = "",
-		niveau = if duel then duel.niveau else alea:NextNumber(), style = style, reseau = if duel then duel.reseau else nil, signale = nil, signaleJusqua = 0, cible = nil, vueDepuis = 0, visible = false, reaction = 0.5,
+		niveau = if duel then duel.niveau else alea:NextNumber(), style = style, debut = if duel then duel.debut else nil, reseau = if duel then duel.reseau else nil, signale = nil, signaleJusqua = 0, cible = nil, vueDepuis = 0, visible = false, reaction = 0.5,
 		route = nil, etape = 1, routeLe = 0, routeVers = Vector3.zero, urgent = false, replaceJusqua = 0, prochainReplacement = 0, prochainRaccourci = 0, graine = alea:NextNumber(0, 100),
 		elanSol = Vector3.zero, danse = Vector3.zero, pasJusqua = 0, vol = nil, corde = false, prochaineGlisse = 0, prochaineFigure = 0, enLAirDepuis = 0, hanches = nil, detour = nil, detourJusqua = 0, aRefaire = false, etapeVue = nil, etapeLimite = 0, rates = 0,
 		rafaleJusqua = 0, pauseJusqua = 0, changementArme = 0, prochainePensee = 0, esquive = 1, immobile = 0, dernierePos = Vector3.zero,
@@ -618,7 +627,7 @@ local function choisirCible(c: Cerveau)
 	end
 	if meilleure ~= c.cible or (meilleurVu and not c.visible) then
 		c.vueDepuis = os.clock()
-		c.reaction = B.REACTION[2] + (B.REACTION[1] - B.REACTION[2]) * c.niveau + alea:NextNumber(-0.08, 0.15)
+		c.reaction = B.REACTION[2] + (B.REACTION[1] - B.REACTION[2]) * c.niveau + alea:NextNumber(-0.08, 0.15) + (if c.debut then c.debut.reaction else 0)
 	end
 	c.cible, c.visible = meilleure, meilleurVu
 	if meilleurVu then
@@ -654,7 +663,7 @@ end
 
 -- Sa vitesse de course : les meilleurs courent presque aussi vite qu'un joueur
 local function vitesseDe(c: Cerveau): number
-	return B.VITESSE[1] + (B.VITESSE[2] - B.VITESSE[1]) * c.niveau
+	return (B.VITESSE[1] + (B.VITESSE[2] - B.VITESSE[1]) * c.niveau) * (if c.debut then c.debut.allure else 1)
 end
 
 local function lacherCorde(c: Cerveau)
@@ -1410,7 +1419,7 @@ local function agir(c: Cerveau, dt: number)
 			if auSniper and parti then
 				c.pauseJusqua = t + alea:NextNumber(B.SNIPER_PAUSE[1], B.SNIPER_PAUSE[2])
 			elseif t + 0.03 > c.rafaleJusqua then
-				c.pauseJusqua = t + alea:NextNumber(0.3, 0.9) * (1.4 - c.niveau * 0.7)
+				c.pauseJusqua = t + alea:NextNumber(0.3, 0.9) * (1.4 - c.niveau * 0.7) * (if c.debut then c.debut.pause else 1)
 				c.rafaleJusqua = 0
 			end
 		end

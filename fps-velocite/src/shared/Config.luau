@@ -150,9 +150,17 @@ Config.DUEL = {
 	ATTENTE_MONDE = 10, -- la même chose quand le jeu cherche sur tous les serveurs (voir server/Rencontres.luau)
 	MORT_SUBITE = { 3, 9 }, -- vie perdue par seconde quand la manche dure trop : au début, puis 10 s après
 	FORCE_BOTS = { 0.5, 0.85 }, -- dégâts des bots par rapport à un joueur (débutant, expert)
-	PREMIERS = 2, -- les premiers duels 1V1 d'un nouveau joueur sont doux :
+	-- LES PREMIERS DUELS 1V1 d'un nouveau joueur : courts, et toujours contre un bot vraiment facile, sans attendre personne.
+	-- (le 25 décembre 2026, 20 nouveaux joueurs sur 26 partaient pendant leur premier duel : le bot éliminait souvent en moins de 25 s quelqu'un d'immobile)
+	-- manches : à gagner ; presentation : secondes avant de se battre (dont les 3 du compte à rebours) ; degats : par rapport à un joueur ;
+	-- reaction : secondes de plus avant qu'il tire ; pause : multiplie ses pauses entre deux rafales ; allure : sa vitesse
+	DEBUTS = {
+		{ manches = 2, presentation = 5.2, degats = 0.16, reaction = 1.4, pause = 2.4, allure = 0.6 },
+		{ manches = 3, presentation = 5.5, degats = 0.22, reaction = 0.9, pause = 1.8, allure = 0.75 },
+		{ manches = 3, presentation = 5.5, degats = 0.3, reaction = 0.4, pause = 1.3, allure = 0.9 },
+	},
+	DEBUT_RETARD = 0.6, -- multiplie ses dégâts pour chaque manche de retard du nouveau joueur
 	ARENES_PREMIER = { "Ruelle", "Terrasse", "Sanctuaire" }, -- le tout premier duel : une arène simple à comprendre
-	FORCE_PREMIERS = 0.35, -- dégâts des bots en face pendant ceux-là
 	-- défaites de suite contre des bots : à partir de la 2e, ceux d'en face baissent un peu à chaque fois (4 au plus)
 	COUP_DE_POUCE = { maximum = 4, niveau = 0.05, degats = 0.1 },
 	MAX = 12, -- duels en même temps sur un serveur

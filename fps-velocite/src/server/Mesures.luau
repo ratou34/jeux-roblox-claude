@@ -13,6 +13,8 @@ Mesures.ETAPES = { "Arrive", "Voit le menu", "Choisit un mode", "Joue sa premiè
 
 local avancement: { [Player]: number } = {} -- seulement ceux dont c'est la première visite
 local duels: { [Player]: number } = {}
+local arrive: { [Player]: number } = {} -- quand (os.clock) ; effacé dès que son écran de chargement est parti
+local manches: { [Player]: number } = {} -- commencées dans le duel en cours (nil : pas en duel)
 
 local function envoyer(f: () -> ())
 	if not RunService:IsStudio() then
@@ -25,6 +27,7 @@ end
 -- Un tout nouveau joueur (aucune sauvegarde)
 function Mesures.nouveau(joueur: Player)
 	avancement[joueur] = 0
+	arrive[joueur] = os.clock()
 	Mesures.etape(joueur, 1)
 end
 
@@ -38,17 +41,47 @@ function Mesures.etape(joueur: Player, n: number)
 	end
 end
 
+-- Un chiffre de plus sur les nouveaux joueurs (Analyses > Explorer > événements personnalisés)
+local function noter(joueur: Player, nom: string, valeur: number)
+	if avancement[joueur] then
+		envoyer(function()
+			AnalyticsService:LogCustomEvent(joueur, nom, valeur)
+		end)
+	end
+end
+
+-- Son écran de chargement est parti : il voit vraiment le menu
+function Mesures.charge(joueur: Player)
+	local debut = arrive[joueur]
+	if debut then
+		arrive[joueur] = nil
+		noter(joueur, "Chargement en secondes", math.floor(os.clock() - debut + 0.5))
+		Mesures.etape(joueur, 2)
+	end
+end
+
 function Mesures.manche(joueur: Player)
+	manches[joueur] = (manches[joueur] or 0) + 1
 	Mesures.etape(joueur, if (duels[joueur] or 0) >= 1 then 6 else 4)
 end
 
 function Mesures.duelFini(joueur: Player, mode: string, victoire: boolean)
 	local n = (duels[joueur] or 0) + 1
 	duels[joueur] = n
+	manches[joueur] = nil
 	Mesures.etape(joueur, if n >= 3 then 7 else 5)
 	envoyer(function()
 		AnalyticsService:LogCustomEvent(joueur, `Duel fini {mode}`, if victoire then 1 else 0)
 	end)
+end
+
+-- Il quitte un duel avant la fin (par le menu, ou en fermant le jeu) : à quelle manche ?
+function Mesures.abandon(joueur: Player)
+	local n = manches[joueur]
+	if n then
+		manches[joueur] = nil
+		noter(joueur, if (duels[joueur] or 0) == 0 then "Quitte son premier duel" else "Quitte un duel suivant", n)
+	end
 end
 
 -- Des Éclats dépensés
@@ -59,7 +92,12 @@ function Mesures.depense(joueur: Player, prix: number, reste: number, quoi: stri
 end
 
 Players.PlayerRemoving:Connect(function(joueur: Player)
-	avancement[joueur], duels[joueur] = nil, nil
+	local debut = arrive[joueur]
+	if debut then
+		noter(joueur, "Part pendant le chargement", math.floor(os.clock() - debut + 0.5))
+	end
+	Mesures.abandon(joueur)
+	avancement[joueur], duels[joueur], arrive[joueur], manches[joueur] = nil, nil, nil, nil
 end)
 
 return Mesures

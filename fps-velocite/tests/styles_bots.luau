@@ -12,6 +12,8 @@ local Combat = F.requerirServeur(F.service("ServerScriptService").Serveur.Combat
 local Styles = F.requerirServeur(RS.Shared.StylesBots)
 local ARENES = { "Ruelle", "Terrasse", "Fournaise", "Sanctuaire", "Sas", "Anneau" }
 local mesures = {}
+-- (les bots des trois premiers duels n'ont pas de style)
+F.requerirServeur(F.service("ServerScriptService").Serveur.Profil).fixer(J, "duels", 10)
 for _, s in Styles.liste do mesures[s.id] = { duels = 0, d = 0, n = 0, air = 0, armes = {}, soin = 0 } end
 local tous = table.clone(Styles.liste)
 local voulus = string.split(process.args[3] or "fonceur,acrobate,tireur,malin", ",")

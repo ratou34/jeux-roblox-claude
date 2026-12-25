@@ -20,6 +20,8 @@ local function attendre(quoi, limite) local t = F.horloge while etat() ~= quoi a
 local function ennemis(c) local r = {} for _, x in Combattants.dans(J:GetAttribute("Duel")) do if not Combattants.allies(c, x) then table.insert(r, x) end end return r end
 local function lignes() local n = 0 for _, a in { "PULSAR", "ÉVENTAIL", "COMÈTE", "AIGUILLE" } do if vu(a) then n += 1 end end return n end
 
+-- (des duels normaux : ceux des débutants sont vérifiés par premier_duel.luau)
+table.clear(F.requerirServeur(RS.Shared.Config).DUEL.DEBUTS)
 print("Contre un bot, tout le monde au sniper")
 DuelLocal.choisirArme("Aiguille") F.avancer(0.3) photo("choix")
 F.cliquer("Face à face") F.avancer(4.2) photo("presentation")

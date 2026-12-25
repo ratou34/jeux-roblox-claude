@@ -330,7 +330,15 @@ sans être publié, Roblox ne connaît pas le propriétaire : ça ne marche que 
 `src/server/Mesures.luau` envoie quelques étapes aux Analyses de Roblox (gratuit, rien de personnel) : arrive, voit le menu,
 choisit un mode, joue sa première manche, finit son premier duel, en commence un deuxième, en finit trois.
 Pour les voir : create.roblox.com > Hookshot > **Analyses** > **Entonnoirs** (Funnels). Il faut quelques jours de joueurs.
-Seulement dans le jeu publié, jamais dans Studio.
+Seulement dans le jeu publié, jamais dans Studio. « Voit le menu » compte à partir de la fin de l'écran de chargement.
+D'autres chiffres sur les nouveaux joueurs, dans les événements personnalisés (Custom events) : `Chargement en secondes`,
+`Part pendant le chargement` (après combien de secondes), `Quitte son premier duel` et `Quitte un duel suivant` (à quelle manche).
+
+## Les premiers duels d'un nouveau joueur
+
+Ses trois premiers 1V1 se jouent tout de suite contre un bot facile, et ils sont courts : 2 manches à gagner, puis 3, puis 3
+(5 ensuite). Ce bot met du temps à réagir, tire peu, bouge moins, et tape encore moins fort quand le joueur perd.
+Tout se règle dans `Config.DUEL.DEBUTS`.
 
 ## Jouer à 240 images par seconde
 

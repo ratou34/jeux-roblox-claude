@@ -32,6 +32,15 @@ do -- 1. il ne touche à rien
 	local RS = F.service("ReplicatedStorage")
 	local carteDuel = RS.Duels:FindFirstChild(F.joueur:GetAttribute("Duel")):GetAttribute("Carte")
 	verifier(table.find(F.requerirServeur(RS.Shared.Config).DUEL.ARENES_PREMIER, carteDuel) ~= nil, `dans une arène simple ({carteDuel})`)
+	local config = RS.Duels:FindFirstChild(F.joueur:GetAttribute("Duel"))
+	verifier(config:GetAttribute("Manches") == 2, `un duel court : premier à {config:GetAttribute("Manches")} manches`)
+	-- il est perdu : il ne bouge pas, ne tire pas. Le bot doit lui laisser le temps de comprendre
+	local function attendre(etat, duree) local t0 = F.horloge while config:GetAttribute("Etat") ~= etat and F.horloge - t0 < duree do F.avancer(0.1) end return F.horloge - t0 end
+	attendre("EnCours", 15)
+	local tenu = attendre("FinManche", 90)
+	verifier(tenu > 20, string.format("immobile, il tient %.0f s (avant : souvent 7 à 23 s)", tenu))
+	attendre("EnCours", 10)
+	for _, b in F.requerirServeur(RS.Shared.Combattants).bots() do if b:GetAttribute("Duel") == config.Name then verifier(b:GetAttribute("Force") < force, string.format("il perd : le bot tape moins fort (%.2f)", b:GetAttribute("Force"))) end end
 	erreurs(F)
 end
 do -- 2. il clique JOUER : aucune attente
@@ -63,6 +72,16 @@ do -- 6. en anglais
 	local F = lancer("en-us") charge(F)
 	local t = table.concat(F.textes(), "|")
 	verifier(t:find("YOUR FIRST DUEL", 1, true) and t:find("SEE THE MENU", 1, true) and t:find("Starting in", 1, true) and t:find("easy bot", 1, true), "tout est en anglais") erreurs(F)
+end
+do -- 7. deuxième, troisième, quatrième duel ; et ce qui part aux Analyses
+	for deja, prevu in { [1] = 3, [2] = 3, [3] = 5 } do
+		local F, Profil = lancer()
+		Profil.donnees(F.joueur).stats.duels = deja Profil.envoyer(F.joueur) F.avancer(0.5) charge(F)
+		F.dire(F.joueur, F.service("ReplicatedStorage").Remotes.Duel, "chercher", "1V1")
+		local ok, t = dansUnDuel(F, 20)
+		local manches = ok and F.service("ReplicatedStorage").Duels:FindFirstChild(F.joueur:GetAttribute("Duel")):GetAttribute("Manches")
+		verifier(ok and manches == prevu and (t < 1) == (deja < 3), string.format("duel n°%d : premier à %s, trouvé en %.1f s", deja + 1, tostring(manches), t)) erreurs(F)
+	end
 end
 print(if rate == 0 then "OK" else `{rate} problèmes`)
 process.exit(if rate == 0 then 0 else 1)

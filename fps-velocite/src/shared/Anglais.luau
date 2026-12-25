@@ -34,6 +34,7 @@ return {
 	["Vise un mur et lance ton grappin : tu voles jusqu'à lui."] = "Aim at a wall and fire your hook: you fly to it.",
 	["Cours puis glisse : tu vas plus vite et tu es dur à toucher."] = "Run then slide: you go faster and you're hard to hit.",
 	["Appuie encore en l'air pour sauter une deuxième fois."] = "Press again in the air to jump a second time.",
+	["Appuie sur AUTO : l'arme tire toute seule quand tu vises un ennemi."] = "Tap AUTO: the weapon fires by itself when you aim at an enemy.",
 	["Le dash te sort du danger, même en l'air."] = "The dash gets you out of danger, even in the air.",
 	["Saute contre un mur, puis encore : tu rebondis dessus."] = "Jump against a wall, then again: you bounce off it.",
 	["COMMENCE ICI"] = "START HERE", ["JOUER ENTRE AMIS"] = "PLAY WITH FRIENDS", ["INVITER UN AMI"] = "INVITE A FRIEND", ["Un ami est là : +{1} % d'Éclats en jouant !"] = "A friend is here: +{1}% Shards while playing!", ["Invite un ami : +{1} % d'Éclats tant que vous êtes ensemble."] = "Invite a friend: +{1}% Shards while you're together.", ["+{1} % d'Éclats tant que vous jouez ensemble"] = "+{1}% Shards while you play together", ["{1} est là ! Lance un défi en 1V1, ou faites équipe en 2V2."] = "{1} is here! Challenge them 1V1, or team up in 2V2.",

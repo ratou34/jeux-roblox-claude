@@ -58,11 +58,11 @@ local MANETTE: { [string]: string } = {
 }
 local TACTILE: { [string]: string } = {
 	courir = "Pouce gauche", saut = "SAUT", glisser = "GLISSE", dash = "DASH", grappin = "GRAPPIN",
-	tirer = "TIR", viser = "VISER", recharger = "RECHARGE", armes = "ARMES", scores = "SCORES", menu = "MENU", signaler = "MONTRER",
+	tirer = "TIR", viser = "VISER", recharger = "RECHARGE", armes = "ARMES", scores = "SCORES", menu = "MENU", signaler = "MONTRER", auto = "AUTO",
 }
 -- Au doigt, les boutons montrent une icône : la même, pour l'écrire à côté de leur nom
 local ICONES: { [string]: string } = {
-	saut = "air", glisser = "glisse", dash = "dash", grappin = "grappin", tirer = "tir", viser = "arsenal", recharger = "recharge", armes = "Pulsar", scores = "scores", menu = "menu", signaler = "arsenal",
+	saut = "air", glisser = "glisse", dash = "dash", grappin = "grappin", tirer = "tir", viser = "arsenal", recharger = "recharge", armes = "Pulsar", scores = "scores", menu = "menu", signaler = "arsenal", auto = "tir",
 }
 function Entrees.icone(action: string): string?
 	return if genre == "Tactile" then ICONES[action] else nil

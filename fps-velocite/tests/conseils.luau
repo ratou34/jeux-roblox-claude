@@ -19,7 +19,7 @@ local function partie(dejaJoues, photos)
 	local t = F.horloge while not J:GetAttribute("Duel") and F.horloge - t < 20 do F.avancer(0.2) end
 	local c = RS.Duels:FindFirstChild(J:GetAttribute("Duel"))
 	-- la manche n : renvoie le conseil affiché après quelques secondes
-	local function manche(n, ensuite)
+	local function manche(n, ensuite, perdre)
 		t = F.horloge
 		while not (c:GetAttribute("Etat") == "EnCours" and c:GetAttribute("Manche") == n) and F.horloge - t < 60 do F.avancer(0.1) end
 		for _, b in Combattants.bots() do if b:GetAttribute("Duel") == c.Name then b:SetAttribute("Force", 0) end end
@@ -31,7 +31,8 @@ local function partie(dejaJoues, photos)
 		end
 		local texte = lire()
 		if ensuite then ensuite(lire, photo) end
-		for _, b in Combattants.bots() do if b:GetAttribute("Duel") == c.Name then Combat.infliger(b, 500, J, "Pulsar") end end
+		-- (perdre : le premier duel se gagne en 2 manches, il en faut une troisième)
+		for _, b in Combattants.bots() do if b:GetAttribute("Duel") == c.Name then if perdre then J.Character.Humanoid.Health = 0 else Combat.infliger(b, 500, J, "Pulsar") end end end
 		F.avancer(1)
 		return texte, lire()
 	end
@@ -42,11 +43,12 @@ local F, manche, Conseils, ecrire = partie(0, process.args[2])
 local a, apres = manche(1, function(_, photo) photo("conseil") end)
 verifier(a:find("ton grappin", 1, true) ~= nil, `manche 1 : « {a} »`)
 verifier(apres == "", "il disparaît à la fin de la manche")
-local b = manche(2, function(_, photo) Conseils.fait("grappin") F.avancer(0.3) photo("reussi") verifier(table.concat(F.textes(), "|"):find("Bien joué", 1, true) ~= nil, "il le fait : « Bien joué ! »") F.avancer(1.5) end)
-verifier(b:find("ton grappin", 1, true) ~= nil, "manche 2 : pas encore fait, on le redit")
+local doigt = process.env.TACTILE == "1"
+local b = manche(2, function(_, photo) photo("conseil2") Conseils.fait(if doigt then "auto" else "glisse") F.avancer(0.3) photo("reussi") verifier(table.concat(F.textes(), "|"):find("Bien joué", 1, true) ~= nil, "il le fait : « Bien joué ! »") F.avancer(1.5) end, true)
+verifier(b:find(if doigt then "AUTO" else "Cours puis glisse", 1, true) ~= nil, `manche 2 : un autre conseil (« {b} »)`)
 Conseils.fait("glisse")
 local d = manche(3)
-verifier(d:find("deuxième fois", 1, true) ~= nil, `manche 3 : la glissade est déjà faite, on passe au suivant (« {d} »)`)
+verifier(d:find("deuxième fois", 1, true) ~= nil, `manche 3 : la glissade est déjà faite, on ne la montre pas (« {d} »)`)
 ecrire()
 for i, x in F.erreurs do if type(i) == "number" then print("  💥 " .. x) rate += 1 end end
 F, manche = partie(3)

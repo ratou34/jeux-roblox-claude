@@ -23,18 +23,19 @@ local function attendre(quoi, limite) local t = F.horloge while etat() ~= quoi a
 local function ennemis(c) local r = {} for _, x in Combattants.dans(J:GetAttribute("Duel")) do if not Combattants.allies(c, x) then table.insert(r, x) end end return r end
 local function tuer(c, par) Combat.infliger(c, 500, par, "Pulsar") end
 
-local DUEL = if F.taille == nil and process.env.TACTILE == "1" then "COMMENCE ICI" else "Face à face" -- (petit écran : le badge du débutant remplace la phrase)
+local DUEL = "Face à face"
 local partie = process.args[3] -- « 1v1 », « 2v2 » ou « amis » : une seule partie du test (sinon tout)
 if not partie or partie == "1v1" then
 print("1V1 contre un bot")
 verifier(vu("1V1") and vu("2V2") and vu("Bronze"), "l'accueil met les duels en premier") photo("accueil")
 -- (le tout premier clic d'un débutant lance son duel sans recherche : premier_duel.luau. Ici, un joueur qui a déjà joué)
-Profil.fixer(J, "duels", 1) Profil.envoyer(J) F.avancer(0.3)
+-- (et les trois premiers duels sont courts et sans recherche : on en a déjà joué dix)
+Profil.fixer(J, "duels", 10) Profil.envoyer(J) F.avancer(0.3)
 F.cliquer("Face à face") F.avancer(0.3)
 verifier(vu("Recherche d'un 1V1"), "la recherche s'affiche") photo("recherche")
 F.cliquer("ANNULER") F.avancer(0.3) verifier(not vu("Recherche d'un"), "on peut annuler")
 F.avancer(4) verifier(J:GetAttribute("Duel") == nil, "annulé : pas de duel")
-Profil.fixer(J, "duels", 0) Profil.fixer(J, "serie_duels", 3) Profil.record(J, "meilleure_serie_duels", 3) Profil.fixer(J, "duel_tirs", 100) Profil.fixer(J, "duel_touches", 33) Profil.envoyer(J) -- déjà trois victoires, et 33 % de précision
+Profil.fixer(J, "serie_duels", 3) Profil.record(J, "meilleure_serie_duels", 3) Profil.fixer(J, "duel_tirs", 100) Profil.fixer(J, "duel_touches", 33) Profil.envoyer(J) -- déjà trois victoires, et 33 % de précision
 F.avancer(0.3) F.cliquer("Ruelle") F.cliquer(DUEL) F.avancer(3.2)
 verifier(J:GetAttribute("Duel") ~= nil and config():GetAttribute("Carte") == "Ruelle", "le duel démarre dans l'arène choisie")
 F.avancer(1.2) photo("presentation")
@@ -97,7 +98,7 @@ local s = Profil.donnees(J).stats
 verifier(vu("VICTOIRE") and vu("REJOUER") and vu("Bronze") or vu("BRONZE"), "l'écran de fin s'affiche")
 verifier(s.serie_duels == 4 and vu("4 victoires d'affilée : ton record !"), "la série continue, et c'est un record")
 verifier(vu("Précision") and vu("29 %") and vu("17 %") and vu("33 %") and s.duel_tirs == 121 and s.duel_touches == 39, `la visée du duel est affichée, et comparée à d'habitude ({s.duel_touches} sur {s.duel_tirs} en tout)`)
-verifier(s.duels == 1 and s.duels_gagnes == 1 and s.gagnes_1V1 == 1 and (s.trophees or 0) > 0 and s.manches == 5, `trophées : {s.trophees}, manches : {s.manches}`)
+verifier(s.duels == 11 and s.duels_gagnes == 1 and s.gagnes_1V1 == 1 and (s.trophees or 0) > 0 and s.manches == 5, `trophées : {s.trophees}, manches : {s.manches}`)
 verifier(J:GetAttribute("Trophees") == s.trophees, "les trophées sont visibles des autres")
 local RSModes = F.requerirClient(RS.Shared.Modes)
 local function phrases() local n = 0 for _, x in F.textes() do if table.find(RSModes.PHRASES, x) then n += 1 end end return n end
@@ -115,7 +116,7 @@ attendre("EnCours", 10) F.avancer(0.5) F.touche("Semicolon") F.avancer(0.5) phot
 verifier(vu("QUITTER"), "le menu propose de quitter")
 local t0 = Profil.donnees(J).stats.trophees
 F.cliquer("QUITTER") F.avancer(1)
-verifier(J:GetAttribute("Duel") == nil and Profil.donnees(J).stats.duels == 2 and Profil.donnees(J).stats.trophees <= t0, "quitter compte comme une défaite")
+verifier(J:GetAttribute("Duel") == nil and Profil.donnees(J).stats.duels == 12 and Profil.donnees(J).stats.trophees <= t0, "quitter compte comme une défaite")
 verifier(Profil.donnees(J).stats.serie_duels == 0 and Profil.donnees(J).stats.meilleure_serie_duels == 4, "la série s'arrête, le record reste")
 F.avancer(1) verifier(#ws.Duels:GetChildren() == 0, "l'arène est rangée") verifier(vu("Face à face"), "retour à l'accueil")
 -- l'historique du profil : la défaite par abandon, puis la victoire
@@ -230,7 +231,8 @@ verifier(C:GetAttribute("Duel") == J:GetAttribute("Duel") and Combattants.allies
 F.dire(C, RS.Remotes.Duel, "quitter") attendre("EnCours", 10) F.avancer(3.5)
 verifier(J:GetAttribute("Duel") ~= nil, "le coéquipier part : le duel continue")
 F.dire(J, RS.Remotes.Duel, "quitter") F.avancer(1.5)
--- deux joueurs cherchent en même temps
+-- deux joueurs cherchent en même temps (qui ne sont plus des débutants : eux jouent tout de suite contre un bot)
+for _, j in { C, J } do Profil.fixer(j, "duels", 10) end
 F.dire(C, RS.Remotes.Duel, "chercher", "1V1") F.dire(J, RS.Remotes.Duel, "chercher", "1V1") F.avancer(1.5)
 verifier(J:GetAttribute("Duel") ~= nil and C:GetAttribute("Duel") == J:GetAttribute("Duel"), "deux joueurs qui cherchent se trouvent")
 F.dire(J, RS.Remotes.Duel, "quitter") F.avancer(6)

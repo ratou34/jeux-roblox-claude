@@ -6,6 +6,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Remotes = require(ReplicatedStorage.Shared.Reseau)
 local Sons = require(ReplicatedStorage.Shared.Sons)
 local DuelLocal = require(script.Parent.DuelLocal)
 local Etat = require(script.Parent.Etat)
@@ -76,8 +77,12 @@ local function proposer()
 		end
 	end
 end
-if joueur:GetAttribute("Charge") == true then
+local function pret()
+	Remotes.Profil:FireServer("charge") -- (pour savoir combien de temps les nouveaux attendent : server/Mesures.luau)
 	proposer()
+end
+if joueur:GetAttribute("Charge") == true then
+	pret()
 else
-	joueur:GetAttributeChangedSignal("Charge"):Once(proposer)
+	joueur:GetAttributeChangedSignal("Charge"):Once(pret)
 end

@@ -48,6 +48,8 @@ F.cliquer("Faucon") F.avancer(0.4) verifier(porte() == "faucon", "un clic : on l
 F.cliquer("Légende") F.avancer(0.4) verifier(porte() == "faucon", "un clic sur un titre non gagné ne fait rien")
 F.cliquer("Faucon") F.avancer(0.4) verifier(porte() == nil, "un autre clic : on l'enlève") photo("titres_sans")
 F.cliquer("Recrue") F.avancer(0.4) verifier(porte() == "recrue", "on choisit même un titre commun")
+-- (des duels normaux : ceux des débutants sont vérifiés par premier_duel.luau)
+table.clear(F.requerirServeur(RS.Shared.Config).DUEL.DEBUTS)
 -- à la fin d'un duel : l'affichage du jeu est caché, le bandeau prend le relais
 F.avancer(6) F.dire(J, RS.Remotes.Duel, "chercher", "1V1", "Sas")
 Profil.fixer(J, "duels_gagnes", 14)

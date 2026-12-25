@@ -313,6 +313,17 @@
   Vérification complète : 100 bons sur 101. Le raté (Surtension) venait du test, qui n'attendait pas la seconde pendant laquelle l'ancien porteur ne peut
   pas reprendre le noyau : il attend maintenant, rejoué 8 fois, tout bon.
 
+### 25 décembre, matin : le premier duel
+
+- Entonnoir de Roblox (version alors en ligne) : 55 arrivées, 26 premières manches, 6 premiers duels finis.
+  Dans le simulateur, le bot « facile » éliminait un joueur immobile en 7 à 23 s à la première manche (6 essais sur 7), et le duel se jouait en 5 manches.
+- Les trois premiers 1V1 sont courts, sans recherche, contre un bot vraiment facile (`Config.DUEL.DEBUTS`). Un joueur immobile tient maintenant 30 à 70 s
+  par manche au premier duel (4 essais). Conseils : un différent à chaque manche, et le bouton AUTO expliqué au téléphone.
+- Nouveaux chiffres dans `Mesures.luau` : durée du chargement, départ pendant le chargement, départ au milieu d'un duel.
+  Vérification complète : 94 tests bons sur 101 ; les 7 ratés venaient de tests qui jouaient un duel normal avec un joueur tout neuf (6) et d'une
+  présentation devenue trop courte (1, corrigé dans le jeu). Rejoués : tous bons.
+  La vraie raison des départs n'est pas prouvée : à comparer dans l'entonnoir après la publication.
+
 ## Problèmes connus
 
 - Rien n'a été essayé dans le vrai Roblox Studio pendant cette session.

@@ -768,8 +768,11 @@ function Profil.demarrer(rafraichir: (Player, string) -> ())
 		end
 	end)
 	-- le joueur demande son profil quand son interface est prête
-	Remotes.Profil.OnServerEvent:Connect(function(joueur: Player)
-		Mesures.etape(joueur, 2)
+	Remotes.Profil.OnServerEvent:Connect(function(joueur: Player, quoi: any)
+		if quoi == "charge" then -- son écran de chargement vient de partir
+			Mesures.charge(joueur)
+			return
+		end
 		envoyer(joueur)
 	end)
 

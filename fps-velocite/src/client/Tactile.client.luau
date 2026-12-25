@@ -200,6 +200,9 @@ local auto = bouton("Auto", "TirAuto", "tir", "AUTO", autour(-0.8, -2.14, 0.74),
 	if d then
 		local oui = not Reglages.valeurs.tirAuto
 		Reglages.changer("tirAuto", oui)
+		if oui and Etat.gesteFait then
+			Etat.gesteFait("auto")
+		end
 		if Etat.annoncer then
 			Etat.annoncer("", if oui then "Tir automatique : vise un ennemi, l'arme tire toute seule" else "Tir automatique arrêté", nil, 2.5)
 		end

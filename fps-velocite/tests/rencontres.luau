@@ -10,6 +10,7 @@ local function serveur(id, o)
 	F.magasin, F.studio, F.memoire, F.serveurId = {}, if o and o.studio then true else false, memoire, id
 	F.donnees[F.service("Players").Parent].extra.JobId = id
 	F.demarrerServeur() F.connecter()
+	table.clear(F.requerirServeur(F.service("ReplicatedStorage").Shared.Config).DUEL.DEBUTS) -- (des duels normaux : un débutant ne cherche personne)
 	return F
 end
 local function ensemble(liste, duree, arret)

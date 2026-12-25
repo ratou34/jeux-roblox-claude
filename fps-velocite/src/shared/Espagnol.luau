@@ -79,6 +79,7 @@ return {
 	["Vise un mur et lance ton grappin : tu voles jusqu'à lui."] = "Apunta a una pared y lanza tu gancho: vuelas hasta ella.",
 	["Cours puis glisse : tu vas plus vite et tu es dur à toucher."] = "Corre y deslízate: vas más rápido y es difícil darte.",
 	["Appuie encore en l'air pour sauter une deuxième fois."] = "Pulsa otra vez en el aire para saltar de nuevo.",
+	["Appuie sur AUTO : l'arme tire toute seule quand tu vises un ennemi."] = "Toca AUTO: el arma dispara sola cuando apuntas a un enemigo.",
 	["Le dash te sort du danger, même en l'air."] = "El dash te saca del peligro, incluso en el aire.",
 	["Saute contre un mur, puis encore : tu rebondis dessus."] = "Salta contra una pared y otra vez: rebotas en ella.",
 	["COMMENCE ICI"] = "EMPIEZA AQUÍ",

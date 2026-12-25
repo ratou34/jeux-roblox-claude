@@ -1,12 +1,13 @@
 --!strict
 -- 💡 LES CONSEILS DES PREMIERS DUELS : au début d'une manche, un geste que le joueur n'a encore jamais fait,
--- avec sa touche. Un seul à la fois ; il disparaît dès que c'est fait, et plus rien après trois duels.
+-- avec sa touche. Un seul à la fois, un autre à la manche suivante ; il disparaît dès que c'est fait, et plus rien après trois duels.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Entrees = require(script.Parent.Entrees)
 local Etat = require(script.Parent.Etat)
 local ProfilLocal = require(script.Parent.ProfilLocal)
+local Reglages = require(script.Parent.Reglages)
 local Sons = require(ReplicatedStorage.Shared.Sons)
 local UI = require(script.Parent.UI)
 
@@ -15,9 +16,10 @@ local Conseils = {}
 local DUELS = 3 -- pendant ses premiers duels
 local ATTENTE, DUREE = 2.5, 8 -- secondes après le début de la manche, puis à l'écran
 
-type Geste = { nom: string, touche: string, texte: string }
+type Geste = { nom: string, touche: string, texte: string, doigt: boolean? } -- doigt : seulement sur téléphone et tablette
 local GESTES: { Geste } = {
 	{ nom = "grappin", touche = "grappin", texte = "Vise un mur et lance ton grappin : tu voles jusqu'à lui." },
+	{ nom = "auto", touche = "auto", texte = "Appuie sur AUTO : l'arme tire toute seule quand tu vises un ennemi.", doigt = true },
 	{ nom = "glisse", touche = "glisser", texte = "Cours puis glisse : tu vas plus vite et tu es dur à toucher." },
 	{ nom = "double_saut", touche = "saut", texte = "Appuie encore en l'air pour sauter une deuxième fois." },
 	{ nom = "dash", touche = "dash", texte = "Le dash te sort du danger, même en l'air." },
@@ -30,6 +32,7 @@ local AU_DOIGT: { [string]: string } = { -- ce qui change sur téléphone et tab
 }
 
 local faits: { [string]: boolean } = {}
+local vus: { [string]: number } = {} -- combien de fois on a montré chaque geste
 local montre: string? = nil
 local jeton = 0
 
@@ -72,27 +75,35 @@ function Conseils.manche()
 	if not ProfilLocal.recu or (ProfilLocal.donnees.stats.duels or 0) >= DUELS then
 		return
 	end
+	faits.auto = faits.auto or Reglages.valeurs.tirAuto -- (déjà allumé : rien à lui apprendre)
 	local mien = jeton
 	task.delay(ATTENTE, function()
 		if mien ~= jeton or not Etat.duel then
 			return
 		end
-		for _, g in GESTES do
-			if not faits[g.nom] then
-				montre = g.nom
-				touche:texte(Entrees.touche(g.touche))
-				touche:icone(Entrees.icone(g.touche))
-				texte.Text = if Entrees.genre() == "Tactile" then AU_DOIGT[g.nom] or g.texte else g.texte
-				texte.TextColor3 = UI.BLANC
-				cadre.Visible = true
-				task.delay(DUREE, function()
-					if mien == jeton then
-						cacher()
-					end
-				end)
-				return
+		-- le moins montré d'abord : ces duels sont courts, il doit quand même tous les voir
+		local auDoigt = Entrees.genre() == "Tactile"
+		local g: Geste? = nil
+		for _, x in GESTES do
+			if not faits[x.nom] and (auDoigt or not x.doigt) and (not g or (vus[x.nom] or 0) < (vus[g.nom] or 0)) then
+				g = x
 			end
 		end
+		if not g then
+			return
+		end
+		montre = g.nom
+		vus[g.nom] = (vus[g.nom] or 0) + 1
+		touche:texte(Entrees.touche(g.touche))
+		touche:icone(Entrees.icone(g.touche))
+		texte.Text = if auDoigt then AU_DOIGT[g.nom] or g.texte else g.texte
+		texte.TextColor3 = UI.BLANC
+		cadre.Visible = true
+		task.delay(DUREE, function()
+			if mien == jeton then
+				cacher()
+			end
+		end)
 	end)
 end
 
