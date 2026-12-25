@@ -1,5 +1,5 @@
 --!strict
--- 🛒 BOUTIQUE : la sélection du jour (la même pour tout le monde, renouvelée à minuit UTC) et les coffres.
+-- 🛒 BOUTIQUE : la sélection du jour (la même pour tout le monde, renouvelée à minuit UTC), les packs et les coffres.
 -- Les skins s'y vendent en Robux ; avec des Éclats, on achète des coffres.
 -- Les coffres en Robux n'apparaissent que s'ils sont en vente et permis pour ce joueur (shared/VentesRobux.luau).
 
@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Economie = require(ReplicatedStorage.Shared.Economie)
 local VentesRobux = require(ReplicatedStorage.Shared.VentesRobux)
 local Fiche = require(script.Parent.Parent.Fiche)
+local FichePack = require(script.Parent.Parent.FichePack)
 local ProfilLocal = require(script.Parent.Parent.ProfilLocal)
 local UI = require(script.Parent.Parent.UI)
 local Vignettes = require(script.Parent.Parent.Vignettes)
@@ -20,6 +21,7 @@ function Boutique.creer(parent: Frame, message: (string, Color3?) -> (), aller: 
 	local cadre = UI.boite({ Size = UDim2.fromScale(1, 1), Visible = false }, parent)
 	local jourAffiche = -1
 	local choisi: Economie.Objet? = nil
+	local packChoisi: VentesRobux.Pack? = nil
 	local cartes: { { objet: Economie.Objet, carte: Vignettes.Carte } } = {}
 
 	-- à droite : la sélection, puis les coffres
@@ -30,11 +32,41 @@ function Boutique.creer(parent: Frame, message: (string, Color3?) -> (), aller: 
 	local grille = UI.boite({ Size = UDim2.new(1, -48, 0, 404), Position = UDim2.fromOffset(24, 62) }, liste)
 	UI.creer("UIGridLayout", { CellSize = UDim2.fromOffset(217, 192), CellPadding = UDim2.fromOffset(12, 12), SortOrder = Enum.SortOrder.LayoutOrder }, grille)
 
-	UI.section("COFFRES", UDim2.fromOffset(24, 492), liste)
-	local rangee = UI.boite({ Size = UDim2.new(1, -48, 0, 220), Position = UDim2.fromOffset(24, 534) }, liste)
+	-- les packs : deux par ligne, ceux qu'il a déjà à la fin (leur contenu s'ouvre à gauche)
+	local titrePacks = UI.section("PACKS", UDim2.fromOffset(24, 492), liste)
+	local grillePacks = UI.boite({ Size = UDim2.new(1, -48, 0, 268), Position = UDim2.fromOffset(24, 534) }, liste)
+	UI.creer("UIGridLayout", { CellSize = UDim2.fromOffset(331, 128), CellPadding = UDim2.fromOffset(12, 12), SortOrder = Enum.SortOrder.LayoutOrder }, grillePacks)
+	local choisirPack: (VentesRobux.Pack) -> ()
+	local cartesPacks: { { pack: VentesRobux.Pack, fond: Frame, trait: UIStroke, prix: TextLabel, ordre: number } } = {}
+	for i, p in VentesRobux.PACKS do
+		if not VentesRobux.visible(p.cle) then
+			continue
+		end
+		local c = UI.cadre({ Name = "Pack" .. p.cle, LayoutOrder = i, BackgroundColor3 = UI.CLAIR, ClipsDescendants = true }, grillePacks)
+		UI.arrondi(c)
+		UI.fondu(UI.cadre({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = p.couleur, ZIndex = 0 }, c), 1, 0.72)
+		local premier = Economie.objet(p.contenu[1])
+		if premier then
+			Vignettes.image(UI.boite({ Size = UDim2.new(0.52, 0, 1, -44), Position = UDim2.new(0.48, -6, 0, 40) }, c), premier)
+		end
+		UI.texte({ Size = UDim2.new(1, -28, 0, 26), Position = UDim2.fromOffset(14, 12), Text = p.nom, TextSize = 20, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 3 }, c)
+		UI.texte({ Size = UDim2.new(0.5, 0, 0, 22), Position = UDim2.fromOffset(14, 40), Text = `{#p.contenu} objets`, Font = UI.TEXTE, TextSize = 16, TextColor3 = UI.GRIS, ZIndex = 3 }, c)
+		local prix = UI.texte({ Size = UDim2.new(0.5, 0, 0, 24), Position = UDim2.new(0, 14, 1, -36), TextSize = 20, ZIndex = 3 }, c)
+		table.insert(cartesPacks, { pack = p, fond = c, trait = UI.contour(c, UI.BLANC, 1, 2), prix = prix, ordre = i })
+		UI.zone(c, function()
+			choisirPack(p)
+		end, function(oui)
+			c.BackgroundColor3 = if oui then UI.LIGNE else UI.CLAIR
+		end)
+	end
+	local BAS_PACKS = if #cartesPacks == 0 then 0 else 72 + 140 * math.ceil(#cartesPacks / 2) -- la place qu'ils prennent
+	titrePacks.Visible, grillePacks.Visible = BAS_PACKS > 0, BAS_PACKS > 0
+
+	UI.section("COFFRES", UDim2.fromOffset(24, 492 + BAS_PACKS), liste)
+	local rangee = UI.boite({ Size = UDim2.new(1, -48, 0, 220), Position = UDim2.fromOffset(24, 534 + BAS_PACKS) }, liste)
 	UI.liste(rangee, false, 12)
-	local titreRobux = UI.section("COFFRES EN ROBUX, MEILLEURES CHANCES", UDim2.fromOffset(24, 776), liste)
-	local rangeeRobux = UI.boite({ Size = UDim2.new(1, -48, 0, 220), Position = UDim2.fromOffset(24, 818) }, liste)
+	local titreRobux = UI.section("COFFRES EN ROBUX, MEILLEURES CHANCES", UDim2.fromOffset(24, 776 + BAS_PACKS), liste)
+	local rangeeRobux = UI.boite({ Size = UDim2.new(1, -48, 0, 220), Position = UDim2.fromOffset(24, 818 + BAS_PACKS) }, liste)
 	UI.liste(rangeeRobux, false, 12)
 	local compteurs: { [string]: TextLabel } = {}
 	local casesRobux: { [Frame]: Economie.Coffre } = {}
@@ -61,6 +93,7 @@ function Boutique.creer(parent: Frame, message: (string, Color3?) -> (), aller: 
 	local pied = UI.riche({ Size = UDim2.new(1, -48, 0, 20), Position = UDim2.fromOffset(24, 776), Text = `{Economie.SYMBOLE} Les {Economie.MONNAIE} se gagnent en jouant. Aucun objet ne donne d'avantage en combat.`, Font = UI.TEXTE, TextSize = 16, TextColor3 = UI.GRIS }, liste)
 
 	local fiche = Fiche.creer(cadre, UDim2.new(0, 64, 1, -44), UDim2.new(1, -64 - 772, 0, 164), message, aller)
+	local fichePack = FichePack.creer(cadre, UDim2.new(0, 64, 1, -44), UDim.new(1, -64 - 772), message)
 	local voirTout = UI.bouton("VOIR TOUS LES OBJETS", UDim2.fromOffset(260, 44), UDim2.fromOffset(64, 104), cadre, { taille = 18, icone = "arsenal", clic = function()
 		aller("Arsenal")
 	end })
@@ -125,16 +158,39 @@ function Boutique.creer(parent: Frame, message: (string, Color3?) -> (), aller: 
 			robux = robux or b.Visible
 		end
 		titreRobux.Visible, rangeeRobux.Visible = robux, robux
-		pied.cadre.Position = UDim2.fromOffset(24, if robux then 1060 else 776)
-		liste.CanvasSize = UDim2.fromOffset(0, if robux then 1096 else 812)
+		pied.cadre.Position = UDim2.fromOffset(24, BAS_PACKS + (if robux then 1060 else 776))
+		liste.CanvasSize = UDim2.fromOffset(0, BAS_PACKS + (if robux then 1096 else 812))
+		fiche.cadre.Visible, fichePack.cadre.Visible = packChoisi == nil, packChoisi ~= nil
+		for _, c in cartesPacks do
+			local deja = ProfilLocal.aPack(c.pack)
+			c.trait.Transparency = if packChoisi == c.pack then 0 else 1
+			c.fond.LayoutOrder = c.ordre + (if deja then 10 else 0)
+			if deja then
+				c.prix.Text, c.prix.TextColor3 = "À toi", UI.VERT
+			end
+		end
+		fichePack:maj()
 		fiche:maj()
 	end
 
 	local function choisir(ob: Economie.Objet)
-		choisi = ob
+		choisi, packChoisi = ob, nil
 		Vitrine.objet(ob, 0.45)
 		fiche:montrer(ob)
 		maj()
+	end
+
+	choisirPack = function(p: VentesRobux.Pack)
+		choisi, packChoisi = nil, p
+		fichePack:montrer(p)
+		maj()
+	end
+	for _, c in cartesPacks do
+		ProfilLocal.ecrirePrix(c.pack.cle, function(t)
+			if not ProfilLocal.aPack(c.pack) then
+				c.prix.Text = t
+			end
+		end)
 	end
 
 	local function remplir()
@@ -157,16 +213,23 @@ function Boutique.creer(parent: Frame, message: (string, Color3?) -> (), aller: 
 	return {
 		cadre = cadre,
 		vitrine = true,
-		ouvrir = function(_: any)
+		ouvrir = function(arg: any)
 			Vitrine.decalage = 0.72
 			remplir()
 			majChrono()
-			if cartes[1] then
+			local pack = VentesRobux.pack(arg) -- (« Boutique, VIP » : on vient de la fiche d'un objet)
+			liste.CanvasPosition = Vector2.zero
+			if pack and VentesRobux.visible(pack.cle) then
+				choisirPack(pack)
+				liste.CanvasPosition = Vector2.new(0, 470 * UI.facteur())
+			elseif cartes[1] then
 				choisir(cartes[1].objet)
 			end
 		end,
 		fermer = function()
 			UI.vider(grille)
+			fichePack:vider()
+			packChoisi = nil
 			table.clear(cartes)
 		end,
 		maj = function()

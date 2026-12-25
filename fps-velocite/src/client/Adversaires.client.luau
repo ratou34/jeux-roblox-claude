@@ -75,7 +75,7 @@ local function creer(c: Instance, perso: Model, hum: Humanoid, tete: BasePart): 
 	panneau.MaxDistance = PORTEE_BARRE
 	panneau.ClipsDescendants = false
 	panneau.Parent = perso
-	local nom = UI.ombre(UI.texte({ Size = UDim2.new(1, 60, 0, 20), Position = UDim2.new(0, -30, 1, -30), Text = Combattants.nom(c), TextXAlignment = Enum.TextXAlignment.Center }, panneau))
+	local nom = UI.ombre(UI.texte({ Size = UDim2.new(1, 60, 0, 20), Position = UDim2.new(0, -30, 1, -30), Text = Combattants.nom(c), TextColor3 = if c:GetAttribute("VIP") then UI.JAUNE else UI.BLANC, TextXAlignment = Enum.TextXAlignment.Center }, panneau))
 	local fond = UI.cadre({ Size = UDim2.new(1, 0, 0, 8), Position = UDim2.new(0, 0, 1, -8), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.25 }, panneau)
 	local interieur = UI.boite({ Size = UDim2.new(1, -2, 1, -2), Position = UDim2.fromOffset(1, 1) }, fond)
 	local perte = UI.cadre({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = UI.BLANC }, interieur)

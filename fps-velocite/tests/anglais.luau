@@ -42,14 +42,14 @@ do
 			if type(v) == "table" then parcourir(v, vus) elseif type(v) == "string" and type(k) == "string" and table.find({ "nom", "description", "regle", "conseil", "comment", "affichage", "texte", "unite", "rarete" }, k) then voir(v) end
 		end
 	end
-	for _, nom in { "Economie", "Armes3D", "Titres", "Rangs", "Modes", "Folies", "Parcours", "ArenesDuel", "Armes", "StylesBots", "Style" } do parcourir(F.requerirClient(RS[nom]), {}) end
+	for _, nom in { "Economie", "Armes3D", "Titres", "Rangs", "Modes", "Folies", "Parcours", "ArenesDuel", "Armes", "StylesBots", "Style", "VentesRobux" } do parcourir(F.requerirClient(RS[nom]), {}) end
 	verifier(#manque == 0 and total > 250, `{total} noms et descriptions, {#manque} sans anglais : {table.concat(manque, " | ")}`)
 	-- toutes les pages du menu
 	manque, total = {}, 0
 	local vus = {}
 	local function regarder() for _, t in F.textes() do if not vus[t] then vus[t] = true total += 1 if francais(t) then table.insert(manque, t) end end end end
 	regarder()
-	for _, page in { "ARSENAL", "BOUTIQUE", "COFFRES", "PROFIL", "RÉGLAGES", "JOUER" } do F.cliquerEn(page) F.avancer(1.5) regarder() end
+	for _, page in { "Pass", "Arsenal", "Boutique", "Coffres", "Profil", "Reglages", "Accueil" } do F.onglet(page) F.avancer(1.5) regarder() end
 	verifier(vu(F, "PLAY") and vu(F, "ARMORY"), "le menu est en anglais")
 	F.dire(F.joueur, F.service("ReplicatedStorage").Remotes.Duel, "chercher", "1V1")
 	for _ = 1, 90 do F.avancer(0.5) regarder() end
@@ -86,14 +86,14 @@ print("Le choix dans les réglages")
 do
 	local F = lancer("fr-fr")
 	verifier(vu(F, "JOUER") and not vu(F, "ARMORY"), "un joueur français voit le français")
-	F.cliquer("RÉGLAGES") F.avancer(1) F.cliquer("English") F.avancer(0.5)
-	verifier(vu(F, "SETTINGS") and vu(F, "PLAY") and not vu(F, "RÉGLAGES"), "« English » : tout passe en anglais aussitôt")
+	F.onglet("Reglages") F.avancer(1) F.cliquer("English") F.avancer(0.5)
+	verifier(vu(F, "ARMORY") and vu(F, "PLAY") and not vu(F, "BOUTIQUE"), "« English » : tout passe en anglais aussitôt")
 	F.cliquer("Español") F.avancer(0.5)
-	verifier(vu(F, "AJUSTES") and vu(F, "TIENDA") and not vu(F, "SHOP"), "« Español » : de l'anglais à l'espagnol")
+	verifier(vu(F, "COFRES") and vu(F, "TIENDA") and not vu(F, "SHOP"), "« Español » : de l'anglais à l'espagnol")
 	F.cliquer("Português") F.avancer(0.5)
 	verifier(vu(F, "LOJA") and vu(F, "BAÚS") and not vu(F, "TIENDA"), "« Português » : de l'espagnol au portugais")
 	F.cliquer("Français") F.avancer(0.5)
-	verifier(vu(F, "RÉGLAGES") and vu(F, "JOUER") and not vu(F, "SETTINGS"), "« Français » : tout revient")
+	verifier(vu(F, "BOUTIQUE") and vu(F, "JOUER") and not vu(F, "ARMORY"), "« Français » : tout revient")
 	F.avancer(8)
 	local garde = false
 	for _, d in F.joueur:GetAttributes() do if d == "Français" then garde = true end end

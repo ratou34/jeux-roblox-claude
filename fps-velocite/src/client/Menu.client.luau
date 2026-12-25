@@ -9,6 +9,7 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local Economie = require(ReplicatedStorage.Shared.Economie)
+local PassSaison = require(ReplicatedStorage.Shared.PassSaison)
 local Remotes = require(ReplicatedStorage.Shared.Reseau)
 local Sons = require(ReplicatedStorage.Shared.Sons)
 local Client = script.Parent
@@ -23,6 +24,7 @@ local Arsenal = require(Client.Pages.Arsenal)
 local Boutique = require(Client.Pages.Boutique)
 local Coffres = require(Client.Pages.Coffres)
 local EntrainementPage = require(Client.Pages.EntrainementPage)
+local PagePass = require(Client.Pages.Pass)
 local PageProfil = require(Client.Pages.Profil)
 local ReglagesPage = require(Client.Pages.ReglagesPage)
 
@@ -70,18 +72,23 @@ local barre = UI.cadre({ Name = "Barre", Size = UDim2.new(1, 0, 0, 64), ZIndex =
 
 local ONGLETS = {
 	{ id = "Accueil", nom = "JOUER", icone = "jouer", largeur = 118 },
+	{ id = "Pass", nom = "PASS", icone = "medaille", largeur = 110 },
 	{ id = "Arsenal", nom = "ARSENAL", icone = "arsenal", largeur = 140 },
 	{ id = "Boutique", nom = "BOUTIQUE", icone = "boutique", largeur = 146 },
 	{ id = "Coffres", nom = "COFFRES", icone = "coffres", largeur = 140 },
 	{ id = "Profil", nom = "PROFIL", icone = "profil", largeur = 124 },
-	{ id = "Reglages", nom = "RÉGLAGES", icone = "reglages", largeur = 148 },
+	{ id = "Reglages", nom = "", icone = "reglages", largeur = 64 }, -- (juste l'icône : tout le monde la connaît)
 }
+local LARGEUR = 0
+for _, d in ONGLETS do
+	LARGEUR += d.largeur
+end
 type Onglet = { texte: UI.Riche, fond: Frame, badge: TextLabel }
 local onglets: { [string]: Onglet } = {}
 local aller: (string, any?) -> ()
 
 -- les onglets commencent après les boutons de Roblox
-local zoneOnglets = UI.boite({ Size = UDim2.fromOffset(816, 64), ZIndex = 6 }, barre)
+local zoneOnglets = UI.boite({ Size = UDim2.fromOffset(LARGEUR, 64), ZIndex = 6 }, barre)
 local echelleOnglets = UI.creer("UIScale", {}, zoneOnglets) :: UIScale
 local blocNiveau: Frame? = nil
 local function placerOnglets()
@@ -90,9 +97,9 @@ local function placerOnglets()
 	-- sur un petit écran, le niveau laisse sa place aux onglets (il est dans le profil), et sur un tout petit
 	-- écran les onglets se serrent
 	local reste = camera.ViewportSize.X / UI.facteur() - gauche
-	echelleOnglets.Scale = math.clamp((reste - (if enPartie then 430 else 230)) / 816, 0.62, 1)
+	echelleOnglets.Scale = math.clamp((reste - (if enPartie then 430 else 230)) / LARGEUR, 0.6, 1)
 	if blocNiveau then
-		blocNiveau.Visible = reste - 816 > (if enPartie then 572 else 374)
+		blocNiveau.Visible = reste - LARGEUR > (if enPartie then 572 else 374)
 	end
 end
 placerOnglets()
@@ -103,7 +110,7 @@ end)
 
 local x = 0
 for _, d in ONGLETS do
-	local b = UI.cadre({ Size = UDim2.fromOffset(d.largeur, 64), Position = UDim2.fromOffset(x, 0), BackgroundColor3 = UI.ACCENT, BackgroundTransparency = 1, ZIndex = 6 }, zoneOnglets)
+	local b = UI.cadre({ Name = "Onglet" .. d.id, Size = UDim2.fromOffset(d.largeur, 64), Position = UDim2.fromOffset(x, 0), BackgroundColor3 = UI.ACCENT, BackgroundTransparency = 1, ZIndex = 6 }, zoneOnglets)
 	x += d.largeur
 	local t = UI.riche({ Size = UDim2.fromScale(1, 1), Text = d.nom, Icone = d.icone, TextSize = 20, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 6 }, b)
 	local badge = UI.texte({ Size = UDim2.fromOffset(24, 20), Position = UDim2.new(1, -20, 0, 8), TextSize = 15, BackgroundColor3 = UI.ROUGE, TextXAlignment = Enum.TextXAlignment.Center, Visible = false, ZIndex = 7 }, b)
@@ -169,6 +176,9 @@ pages.Coffres = Coffres.creer(contenu, message, function(p: string, arg: any?)
 end, function(plein: boolean)
 	barre.Visible = not plein
 end)
+pages.Pass = PagePass.creer(contenu, message, function(p: string, arg: any?)
+	aller(p, arg)
+end)
 pages.Profil = PageProfil.creer(contenu, function(p: string, arg: any?)
 	aller(p, arg)
 end)
@@ -181,6 +191,9 @@ local function majBarre()
 	local coffres = ProfilLocal.totalCoffres()
 	onglets.Coffres.badge.Visible = coffres > 0
 	onglets.Coffres.badge.Text = tostring(math.min(coffres, 99))
+	local aPrendre = PassSaison.aPrendre(ProfilLocal.donnees.pass)
+	onglets.Pass.badge.Visible = aPrendre > 0
+	onglets.Pass.badge.Text = tostring(aPrendre)
 	onglets.Accueil.badge.Visible = ProfilLocal.donnees.cadeauDispo
 	onglets.Accueil.badge.Text = "!"
 	onglets.Accueil.texte:texte(if enPartie then "MENU" else "JOUER")
@@ -275,6 +288,9 @@ end
 -- (l'écran de fin d'un duel : « OUVRIR MON COFFRE »)
 Etat.commandes.Coffres = function()
 	aller("Coffres")
+end
+Etat.commandes.Pass = function()
+	aller("Pass")
 end
 -- sur un clavier français, la touche marquée M est ailleurs : elle ouvre aussi le menu
 pcall(function()

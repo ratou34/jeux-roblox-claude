@@ -13,6 +13,7 @@ local Armes = require(ReplicatedStorage.Shared.Armes)
 local Assembleur = require(ReplicatedStorage.Shared.Assembleur)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Economie = require(ReplicatedStorage.Shared.Economie)
+local PassSaison = require(ReplicatedStorage.Shared.PassSaison)
 local Rangs = require(ReplicatedStorage.Shared.Rangs)
 local Titres = require(ReplicatedStorage.Shared.Titres)
 local VentesRobux = require(ReplicatedStorage.Shared.VentesRobux)
@@ -47,6 +48,8 @@ export type Donnees = {
 	recus: { string }, -- les derniers reçus livrés : jamais deux fois le même
 	voulus: { [string]: string }, -- rareté → l'objet choisi, en attendant le reçu
 	bons: { [string]: number }, -- rareté → objets payés qui restent à choisir
+	passes: { [string]: boolean }, -- packs déjà livrés (VentesRobux.PACKS)
+	pass: PassSaison.Etat, -- 🎫 le pass de saison
 }
 
 local NOM_MAGASIN = "VelociteProfils1"
@@ -63,6 +66,8 @@ local sauvegardable: { [Player]: boolean } = {} -- faux si le chargement a écho
 local derniersAppels: { [Player]: number } = {}
 local enSauvegarde: { [Player]: boolean } = {}
 local finsSaison: { [Player]: Saisons.Fin } = {} -- pas sauvegardé : juste de quoi l'annoncer
+-- 👑 Les VIP en ce moment. Jamais sauvegardé : Roblox peut prêter le passe pour une partie (essai gratuit), ou le rembourser.
+local vips: { [Donnees]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 
 -- Un profil n'est ouvert que par un serveur à la fois : sinon, en changeant vite de serveur, l'ancien
 -- pouvait écraser les gains du nouveau. Chaque sauvegarde note qui tient le profil et quand ; le serveur
@@ -93,6 +98,8 @@ local function neuf(): Donnees
 		recus = {},
 		voulus = {},
 		bons = {},
+		passes = {},
+		pass = {},
 	}
 end
 
@@ -118,6 +125,22 @@ local function tousLesObjets(): { [string]: boolean }
 		tous[o.id] = true
 	end
 	return tous
+end
+
+-- Ce qu'il peut porter en ce moment
+local function objetsDe(d: Donnees): { [string]: boolean }
+	if complets[d] then
+		return tousLesObjets()
+	elseif vips[d] then
+		local liste = table.clone(d.objets)
+		for _, o in Economie.objets() do
+			if o.exclusif == "vip" then
+				liste[o.id] = true
+			end
+		end
+		return liste
+	end
+	return d.objets
 end
 
 local function pourTitres(d: Donnees): { [string]: number }
@@ -154,8 +177,11 @@ local function publier(joueur: Player)
 		joueur:SetAttribute("Skin_" .. nom, Assembleur.skinValide(d.equipe[nom]))
 	end
 	for _, genre in Economie.TYPES_COSMETIQUES do
-		joueur:SetAttribute("Cosmetique_" .. genre, d.equipe[genre] or "")
+		local def = Economie.cosmetique(genre, d.equipe[genre])
+		local permis = def ~= nil and (def.exclusif ~= "vip" or vips[d] or complets[d]) -- (plus VIP : on ne le voit plus, mais il le retrouvera)
+		joueur:SetAttribute("Cosmetique_" .. genre, if def and permis then def.cle else "")
 	end
+	joueur:SetAttribute("VIP", if vips[d] then true else nil)
 	modifies[joueur] = true
 end
 
@@ -182,7 +208,7 @@ local function envoyer(joueur: Player)
 	if d then
 		publier(joueur)
 		Remotes.Profil:FireClient(joueur, {
-			objets = if complets[d] then tousLesObjets() else d.objets,
+			objets = objetsDe(d),
 			coffres = d.coffres,
 			equipe = d.equipe,
 			stats = pourTitres(d),
@@ -195,6 +221,8 @@ local function envoyer(joueur: Player)
 			reglages = d.reglages,
 			historique = d.historique,
 			bons = d.bons,
+			passes = d.passes,
+			pass = d.pass,
 			sauvegarde = sauvegardable[joueur] == true,
 			finSaison = finsSaison[joueur],
 		})
@@ -211,7 +239,8 @@ end
 --------------------------------------------------------------------------------
 
 local function possede(d: Donnees, id: string): boolean
-	return d.objets[id] == true or (complets[d] == true and Economie.objet(id) ~= nil)
+	local o = Economie.objet(id)
+	return d.objets[id] == true or (o ~= nil and (complets[d] == true or (vips[d] == true and o.exclusif == "vip")))
 end
 
 local function completer(brut: any, tout: boolean): Donnees
@@ -251,11 +280,95 @@ local function completer(brut: any, tout: boolean): Donnees
 			continue -- (Titres.porte vérifie lui-même qu'il est mérité)
 		end
 		local id = if Armes.liste[emplacement] then `skin:{emplacement}:{cle}` else `{emplacement}:{cle}`
-		if not possede(d, id) then
+		local o = Economie.objet(id)
+		if not possede(d, id) and not (o and o.exclusif == "vip") then -- (VIP : on ne le sait pas encore ; voir `publier`)
 			d.equipe[emplacement] = nil
 		end
 	end
 	return d
+end
+
+--------------------------------------------------------------------------------
+-- 🎫 Le pass de saison (les règles : shared/PassSaison.luau)
+--------------------------------------------------------------------------------
+
+-- Donne tout ce qui est atteint et pas encore pris. Un objet qu'il a déjà : des Éclats sur la piste gratuite (comme pour un
+-- doublon), un bon sur la piste premium (elle est payée : pas d'Éclats). Renvoie le nombre de récompenses.
+local function prendrePass(d: Donnees): number
+	local p = d.pass
+	local recompenses = PassSaison.recompenses(p.numero or PassSaison.numero(os.time()))
+	local niveau = PassSaison.niveau(p.points or 0)
+	local n = 0
+	local function donner(c: PassSaison.Cadeau, paye: boolean)
+		n += 1
+		d.eclats += c.eclats or 0
+		if c.coffre then
+			d.coffres[c.coffre] = (d.coffres[c.coffre] or 0) + 1
+		end
+		if c.bon then
+			d.bons[c.bon] = (d.bons[c.bon] or 0) + 1
+		end
+		local o = Economie.objet(c.objet)
+		if o and not d.objets[o.id] then
+			d.objets[o.id] = true
+		elseif o and paye then
+			d.bons[o.rarete] = (d.bons[o.rarete] or 0) + 1
+		elseif o then
+			d.eclats += Economie.rarete(o.rarete).doublon
+		end
+	end
+	for i = (p.gratuit or 0) + 1, niveau do
+		p.gratuit = i -- (d'abord : jamais deux fois)
+		if recompenses.gratuit[i] then
+			donner(recompenses.gratuit[i], false)
+		end
+	end
+	if p.premium then
+		for i = (p.payant or 0) + 1, niveau do
+			p.payant = i
+			if recompenses.premium[i] then
+				donner(recompenses.premium[i], true)
+			end
+		end
+	end
+	return n
+end
+
+-- Le pass du mois. Un nouveau commence : ce qui restait à prendre dans l'ancien est donné d'abord.
+local function verifierPass(joueur: Player, d: Donnees): boolean
+	local numero = PassSaison.numero(os.time())
+	local p = d.pass
+	if (p.numero or 0) >= numero then
+		return false
+	end
+	local restes = if p.numero then prendrePass(d) else 0
+	d.pass = { numero = numero, points = 0, gratuit = 0, payant = 0, premium = p.avance == true }
+	modifies[joueur] = true
+	if restes > 0 then
+		notifier(joueur, "pass_fini", "", restes)
+	end
+	return true
+end
+
+-- Des points de plus (le double pendant l'heure dorée)
+local function avancerPass(joueur: Player, d: Donnees, points: number)
+	verifierPass(joueur, d)
+	local p = d.pass
+	local avant = PassSaison.niveau(p.points or 0)
+	p.points = (p.points or 0) + points * Economie.partHeure(os.time())
+	modifies[joueur] = true
+	local apres = PassSaison.niveau(p.points or 0)
+	if apres > avant then
+		notifier(joueur, "pass", "", apres)
+		Mesures.compter(joueur, "Pass : niveau", apres)
+	end
+end
+
+-- Il a joué : ses points, et le bonus de la première partie du jour
+local function jouerPass(joueur: Player, d: Donnees, points: number)
+	local premiere = d.pass.jour ~= jour()
+	avancerPass(joueur, d, points + (if premiere then PassSaison.POINTS.JOUR else 0))
+	d.pass.jour = jour()
 end
 
 -- Une nouvelle saison a commencé : le cadeau de la précédente, puis la moitié des trophées.
@@ -360,6 +473,9 @@ local function charger(joueur: Player)
 		d.stats.premier_jour = jour()
 	end
 	local saisonFinie = verifierSaison(joueur, d) and brut ~= nil
+	if verifierPass(joueur, d) and brut ~= nil then
+		saisonFinie = true
+	end
 	sauvegardable[joueur] = lu
 	profils[joueur] = d
 	envoyer(joueur)
@@ -504,11 +620,15 @@ function Profil.compter(joueur: Player, mesure: string, combien: number?)
 		c.jours, c.dernier = (c.jours or 0) + 1, j
 		envoyer(joueur)
 	end
+	if mesure == "minutes" then
+		jouerPass(joueur, d, PassSaison.POINTS.MINUTE * n)
+	end
 	for _, defi in Economie.defis(j, d.stats.premier_jour) do
 		if defi.mesure == mesure and not d.defisPris[defi.id] and d.defis[mesure] >= defi.but then
 			d.defisPris[defi.id] = true
 			notifier(joueur, "defi", defi.texte, defi.gain)
 			Profil.gagner(joueur, defi.gain, "Défi réussi")
+			avancerPass(joueur, d, PassSaison.POINTS.DEFI)
 		end
 	end
 	-- le défi de la semaine
@@ -524,6 +644,7 @@ function Profil.compter(joueur: Player, mesure: string, combien: number?)
 			local coffre = Economie.COFFRE_SEMAINE
 			d.coffres[coffre] = (d.coffres[coffre] or 0) + 1
 			notifier(joueur, "semaine", s.texte)
+			avancerPass(joueur, d, PassSaison.POINTS.SEMAINE)
 			envoyer(joueur)
 		end
 	end
@@ -634,11 +755,38 @@ function Profil.envoyer(joueur: Player)
 	envoyer(joueur)
 end
 
+function Profil.notifier(joueur: Player, genre: string, texte: string, valeur: number?)
+	notifier(joueur, genre, texte, valeur)
+end
+
+-- Un duel joué jusqu'au bout (en partir avant la fin ne rapporte rien)
+function Profil.duelPass(joueur: Player, victoire: boolean)
+	local d = profils[joueur]
+	if d then
+		jouerPass(joueur, d, PassSaison.POINTS.DUEL + (if victoire then PassSaison.POINTS.VICTOIRE else 0))
+	end
+end
+
+-- Les points du pass de saison (l'écran de fin d'un duel montre ce qu'il vient de gagner)
+function Profil.pointsPass(joueur: Player): number
+	local d = profils[joueur]
+	return if d then d.pass.points or 0 else 0
+end
+
+-- Il a (ou n'a plus) le passe VIP en ce moment
+function Profil.vip(joueur: Player, oui: boolean)
+	local d = profils[joueur]
+	if d and (vips[d] == true) ~= oui then
+		vips[d] = (if oui then true else nil) :: any
+		envoyer(joueur)
+	end
+end
+
 --------------------------------------------------------------------------------
 -- Demandes du joueur
 --------------------------------------------------------------------------------
 
-export type Reponse = { ok: boolean, message: string?, objet: string?, doublon: number?, garanti: boolean? }
+export type Reponse = { ok: boolean, message: string?, objet: string?, doublon: number?, garanti: boolean?, combien: number? }
 
 local function refus(message: string): Reponse
 	return { ok = false, message = message }
@@ -721,6 +869,18 @@ function ACTIONS.equiper(joueur, d, emplacement, cle)
 	return { ok = true }
 end
 
+-- 🎫 Tout récupérer dans le pass de saison
+function ACTIONS.pass(joueur, d)
+	verifierPass(joueur, d)
+	local avant = d.eclats
+	local n = prendrePass(d)
+	if n == 0 then
+		return refus("Rien à récupérer pour l'instant.")
+	end
+	envoyer(joueur)
+	return { ok = true, combien = n, doublon = d.eclats - avant }
+end
+
 -- Le titre affiché sous le nom : un titre mérité, ou "aucun"
 function ACTIONS.titre(joueur, d, id)
 	local t = Titres.titre(id)
@@ -757,7 +917,7 @@ function ACTIONS.forger(joueur, d, id)
 		return refus("La forge travaille déjà pour toi.")
 	end
 	local objet: Economie.Objet? = nil
-	for _, o in Economie.choixForge(d.stats, if complets[d] then tousLesObjets() else d.objets) do -- (tous ceux qu'elle sait faire ; l'écran en montre trois)
+	for _, o in Economie.choixForge(d.stats, objetsDe(d)) do -- (tous ceux qu'elle sait faire ; l'écran en montre trois)
 		if o.id == id then
 			objet = o
 		end
@@ -935,8 +1095,11 @@ function Profil.demarrer(rafraichir: (Player, string) -> ())
 			for _, j in Players:GetPlayers() do
 				local d = profils[j]
 				-- jamais au milieu d'un duel : ses trophées comptent encore pour la saison où il a commencé
-				if d and not j:GetAttribute("Duel") and verifierSaison(j, d) then
-					envoyer(j)
+				if d and not j:GetAttribute("Duel") then
+					local saison, pass = verifierSaison(j, d), verifierPass(j, d)
+					if saison or pass then
+						envoyer(j)
+					end
 				end
 				sauver(j)
 				task.wait(0.5)

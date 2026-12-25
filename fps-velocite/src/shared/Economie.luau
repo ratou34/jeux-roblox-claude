@@ -26,6 +26,7 @@ export type Objet = {
 	couleur2: Color3,
 	collection: number?, -- objets de saison : quelle collection (les saisons en changent à tour de rôle, voir Saisons.luau)
 	saison: number?, -- ne s'achète pas : se gagne en finissant une saison à ce rang (numéro dans Rangs.liste) ou mieux
+	exclusif: string?, -- « pass » : seulement dans le pass premium (PassSaison.luau) ; « vip » : seulement pour les VIP (VentesRobux.luau)
 }
 export type Coffre = { id: string, nom: string, prix: number, description: string, couleur: Color3, couleur2: Color3, chances: { [string]: number }, garantie: number, robux: boolean? }
 export type Defi = { id: string, texte: string, mesure: string, but: number, gain: number }
@@ -58,7 +59,7 @@ end
 -- Cosmétiques (en plus des skins d'armes)
 --------------------------------------------------------------------------------
 
-type Cosmetique = { cle: string, nom: string, rarete: string, description: string, couleur: Color3, couleur2: Color3, saison: number?, collection: number? }
+type Cosmetique = { cle: string, nom: string, rarete: string, description: string, couleur: Color3, couleur2: Color3, saison: number?, collection: number?, exclusif: string?, modele: string? } -- `modele` : dessiné comme cet autre cosmétique, avec ses couleurs à lui
 
 local COSMETIQUES: { [string]: { Cosmetique } } = {
 	-- ce qui arrive aux adversaires que tu élimines
@@ -81,6 +82,10 @@ local COSMETIQUES: { [string]: { Cosmetique } } = {
 		{ cle = "Sacre", nom = "Sacre", rarete = "Légendaire", description = "Changé en statue de marbre, couronné de lauriers… puis brisé.", couleur = rgb(255, 200, 70), couleur2 = rgb(238, 236, 228), saison = 3, collection = 1 },
 		{ cle = "Eclipse", nom = "Éclipse", rarete = "Légendaire", description = "La lune passe devant le soleil… et l'emporte avec elle.", couleur = rgb(255, 160, 50), couleur2 = rgb(255, 236, 196), saison = 3, collection = 2 },
 		{ cle = "Envol", nom = "Envol", rarete = "Légendaire", description = "De grandes ailes s'ouvrent… et il part en nuée de papillons.", couleur = rgb(190, 90, 255), couleur2 = rgb(100, 240, 255), saison = 3, collection = 3 },
+		{ cle = "PassFoudre1", nom = "Foudre d'améthyste", rarete = "Épique", description = "Un éclair violet tombe du ciel sur lui.", couleur = rgb(190, 90, 255), couleur2 = rgb(255, 225, 255), exclusif = "pass", collection = 1, modele = "Foudre" },
+		{ cle = "PassFoudre2", nom = "Foudre boréale", rarete = "Épique", description = "Un éclair vert tombe du ciel sur lui.", couleur = rgb(70, 255, 170), couleur2 = rgb(225, 255, 245), exclusif = "pass", collection = 2, modele = "Foudre" },
+		{ cle = "PassFoudre3", nom = "Foudre écarlate", rarete = "Épique", description = "Un éclair rouge tombe du ciel sur lui.", couleur = rgb(255, 60, 80), couleur2 = rgb(255, 225, 210), exclusif = "pass", collection = 3, modele = "Foudre" },
+		{ cle = "VipFoudre", nom = "Foudre royale", rarete = "Épique", description = "Un éclair d'or tombe du ciel sur lui.", couleur = rgb(255, 200, 60), couleur2 = rgb(255, 250, 225), exclusif = "vip", modele = "Foudre" },
 	},
 	-- la traînée derrière toi quand tu vas vite (vue par les autres)
 	trainee = {
@@ -99,6 +104,10 @@ local COSMETIQUES: { [string]: { Cosmetique } } = {
 		{ cle = "Lauriers", nom = "Lauriers", rarete = "Ultime", description = "Une couronne de lauriers d'or s'ouvre dans ton dos.", couleur = rgb(255, 200, 70), couleur2 = rgb(255, 244, 200), saison = 5, collection = 1 },
 		{ cle = "Couronne", nom = "Couronne solaire", rarete = "Ultime", description = "Un soleil noir brûle dans ton dos.", couleur = rgb(255, 150, 40), couleur2 = rgb(255, 236, 196), saison = 5, collection = 2 },
 		{ cle = "Papillon", nom = "Ailes de papillon", rarete = "Ultime", description = "Quatre grandes ailes battent dans ton dos.", couleur = rgb(190, 90, 255), couleur2 = rgb(100, 240, 255), saison = 5, collection = 3 },
+		{ cle = "PassAiles1", nom = "Ailes d'améthyste", rarete = "Légendaire", description = "Des ailes violettes s'ouvrent dans ton dos quand tu vas vite.", couleur = rgb(180, 90, 255), couleur2 = rgb(255, 150, 240), exclusif = "pass", collection = 1, modele = "Ailes" },
+		{ cle = "PassAiles2", nom = "Ailes boréales", rarete = "Légendaire", description = "Des ailes d'aurore boréale s'ouvrent dans ton dos quand tu vas vite.", couleur = rgb(90, 255, 180), couleur2 = rgb(110, 130, 255), exclusif = "pass", collection = 2, modele = "Ailes" },
+		{ cle = "PassAiles3", nom = "Ailes écarlates", rarete = "Légendaire", description = "Des ailes rouges s'ouvrent dans ton dos quand tu vas vite.", couleur = rgb(255, 60, 80), couleur2 = rgb(255, 180, 110), exclusif = "pass", collection = 3, modele = "Ailes" },
+		{ cle = "VipHelice", nom = "Sillage royal", rarete = "Épique", description = "Deux rubans d'or s'enroulent autour de toi.", couleur = rgb(255, 200, 60), couleur2 = rgb(255, 245, 205), exclusif = "vip", modele = "Helice" },
 	},
 	-- la corde de ton grappin
 	corde = {
@@ -117,6 +126,10 @@ local COSMETIQUES: { [string]: { Cosmetique } } = {
 		{ cle = "Branche", nom = "Branche d'or", rarete = "Mythique", description = "Une branche de laurier en or, feuille après feuille.", couleur = rgb(255, 200, 70), couleur2 = rgb(255, 244, 200), saison = 4, collection = 1 },
 		{ cle = "Constellation", nom = "Constellation", rarete = "Mythique", description = "Des étoiles reliées par un trait, comme sur une carte du ciel.", couleur = rgb(120, 165, 255), couleur2 = rgb(255, 240, 205), saison = 4, collection = 2 },
 		{ cle = "Nuee", nom = "Nuée", rarete = "Mythique", description = "Des papillons volent le long d'un fil de lumière.", couleur = rgb(190, 90, 255), couleur2 = rgb(100, 240, 255), saison = 4, collection = 3 },
+		{ cle = "PassChaine1", nom = "Chaîne d'améthyste", rarete = "Épique", description = "Une grosse chaîne taillée dans l'améthyste.", couleur = rgb(170, 90, 255), couleur2 = rgb(235, 190, 255), exclusif = "pass", collection = 1, modele = "ChaineOr" },
+		{ cle = "PassChaine2", nom = "Chaîne boréale", rarete = "Épique", description = "Une grosse chaîne aux couleurs du ciel polaire.", couleur = rgb(60, 220, 190), couleur2 = rgb(150, 170, 255), exclusif = "pass", collection = 2, modele = "ChaineOr" },
+		{ cle = "PassChaine3", nom = "Chaîne écarlate", rarete = "Épique", description = "Une grosse chaîne laquée de rouge.", couleur = rgb(235, 50, 70), couleur2 = rgb(255, 180, 150), exclusif = "pass", collection = 3, modele = "ChaineOr" },
+		{ cle = "VipEclair", nom = "Éclair royal", rarete = "Épique", description = "Un éclair d'or, tenu en laisse.", couleur = rgb(255, 195, 50), couleur2 = rgb(255, 250, 225), exclusif = "vip", modele = "Eclair" },
 	},
 }
 Economie.NOMS_TYPES = { skin = "Skin d'arme", elim = "Élimination", trainee = "Traînée", corde = "Grappin" } :: { [string]: string }
@@ -163,6 +176,7 @@ for _, genre in Economie.TYPES_COSMETIQUES do
 			couleur = c.couleur,
 			couleur2 = c.couleur2,
 			saison = c.saison,
+			exclusif = c.exclusif,
 			collection = c.collection,
 		})
 	end
@@ -174,6 +188,11 @@ end
 
 function Economie.objet(id: any): Objet?
 	return if typeof(id) == "string" then parId[id] else nil
+end
+
+-- Un objet ordinaire : dans les coffres, à la forge, en vente. (les autres se gagnent d'une seule façon)
+function Economie.ordinaire(o: { saison: number?, exclusif: string? }): boolean
+	return o.saison == nil and o.exclusif == nil
 end
 
 function Economie.cosmetiques(genre: string): { Cosmetique }
@@ -282,7 +301,7 @@ function Economie.lots(coffre: Coffre, garanti: boolean, possedes: { [string]: b
 			local liste: { Objet } = {}
 			if poids > 0 and RARETES[nom].ordre >= mini then
 				for _, o in objets do
-					if o.rarete == nom and not o.saison and not (coffre.robux and possedes[o.id]) then
+					if o.rarete == nom and Economie.ordinaire(o) and not (coffre.robux and possedes[o.id]) then
 						table.insert(liste, o)
 					end
 				end
@@ -344,7 +363,7 @@ function Economie.selection(jour: number): { Objet }
 		local candidats: { Objet } = {}
 		for _, o in objets do
 			local ordre = RARETES[o.rarete].ordre
-			if ordre >= bornes[1] and ordre <= bornes[2] and not pris[o.id] and not o.saison then
+			if ordre >= bornes[1] and ordre <= bornes[2] and not pris[o.id] and Economie.ordinaire(o) then
 				table.insert(candidats, o)
 			end
 		end
@@ -388,6 +407,34 @@ Economie.GAINS = {
 }
 
 Economie.BONUS_AMIS = 0.2 -- en plus, tant qu'un ami joue sur le même serveur
+
+-- 🌟 L'HEURE DORÉE : deux fois par jour, partout au même moment, tout ce qu'on gagne en jouant compte double (Éclats et
+-- points du pass). Les joueurs viennent à la même heure : ils se trouvent plus vite. (heures universelles : 18 h, c'est
+-- 19 h en France l'hiver ; minuit, c'est le début de soirée en Amérique)
+Economie.HEURES_DOREES = { 0, 18 }
+Economie.HEURE_DOREE = 2 -- multiplié par
+
+-- Est-ce l'heure dorée ? Et combien de secondes avant qu'elle finisse, ou avant la prochaine
+function Economie.heureDoree(temps: number): (boolean, number)
+	local dansJour = temps % 86400
+	local attente = math.huge
+	for _, h in Economie.HEURES_DOREES do
+		local debut = h * 3600
+		if dansJour >= debut and dansJour < debut + 3600 then
+			return true, debut + 3600 - dansJour
+		end
+		attente = math.min(attente, (debut - dansJour) % 86400)
+	end
+	return false, attente
+end
+
+function Economie.partHeure(temps: number): number
+	return if Economie.heureDoree(temps) then Economie.HEURE_DOREE else 1
+end
+
+-- Un nouveau joueur invité finit son premier duel : un cadeau pour lui, un pour celui qui l'a invité (server/Parrains.luau)
+Economie.FILLEUL = { eclats = 300 }
+Economie.PARRAIN = { eclats = 500, coffre = "Arene", maximum = 20 }
 
 -- Gagner la Coupe : la première du jour offre un coffre en plus
 Economie.FOLIE = 150 -- la première Folie du jour gagnée, chaque jour
@@ -445,7 +492,7 @@ function Economie.choixForge(stats: { [string]: number }, possedes: { [string]: 
 	end)
 	for _, a in armes do
 		for _, o in objets do
-			if o.type == "skin" and o.arme == a and o.rarete == rarete and not o.saison then
+			if o.type == "skin" and o.arme == a and o.rarete == rarete and Economie.ordinaire(o) then
 				table.insert(tous, o)
 				if not possedes[o.id] then
 					table.insert(nouveaux, o)

@@ -3,6 +3,7 @@
 -- Le personnage subit l'effet, court devant sa traînée, ou la corde se tend vers son crochet.
 -- Seulement des blocs, boules et cylindres (une vignette Roblox ne montre ni particules ni faisceaux).
 
+local Economie = require(game:GetService("ReplicatedStorage").Shared.Economie)
 local Papillon = require(script.Parent.Papillon)
 
 local ScenesObjets = {}
@@ -770,7 +771,7 @@ function corde.Adn(c, c2)
 end
 
 function corde.ChaineOr(c, c2)
-	chaine(11, 1.42, 0.3, c, rgb(222, 152, 30), false, 0.7)
+	chaine(11, 1.42, 0.3, c, c:Lerp(rgb(0, 0, 0), 0.18), false, 0.7)
 	etoile(CF(-2, 0.35, 1.2), 0.55, c2)
 	etoile(CF(1.6, 1.5, 1.2), 0.4, c2)
 	crochet(c2, c2, c)
@@ -873,7 +874,14 @@ end
 
 local SORTES: { [string]: { [string]: Fabrique } } = { elim = elim, trainee = trainee, corde = corde }
 
+-- Certains cosmétiques sont le même modèle, avec d'autres couleurs
+local function modeleDe(sorte: string, cle: string): string
+	local def = Economie.cosmetique(sorte, cle)
+	return if def and def.modele then def.modele else cle
+end
+
 function ScenesObjets.existe(sorte: string, cle: string): boolean
+	cle = modeleDe(sorte, cle)
 	return SORTES[sorte] ~= nil and SORTES[sorte][cle] ~= nil
 end
 
@@ -882,6 +890,7 @@ function ScenesObjets.creer(sorte: string, cle: string, c: Color3, c2: Color3): 
 	local m = Instance.new("Model")
 	m.Name = "Icone"
 	m:SetAttribute("Skin", `{sorte}_{cle}`)
+	cle = modeleDe(sorte, cle)
 	modele = m
 	versCamera = if sorte == "elim" then -1 else 1
 	alea = Random.new(#cle * 31 + (string.byte(cle) or 0)) -- la même image à chaque fois

@@ -114,7 +114,7 @@ function Faux.creer(chemin)
 	end
 	local REFERENCES = { SelectedObject = true, Parent = true, PrimaryPart = true, CurrentCamera = true, Part0 = true, Part1 = true, Attachment0 = true, Attachment1 = true, Adornee = true, Value = true, Character = true, CameraSubject = true, SoundGroup = true, SelectedObject = true, NextSelectionLeft = true, NextSelectionRight = true, WorldRoot = true, Root = true }
 	local EVENEMENTS = { PromptProductPurchaseFinished = true, TeleportInitFailed = true }
-	for _, n in { "ChildAdded", "ChildRemoved", "DescendantAdded", "DescendantRemoving", "AncestryChanged", "Changed", "AttributeChanged", "Destroying", "MouseEnter", "MouseLeave", "MouseButton1Click", "MouseButton1Down", "MouseButton1Up", "Activated", "InputBegan", "InputChanged", "InputEnded", "Died", "StateChanged", "Touched", "Ended", "Loaded", "OnClientEvent", "OnServerEvent", "PlayerAdded", "PlayerRemoving", "CharacterAdded", "CharacterRemoving", "Heartbeat", "RenderStepped", "Stepped", "PreSimulation", "PostSimulation", "PreRender", "JumpRequest", "WindowFocusReleased", "WindowFocused", "LastInputTypeChanged", "FocusLost", "HealthChanged", "Running" } do EVENEMENTS[n] = true end
+	for _, n in { "ChildAdded", "ChildRemoved", "DescendantAdded", "DescendantRemoving", "AncestryChanged", "Changed", "AttributeChanged", "Destroying", "MouseEnter", "MouseLeave", "MouseButton1Click", "MouseButton1Down", "MouseButton1Up", "Activated", "InputBegan", "InputChanged", "InputEnded", "Died", "StateChanged", "Touched", "Ended", "Loaded", "OnClientEvent", "OnServerEvent", "PlayerAdded", "PlayerRemoving", "PromptGamePassPurchaseFinished", "CharacterAdded", "CharacterRemoving", "Heartbeat", "RenderStepped", "Stepped", "PreSimulation", "PostSimulation", "PreRender", "JumpRequest", "WindowFocusReleased", "WindowFocused", "LastInputTypeChanged", "FocusLost", "HealthChanged", "Running" } do EVENEMENTS[n] = true end
 	local M = {} -- méthodes
 	local nouveau
 	local function sig(o, nom)
@@ -687,8 +687,16 @@ function Faux.creer(chemin)
 	-- F.fenetres : les achats proposés. F.payer(produit, numéro) : Roblox présente le reçu et renvoie notre réponse
 	donnees[service("MarketplaceService")].extra = {
 		PromptProductPurchase = function(_, j, produit) F.fenetres = F.fenetres or {} table.insert(F.fenetres, { j, produit }) end,
+		-- les passes : F.passes[numéro] = "achete" ou "essai" ; F.passesPanne : Roblox ne répond pas ; F.acheterPasse(j, numéro)
+		PromptGamePassPurchase = function(_, j, passe) F.fenetres = F.fenetres or {} table.insert(F.fenetres, { j, passe, "passe" }) end,
+		GetPassOwnershipAsync = function(_, j, passe) task.wait(0.1) if F.passesPanne then error("indisponible") end local p = (F.passes or {})[passe] return { Owned = p == "achete", Active = p ~= nil } end,
 		GetProductInfoAsync = function(_, produit) task.wait(0.1) if F.createur then return { Creator = F.createur } end return { PriceInRobux = (F.prixRobux or {})[produit] } end,
 	}
+	function F.acheterPasse(j, passe, comment)
+		F.passes = F.passes or {}
+		F.passes[passe] = comment or "achete"
+		sig(services.MarketplaceService, "PromptGamePassPurchaseFinished"):tirer(j, passe, true)
+	end
 	function F.payer(j, produit, numero)
 		local rep = "attend"
 		task.spawn(function() rep = donnees[services.MarketplaceService].props.ProcessReceipt({ PlayerId = j.UserId, ProductId = produit, PurchaseId = numero }).Name end)
@@ -920,6 +928,8 @@ function Faux.creer(chemin)
 		end
 		error(`rien à cliquer avec « {texte} »`, 2)
 	end
+	-- un onglet du menu (« Reglages » n'a pas de texte, juste son icône)
+	function F.onglet(id) local o = J:FindFirstChild("PlayerGui"):FindFirstChild("Onglet" .. id, true) assert(o and visible(o), `pas d'onglet {id}`) F.appuyer(o:FindFirstChildOfClass("TextButton")) end
 	function F.cliquerEn(texte) return F.cliquer(F.requerirClient(F.client.Langue).traduire(texte)) end
 	-- tous les boutons qu'on voit (tests/singe.luau)
 	function F.boutons()

@@ -23,6 +23,7 @@ local NavBots = require(script.Parent.NavBots)
 local Chantier = require(script.Parent.ChantierDuel)
 local Combat = require(script.Parent.Combat)
 local Mesures = require(script.Parent.Mesures)
+local Parrains = require(script.Parent.Parrains)
 local Profil = require(script.Parent.Profil)
 local Rencontres = require(script.Parent.Rencontres)
 
@@ -641,6 +642,7 @@ local function resultat(d: Duel, gagnant: number, parAbandon: boolean)
 			continue
 		end
 		local victoire = m.equipe == gagnant
+		local passAvant = Profil.pointsPass(joueur)
 		recompenser(d, m, if victoire then Economie.GAINS.DUEL_VICTOIRE else Economie.GAINS.DUEL_DEFAITE, if victoire then "Duel gagné !" else "Duel terminé")
 		changerMarche(d, joueur, victoire)
 		-- (la Coupe a ses propres cadeaux : celui-là attend le prochain duel)
@@ -651,7 +653,9 @@ local function resultat(d: Duel, gagnant: number, parAbandon: boolean)
 			cadeauDebut = Profil.offrirDebut(joueur)
 		end
 		Profil.compter(joueur, "duels")
+		Profil.duelPass(joueur, victoire)
 		mesurerPremier(d, joueur)
+		Parrains.premierDuel(joueur)
 		Mesures.duelFini(joueur, d.mode.id, victoire)
 		local stats = (Profil.donnees(joueur) or { stats = {} } :: any).stats
 		local serieAvant: number = stats.serie_duels or 0
@@ -701,6 +705,7 @@ local function resultat(d: Duel, gagnant: number, parAbandon: boolean)
 			coupe = coupe,
 			folie = folie,
 			plusFacile = not victoire and (d.marche or 1) > 1, -- perdu dans l'escalier : le prochain bot descend d'une marche
+			pass = { avant = passAvant, apres = Profil.pointsPass(joueur) }, -- le pass de saison
 			debut = cadeauDebut, -- ses trois premiers duels : le cadeau qu'il vient de recevoir (Economie.DEBUTS)
 		})
 	end

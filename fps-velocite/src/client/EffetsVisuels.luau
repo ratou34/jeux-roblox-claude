@@ -66,7 +66,7 @@ end
 -- `style` : la clé du cosmétique (« Laser », « ChaineOr »…) ou nil pour la corde de base.
 function EffetsVisuels.corde(style: any, depart: Attachment, bout: Attachment): Corde
 	local def = Economie.cosmetique("corde", style)
-	local cle = if def then def.cle else ""
+	local cle = if def then def.modele or def.cle else ""
 	local c1, c2 = JAUNE, JAUNE
 	if def then
 		c1, c2 = def.couleur, def.couleur2
@@ -335,6 +335,7 @@ function EffetsVisuels.trainee(cle: any, racine: BasePart): Trainee?
 	if not def then
 		return nil
 	end
+	local style = def.modele or def.cle
 	local c1, c2 = def.couleur, def.couleur2
 	local bandes: { Trail } = {}
 	local objets: { Instance } = {}
@@ -370,39 +371,39 @@ function EffetsVisuels.trainee(cle: any, racine: BasePart): Trainee?
 		table.insert(objets, a)
 		table.insert(emetteurs, { e = e, debit = debit })
 	end
-	if def.cle == "Vapeur" then
+	if style == "Vapeur" then
 		ruban(0.9, 1.05, -0.9, sequence(c1, c2), 0.5, 0.35)
 		ruban(0.9, 1.05, 0.9, sequence(c1, c2), 0.5, 0.35)
-	elseif def.cle == "Neon" then
+	elseif style == "Neon" then
 		ruban(0.1, 0.9, 0, sequence(c1, c2), 0.6, 0.25)
 		ruban(-0.9, -0.1, 0, sequence(c2, c1), 0.6, 0.25)
-	elseif def.cle == "Etincelles" then
+	elseif style == "Etincelles" then
 		souffle(ETINCELLE, sequence(BLANC, c1, c2), 0.45, 0.6, 70, -20, 1, -2.4)
-	elseif def.cle == "ArcEnCiel" then
+	elseif style == "ArcEnCiel" then
 		for k = 0, 5 do
 			local c = Color3.fromHSV(k / 6, 0.85, 1)
 			ruban(1 - k * 0.32, 0.68 - k * 0.32, 0, sequence(c, c), 0.7, 0.15)
 		end
-	elseif def.cle == "Petales" then
+	elseif style == "Petales" then
 		souffle(ETINCELLE, sequence(c2, c1, Color3.fromRGB(255, 90, 140)), 0.55, 1.4, 55, -2, 0.6, 0)
 		ruban(0.3, 0.6, 0, sequence(c2, c1), 0.4, 0.6)
-	elseif def.cle == "Flammes" then
+	elseif style == "Flammes" then
 		souffle(FEU, sequence(c2, c1, Color3.fromRGB(140, 15, 0)), 1.8, 0.7, 60, 7, 0.9, -1)
 		souffle(ETINCELLE, sequence(BLANC, c1), 0.3, 0.8, 25, 4, 1, -1)
-	elseif def.cle == "Etoiles" then
+	elseif style == "Etoiles" then
 		souffle(ETINCELLE, sequence(BLANC, c1, Color3.fromRGB(80, 90, 255)), 0.7, 1.3, 80, 0, 1, 0)
 		ruban(-0.4, 0.8, 0, sequence(BLANC, c1), 0.8, 0.45)
-	elseif def.cle == "Ombres" then
+	elseif style == "Ombres" then
 		souffle(FUMEE, sequence(c1, c2), 2.2, 1, 45, 2, 0, -0.5)
 		ruban(-1, 1.2, -0.3, sequence(c1, c2), 0.7, 0.3)
 		ruban(-0.6, 0.9, 0.3, sequence(c2, c2), 0.9, 0.2)
 	end
 	local lissage = 0 -- part du chemin à faire à cette image (voir regler)
 	local animer: ((force: number) -> ())? = nil
-	if def.cle == "Givre" then
+	if style == "Givre" then
 		ruban(-0.2, 0.7, 0, sequence(c2, c1), 0.7, 0.35)
 		souffle(ETINCELLE, sequence(BLANC, c2, c1), 0.35, 1.2, 40, -3, 0.8, 0.2)
-	elseif def.cle == "Helice" then
+	elseif style == "Helice" then
 		ruban(-0.22, 0.22, 0, sequence(BLANC, c1), 0.9, 0.1)
 		ruban(-0.22, 0.22, 0, sequence(BLANC, c2), 0.9, 0.1)
 		local attaches: { Attachment } = {}
@@ -419,7 +420,7 @@ function EffetsVisuels.trainee(cle: any, racine: BasePart): Trainee?
 				a.Position = Vector3.new(math.cos(ang) * r, math.sin(ang) * r, 0.4)
 			end
 		end
-	elseif def.cle == "Ailes" then
+	elseif style == "Ailes" then
 		-- sept plumes par aile, qui s'ouvrent avec la vitesse et battent doucement
 		local plumes: { { p: BasePart, cote: number, k: number } } = {}
 		for _, cote in { -1, 1 } do
@@ -450,7 +451,7 @@ function EffetsVisuels.trainee(cle: any, racine: BasePart): Trainee?
 					* CFrame.new(0, x.k * -0.05, x.p.Size.Z / 2 + 0.15)
 			end
 		end
-	elseif def.cle == "Lauriers" then
+	elseif style == "Lauriers" then
 		-- deux branches de feuilles partent du bas et se rejoignent presque en haut, comme sur une médaille
 		local feuilles: { { p: BasePart, cote: number, k: number } } = {}
 		for _, cote in { -1, 1 } do
@@ -489,7 +490,7 @@ function EffetsVisuels.trainee(cle: any, racine: BasePart): Trainee?
 					* CFrame.new(0, 0.4 * taille, dehors * 0.04)
 			end
 		end
-	elseif def.cle == "Couronne" then
+	elseif style == "Couronne" then
 		-- un disque noir, un cercle de feu et des rayons inégaux qui ondulent
 		local RAYONS, R = 22, 1.35
 		local disque = maillon(Color3.fromRGB(6, 6, 14), Vector3.new(0.1, R * 2, R * 2), Enum.Material.SmoothPlastic, Enum.PartType.Cylinder)
@@ -531,7 +532,7 @@ function EffetsVisuels.trainee(cle: any, racine: BasePart): Trainee?
 				p.CFrame = base * CFrame.Angles(0, 0, k / RAYONS * 2 * math.pi + t * 0.25) * CFrame.new(0, r * 1.12 + long / 2, 0)
 			end
 		end
-	elseif def.cle == "Papillon" then
+	elseif style == "Papillon" then
 		-- quatre ailes en éventail : de longues lames qui se touchent, le bout sombre, et un petit corps
 		local lames: { { p: BasePart, bout: BasePart, cote: number, a: number, l: number, bas: boolean } } = {}
 		local SOMBRE = Color3.fromRGB(34, 14, 60)
@@ -569,7 +570,7 @@ function EffetsVisuels.trainee(cle: any, racine: BasePart): Trainee?
 				x.bout.CFrame = base * CFrame.new(x.cote * l * 0.92, 0, 0)
 			end
 		end
-	elseif def.cle == "Echos" then
+	elseif style == "Echos" then
 		-- quatre silhouettes gardées en réserve : à tour de rôle, elles prennent la pose du joueur
 		ruban(-0.8, 0.9, 0, sequence(c1, c2), 0.45, 0.55)
 		local perso = racine.Parent

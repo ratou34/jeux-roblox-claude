@@ -49,7 +49,7 @@ local function bilanDe(joueur: Player): Bilan
 end
 
 local function recompenser(joueur: Player, eclats: number, texte: string)
-	local gagnes = Profil.gagner(joueur, eclats * Amis.part(joueur), texte, eclats)
+	local gagnes = Profil.gagner(joueur, eclats * Amis.part(joueur) * Economie.partHeure(os.time()), texte, eclats)
 	if Duels.actif(joueur) then
 		Duels.noterGain(joueur, gagnes)
 	else
@@ -690,7 +690,7 @@ function Partie.demarrer()
 			ajusterBots()
 		end,
 		recompenser = function(joueur: Player, eclats: number, texte: string): number
-			return Profil.gagner(joueur, eclats * Amis.part(joueur), texte, eclats)
+			return Profil.gagner(joueur, eclats * Amis.part(joueur) * Economie.partHeure(os.time()), texte, eclats)
 		end,
 	})
 

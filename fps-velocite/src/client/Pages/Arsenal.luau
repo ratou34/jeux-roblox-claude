@@ -92,6 +92,8 @@ function Arsenal.creer(parent: Frame, message: (string, Color3?) -> (), aller: (
 				elseif ProfilLocal.possede(ob.id) then
 					carte:etat("Possédé", UI.BLANC)
 					eus += 1
+				elseif ob.exclusif then
+					carte:etat(if ob.exclusif == "vip" then "VIP" else "Pass premium", UI.GRIS)
 				elseif ob.saison then
 					local actuelle = Saisons.numero(os.time())
 					local quand = Saisons.prochaine(ob.collection or 1, actuelle)

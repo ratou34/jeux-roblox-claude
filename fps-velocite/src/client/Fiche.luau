@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Armes = require(ReplicatedStorage.Shared.Armes)
 local Assembleur = require(ReplicatedStorage.Shared.Assembleur)
 local Economie = require(ReplicatedStorage.Shared.Economie)
+local PassSaison = require(ReplicatedStorage.Shared.PassSaison)
 local Rangs = require(ReplicatedStorage.Shared.Rangs)
 local Saisons = require(ReplicatedStorage.Shared.Saisons)
 local Sons = require(ReplicatedStorage.Shared.Sons)
@@ -53,7 +54,7 @@ function Fiche.creer(parent: Instance, position: UDim2, taille: UDim2, message: 
 
 	-- un achat déjà payé, mais l'objet voulu n'était plus à donner : le joueur en choisit un autre
 	local function aBon(ob: Economie.Objet): boolean
-		return (ProfilLocal.donnees.bons[ob.rarete] or 0) > 0 and not ob.saison
+		return (ProfilLocal.donnees.bons[ob.rarete] or 0) > 0 and Economie.ordinaire(ob)
 	end
 
 	principal = UI.bouton("", UDim2.fromOffset(264, 60), UDim2.new(1, -264, 0, 20), cadre, {
@@ -65,7 +66,13 @@ function Fiche.creer(parent: Instance, position: UDim2, taille: UDim2, message: 
 			end
 			local ob = objet
 			local possede = ob == nil or ProfilLocal.possede(ob.id)
-			if ob and ob.saison and not possede then
+			if ob and ob.exclusif == "pass" and not possede then
+				aller("Pass")
+				return
+			elseif ob and ob.exclusif == "vip" and not possede then
+				aller("Boutique", "VIP")
+				return
+			elseif ob and ob.saison and not possede then
 				return
 			elseif ob and not possede then
 				local bon = aBon(ob)
@@ -165,7 +172,8 @@ function Fiche.creer(parent: Instance, position: UDim2, taille: UDim2, message: 
 				end
 				nom.Text = UI.majuscules(ob.nom)
 				description.Text = ob.description
-				avis.Text = if avecLien then "Disponible aussi dans les coffres" elseif ob.type == "skin" and ob.arme and not Assembleur.skinCharge(ob.arme, ob.cle) then "Aperçu simple : la vraie sculpture arrive avec les fichiers HookshotSkins." else ""
+				local pack = VentesRobux.packAvec(ob.id)
+				avis.Text = if avecLien and pack and not ProfilLocal.aPack(pack) then `Aussi dans les coffres, et dans : {pack.nom}` elseif avecLien then "Disponible aussi dans les coffres" elseif ob.type == "skin" and ob.arme and not Assembleur.skinCharge(ob.arme, ob.cle) then "Aperçu simple : la vraie sculpture arrive avec les fichiers HookshotSkins." else ""
 			else
 				genre.Text = "DE BASE"
 				nom.Text = if base and Armes.liste[base] then "USINE" else "AUCUN"
@@ -179,6 +187,18 @@ function Fiche.creer(parent: Instance, position: UDim2, taille: UDim2, message: 
 				principal:actif(true)
 				principal:couleur(UI.BLANC)
 				principal:texte("ÉQUIPER")
+			elseif ob.exclusif == "pass" then
+				local mois = ob.collection == Saisons.collection(PassSaison.numero(os.time()))
+				principal:actif(mois)
+				principal:couleur(UI.CLAIR)
+				principal:texte(if mois then "VOIR LE PASS" else "PASS DE SAISON")
+				avis.Text = if mois then "Dans le pass premium de cette saison." else "Dans le pass premium d'une autre saison."
+			elseif ob.exclusif == "vip" then
+				local vente = VentesRobux.visible("VIP")
+				principal:actif(vente)
+				principal:couleur(UI.CLAIR)
+				principal:texte("RÉSERVÉ AUX VIP")
+				avis.Text = ""
 			elseif ob.saison then
 				local rang = Rangs.liste[ob.saison].nom
 				principal:actif(false)

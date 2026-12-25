@@ -521,7 +521,7 @@ function Bots.ajouter(duel: PourDuel?): Instance
 	local function courants(genre: string) -- (jamais ceux des saisons : il faut les avoir gagnés)
 		local liste = {}
 		for _, c in Economie.cosmetiques(genre) do
-			if not c.saison then
+			if Economie.ordinaire(c) then
 				table.insert(liste, c)
 			end
 		end

@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Armes = require(ReplicatedStorage.Shared.Armes)
 local Economie = require(ReplicatedStorage.Shared.Economie)
+local PassSaison = require(ReplicatedStorage.Shared.PassSaison)
 local Remotes = require(ReplicatedStorage.Shared.Reseau)
 local Saisons = require(ReplicatedStorage.Shared.Saisons)
 local VentesRobux = require(ReplicatedStorage.Shared.VentesRobux)
@@ -29,16 +30,18 @@ export type Donnees = {
 	reglages: { [string]: any },
 	historique: { Economie.DuelJoue },
 	bons: { [string]: number }, -- objets déjà payés qui restent à choisir, par rareté
+	passes: { [string]: boolean }, -- packs déjà reçus (VentesRobux.PACKS)
+	pass: PassSaison.Etat, -- le pass de saison
 	sauvegarde: boolean,
 	finSaison: Saisons.Fin?, -- la saison précédente vient de se terminer (voir Saison.client.luau)
 }
-export type Reponse = { ok: boolean, message: string?, objet: string?, doublon: number?, garanti: boolean? }
+export type Reponse = { ok: boolean, message: string?, objet: string?, doublon: number?, garanti: boolean?, combien: number? }
 
 local ProfilLocal = {}
 
 ProfilLocal.donnees = {
 	objets = {}, coffres = {}, equipe = {}, stats = {}, garantie = {},
-	cadeauDispo = false, cadeauSerie = 0, commande = {}, defis = {}, defisPris = {}, reglages = {}, historique = {}, bons = {}, sauvegarde = false,
+	cadeauDispo = false, cadeauSerie = 0, commande = {}, defis = {}, defisPris = {}, reglages = {}, historique = {}, bons = {}, passes = {}, pass = {}, sauvegarde = false,
 } :: Donnees
 ProfilLocal.recu = false
 ProfilLocal.recuA = 0 -- quand la dernière copie est arrivée (os.clock)
@@ -115,6 +118,7 @@ Remotes.Profil.OnClientEvent:Connect(function(brut: any)
 	prevenir()
 end)
 joueur:GetAttributeChangedSignal("Eclats"):Connect(prevenir)
+joueur:GetAttributeChangedSignal("VIP"):Connect(prevenir)
 
 function ProfilLocal.eclats(): number
 	local n = joueur:GetAttribute("Eclats")
@@ -142,6 +146,10 @@ function ProfilLocal.totalCoffres(): number
 	return n
 end
 
+function ProfilLocal.aPack(pack: VentesRobux.Pack): boolean
+	return ProfilLocal.donnees.passes[pack.cle] == true or (pack.vip == true and joueur:GetAttribute("VIP") == true)
+end
+
 -- L'emplacement où se range un objet (l'arme, ou le genre de cosmétique)
 function ProfilLocal.emplacement(o: Economie.Objet): string
 	return o.arme or o.type
@@ -157,7 +165,7 @@ end
 -- Le vrai prix en Robux (Roblox peut l'adapter au pays du joueur). Attend la réponse la première fois.
 local prixRobux: { [number]: number } = {}
 local demandes: { [number]: boolean } = {} -- une seule question à la fois par produit
-function ProfilLocal.prixRobux(produit: number): number?
+function ProfilLocal.prixRobux(produit: number, genre: Enum.InfoType): number?
 	if demandes[produit] then
 		repeat
 			task.wait(0.1)
@@ -167,7 +175,7 @@ function ProfilLocal.prixRobux(produit: number): number?
 	if not prixRobux[produit] then
 		demandes[produit] = true
 		local ok, info = pcall(function(): any
-			return MarketplaceService:GetProductInfoAsync(produit, Enum.InfoType.Product)
+			return MarketplaceService:GetProductInfoAsync(produit, genre)
 		end)
 		if ok and typeof(info) == "table" and typeof(info.PriceInRobux) == "number" then
 			prixRobux[produit] = info.PriceInRobux
@@ -191,7 +199,7 @@ function ProfilLocal.ecrirePrix(cle: string, ecrire: (string) -> ())
 	end
 	ecrire(VentesRobux.SIGNE)
 	task.spawn(function()
-		local prix = ProfilLocal.prixRobux(produit)
+		local prix = ProfilLocal.prixRobux(produit, if VentesRobux.pack(cle) then Enum.InfoType.GamePass else Enum.InfoType.Product)
 		if prix then
 			ecrire(`{VentesRobux.SIGNE} {prix}`)
 		end

@@ -229,7 +229,7 @@ function Scores.tableau(parent: Instance): Tableau
 					local cellule = l.cellules[k]
 					cellule.Text = t
 					cellule.TextTransparency = if vivant then 0 else 0.5
-					cellule.TextColor3 = if moi or k == 2 or k == 4 then UI.BLANC elseif k == 1 and not bot and ping > 150 then UI.ROUGE else Color3.fromRGB(206, 209, 214)
+					cellule.TextColor3 = if k == 2 and c:GetAttribute("VIP") then UI.JAUNE elseif moi or k == 2 or k == 4 then UI.BLANC elseif k == 1 and not bot and ping > 150 then UI.ROUGE else Color3.fromRGB(206, 209, 214)
 				end
 			end
 		end,

@@ -73,7 +73,7 @@ for _, coffre in { "Coffre d'arène", "Coffre de la forge", "Coffre du rituel" }
 end
 F.cliquer("ACHETER ×1") F.avancer(0.5)
 F.cliquer("PROFIL") F.avancer(1) photo("10_profil") verifier(contient("STATISTIQUES"), "profil ouvert")
-F.cliquer("RÉGLAGES") F.avancer(1) photo("11_reglages") verifier(contient("VISEUR"), "réglages ouverts")
+F.onglet("Reglages") F.avancer(1) photo("11_reglages") verifier(contient("VISEUR"), "réglages ouverts")
 F.cliquer("Cercle") F.avancer(2)
 F.cliquer("Croix + point") F.avancer(0.3)
 -- les interrupteurs : la zone cliquable est à côté du texte

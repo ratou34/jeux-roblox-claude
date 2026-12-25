@@ -15,6 +15,7 @@ local Economie = require(ReplicatedStorage.Shared.Economie)
 local Folies = require(ReplicatedStorage.Shared.Folies)
 local Modes = require(ReplicatedStorage.Shared.Modes)
 local Parcours = require(ReplicatedStorage.Shared.Parcours)
+local PassSaison = require(ReplicatedStorage.Shared.PassSaison)
 local Rangs = require(ReplicatedStorage.Shared.Rangs)
 local StylesBots = require(ReplicatedStorage.Shared.StylesBots)
 local Titres = require(ReplicatedStorage.Shared.Titres)
@@ -197,7 +198,7 @@ local function carteJoueur(bande: Frame, c: Instance, gauche: boolean, i: number
 		bas = 8
 		UI.texte({ Size = UDim2.new(1, -marge, 0, 24), Position = UDim2.new(0, if gauche then 0 else marge, 0.5, -17), Text = titre.nom, TextSize = 21, TextColor3 = Titres.couleur(titre), TextXAlignment = alignement, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 22 }, boite)
 	end
-	UI.texte({ Size = UDim2.new(1, -marge, 0, 48), Position = UDim2.new(0, if gauche then 0 else marge, 0.5, -46 - bas * 2), Text = Combattants.nom(c), TextSize = if total == 1 then 46 else 36, TextXAlignment = alignement, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 22 }, boite)
+	UI.texte({ Size = UDim2.new(1, -marge, 0, 48), Position = UDim2.new(0, if gauche then 0 else marge, 0.5, -46 - bas * 2), Text = Combattants.nom(c), TextColor3 = if c:GetAttribute("VIP") then UI.JAUNE else UI.BLANC, TextSize = if total == 1 then 46 else 36, TextXAlignment = alignement, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 22 }, boite)
 	local rang = Rangs.de(trophees(c))
 	local blason = RangUI.blason(boite, 40, { Position = UDim2.new(cote, if gauche then -marge + 4 else marge - 4, 0.5, 4 + bas - 2), AnchorPoint = Vector2.new(cote, 0), ZIndex = 22 })
 	blason:montrer(trophees(c))
@@ -361,6 +362,12 @@ local finJauge = UI.jauge(UDim2.new(1, -204, 0, 8), UDim2.fromOffset(180, 132), 
 local finSuivant = UI.texte({ Size = UDim2.new(1, -200, 0, 22), Position = UDim2.fromOffset(180, 148), Font = UI.TEXTE, TextSize = 18, TextColor3 = UI.GRIS }, blocRang)
 UI.filet(UDim2.fromOffset(24, 198), UDim2.new(1, -48, 0, 1), blocRang)
 local finEclats = UI.riche({ Size = UDim2.new(1, -48, 0, 60), Position = UDim2.fromOffset(24, 212), TextSize = 52, TextColor3 = UI.JAUNE }, blocRang)
+-- à droite des Éclats : ce que ce duel rapporte au pass de saison (un clic l'ouvre)
+local finPass = UI.boite({ Name = "Pass", Size = UDim2.new(1, -284, 0, 70), Position = UDim2.fromOffset(260, 206), Visible = false }, blocRang)
+local finPassTitre = UI.texte({ Size = UDim2.new(1, -80, 0, 24), Position = UDim2.fromOffset(0, 2), TextSize = 19 }, finPass)
+local finPassGain = UI.texte({ Size = UDim2.fromOffset(80, 24), Position = UDim2.new(1, 0, 0, 2), AnchorPoint = Vector2.new(1, 0), TextSize = 19, TextColor3 = UI.JAUNE, TextXAlignment = Enum.TextXAlignment.Right }, finPass)
+local finPassJauge = UI.jauge(UDim2.new(1, 0, 0, 6), UDim2.fromOffset(0, 32), finPass, UI.JAUNE)
+local finPassSuite = UI.texte({ Size = UDim2.new(1, 0, 0, 24), Position = UDim2.fromOffset(0, 44), Font = UI.TEXTE, TextSize = 17, TextColor3 = UI.GRIS, TextTruncate = Enum.TextTruncate.AtEnd }, finPass)
 local finSerie = UI.texte({ Size = UDim2.new(1, -48, 0, 26), Position = UDim2.fromOffset(24, 282), Font = UI.TEXTE, TextSize = 20, TextColor3 = UI.GRIS }, blocRang)
 local finCadeaux: { UI.Riche } = {} -- un cadeau par ligne
 for i = 1, 2 do
@@ -501,6 +508,35 @@ end })
 local inviter = UI.bouton("INVITER UN AMI", UDim2.fromOffset(300, 80), UDim2.new(0, 672, 1, -150), racineFin, { taille = 24, icone = "profil", clic = AmiRoblox.ouvrir })
 
 -- il vient de recevoir un coffre (ses premiers duels) : l'ouvrir tout de suite, à la place d'inviter un ami
+UI.zone(finPass, function()
+	quitterFin(function()
+		local f = Etat.commandes.Pass
+		if f and not DuelLocal.enDuel() then
+			f(true)
+		end
+	end)
+end)
+local function montrerPass(p: any)
+	local avant, apres = tonumber(p and p.avant), tonumber(p and p.apres)
+	finPass.Visible = avant ~= nil and apres ~= nil
+	if not avant or not apres then
+		return
+	end
+	local niveauAvant, dansAvant, pourAvant = PassSaison.niveau(avant)
+	local niveau, dans, pour = PassSaison.niveau(apres)
+	finPassTitre.Text = `PASS, niveau {niveau}`
+	finPassGain.Text = `+{apres - avant}`
+	finPassJauge:regler(if niveau == niveauAvant then dansAvant / pourAvant else 0)
+	finPassJauge:regler(dans / pour, 1.3)
+	local d = ProfilLocal.donnees.pass
+	local n, cadeau = PassSaison.prochaine(d, niveau)
+	local quoi = if cadeau then PassSaison.texte(cadeau) else nil
+	finPassSuite.TextColor3 = if niveau > niveauAvant then UI.JAUNE else UI.GRIS
+	finPassSuite.Text = if niveau > niveauAvant and PassSaison.aPrendre({ numero = d.numero, points = apres, gratuit = d.gratuit, payant = d.payant, premium = d.premium }) > 0 then "Niveau gagné : ta récompense t'attend"
+		elseif n and quoi then `Niveau {n} : {quoi}`
+		else ""
+end
+
 local ouvrirCoffre = UI.bouton("OUVRIR MON COFFRE", UDim2.fromOffset(300, 80), UDim2.new(0, 672, 1, -150), racineFin, { taille = 24, icone = "coffres", clic = function()
 	quitterFin(function()
 		local f = Etat.commandes.Coffres
@@ -691,6 +727,7 @@ local function montrerFin(r: any)
 		inviter.objet.Visible = false
 	end
 	montrerVisee(r.visee)
+	montrerPass(r.pass)
 	UI.vider(lignes)
 	table.clear(bulles)
 	local ordre: { any } = {}

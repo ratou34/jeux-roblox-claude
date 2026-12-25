@@ -6,6 +6,7 @@
 
 local RunService = game:GetService("RunService")
 
+local Economie = require(game:GetService("ReplicatedStorage").Shared.Economie)
 local Lieux = require(game:GetService("ReplicatedStorage").Shared.Lieux)
 local EffetsSkins = require(script.Parent.EffetsSkins)
 local Papillon = require(script.Parent.Papillon)
@@ -100,7 +101,7 @@ local function parmi(liste: { Color3 }): Color3
 	return liste[math.random(1, #liste)]
 end
 
-local EFFETS: { [string]: (perso: Model?, centre: Vector3, pieds: Vector3) -> () } = {}
+local EFFETS: { [string]: (perso: Model?, centre: Vector3, pieds: Vector3, couleur: Color3?) -> () } = {}
 
 function EFFETS.Confettis(_perso, centre)
 	local C = { rgb(255, 80, 110), rgb(255, 205, 60), rgb(80, 220, 120), rgb(70, 170, 255), rgb(200, 90, 255), BLANC }
@@ -164,8 +165,8 @@ function EFFETS.Pixels(perso, centre)
 	end
 end
 
-function EFFETS.Foudre(perso, centre, pieds)
-	local C = rgb(120, 190, 255)
+function EFFETS.Foudre(perso, centre, pieds, couleur)
+	local C = couleur or rgb(120, 190, 255)
 	local ciel = pieds + Vector3.new(o.hasard(-6, 6), 70, o.hasard(-6, 6))
 	for brin = 1, 3 do
 		local precedent = ciel
@@ -811,9 +812,10 @@ function Eliminations.jouer(effet: any, skin: string?, perso: Model?, position: 
 	parametres.FilterDescendantsInstances = Lieux.solides()
 	local sol = workspace:Raycast(centre, Vector3.new(0, -6, 0), parametres)
 	local pieds = if sol then sol.Position else centre - Vector3.new(0, 3, 0)
-	local f = if typeof(effet) == "string" then EFFETS[effet] else nil
+	local def = Economie.cosmetique("elim", effet)
+	local f = if typeof(effet) == "string" then EFFETS[if def then def.modele or effet else effet] else nil
 	if f then
-		f(perso, centre, pieds)
+		f(perso, centre, pieds, if def and def.modele then def.couleur else nil)
 		return
 	end
 	EffetsSkins.eliminer(skin, centre)

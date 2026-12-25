@@ -148,7 +148,7 @@ end
 -- placer les boutons soi-même
 do
 	local Reglages = F.requerirClient(F.client.Reglages)
-	lever(poser("Menu")) F.avancer(1) F.cliquer("RÉGLAGES") F.avancer(0.5) photo("reglages") F.cliquer("PLACER") F.avancer(0.3)
+	lever(poser("Menu")) F.avancer(1) F.onglet("Reglages") F.avancer(0.5) photo("reglages") F.cliquer("PLACER") F.avancer(0.3)
 	verifier(gui.Enabled and gui.HookshotSaut.Visible, "PLACER montre tous les boutons, même le saut") photo("placer")
 	local b = gui.HookshotTir
 	local x0, y0, t0 = b.Position.X.Offset, b.Position.Y.Offset, b.Size.X.Offset
@@ -177,7 +177,7 @@ F.touche("ButtonStart") F.avancer(0.5) F.touche("ButtonR1") F.avancer(0.5)
 verifier(table.concat(F.textes(), "|"):find("COLLECTION", 1, true) ~= nil, "manette : R1 passe à l'arsenal")
 F.touche("ButtonL1") F.avancer(0.3)
 if F.taille.Y < 501 then F.taille = roblox.Vector2.new(1180, 820) end -- (la liste des touches n'est montrée que sur un grand écran)
-F.cliquer("RÉGLAGES") F.avancer(0.5) local r = table.concat(F.textes(), "|")
+F.onglet("Reglages") F.avancer(0.5) local r = table.concat(F.textes(), "|")
 verifier(r:find("Croix gauche", 1, true) ~= nil and r:find("Clic gauche", 1, true) == nil, "réglages : les boutons de la manette") photo("reglages_manette")
 F.signalDe(uis, "LastInputTypeChanged"):tirer(E.UserInputType.Touch) F.avancer(0.5) r = table.concat(F.textes(), "|")
 verifier(r:find("GLISSE", 1, true) ~= nil and r:find("Croix gauche", 1, true) == nil, "réglages : les boutons du téléphone") photo("reglages_tactile")

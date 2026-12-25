@@ -12,6 +12,7 @@ local Assembleur = require(ReplicatedStorage.Shared.Assembleur)
 local Economie = require(ReplicatedStorage.Shared.Economie)
 local Folies = require(ReplicatedStorage.Shared.Folies)
 local Modes = require(ReplicatedStorage.Shared.Modes)
+local PassSaison = require(ReplicatedStorage.Shared.PassSaison)
 local Parcours = require(ReplicatedStorage.Shared.Parcours)
 local Rangs = require(ReplicatedStorage.Shared.Rangs)
 local Remotes = require(ReplicatedStorage.Shared.Reseau)
@@ -21,6 +22,7 @@ local Cartes = require(script.Parent.Parent.CartesUI)
 local DuelLocal = require(script.Parent.Parent.DuelLocal)
 local Etat = require(script.Parent.Parent.Etat)
 local ForgeLocal = require(script.Parent.Parent.ForgeLocal)
+local HeureDoree = require(script.Parent.Parent.HeureDoree)
 local ProfilLocal = require(script.Parent.Parent.ProfilLocal)
 local Icones = require(script.Parent.Parent.Icones)
 local Invitation = require(script.Parent.Parent.Invitation)
@@ -212,6 +214,43 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 	end, function(oui: boolean)
 		UI.anim(forge, 0.12, { BackgroundColor3 = if oui then UI.LIGNE else UI.PANNEAU })
 	end)
+	-- juste dessous : le pass de saison, et l'heure dorée (maintenant, ou la prochaine)
+	local pass = UI.panneau({ Name = "Pass", Size = UDim2.fromOffset(500, 62) }, cadre)
+	local passTrait = UI.contour(pass, UI.JAUNE, 1, 2)
+	Icones.creer(pass, "medaille", 34, UI.JAUNE, { Position = UDim2.fromOffset(18, 14) })
+	local passTitre = UI.texte({ Size = UDim2.new(1, -230, 0, 24), Position = UDim2.fromOffset(68, 9), TextSize = 19, TextTruncate = Enum.TextTruncate.AtEnd }, pass)
+	local passJauge = UI.jauge(UDim2.new(1, -236, 0, 6), UDim2.fromOffset(68, 42), pass, UI.JAUNE)
+	local passAction = UI.texte({ Size = UDim2.new(0, 150, 1, 0), Position = UDim2.new(1, -16, 0, 0), AnchorPoint = Vector2.new(1, 0), TextSize = 19, TextXAlignment = Enum.TextXAlignment.Right }, pass)
+	UI.zone(pass, function()
+		local f = Etat.commandes.Pass
+		if f then
+			f(true)
+		end
+	end, function(oui)
+		UI.anim(pass, 0.12, { BackgroundColor3 = if oui then UI.LIGNE else UI.PANNEAU })
+	end)
+	local heure = UI.ombre(UI.texte({ Name = "Heure", Size = UDim2.fromOffset(500, 24), TextSize = 17, TextXAlignment = Enum.TextXAlignment.Center }, cadre))
+	local function majPass()
+		local p = ProfilLocal.donnees.pass
+		local niveau, dans, pour = PassSaison.niveau(p.points or 0)
+		local attente = PassSaison.aPrendre(p)
+		passTitre.Text = `Pass de saison, niveau {niveau}`
+		passJauge:regler(dans / pour, 0.3)
+		passAction.Text = if attente > 0 then "RÉCUPÉRER" else `{dans} / {pour}`
+		passAction.TextColor3 = if attente > 0 then UI.JAUNE else UI.GRIS
+		passTrait.Transparency = if attente > 0 then 0.3 else 1
+		local t, maintenant = HeureDoree.texte()
+		heure.Text, heure.TextColor3 = t, if maintenant then UI.JAUNE else UI.GRIS
+		-- (la forge n'est pas toujours là : le pass prend sa place)
+		local petit = UI.telephone()
+		local x, y, l = if petit then 514 else 570, if petit then 74 else 84, if petit then 414 else 500
+		if forge.Visible then
+			y += 76
+		end
+		pass.Position, pass.Size = UDim2.fromOffset(x, y), UDim2.fromOffset(l, 62)
+		heure.Position, heure.Size = UDim2.fromOffset(x, y + 70), UDim2.fromOffset(l, 24)
+	end
+
 	local forgeMontree = ""
 	local function majForge()
 		local etat, objet = ForgeLocal.etat()
@@ -418,7 +457,8 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 	UI.liste(listeJoueurs, false, 12)
 	local personne = UI.texte({ Size = UDim2.new(1, 0, 0, 60), Text = "Personne d'autre ici pour l'instant. Invite un ami dans le jeu, ou lance un duel contre un bot.", Font = UI.TEXTE, TextSize = 20, TextColor3 = UI.GRIS, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top }, vues.Joueurs)
 	local boutonInviter = UI.bouton("INVITER UN AMI", UDim2.fromOffset(260, 56), UDim2.fromOffset(0, 72), vues.Joueurs, { plein = true, couleur = UI.ACCENT, taille = 20, icone = "profil", clic = Invitation.ouvrir })
-	local bonusAmis = UI.texte({ Size = UDim2.fromOffset(420, 56), Position = UDim2.fromOffset(280, 72), Text = `+{BONUS} % d'Éclats tant que vous jouez ensemble`, TextSize = 19, TextColor3 = UI.JAUNE }, vues.Joueurs)
+	local bonusAmis = UI.texte({ Size = UDim2.fromOffset(520, 26), Position = UDim2.fromOffset(280, 72), Text = `+{BONUS} % d'Éclats tant que vous jouez ensemble`, TextSize = 19, TextColor3 = UI.JAUNE }, vues.Joueurs)
+	local bonusParrain = UI.texte({ Size = UDim2.fromOffset(520, 26), Position = UDim2.fromOffset(280, 102), Text = `+{Economie.PARRAIN.eclats} {Economie.MONNAIE} et un coffre quand il finit son premier duel`, TextSize = 19, TextColor3 = UI.JAUNE }, vues.Joueurs)
 	local function majJoueurs()
 		UI.vider(listeJoueurs)
 		local n = 0
@@ -450,6 +490,7 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 		personne.Visible = n == 0
 		boutonInviter.objet.Visible = n == 0 and Invitation.possible
 		bonusAmis.Visible = boutonInviter.objet.Visible
+		bonusParrain.Visible = bonusAmis.Visible
 		if n > 0 and n < 5 and Invitation.possible then -- après les joueurs présents, la place d'un ami
 			local c = UI.panneau({ Size = UDim2.fromOffset(204, 204), LayoutOrder = 1 }, listeJoueurs)
 			UI.texte({ Size = UDim2.new(1, -24, 0, 70), Position = UDim2.fromOffset(12, 12), Text = if joueur:GetAttribute("Amis") then `Un ami est là : +{BONUS} % d'Éclats en jouant !` else `Invite un ami : +{BONUS} % d'Éclats tant que vous êtes ensemble.`, Font = UI.TEXTE, TextSize = 17, TextColor3 = if joueur:GetAttribute("Amis") then UI.JAUNE else UI.GRIS, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top }, c)
@@ -681,6 +722,7 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 				else `{Economie.COUPE.SUIVANTES} {Economie.SYMBOLE}`)
 		end
 		majForge()
+		majPass()
 		local folie = Folies.duJour(os.time())
 		if folie.id ~= folieMontree then
 			folieMontree = folie.id
