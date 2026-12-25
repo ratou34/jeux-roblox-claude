@@ -297,6 +297,16 @@
   sur 16 parties, 3 ratées avec la version de 10 h 23, 1 avec la nouvelle. À surveiller en vrai : un bot qui passe à travers un mur sur Temple.
   Fichier final envoyé. **Arrêt demandé par le propriétaire** : réveil automatique supprimé.
 
+### Nuit du 25 décembre (priorité donnée par le propriétaire : jouer au téléphone)
+
+- **Premier duel** (`PremierDuel.client.luau`) : à sa première arrivée, un joueur se voit proposer son duel, qui part tout seul en 6 s, sans
+  recherche, contre un bot facile, dans une arène simple. Test `premier_duel.luau`.
+- **Mouvements au doigt** : bouton SAUT à nous (gardé, il enchaîne), glissade d'un petit appui, tous les boutons tournent la vue, joystick à fond dès
+  la moitié, grappin qui accroche en hauteur, murs et rebords plus tolérants, virages rapides, nom des boutons pour les débutants, astuces du téléphone.
+  Dans le simulateur, un grappin lancé en regardant droit devant monte de 6 à 11 studs au lieu de 3 à 5. Test `mouvement_doigt.luau`, et `tactile.luau` complété.
+  Vérification complète : 101 bons sur 102 ; le raté (un script qui attendait pour rien) est corrigé, et les 4 tests concernés sont rejoués, tous bons.
+  À confirmer avec un vrai téléphone : le réglage des gestes ne se juge que sous le pouce.
+
 ## Problèmes connus
 
 - Rien n'a été essayé dans le vrai Roblox Studio pendant cette session.

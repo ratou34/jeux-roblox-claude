@@ -50,10 +50,16 @@ L'aide à l'écran (touche H) affiche toujours les bonnes lettres pour ton clavi
 Manette : A saut, B glissade, X dash, Y grappin, L3 sprint, gâchettes tir / visée, R1/L1 armes,
 croix gauche recharge, Select scores, Start menu (L1 et R1 changent d'onglet, B referme). Sur mobile, tous
 les boutons sont à l'écran autour du saut : tir (à droite et à gauche), visée, dash, grappin, glissade, recharge,
-menu et scores, et une case par arme en bas ; le doigt posé sur le tir, la visée ou le grappin tourne aussi la vue.
+menu et scores, et une case par arme en bas ; le doigt posé sur n'importe quel bouton d'action tourne aussi la vue.
 
 **Sur téléphone et tablette** (Réglages, TÉLÉPHONE ET TABLETTE) :
 
+- **Mouvements au pouce** (`Config.MOUVEMENT.DOIGT_…`, rien ne va plus vite que sur ordinateur) : le bouton SAUT est à nous et
+  enchaîne les sauts si on le garde ; un petit appui sur GLISSE fait toute la glissade ; on court à fond avec le joystick à moitié
+  poussé ; le grappin accroche le mur d'en face en hauteur, et trouve un mur même en visant le sol ou le vide ; les murs, les
+  rebords et les sauts pardonnent plus.
+- **Virages rapides** : un geste vif tourne la vue plus loin (jamais en visant). Réglable.
+- Le nom des boutons est écrit dessus pendant les trois premiers duels.
 - **PLACER** : chaque bouton se déplace et change de taille, même celui du saut ; tout est sauvegardé.
 - **Tir automatique** (bouton AUTO, éteint au départ) : l'arme tire dès qu'un ennemi est près du viseur, reprend sans attendre
   s'il en sort un instant, et se recharge quand il n'y a personne. La vue accompagne doucement l'ennemi visé (`TirAuto.luau`).

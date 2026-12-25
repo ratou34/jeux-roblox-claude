@@ -56,24 +56,28 @@ local function occupe(): boolean
 	return DuelLocal.enDuel() or DuelLocal.recherche ~= nil or Etat.entrainement ~= nil or not Etat.menuPrincipal
 end
 
-while joueur:GetAttribute("Charge") ~= true do
-	joueur:GetAttributeChangedSignal("Charge"):Wait()
-end
-if not nouveau() or occupe() then
-	return
-end
-gui.Enabled = true
-Sons.jouer("serie", { groupe = "Interface", volume = 0.6 })
-local debut = os.clock()
-while gui.Enabled do
-	local reste = DUREE - (os.clock() - debut)
-	if occupe() then
-		fermer() -- (un défi accepté, par exemple)
-	elseif reste <= 0 then
-		partir()
-	else
-		compte.Text = `Départ dans {math.ceil(reste)}`
-		jauge:regler(1 - reste / DUREE)
-		task.wait(0.05)
+local function proposer()
+	if not nouveau() or occupe() then
+		return
 	end
+	gui.Enabled = true
+	Sons.jouer("serie", { groupe = "Interface", volume = 0.6 })
+	local debut = os.clock()
+	while gui.Enabled do
+		local reste = DUREE - (os.clock() - debut)
+		if occupe() then
+			fermer() -- (un défi accepté, par exemple)
+		elseif reste <= 0 then
+			partir()
+		else
+			compte.Text = `Départ dans {math.ceil(reste)}`
+			jauge:regler(1 - reste / DUREE)
+			task.wait(0.05)
+		end
+	end
+end
+if joueur:GetAttribute("Charge") == true then
+	proposer()
+else
+	joueur:GetAttributeChangedSignal("Charge"):Once(proposer)
 end
