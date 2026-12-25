@@ -54,7 +54,7 @@ local ASTUCES = {
 	"Les éliminations sans toucher le sol comptent pour un défi du jour.",
 	"Les auras s'effacent quand tu vises, pour ne jamais te gêner.",
 }
-if mobile then -- (téléphone, tablette : pas de touches)
+if game:GetService("UserInputService").TouchEnabled and not game:GetService("UserInputService").KeyboardEnabled then -- (téléphone, tablette : pas de touches)
 	ASTUCES[2] = "En 2V2, montre un ennemi à ton coéquipier avec le bouton MONTRER : même un bot t'écoute."
 	ASTUCES[11] = "Garde le bouton de saut enfoncé pour enchaîner les sauts sans perdre ta vitesse."
 	table.insert(ASTUCES, 1, "Garde le doigt posé après avoir sauté ou dashé : il tourne aussi la vue.")
