@@ -47,6 +47,8 @@ function Faux.creer(chemin)
 		local r = table.pack(coroutine.resume(fil, ...))
 		if not r[1] then noter(r[2], fil) end
 	end
+	local numero = 0
+	local function suivant() numero += 1 return numero end
 	local function lancer(f, ...)
 		local fil = if type(f) == "thread" then f else coroutine.create(f)
 		reprendre(fil, ...)
@@ -54,11 +56,11 @@ function Faux.creer(chemin)
 	end
 	local task = {
 		spawn = lancer,
-		defer = function(f, ...) local a = table.pack(...) table.insert(file, { a = F.horloge, f = function() lancer(f, table.unpack(a, 1, a.n)) end }) end,
-		delay = function(d, f, ...) local a = table.pack(...) table.insert(file, { a = F.horloge + (d or 0), f = function() lancer(f, table.unpack(a, 1, a.n)) end }) end,
+		defer = function(f, ...) local a = table.pack(...) table.insert(file, { n = suivant(), a = F.horloge, f = function() lancer(f, table.unpack(a, 1, a.n)) end }) end,
+		delay = function(d, f, ...) local a = table.pack(...) table.insert(file, { n = suivant(), a = F.horloge + (d or 0), f = function() lancer(f, table.unpack(a, 1, a.n)) end }) end,
 		wait = function(d)
 			local fil, debut = coroutine.running(), F.horloge
-			table.insert(file, { a = F.horloge + math.max(d or 0, 1 / 60), fil = fil, f = function() reprendre(fil, F.horloge - debut) end })
+			table.insert(file, { n = suivant(), a = F.horloge + math.max(d or 0, 1 / 60), fil = fil, f = function() reprendre(fil, F.horloge - debut) end })
 			return coroutine.yield()
 		end,
 		cancel = function() end,
@@ -801,7 +803,7 @@ function Faux.creer(chemin)
 				local prets = {}
 				for i = #file, 1, -1 do if file[i].a <= F.horloge then table.insert(prets, 1, table.remove(file, i)) end end
 				if #prets == 0 then break end
-				table.sort(prets, function(a, b) return a.a < b.a end)
+				table.sort(prets, function(a, b) return if a.a ~= b.a then a.a < b.a else a.n < b.n end) -- (au même instant : dans l'ordre où c'est parti)
 				for _, p in prets do p.f() end
 			end
 			for i = #F.tweens, 1, -1 do

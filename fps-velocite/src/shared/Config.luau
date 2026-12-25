@@ -223,6 +223,14 @@ Config.ROBUX = {
 	} :: { [string]: number },
 }
 
+-- Le rappel « ton skin est prêt » le lendemain (server/Rappels.luau). MESSAGE : l'« Asset ID » du texte créé sur le site de
+-- Roblox (Engagement > Notifications) ; vide : éteint. SECRET : le nom donné à la clé dans la page « Secrets » du jeu.
+Config.RAPPELS = {
+	MESSAGE = "",
+	SECRET = "API_KEY",
+	DANS = 22 * 3600, -- secondes après la commande : à l'heure où il joue d'habitude, jamais en pleine nuit
+}
+
 Config.SONS = {
 	-- true : les sons de la bibliothèque professionnelle de Roblox (src/shared/SonsPro.luau).
 	-- false : l'ancien fichier sons/HookshotAudio.ogg.

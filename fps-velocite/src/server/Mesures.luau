@@ -50,6 +50,13 @@ local function noter(joueur: Player, nom: string, valeur: number)
 	end
 end
 
+-- Un chiffre sur n'importe quel joueur (il revient, la forge…)
+function Mesures.compter(joueur: Player, nom: string, valeur: number)
+	envoyer(function()
+		AnalyticsService:LogCustomEvent(joueur, nom, valeur)
+	end)
+end
+
 -- Son tout premier choix : un duel (et lequel), la grande arène, l'entraînement ? (l'étape 3 de l'entonnoir les mélange)
 local choisi: { [Player]: boolean } = {}
 function Mesures.choix(joueur: Player, quoi: string)

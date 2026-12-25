@@ -83,6 +83,13 @@ local vueCachee = false -- l'arme est cachée (lunette)
 local outilCache: Instance? = nil -- notre arme « troisième personne » et ses pièces
 local piecesOutil: { BasePart } = {}
 local prochainRecensement = 0
+local suiviOutil: RBXScriptConnection? = nil -- ses pièces arrivent du serveur une par une : chacune est cachée dès son arrivée
+local function cacherPiece(o: Instance)
+	if o:IsA("BasePart") then
+		table.insert(piecesOutil, o)
+		o.LocalTransparencyModifier = 1
+	end
+end
 local reculVoulu = Vector2.zero -- le recul de la caméra court après cette valeur, qui revient à zéro
 local chaleur = 0 -- dispersion ajoutée par les tirs qui s'enchaînent (degrés)
 local tirsDeSuite = 0
@@ -226,7 +233,7 @@ local function construireVue(nom: string)
 		lumiere.Shadows = false
 		lumiere.Parent = attache
 	end
-	modele.Parent = camera
+	-- (elle n'apparaît à l'écran qu'une fois à sa place : voir « animer »)
 	local fixes: { BasePart } = {}
 	local verres: { { part: BasePart, normal: number } } = {}
 	for _, part in modele:GetDescendants() do
@@ -788,14 +795,17 @@ local function animer(dt: number)
 	-- Le moteur remet la transparence à zéro à chaque image à la première personne : on la garde cachée.
 	local outil = perso and perso:FindFirstChild("ArmeVisible")
 	if outil ~= outilCache or t > prochainRecensement then
+		if outil ~= outilCache and suiviOutil then
+			suiviOutil:Disconnect()
+			suiviOutil = nil
+		end
 		outilCache = outil
 		prochainRecensement = t + 1
 		table.clear(piecesOutil)
 		if outil then
+			suiviOutil = suiviOutil or outil.DescendantAdded:Connect(cacherPiece)
 			for _, part in outil:GetDescendants() do
-				if part:IsA("BasePart") then
-					table.insert(piecesOutil, part)
-				end
+				cacherPiece(part)
 			end
 		end
 	end

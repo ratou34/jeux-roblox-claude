@@ -29,9 +29,11 @@ local DuelLocal = require(Client.DuelLocal)
 local Eclairage = require(Client.Eclairage)
 local Entrees = require(Client.Entrees)
 local Etat = require(Client.Etat)
+local ForgeLocal = require(Client.ForgeLocal)
 local Icones = require(Client.Icones)
 local Manette = require(Client.Manette)
 local Nouveautes = require(Client.Nouveautes)
+local ProfilLocal = require(Client.ProfilLocal)
 local RangUI = require(Client.RangUI)
 local Scores = require(Client.Scores)
 local Survol = require(Client.Survol)
@@ -398,10 +400,76 @@ local function montrerVisee(v: any)
 	viseeValeurs[2].Text = if moyenne then `{pourcent(moyenne)} %` else "—"
 end
 
+-- dessous encore : la forge (choisir le skin à retrouver demain, ou voir où il en est)
+local blocForge = UI.panneau({ Name = "Forge", Size = UDim2.new(0.58, -120, 0, 118), Visible = false }, racineFin)
+local forgeTitre = UI.texte({ Size = UDim2.fromOffset(190, 28), Position = UDim2.fromOffset(18, 14), TextSize = 22 }, blocForge)
+local forgeSous = UI.texte({ Size = UDim2.fromOffset(180, 64), Position = UDim2.fromOffset(18, 44), Font = UI.TEXTE, TextSize = 16, TextColor3 = UI.GRIS, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top }, blocForge)
+local forgePlace = UI.boite({ Size = UDim2.new(1, -218, 1, -16), Position = UDim2.fromOffset(210, 8) }, blocForge)
+local forgeMontree = ""
+local function majForge()
+	local etat, objet = ForgeLocal.etat()
+	local choix: { Economie.Objet } = if etat == "libre" then ForgeLocal.choix() else {}
+	local montree = etat .. (if objet then objet.id else "") .. (if choix[1] then choix[1].id else "")
+	if montree == forgeMontree and #forgePlace:GetChildren() > 0 then
+		if objet and etat == "travaille" then
+			forgeSous.Text = ForgeLocal.attente()
+		end
+		return
+	end
+	forgeMontree = montree
+	UI.vider(forgePlace)
+	forgeTitre.Text = if objet then objet.nom else "CHOISIS TON SKIN"
+	forgeTitre.TextColor3 = if etat == "travaille" then UI.BLANC else UI.JAUNE
+	forgeSous.Text = if etat == "prete" then "Il est prêt ! Passe au menu pour le prendre." elseif objet then ForgeLocal.attente() else ForgeLocal.regle()
+	for i, o in choix do
+		local c = UI.cadre({ Size = UDim2.new(1 / #choix, -8, 1, 0), Position = UDim2.fromScale((i - 1) / #choix, 0), BackgroundColor3 = UI.CLAIR, ClipsDescendants = true }, forgePlace)
+		UI.arrondi(c)
+		Vignettes.image(UI.boite({ Size = UDim2.new(1, -8, 1, -28), Position = UDim2.fromOffset(4, 2) }, c), o)
+		UI.cadre({ Size = UDim2.new(1, 0, 0, 3), Position = UDim2.new(0, 0, 1, -3), BackgroundColor3 = Economie.rarete(o.rarete).couleur }, c)
+		UI.texte({ Size = UDim2.new(1, -12, 0, 22), Position = UDim2.new(0, 6, 1, -28), Text = o.nom, TextSize = 16, TextXAlignment = CENTRE, TextTruncate = Enum.TextTruncate.AtEnd }, c)
+		UI.zone(c, function()
+			local r = ForgeLocal.commander(o)
+			if r.ok then
+				Sons.jouer("serie", { groupe = "Interface" })
+			else
+				forgeSous.Text = r.message or "Le serveur ne répond pas, réessaie."
+			end
+		end, function(oui: boolean)
+			c.BackgroundColor3 = if oui then UI.LIGNE else UI.CLAIR
+		end)
+	end
+	if objet then
+		Vignettes.image(UI.boite({ Size = UDim2.new(0.5, 0, 1, 0) }, forgePlace), objet)
+		-- et demain, il n'y a pas que lui
+		local _, cadeau = ForgeLocal.cadeau(if ProfilLocal.donnees.cadeauDispo then 1 else 0)
+		UI.texte({ Size = UDim2.new(0.5, -16, 0, 22), Position = UDim2.new(0.5, 16, 0, 22), Text = "Et demain, ton cadeau", Font = UI.TEXTE, TextSize = 16, TextColor3 = UI.GRIS }, forgePlace)
+		UI.riche({ Size = UDim2.new(0.5, -16, 0, 26), Position = UDim2.new(0.5, 16, 0, 48), Text = ForgeLocal.texteCadeau(cadeau), TextSize = 18, TextColor3 = UI.JAUNE }, forgePlace)
+	end
+end
+ProfilLocal.surChangement(function()
+	if blocForge.Visible then
+		majForge()
+	end
+end)
+
 local function fermerFin()
 	Etat.resultatOuvert = false
 	ecranFin.Enabled = false
 	Etat.menuOuvert = Etat.pageOuverte or Etat.bilanOuvert
+end
+-- Un bouton de l'écran de fin : il reste devant jusqu'à ce que le joueur soit sorti de l'arène, on ne la revoit jamais vide
+local enSortie = false
+local function quitterFin(ensuite: (() -> ())?)
+	if enSortie then
+		return
+	end
+	enSortie = true
+	DuelLocal.sortir(2)
+	enSortie = false
+	fermerFin()
+	if ensuite then
+		ensuite()
+	end
 end
 local revancheTexte = UI.texte({ Size = UDim2.new(1, -160, 0, 30), Position = UDim2.new(0, 82, 1, -192), TextSize = 24, TextColor3 = UI.JAUNE }, racineFin)
 local revancheOfferte = false
@@ -413,19 +481,20 @@ revanche = UI.bouton("REVANCHE", UDim2.fromOffset(340, 80), UDim2.new(0, 80, 1, 
 end })
 local finCoupe = false -- le duel qui vient de finir était un tour de la Coupe
 local rejouer = UI.bouton("REJOUER", UDim2.fromOffset(340, 80), UDim2.new(0, 80, 1, -150), racineFin, { plein = true, taille = 36, icone = "recharge", clic = function()
-	fermerFin()
-	if finCoupe then
-		DuelLocal.coupe(DuelLocal.dernier)
-	else
-		DuelLocal.chercher(DuelLocal.dernier)
-	end
+	quitterFin(function()
+		if finCoupe then
+			DuelLocal.coupe(DuelLocal.dernier)
+		else
+			DuelLocal.chercher(DuelLocal.dernier)
+		end
+	end)
 end })
 local retourMenu = UI.bouton("MENU", UDim2.fromOffset(220, 80), UDim2.new(0, 436, 1, -150), racineFin, { taille = 28, icone = "menu", clic = function()
-	fermerFin()
 	if revancheOfferte then
 		revancheOfferte = false
 		Remotes.Duel:FireServer("revanche", false)
 	end
+	quitterFin()
 end })
 
 -- seul sur le serveur, contre des bots : c'est le moment de proposer un vrai adversaire
@@ -433,15 +502,12 @@ local inviter = UI.bouton("INVITER UN AMI", UDim2.fromOffset(300, 80), UDim2.new
 
 -- il vient de recevoir un coffre (ses premiers duels) : l'ouvrir tout de suite, à la place d'inviter un ami
 local ouvrirCoffre = UI.bouton("OUVRIR MON COFFRE", UDim2.fromOffset(300, 80), UDim2.new(0, 672, 1, -150), racineFin, { taille = 24, icone = "coffres", clic = function()
-	fermerFin()
-	local fin = os.clock() + 8 -- (on sort à peine du duel : le menu arrive dès que le serveur a rangé l'arène)
-	while DuelLocal.enDuel() and os.clock() < fin do
-		task.wait(0.1)
-	end
-	local f = Etat.commandes.Coffres
-	if f and not DuelLocal.enDuel() then
-		f(true)
-	end
+	quitterFin(function()
+		local f = Etat.commandes.Coffres
+		if f and not DuelLocal.enDuel() then
+			f(true)
+		end
+	end)
 end })
 
 -- en bas à droite : dire quelque chose de gentil ; la phrase s'affiche sous le nom, chez tout le monde
@@ -532,8 +598,9 @@ local function enchainer()
 	while mienne == enchaine and ecranFin.Enabled do
 		local reste = ENCHAINER - (os.clock() - debut)
 		if reste <= 0 then
-			fermerFin()
-			DuelLocal.chercher("1V1")
+			quitterFin(function()
+				DuelLocal.chercher("1V1")
+			end)
 			return
 		end
 		rejouer:texte(`DUEL SUIVANT  {math.ceil(reste)}`)
@@ -638,6 +705,12 @@ local function montrerFin(r: any)
 		return a.elims > b.elims
 	end)
 	blocVisee.Position = UDim2.new(0.42, 40, 0, tableau.Position.Y.Offset + 34 + #ordre * 62 + 18 + 14) -- juste sous le tableau
+	-- (à quatre joueurs, il n'y a plus la place)
+	blocForge.Position = blocVisee.Position + UDim2.fromOffset(0, 102)
+	blocForge.Visible = #ordre <= 2 and coupe == nil and ForgeLocal.etat() ~= "rien"
+	if blocForge.Visible then
+		majForge()
+	end
 	for i, l in ordre do
 		local allie = l.equipe == r.equipe
 		local h = 62

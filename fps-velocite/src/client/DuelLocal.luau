@@ -37,17 +37,24 @@ function DuelLocal.enRoute(): boolean
 	return DuelLocal.recherche ~= nil and DuelLocal.voyage == "depart"
 end
 
+-- Le duel est fini : on demande à sortir de l'arène tout de suite, et on attend d'être dehors (jamais longtemps)
+function DuelLocal.sortir(duree: number)
+	if DuelLocal.enDuel() then
+		Remotes.Duel:FireServer("sortir")
+	end
+	local fin = os.clock() + duree
+	while DuelLocal.enDuel() and os.clock() < fin do
+		task.wait()
+	end
+end
+
 function DuelLocal.chercher(mode: string)
 	if DuelLocal.enRoute() then
 		return
 	end
 	DuelLocal.recherche, DuelLocal.dernier, DuelLocal.depuis, DuelLocal.voyage = mode, mode, os.clock(), ""
 	prevenir()
-	-- on sort à peine d'un duel : le serveur range encore l'arène
-	local fin = os.clock() + 8
-	while DuelLocal.enDuel() and os.clock() < fin do
-		task.wait(0.1)
-	end
+	DuelLocal.sortir(8)
 	if DuelLocal.recherche == mode then
 		Remotes.Duel:FireServer("chercher", mode, DuelLocal.arene, DuelLocal.arme)
 	end
@@ -70,10 +77,7 @@ function DuelLocal.coupe(mode: string)
 	end
 	DuelLocal.recherche, DuelLocal.dernier = nil, mode
 	prevenir()
-	local fin = os.clock() + 8
-	while DuelLocal.enDuel() and os.clock() < fin do
-		task.wait(0.1)
-	end
+	DuelLocal.sortir(8)
 	Remotes.Duel:FireServer("coupe", mode)
 end
 

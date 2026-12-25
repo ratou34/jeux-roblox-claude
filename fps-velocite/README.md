@@ -348,6 +348,33 @@ un bot presque normal. Après la dernière marche (ou 20 duels), ce sont les due
 - **Trois cadeaux** (`Economie.DEBUTS`) : 200 Éclats, un coffre d'arène, un coffre de la forge, même en cas de défaite.
 - **Le duel suivant** part tout seul après 10 secondes, sauf si on touche à quelque chose (ou si on n'a pas joué).
 
+## Faire revenir les joueurs le lendemain
+
+- **La forge** : après son premier duel, le joueur choisit un skin gratuit parmi trois, prêt le lendemain (jamais avant 6 heures).
+  Les suivants sont Épiques : 5 jours joués, puis 8, pas forcément à la suite. Jamais de Légendaire. S'il a déjà le skin, il reçoit des Éclats.
+  Tout se règle dans `Economie.FORGE` ; le serveur vérifie tout (`Profil.luau`).
+- **L'écran « Te revoilà »** (`Retour.client.luau`) s'ouvre une fois par jour dans le menu : le skin prêt, le cadeau du jour, et ce qui
+  l'attend demain. Jamais le tout premier jour.
+- **Le cadeau du jour** : le deuxième donne maintenant un coffre d'arène, le septième un coffre de la forge. Rater un jour ne remet plus à zéro.
+- **Les défis** des trois premiers jours sont faciles (`Economie.DEFIS_DEBUT`).
+- **Ce qu'on mesure** (Custom events) : `Revient, jours après`, `Forge : commande`, `Forge : récupéré`. Le vrai chiffre est dans
+  **Analyses > Rétention** : il faut attendre le lendemain pour connaître celui d'un jour donné.
+
+### Le rappel sur le téléphone (facultatif, éteint)
+
+Roblox peut envoyer une notification « ton skin est prêt » aux joueurs de 13 ans et plus qui l'ont acceptée. Le code est écrit
+(`Rappels.luau`) mais **n'a jamais été essayé avec le vrai service de Roblox**. Pour l'allumer :
+
+1. create.roblox.com > Hookshot > **Engagement > Notifications** : créer le texte « Ton skin est prêt ! Viens le chercher à la forge. »,
+   puis copier son **Asset ID**.
+2. create.roblox.com > **Open Cloud > API Keys** : créer une clé avec le droit d'écrire `user.user-notification` pour Hookshot.
+   Cette clé est un secret : ne l'envoyer à personne, ne jamais la mettre dans le code.
+3. Hookshot > **Secrets > Create Secret** : nom `API_KEY`, domaine `apis.roblox.com`, et la clé.
+4. Studio > **File > Experience Settings > Security** : allumer « Allow HTTP Requests ».
+5. Mettre l'Asset ID dans `Config.RAPPELS.MESSAGE`, puis republier.
+
+Documentation : [Experience notifications](https://create.roblox.com/docs/en-us/production/promotion/experience-notifications).
+
 ## Jouer à 240 images par seconde
 
 Roblox limite chaque joueur à 60 FPS par défaut, et un jeu n'a pas le droit de changer ce réglage à sa place. Dans le jeu
@@ -742,6 +769,7 @@ fps-velocite/
     │   ├── Combat.luau          tirs vérifiés (anti-triche), roquettes, dégâts, sons des mouvements
     │   ├── Mesures.luau         les étapes d'un nouveau joueur, envoyées aux Analyses
     │   ├── Profil.luau          Éclats, objets, coffres, défis, statistiques (vérifiés, sauvegardés)
+    │   ├── Rappels.luau         la notification « ton skin est prêt » (éteinte tant qu'elle n'est pas réglée)
     │   ├── Codes.luau           les codes cadeaux à taper dans la boutique (la liste est là, une ligne par code)
     │   ├── RecordsMonde.luau    le record du monde de chaque parcours et du stand de tir
     │   ├── Modeles.luau         télécharge les modèles 3D, et dit pourquoi si Roblox refuse
@@ -754,6 +782,7 @@ fps-velocite/
     │   ├── HUD.client.luau          l'affichage pendant la partie
     │   ├── Bilan.client.luau        résultats, classement et vote
     │   ├── Entrainement.client.luau le tutoriel et le chronomètre
+    │   ├── Retour.client.luau   l'écran du retour et de la forge (ForgeLocal.luau : où elle en est)
     │   ├── Stand.client.luau    le stand de tir : cibles, score, précision
     │   ├── Signaux.client.luau  2V2 : montrer un ennemi à son coéquipier
     │   ├── Nouveautes.luau         bandeau des bonnes nouvelles (niveau, défi, titre) hors de la grande arène
@@ -831,6 +860,8 @@ lune run tests/effets_skins.luau build/Hookshot.rbxlx     # tous les effets de t
 | `proprietaire.luau`       | le propriétaire du jeu a tout débloqué, les autres non, et sa sauvegarde n'est pas modifiée |
 | `conseils.luau`           | les conseils des trois premiers duels : seulement les gestes jamais faits |
 | `debutants.luau`          | les premiers duels : la flèche, l'escalier de difficulté, les cadeaux, le duel suivant |
+| `retour.luau`             | la forge, l'écran du lendemain, les jours ratés, et quitter un duel fini sans revoir l'arène vide |
+| `changer_tirer.luau`      | tirer juste après avoir changé d'arme, et jamais deux fois la même arme à l'écran |
 | `invitations.luau`        | inviter un ami, son arrivée, et les étapes d'un nouveau joueur envoyées aux Analyses |
 | `tir_auto.luau`           | le tir automatique au doigt, avec un pouce qui tremble : temps avant le tir, touches par seconde |
 | `tactile.luau`            | tous les boutons du téléphone, tir automatique, double appui, boutons déplacés    |

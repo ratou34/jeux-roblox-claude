@@ -408,12 +408,60 @@ function Economie.niveau(xp: number): (number, number, number)
 	return n, reste, Economie.xpNiveau(n)
 end
 
--- Cadeau de connexion : un jour de suite de plus = un plus gros cadeau, coffre le 7e jour
+-- 🔨 LA FORGE : le joueur choisit un skin, elle le prépare pendant qu'il n'est pas là.
+--   • la première commande, après son premier duel : prête le lendemain ;
+--   • les suivantes : un skin Épique, prêt quand il a joué assez de jours (pas forcément à la suite). La dernière ligne se répète.
+-- (rien de plus rare qu'Épique ici : le reste vient des coffres, des saisons ou de la boutique)
+export type EtapeForge = { rarete: string, jours: number? } -- `jours` : jours joués ; sinon, prêt le lendemain
+Economie.FORGE = {
+	{ rarete = "Rare" },
+	{ rarete = "Épique", jours = 5 },
+	{ rarete = "Épique", jours = 8 },
+} :: { EtapeForge }
+Economie.FORGE_ATTENTE = 6 * 3600 -- « le lendemain » : minuit (UTC), mais jamais moins de six heures plus tard
+
+function Economie.etapeForge(recus: number): EtapeForge
+	return Economie.FORGE[math.min(recus + 1, #Economie.FORGE)]
+end
+
+-- Quand une commande passée maintenant sera-t-elle prête ? (secondes, os.time)
+function Economie.pretForge(maintenant: number): number
+	return math.max((Economie.jour(maintenant) + 1) * 86400, maintenant + Economie.FORGE_ATTENTE)
+end
+
+-- La forge peut-elle faire ce skin pour lui ? (la bonne rareté, pas un objet de saison, et pas un skin qu'il a déjà… sauf
+-- s'il les a tous : il en refait un, et reçoit des Éclats en échange comme pour un doublon)
+function Economie.choixForge(stats: { [string]: number }, possedes: { [string]: boolean }): { Objet }
+	if (stats.duels or 0) + (stats.parties or 0) < 1 then
+		return {} -- d'abord, il joue
+	end
+	local rarete = Economie.etapeForge(stats.forge or 0).rarete
+	local tous: { Objet }, nouveaux: { Objet } = {}, {}
+	-- l'arme dont il se sert le plus d'abord
+	local armes = table.clone(Armes.ORDRE)
+	table.sort(armes, function(a: string, b: string)
+		local ea, eb = stats["elims_" .. a] or 0, stats["elims_" .. b] or 0
+		return if ea ~= eb then ea > eb else (table.find(Armes.ORDRE, a) :: number) < (table.find(Armes.ORDRE, b) :: number)
+	end)
+	for _, a in armes do
+		for _, o in objets do
+			if o.type == "skin" and o.arme == a and o.rarete == rarete and not o.saison then
+				table.insert(tous, o)
+				if not possedes[o.id] then
+					table.insert(nouveaux, o)
+				end
+			end
+		end
+	end
+	return if #nouveaux > 0 then nouveaux else tous
+end
+
+-- Cadeau de connexion : un par jour, de plus en plus gros. Rater un jour ne fait rien perdre, on reprend où on en était.
 Economie.HISTORIQUE = 8 -- duels gardés dans le profil
 
 Economie.CADEAUX = {
 	{ eclats = 150 },
-	{ eclats = 200 },
+	{ eclats = 200, coffre = "Arene" }, -- (le lendemain : c'est là qu'on perd le plus de monde)
 	{ eclats = 250 },
 	{ eclats = 300, coffre = "Arene" },
 	{ eclats = 350 },
@@ -474,7 +522,18 @@ function Economie.defiSemaine(semaine: number): Defi
 	return DEFIS_SEMAINE[semaine % #DEFIS_SEMAINE + 1]
 end
 
-function Economie.defis(jour: number): { Defi }
+-- Les premiers jours d'un nouveau joueur (statistique « premier_jour ») : des défis qu'il réussit en jouant normalement
+Economie.JOURS_FACILES = 3
+local DEFIS_DEBUT: { Defi } = {
+	{ id = "deb_glisse", texte = "Fais 8 glissades", mesure = "glisse", but = 8, gain = 100 },
+	{ id = "deb_duels", texte = "Joue 2 duels", mesure = "duels", but = 2, gain = 150 },
+	{ id = "deb_elims", texte = "Élimine 5 adversaires", mesure = "elims", but = 5, gain = 150 },
+}
+
+function Economie.defis(jour: number, premierJour: number?): { Defi }
+	if premierJour and jour - premierJour < Economie.JOURS_FACILES then
+		return table.clone(DEFIS_DEBUT)
+	end
 	local alea = Random.new(jour * 104729 + 5)
 	local liste: { Defi } = {}
 	table.insert(liste, DEFIS_MOUVEMENT[alea:NextInteger(1, #DEFIS_MOUVEMENT)])

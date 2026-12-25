@@ -23,6 +23,7 @@ export type Donnees = {
 	garantie: { [string]: number },
 	cadeauDispo: boolean,
 	cadeauSerie: number,
+	commande: { [string]: any }, -- ce que la forge prépare (voir ForgeLocal.luau)
 	defis: { [string]: number },
 	defisPris: { [string]: boolean },
 	reglages: { [string]: any },
@@ -37,9 +38,10 @@ local ProfilLocal = {}
 
 ProfilLocal.donnees = {
 	objets = {}, coffres = {}, equipe = {}, stats = {}, garantie = {},
-	cadeauDispo = false, cadeauSerie = 0, defis = {}, defisPris = {}, reglages = {}, historique = {}, bons = {}, sauvegarde = false,
+	cadeauDispo = false, cadeauSerie = 0, commande = {}, defis = {}, defisPris = {}, reglages = {}, historique = {}, bons = {}, sauvegarde = false,
 } :: Donnees
 ProfilLocal.recu = false
+ProfilLocal.recuA = 0 -- quand la dernière copie est arrivée (os.clock)
 
 local ecouteurs: { () -> () } = {}
 function ProfilLocal.surChangement(f: () -> ())
@@ -104,6 +106,7 @@ Remotes.Profil.OnClientEvent:Connect(function(brut: any)
 			(ProfilLocal.donnees :: any)[cle] = brut[cle]
 		end
 	end
+	ProfilLocal.recuA = os.clock()
 	ProfilLocal.donnees.finSaison = if typeof(brut.finSaison) == "table" then brut.finSaison else nil
 	if not ProfilLocal.recu then
 		appliquerReglages(ProfilLocal.donnees.reglages)

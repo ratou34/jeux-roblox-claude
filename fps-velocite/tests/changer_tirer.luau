@@ -55,6 +55,23 @@ F.dire(J, RS.Remotes.ChangerArme, "Eventail") F.avancer(0.4)
 verifier(faites <= 8, `300 changements en une demi-seconde : l'arme refaite {faites} fois`)
 local tenue = J.Character:FindFirstChild("ArmeVisible")
 verifier(tenue ~= nil and tenue:GetAttribute("Arme") == "Eventail" and Combat.arme(J) == "Eventail", "et la dernière demandée est dans la main")
+-- dans sa propre main, on ne voit jamais l'arme que voient les autres : ses pièces arrivent du serveur une par une, chacune est cachée tout de suite
+do
+	local vues, pieces = 0, 0
+	for _, nom in Armes.ORDRE do
+		F.dire(J, RS.Remotes.ChangerArme, nom)
+		for _ = 1, 20 do
+			F.avancer(DT, DT)
+			local outil = J.Character:FindFirstChild("ArmeVisible")
+			if outil then
+				local retard = F.nouveau("Part", outil) -- une pièce en retard
+				if retard.LocalTransparencyModifier ~= 1 then F.avancer(DT, DT) end
+				for _, o in outil:GetDescendants() do if o:IsA("BasePart") then pieces += 1 if o.LocalTransparencyModifier ~= 1 then vues += 1 end end end
+			end
+		end
+	end
+	verifier(pieces > 100 and vues == 0, `aucune pièce en double à l'écran ({vues} sur {pieces})`)
+end
 for i, e in F.erreurs do if type(i) == "number" then print("  💥 " .. e) rate += 1 end end
 print(if rate == 0 then "OK" else `{rate} problèmes`)
 process.exit(if rate == 0 then 0 else 1)

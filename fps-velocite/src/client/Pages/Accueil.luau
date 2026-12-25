@@ -20,12 +20,14 @@ local Sons = require(ReplicatedStorage.Shared.Sons)
 local Cartes = require(script.Parent.Parent.CartesUI)
 local DuelLocal = require(script.Parent.Parent.DuelLocal)
 local Etat = require(script.Parent.Parent.Etat)
+local ForgeLocal = require(script.Parent.Parent.ForgeLocal)
 local ProfilLocal = require(script.Parent.Parent.ProfilLocal)
 local Icones = require(script.Parent.Parent.Icones)
 local Invitation = require(script.Parent.Parent.Invitation)
 local RangUI = require(script.Parent.Parent.RangUI)
 local Scores = require(script.Parent.Parent.Scores)
 local UI = require(script.Parent.Parent.UI)
+local Vignettes = require(script.Parent.Parent.Vignettes)
 local Vitrine = require(script.Parent.Parent.Vitrine)
 
 local joueur = Players.LocalPlayer
@@ -195,6 +197,52 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 			Vitrine.arme(arme, skin.id, 0.6)
 		end
 	end
+
+	-- au-dessus de l'arme : la forge (choisir un skin, combien de temps encore, il est prêt)
+	local forge = UI.panneau({ Name = "Forge", Size = UDim2.fromOffset(500, 68), Position = UDim2.fromOffset(570, 84), Visible = false }, cadre)
+	local forgeTrait = UI.contour(forge, UI.JAUNE, 1, 2)
+	local forgeImage = UI.boite({ Size = UDim2.fromOffset(104, 60), Position = UDim2.fromOffset(8, 4) }, forge)
+	local forgeTitre = UI.texte({ Size = UDim2.new(1, -290, 0, 26), Position = UDim2.fromOffset(122, 9), TextSize = 20, TextTruncate = Enum.TextTruncate.AtEnd }, forge)
+	local forgeSous = UI.texte({ Size = UDim2.new(1, -290, 0, 22), Position = UDim2.fromOffset(122, 36), Font = UI.TEXTE, TextSize = 16, TextColor3 = UI.GRIS, TextTruncate = Enum.TextTruncate.AtEnd }, forge)
+	local forgeAction = UI.texte({ Size = UDim2.new(0, 150, 1, 0), Position = UDim2.new(1, -16, 0, 0), AnchorPoint = Vector2.new(1, 0), TextSize = 19, TextXAlignment = Enum.TextXAlignment.Right }, forge)
+	UI.zone(forge, function()
+		if not DuelLocal.enDuel() then
+			ForgeLocal.ouvrir()
+		end
+	end, function(oui: boolean)
+		UI.anim(forge, 0.12, { BackgroundColor3 = if oui then UI.LIGNE else UI.PANNEAU })
+	end)
+	local forgeMontree = ""
+	local function majForge()
+		local etat, objet = ForgeLocal.etat()
+		forge.Visible = etat ~= "rien" and not DuelLocal.enDuel()
+		if not forge.Visible then
+			return
+		end
+		local id = if objet then objet.id else ""
+		if id ~= forgeMontree or #forgeImage:GetChildren() == 0 then
+			forgeMontree = id
+			UI.vider(forgeImage)
+			if objet then
+				Vignettes.image(forgeImage, objet)
+			else
+				Icones.creer(forgeImage, "arsenal", 40, UI.JAUNE, { Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = Vector2.new(0.5, 0.5) })
+			end
+		end
+		forgeTitre.Text = if objet then objet.nom else "LA FORGE"
+		forgeSous.Text = if etat == "prete" then "Il est prêt !" elseif objet then "La forge travaille" else "Un skin de ton choix"
+		forgeAction.Text = if etat == "prete" then "RÉCUPÉRER" elseif objet then ForgeLocal.attente() else "CHOISIR"
+		forgeAction.TextColor3 = if etat == "travaille" then UI.GRIS else UI.JAUNE
+		forgeTrait.Transparency = if etat == "travaille" then 1 else 0.3
+	end
+	task.spawn(function() -- (le temps passe, même si le serveur ne dit rien)
+		while true do
+			task.wait(10)
+			if cadre.Visible then
+				majForge()
+			end
+		end
+	end)
 
 	-- on ne parle des fichiers importés que s'il y a un problème (le premier trouvé, à la place de l'astuce)
 	local probleme = UI.texte({ Size = UDim2.fromOffset(430, 36), Position = UDim2.fromOffset(64, 571), Font = UI.TEXTE, TextSize = 15, TextColor3 = UI.JAUNE, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, TextTruncate = Enum.TextTruncate.AtEnd, Visible = false }, cadre)
@@ -566,6 +614,7 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 		-- (un problème de fichiers reste affiché, à droite des boutons)
 		astuce.Position = UDim2.fromOffset(64, if petit then 5000 else 571)
 		probleme.Position = if petit then UDim2.fromOffset(516, 390) else UDim2.fromOffset(64, 571)
+		forge.Position, forge.Size = UDim2.fromOffset(if petit then 514 else 570, y(84, 74)), UDim2.fromOffset(if petit then 414 else 500, 68)
 		nomArme.Position = UDim2.fromOffset(if petit then 540 else 570, y(560, 350))
 		local bas = if petit then 14 else 40
 		for id, v in vues do
@@ -631,6 +680,7 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 				elseif premiere then `{Economie.COUPE.PREMIERE} {Economie.SYMBOLE} et un coffre`
 				else `{Economie.COUPE.SUIVANTES} {Economie.SYMBOLE}`)
 		end
+		majForge()
 		local folie = Folies.duJour(os.time())
 		if folie.id ~= folieMontree then
 			folieMontree = folie.id
@@ -638,7 +688,8 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 			Icones.creer(folieIcone, folie.icone, 28, UI.BLANC)
 		end
 		folieFond.BackgroundTransparency = if enDuel then 0.6 else 0
-		folieTitre.Text = `FOLIE : {UI.majuscules(folie.nom)}`
+		-- (au téléphone, un long nom prend toute la place)
+		folieTitre.Text = if UI.telephone() and #folie.nom > 14 then UI.majuscules(folie.nom) else `FOLIE : {UI.majuscules(folie.nom)}`
 		folieSous.Text = if enDuel then "Après ce duel" elseif DuelLocal.recherche == "Folie" then (if DuelLocal.enRoute() then "On y va !" else "Annuler") else folie.regle
 		folieGain:texte(if (d.stats.folie_jour or 0) < Economie.jour(os.time()) then `+{Economie.FOLIE} {Economie.SYMBOLE}` else "")
 		boutonJouer:texte(if enPartie() and not enDuel then "REPRENDRE" else "GRANDE ARÈNE")
@@ -652,13 +703,13 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 			local maintenant = i == prochain and d.cadeauDispo
 			c.fond.BackgroundColor3 = if maintenant then UI.LIGNE else UI.CLAIR
 			c.fond.BackgroundTransparency = if pris then 0.6 else 0
-			c.jour.Text = if pris then "Pris" elseif maintenant then "Ce jour" else `Jour {i}`
+			c.jour.Text = if pris then "Pris" elseif maintenant then "Ce jour" elseif i == prochain + 1 and not d.cadeauDispo then "Demain" else `Jour {i}`
 			c.gain:couleur(if pris then UI.GRIS else UI.BLANC)
 		end
 		boutonCadeau:actif(d.cadeauDispo)
 		boutonCadeau:texte(if d.cadeauDispo then "RÉCUPÉRER MON CADEAU" elseif ProfilLocal.recu then "REVIENS DEMAIN !" else "…")
 		local semaine = Economie.semaine(Economie.jour(os.time()))
-		local defis = Economie.defis(Economie.jour(os.time()))
+		local defis = Economie.defis(Economie.jour(os.time()), d.stats.premier_jour)
 		table.insert(defis, Economie.defiSemaine(semaine))
 		for i, defi in defis do
 			local l = lignes[i]

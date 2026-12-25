@@ -367,6 +367,27 @@ premier duel fini 31, deuxième duel commencé 20, trois duels finis 5 (5,15 %).
 Depuis la capture d'avant (62, 60, 47, 30, 6, 2) : +35, +34, +33, +32, +25, +18. Premier duel fini : 6 sur 30 avant, environ 25 sur 32 ensuite
 (environ : un joueur d'avant a pu avancer entre les deux captures ; le propriétaire confirme : le fichier de 10 h 16, premiers duels plus courts et plus faciles, était en ligne depuis le matin).
 
+### 25 décembre, après-midi : faire revenir les joueurs
+
+**Ce que disent les sources**
+- Jeu médian sur Roblox : 10,3 % reviennent le lendemain, 1,6 % après 7 jours ; le meilleur 1 % : 22,2 % et 9,1 %
+  ([résumé GameAnalytics 2026](https://gamedevreports.substack.com/p/gameanalytics-key-roblox-and-roblox)).
+- Ce qui fait revenir : une raison de rentrer, une progression pendant l'absence, jouer avec des amis. Les séances courtes (moins de 6 minutes)
+  donnent moins de 10 %, celles de 19 minutes et plus passent au-dessus ([GameAnalytics 2025](https://www.gameanalytics.com/reports/2025-roblox-report)).
+- Roblox conseille d'amuser en 5 minutes et de montrer ce qui vient ensuite ([Retention](https://create.roblox.com/docs/en-us/production/analytics/retention)).
+
+**Ce qui manquait** : rien ne disait au joueur ce qui l'attendait demain, le menu du deuxième jour était identique, un jour raté remettait les cadeaux à zéro.
+
+**Fait** : forge, écran du retour, cadeaux, défis faciles, mesures, rappel par notification (éteint). Détails dans le README.
+
+**Deux défauts signalés par le propriétaire, corrigés**
+- Bouton MENU lent, arène vide : le serveur gardait tout le monde 6 secondes après la fin. Le joueur sort maintenant dès qu'il choisit,
+  et l'écran de fin reste devant jusque-là.
+- Skin en double au changement d'arme : l'arme que voient les autres arrive du serveur morceau par morceau, et les morceaux en retard
+  restaient visibles jusqu'à une seconde. Chacun est caché dès son arrivée (test : 840 pièces visibles sur 1440 avant, 0 après).
+
+**Outil de test** : le faux Roblox mélangeait l'ordre de deux messages partis au même instant ; il le garde maintenant, comme Roblox.
+
 ## Problèmes connus
 
 - Rien n'a été essayé dans le vrai Roblox Studio pendant cette session.

@@ -771,7 +771,11 @@ local function jouer(d: Duel)
 	d.config:SetAttribute("Gagnant", gagnant)
 	phase(d, "Fin", D.FIN)
 	resultat(d, gagnant :: number, parAbandon)
-	attendre(d, D.FIN)
+	-- (tant qu'il reste quelqu'un : ceux qui ont fini de regarder sont déjà partis, voir « quitterFin »)
+	local fin = os.clock() + D.FIN
+	while os.clock() < fin and #humains(d) > 0 do
+		task.wait(0.1)
+	end
 end
 
 local function choisirCarte(voeux: { string }): string
@@ -1162,6 +1166,31 @@ local function partir(joueur: Player)
 	end
 end
 
+-- Le joueur sort de l'arène
+local function sortirDe(joueur: Player)
+	joueur:SetAttribute("Duel", nil)
+	joueur:SetAttribute("Folie", nil)
+	joueur:SetAttribute("ArmeImposee", nil)
+	joueur:SetAttribute("Equipe", nil)
+	partie.sortir(joueur)
+end
+
+-- Le duel est fini et le joueur a choisi la suite (menu, autre duel…) : il n'attend pas que l'arène soit rangée
+local function quitterFin(joueur: Player)
+	local d = Duels.de(joueur)
+	if not d or d.config:GetAttribute("Etat") ~= "Fin" then
+		return
+	end
+	for i, m in d.membres do
+		if m.c == joueur then
+			table.remove(d.membres, i)
+			break
+		end
+	end
+	d.placement[joueur] = nil
+	sortirDe(joueur)
+end
+
 function Duels.demarrer(p: Partie)
 	partie = p
 	dossierEtats = Instance.new("Folder")
@@ -1199,12 +1228,10 @@ function Duels.demarrer(p: Partie)
 			-- abandonner : retour au menu tout de suite, ça compte comme une défaite
 			abandonner(joueur)
 			partir(joueur)
-			joueur:SetAttribute("Duel", nil)
-			joueur:SetAttribute("Folie", nil)
-			joueur:SetAttribute("ArmeImposee", nil)
-			joueur:SetAttribute("Equipe", nil)
-			partie.sortir(joueur)
+			sortirDe(joueur)
 			Profil.envoyer(joueur)
+		elseif quoi == "sortir" then
+			quitterFin(joueur)
 		end
 	end)
 	-- (Profil nous appelle juste avant de sauvegarder : l'ordre des écouteurs de PlayerRemoving n'est pas garanti)

@@ -20,6 +20,7 @@ local Remotes = require(ReplicatedStorage.Shared.Reseau)
 local Saisons = require(ReplicatedStorage.Shared.Saisons)
 
 local Mesures = require(script.Parent.Mesures)
+local Rappels = require(script.Parent.Rappels)
 
 local Profil = {}
 
@@ -34,6 +35,8 @@ export type Donnees = {
 	garantie: { [string]: number }, -- coffres ouverts sans Légendaire
 	cadeauJour: number, -- dernier jour où le cadeau a été pris
 	cadeauSerie: number,
+	-- 🔨 ce que la forge prépare (vide : rien). objet ; pret : quand (os.time) ; ou but, jours, dernier : les jours joués
+	commande: { [string]: any },
 	defisJour: number,
 	defis: { [string]: number }, -- avancement des mesures du jour
 	defisPris: { [string]: boolean },
@@ -81,6 +84,7 @@ local function neuf(): Donnees
 		garantie = {},
 		cadeauJour = 0,
 		cadeauSerie = 0,
+		commande = {},
 		defisJour = 0,
 		defis = {},
 		defisPris = {},
@@ -155,6 +159,24 @@ local function publier(joueur: Player)
 	modifies[joueur] = true
 end
 
+-- Où en est la forge, pour son écran (`reste` : secondes, pour ne pas dépendre de l'heure de son appareil)
+local function forgePour(d: Donnees): any
+	local c = d.commande
+	if c.objet then
+		return { objet = c.objet, reste = if c.pret then math.max(0, (c.pret :: number) - os.time()) else nil, jours = c.jours, but = c.but }
+	end
+	return {}
+end
+local function forgePrete(d: Donnees): boolean
+	local c = d.commande
+	return c.objet ~= nil and (if c.pret then os.time() >= (c.pret :: number) else (c.jours or 0) >= (c.but or 1))
+end
+
+-- Il était déjà venu un autre jour sans prendre son premier cadeau : il a droit à celui du deuxième jour
+local function serieCadeau(d: Donnees): number
+	return if d.cadeauSerie == 0 and (d.stats.premier_jour or math.huge) < jour() then 1 else d.cadeauSerie
+end
+
 local function envoyer(joueur: Player)
 	local d = profils[joueur]
 	if d then
@@ -166,7 +188,8 @@ local function envoyer(joueur: Player)
 			stats = pourTitres(d),
 			garantie = d.garantie,
 			cadeauDispo = d.cadeauJour < jour(),
-			cadeauSerie = if d.cadeauJour >= jour() - 1 then d.cadeauSerie else 0,
+			cadeauSerie = serieCadeau(d),
+			commande = forgePour(d),
 			defis = if d.defisJour == jour() then d.defis else {},
 			defisPris = if d.defisJour == jour() then d.defisPris else {},
 			reglages = d.reglages,
@@ -219,6 +242,9 @@ local function completer(brut: any, tout: boolean): Donnees
 		if not Economie.objet(id) then
 			d.objets[id] = nil
 		end
+	end
+	if not Economie.objet(d.commande.objet) then
+		d.commande = {}
 	end
 	for emplacement, cle in d.equipe do
 		if emplacement == "titre" then
@@ -330,6 +356,9 @@ local function charger(joueur: Player)
 			d.coffres[c.id] = (d.coffres[c.id] or 0) + 3
 		end
 	end
+	if lu and brut == nil then
+		d.stats.premier_jour = jour()
+	end
 	local saisonFinie = verifierSaison(joueur, d) and brut ~= nil
 	sauvegardable[joueur] = lu
 	profils[joueur] = d
@@ -337,6 +366,14 @@ local function charger(joueur: Player)
 	modifies[joueur] = saisonFinie
 	if lu and brut == nil then
 		Mesures.nouveau(joueur)
+	elseif lu and d.stats.premier_jour then
+		-- la première fois qu'il revient un autre jour : combien de jours après ? (Analyses : « Revient, jours après »)
+		local apres = jour() - (d.stats.premier_jour :: number)
+		if apres > 0 and not d.stats.revenu then
+			d.stats.revenu = apres
+			modifies[joueur] = true
+			Mesures.compter(joueur, "Revient, jours après", apres)
+		end
 	end
 end
 
@@ -461,7 +498,13 @@ function Profil.compter(joueur: Player, mesure: string, combien: number?)
 		d.defisJour, d.defis, d.defisPris = j, {}, {}
 	end
 	d.defis[mesure] = (d.defis[mesure] or 0) + n
-	for _, defi in Economie.defis(j) do
+	-- la forge avance d'un jour quand il joue vraiment
+	local c = d.commande
+	if (mesure == "duels" or mesure == "parties") and c.but and c.dernier ~= j and not forgePrete(d) then
+		c.jours, c.dernier = (c.jours or 0) + 1, j
+		envoyer(joueur)
+	end
+	for _, defi in Economie.defis(j, d.stats.premier_jour) do
 		if defi.mesure == mesure and not d.defisPris[defi.id] and d.defis[mesure] >= defi.but then
 			d.defisPris[defi.id] = true
 			notifier(joueur, "defi", defi.texte, defi.gain)
@@ -697,7 +740,7 @@ function ACTIONS.cadeau(joueur, d)
 	if d.cadeauJour >= j then
 		return refus("Reviens demain !")
 	end
-	d.cadeauSerie = if d.cadeauJour == j - 1 then d.cadeauSerie % #Economie.CADEAUX + 1 else 1
+	d.cadeauSerie = serieCadeau(d) % #Economie.CADEAUX + 1
 	d.cadeauJour = j
 	local cadeau = Economie.CADEAUX[d.cadeauSerie]
 	if cadeau.coffre then
@@ -706,6 +749,67 @@ function ACTIONS.cadeau(joueur, d)
 	Profil.gagner(joueur, cadeau.eclats, `Cadeau du jour {d.cadeauSerie}`, 0)
 	envoyer(joueur)
 	return { ok = true }
+end
+
+-- 🔨 Il choisit le skin que la forge va préparer
+function ACTIONS.forger(joueur, d, id)
+	if d.commande.objet then
+		return refus("La forge travaille déjà pour toi.")
+	end
+	local objet: Economie.Objet? = nil
+	for _, o in Economie.choixForge(d.stats, if complets[d] then tousLesObjets() else d.objets) do -- (tous ceux qu'elle sait faire ; l'écran en montre trois)
+		if o.id == id then
+			objet = o
+		end
+	end
+	if not objet then
+		return refus("La forge ne peut pas faire ce skin.")
+	end
+	local etape = Economie.etapeForge(d.stats.forge or 0)
+	d.commande = if etape.jours then { objet = objet.id, jours = 0, but = etape.jours, dernier = 0 } else { objet = objet.id, pret = Economie.pretForge(os.time()) }
+	Mesures.compter(joueur, "Forge : commande", (d.stats.forge or 0) + 1)
+	envoyer(joueur)
+	local commande = d.commande
+	if commande.pret then
+		task.spawn(function()
+			local numero = Rappels.programmer(joueur, math.max(commande.pret :: number, os.time() + Config.RAPPELS.DANS))
+			if numero and d.commande == commande then
+				commande.rappel = numero
+				modifies[joueur] = true
+			else
+				Rappels.annuler(numero)
+			end
+		end)
+	end
+	return { ok = true, objet = objet.id }
+end
+
+-- … et vient le chercher quand il est prêt : il l'a tout de suite en main
+function ACTIONS.prendreForge(joueur, d)
+	local objet = Economie.objet(d.commande.objet)
+	if not objet or not forgePrete(d) then
+		return refus("Pas encore prêt.")
+	end
+	Rappels.annuler(d.commande.rappel)
+	d.commande = {} -- (d'abord : jamais deux fois le même)
+	d.stats.forge = (d.stats.forge or 0) + 1
+	Mesures.compter(joueur, "Forge : récupéré", d.stats.forge)
+	local doublon: number? = nil
+	if possede(d, objet.id) then -- (trouvé dans un coffre entre-temps)
+		doublon = Economie.rarete(objet.rarete).doublon
+		d.eclats += doublon :: number
+	else
+		d.objets[objet.id] = true
+	end
+	local arme = objet.arme
+	if arme then
+		d.equipe[arme] = objet.cle
+	end
+	envoyer(joueur)
+	if arme then
+		rafraichirArme(joueur, arme)
+	end
+	return { ok = true, objet = objet.id, doublon = doublon }
 end
 
 local REGLAGES_AUTORISES = { viragesVifs = "boolean", sensibilite = "number", fov = "number", volumeEffets = "number", sprintAuto = "boolean", balancement = "boolean", secousses = "boolean", sensibiliteVisee = "number", viseur = "string", couleurViseur = "string", auras = "boolean", effetsReduits = "boolean", qualiteAuto = "boolean", inclinaison = "boolean", fovVitesse = "boolean", lignesVitesse = "boolean", luminosite = "number", halo = "number", contours = "boolean", couleurContour = "string", tailleViseur = "number", aideAir = "boolean", aideManette = "boolean", vibrations = "boolean", forceAide = "number", qualite = "string", qualiteTactile = "string", sensibiliteTactile = "number", tirAuto = "boolean", vitesseTirAuto = "string", doubleAppui = "boolean", opaciteBoutons = "number", tailleBoutons = "number", placeBoutons = "string", langue = "string" }
