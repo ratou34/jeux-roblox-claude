@@ -632,7 +632,7 @@ end
 
 -- Pendant ces premiers duels, le suivant part tout seul au bout de quelques secondes ; toucher à quelque chose
 -- redonne tout le temps (il regarde l'écran, ou il tapait encore pour tirer), et un bouton qui mène ailleurs l'arrête
-local ENCHAINER = 10
+local ENCHAINER, ENCHAINER_COFFRE = 7, 10 -- (plus long quand un coffre attend d'être ouvert)
 local function arreterEnchainement()
 	enchaine += 1
 end
@@ -646,8 +646,9 @@ local function enchainer()
 	enchaine += 1
 	local mienne = enchaine
 	enchaineA = os.clock()
+	local duree = if ouvrirCoffre.objet.Visible then ENCHAINER_COFFRE else ENCHAINER
 	while mienne == enchaine and ecranFin.Enabled do
-		local reste = ENCHAINER - (os.clock() - enchaineA)
+		local reste = duree - (os.clock() - enchaineA)
 		if reste <= 0 then
 			quitterFin(function()
 				DuelLocal.chercher("1V1")

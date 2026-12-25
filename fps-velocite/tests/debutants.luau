@@ -162,7 +162,7 @@ do
 	x.attendre(function() return J.PlayerGui.ResultatDuel.Enabled end, 15) F.avancer(1)
 	verifier(table.concat(F.textes(), "|"):find("DUEL SUIVANT", 1, true) ~= nil, "il a joué : « DUEL SUIVANT » avec un compte à rebours")
 	local id = J:GetAttribute("Duel")
-	F.avancer(7) F.touche("Unknown") F.avancer(6)
+	F.avancer(4) F.touche("Unknown") F.avancer(5)
 	verifier(J.PlayerGui.ResultatDuel.Enabled, "toucher l'écran redonne tout le temps")
 	verifier(x.attendre(function() local n = J:GetAttribute("Duel") return n ~= nil and n ~= id end, 25), "le duel suivant part tout seul")
 	F.dire(J, x.RS.Remotes.Duel, "quitter") F.avancer(1)
