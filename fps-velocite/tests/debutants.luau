@@ -171,5 +171,27 @@ do
 	x.stats().elims = 20 x.P.envoyer(x.J) verifier(math.abs(x.J:GetAttribute("Debutant") - 0.2) < 0.01, "20 éliminations : presque plus")
 	x.stats().elims = 25 x.P.envoyer(x.J) verifier(x.J:GetAttribute("Debutant") == nil, "25 : comme tout le monde") erreurs(x.F)
 end
+do
+	local x = lancer() local F, J = x.F, x.J
+	local photo, ecrire = require("./photo")(F, process.args[2] and process.args[2]:gsub("%.json", "3.json"))
+	J:SetAttribute("Charge", true) F.avancer(0.3)
+	if J.PlayerGui:FindFirstChild("PremierDuel") and J.PlayerGui.PremierDuel.Enabled then F.cliquer("VOIR LE MENU") F.avancer(0.3) end
+	F.cliquer("GRANDE ARÈNE") F.avancer(2)
+	-- tous les bots derrière lui, le plus proche à 30 studs ; `devant` : l'un d'eux juste devant
+	local function poser(duree, devant)
+		local t = F.horloge
+		while F.horloge - t < duree do
+			local r = J.Character.HumanoidRootPart.Position J.Character.Humanoid.Health = 100
+			for i, b in x.Combattants.bots() do local p = x.Combattants.personnage(b) if p and p:FindFirstChild("HumanoidRootPart") then p:PivotTo(CF.new(r + (if devant and i == 1 then V.new(0, 0, -6) else V.new(0, 0, 25 + i * 5)))) p.Humanoid.Health = 100 end end
+			F.regard = CF.new() F.avancer(0.05, 1 / 60)
+		end
+	end
+	local g = J.PlayerGui.Boussole
+	poser(0.5, true) verifier(#x.Combattants.bots() > 1 and not g.Enabled, "un bot devant lui : pas de flèche")
+	poser(1.5) verifier(not g.Enabled, "il ne voit plus personne : on lui laisse un moment")
+	poser(2) photo("arene") verifier(g.Enabled, "… puis la flèche, vers le plus proche")
+	J:SetAttribute("Debutant", 0.2) poser(1) verifier(not g.Enabled, "il a l'habitude : plus de flèche")
+	F.regard = nil ecrire() erreurs(F)
+end
 print(if rate == 0 then "OK" else `{rate} problèmes`)
 process.exit(if rate == 0 then 0 else 1)

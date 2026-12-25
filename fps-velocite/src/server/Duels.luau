@@ -643,7 +643,13 @@ local function resultat(d: Duel, gagnant: number, parAbandon: boolean)
 		local victoire = m.equipe == gagnant
 		recompenser(d, m, if victoire then Economie.GAINS.DUEL_VICTOIRE else Economie.GAINS.DUEL_DEFAITE, if victoire then "Duel gagné !" else "Duel terminé")
 		changerMarche(d, joueur, victoire)
-		local cadeauDebut = Profil.offrirDebut(joueur)
+		-- (la Coupe a ses propres cadeaux : celui-là attend le prochain duel)
+		local cadeauDebut = nil
+		if d.coupe then
+			Profil.fixer(joueur, "debuts", Profil.debuts(joueur))
+		else
+			cadeauDebut = Profil.offrirDebut(joueur)
+		end
 		Profil.compter(joueur, "duels")
 		mesurerPremier(d, joueur)
 		Mesures.duelFini(joueur, d.mode.id, victoire)

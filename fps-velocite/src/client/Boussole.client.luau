@@ -3,7 +3,9 @@
 -- (attribut « Debut » du duel, écrit par le serveur), dès qu'il ne le voit plus :
 --   • hors de l'écran : une flèche autour du viseur montre de quel côté tourner, avec la distance ;
 --   • devant lui, mais derrière un mur : un petit losange, à sa place.
--- Rien quand il le voit, rien contre de vrais joueurs, et plus rien une fois les premiers duels passés.
+-- Dans la grande arène, pareil jusqu'à ses premières éliminations (attribut « Debutant ») : vers le bot le plus proche,
+-- quand il n'a vu personne depuis un moment.
+-- Rien quand il voit quelqu'un, jamais vers un vrai joueur, et plus rien une fois qu'il a l'habitude.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -20,6 +22,8 @@ local camera = workspace.CurrentCamera
 local MILIEU, CENTRE = Vector2.new(0.5, 0.5), Enum.TextXAlignment.Center
 
 local ATTENTE = 0.6 -- secondes sans le voir avant d'aider
+local ATTENTE_ARENE = 2.5 -- la même chose dans la grande arène
+local DEBUTANT_MIN = 0.4 -- … où l'aide s'arrête sous ce niveau (de 1, tout nouveau, à 0)
 local RAYON = 205 -- la flèche tourne à cette distance du viseur (au-delà des arcs de dégâts)
 local BORD = 0.06 -- trop près du bord de l'écran, c'est comme s'il n'y était pas
 
@@ -44,62 +48,94 @@ local distance = UI.ombre(UI.texte({ Size = UDim2.fromOffset(180, 24), AnchorPoi
 local murs = RaycastParams.new()
 murs.FilterType = Enum.RaycastFilterType.Include
 
--- Le bot d'en face, encore debout
-local function adversaire(): BasePart?
+-- Les bots d'en face encore debout, les plus proches d'abord
+local function adversaires(oeil: Vector3): { BasePart }
+	local liste: { BasePart } = {}
 	for _, c in Combattants.autour(joueur) do
-		if c ~= joueur and not Combattants.allies(joueur, c) then
+		if Combattants.estBot(c) and not Combattants.allies(joueur, c) then
 			local corps = Combattants.personnage(c)
 			local h = corps and corps:FindFirstChildOfClass("Humanoid")
 			local r = corps and corps:FindFirstChild("HumanoidRootPart")
 			if h and h.Health > 0 and r and r:IsA("BasePart") then
-				return r
+				table.insert(liste, r)
 			end
 		end
 	end
-	return nil
+	table.sort(liste, function(a: BasePart, b: BasePart)
+		return (a.Position - oeil).Magnitude < (b.Position - oeil).Magnitude
+	end)
+	return liste
+end
+
+local function cachee(oeil: Vector3, r: BasePart): boolean
+	return workspace:Raycast(oeil, r.Position - oeil, murs) ~= nil and workspace:Raycast(oeil, r.Position + Vector3.new(0, 1.8, 0) - oeil, murs) ~= nil
+end
+
+-- Où est-il sur l'écran ? (de -1 à 1 ; nil : dehors, ou derrière nous)
+local function surEcran(vers: Vector3): (number?, number)
+	if vers.Z >= -1 then
+		return nil, 0
+	end
+	local taille = camera.ViewportSize
+	local haut = math.tan(math.rad(camera.FieldOfView / 2))
+	return vers.X / -vers.Z / (haut * taille.X / math.max(1, taille.Y)), vers.Y / -vers.Z / haut
 end
 
 local vuA, prochain, angle = 0, 0, 0
-local aLecran, cache = false, false
+local cible: BasePart? = nil
 RunService.RenderStepped:Connect(function(dt: number)
 	local duel = Etat.duel
 	local corps = (joueur :: Player).Character
 	local h = corps and corps:FindFirstChildOfClass("Humanoid")
-	local actif = duel ~= nil and duel:GetAttribute("Debut") ~= nil and duel:GetAttribute("Etat") == "EnCours" and not Etat.menuOuvert and not Etat.hudCache and h ~= nil and h.Health > 0
-	local cible = if actif then adversaire() else nil
+	local actif = not Etat.menuOuvert and not Etat.hudCache and h ~= nil and h.Health > 0
+	if duel then
+		actif = actif and duel:GetAttribute("Debut") ~= nil and duel:GetAttribute("Etat") == "EnCours"
+	else
+		actif = actif and Etat.entrainement == nil and (tonumber(joueur:GetAttribute("Debutant")) or 0) >= DEBUTANT_MIN
+	end
 	local t = os.clock()
-	if not duel or not cible then
-		vuA = t
+	if not actif then
+		vuA, cible = t, nil
 		gui.Enabled = false
 		return
 	end
-	local vers = camera.CFrame:PointToObjectSpace(cible.Position)
-	-- est-il à l'écran, et sans mur entre nous ? (dix fois par seconde suffisent)
-	local taille = camera.ViewportSize
-	local haut = math.tan(math.rad(camera.FieldOfView / 2))
-	local large = haut * taille.X / math.max(1, taille.Y)
-	local x, y = 0, 0
-	if vers.Z < -1 then
-		x, y = vers.X / -vers.Z / large, vers.Y / -vers.Z / haut
-	end
+	-- voit-il quelqu'un ? (dix fois par seconde suffisent)
 	if t >= prochain then
 		prochain = t + 0.1
-		aLecran = vers.Z < -1 and math.abs(x) < 1 - BORD and math.abs(y) < 1 - BORD
-		murs.FilterDescendantsInstances = Lieux.solides()
 		local oeil = camera.CFrame.Position
-		cache = workspace:Raycast(oeil, cible.Position - oeil, murs) ~= nil and workspace:Raycast(oeil, cible.Position + Vector3.new(0, 1.8, 0) - oeil, murs) ~= nil
-		if aLecran and not cache then
-			vuA = t
+		local liste = adversaires(oeil)
+		murs.FilterDescendantsInstances = Lieux.solides()
+		for i, r in liste do
+			local x, y = surEcran(camera.CFrame:PointToObjectSpace(r.Position))
+			if i <= 3 and x and math.abs(x) < 1 - BORD and math.abs(y) < 1 - BORD and not cachee(oeil, r) then
+				vuA = t
+				break
+			end
+		end
+		-- la flèche ne saute pas d'un bot à l'autre : elle change quand l'autre est vraiment plus près
+		local garde = cible
+		if not garde or not table.find(liste, garde) or (liste[1].Position - oeil).Magnitude < 0.6 * (garde.Position - oeil).Magnitude then
+			cible = liste[1]
 		end
 	end
-	local depuis = t - vuA
-	gui.Enabled = depuis > ATTENTE
-	if depuis <= ATTENTE then
+	local but = cible
+	if not but or not but.Parent then
+		gui.Enabled = false
 		return
 	end
-	local arene = ArenesDuel.liste[tostring(duel:GetAttribute("Carte"))]
-	local couleur = if arene then arene.contour else UI.ROUGE
-	local visible = math.clamp((depuis - ATTENTE) / 0.25, 0, 1) -- elle arrive en douceur
+	local attente = if duel then ATTENTE else ATTENTE_ARENE
+	local depuis = t - vuA
+	gui.Enabled = depuis > attente
+	if depuis <= attente then
+		return
+	end
+	local vers = camera.CFrame:PointToObjectSpace(but.Position)
+	local ex, y = surEcran(vers)
+	local x = ex or 0
+	local aLecran = ex ~= nil and math.abs(x) < 1 - BORD and math.abs(y) < 1 - BORD
+	local arene = if duel then ArenesDuel.liste[tostring(duel:GetAttribute("Carte"))] else nil
+	local couleur = if arene then arene.contour else UI.JAUNE
+	local visible = math.clamp((depuis - attente) / 0.25, 0, 1) -- elle arrive en douceur
 	fleche.Visible, losange.Visible = not aLecran, aLecran
 	distance.Text = `{math.floor(vers.Magnitude / 3 + 0.5)} m`
 	distance.TextTransparency = 1 - visible

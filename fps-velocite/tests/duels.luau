@@ -205,6 +205,7 @@ F.cliquer("REVANCHE") F.avancer(1.2)
 verifier(J:GetAttribute("Duel") ~= nil and J:GetAttribute("Duel") ~= ancien and J:GetAttribute("Duel") == B:GetAttribute("Duel"), "les deux ont dit oui : c'est reparti")
 verifier(not vu("VICTOIRE") and not Combattants.allies(J, B), "l'écran de fin se ferme, l'un contre l'autre")
 Profil.fixer(J, "trophees", 290) -- tout près du rang Or : Argent et Or n'ont jamais été récompensés
+Profil.fixer(J, "debuts", 3) -- (sans les cadeaux des trois premiers duels, comptés à part)
 local coffresAvant = Profil.donnees(J).coffres.Arene or 0
 g = 0 while etat() ~= "Fin" and g < 12 do g += 1 if attendre("EnCours", 10) then F.avancer(0.2) tuer(B, J) F.avancer(0.3) end end
 F.avancer(7) photo("nouveau_rang")
