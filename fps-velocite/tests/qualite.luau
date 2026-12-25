@@ -45,8 +45,11 @@ F.avancer(16, 1 / 15) verifier(Reglages.niveau() == 0, "Haute choisie à la main
 Reglages.changer(Reglages.cleQualite, "Auto") F.avancer(0.2) local depart = Reglages.niveau()
 F.avancer(14, 1 / 60) verifier(Reglages.niveau() == depart, "à 60 images par seconde, rien ne change")
 if tactile then F.avancer(14, 1 / 30) verifier(Reglages.niveau() == depart, "un téléphone bloqué à 30 images par seconde ne rame pas") end
-F.avancer(16, 1 / 15) verifier(Reglages.niveau() == depart + 1, "à 15 images par seconde, la qualité baisse d'un cran")
-F.avancer(20, 1 / 15) verifier(Reglages.niveau() == 2, "et encore, jusqu'à Basse")
+local unPeu = if tactile then 24 else 34
+F.avancer(16, 1 / unPeu) verifier(Reglages.niveau() == depart + 1, `à {unPeu} images par seconde, la qualité baisse d'un cran`)
+F.avancer(12, 1 / 60)
+if Reglages.niveau() < 2 then F.avancer(7, 1 / 15) verifier(Reglages.niveau() == depart + 2, "à 15 images par seconde, elle baisse dès la première période") end
+F.avancer(20, 1 / 15) verifier(Reglages.niveau() == 2, "et elle s'arrête à Basse")
 for _, e in F.erreurs do print("  💥 " .. e) end
 verifier(#F.erreurs == 0, "aucune erreur")
 process.exit(if ratees > 0 then 1 else 0)

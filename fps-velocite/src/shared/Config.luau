@@ -159,7 +159,7 @@ Config.DUEL = {
 	DEBUTS = {
 		{ manches = 2, presentation = 5.2, degats = 0.16, reaction = 1.4, pause = 2.4, allure = 0.6, vie = 65, aide = 2 },
 		{ manches = 2, presentation = 5.5, degats = 0.19, reaction = 1.15, pause = 2.1, allure = 0.68, vie = 72, aide = 1.8 },
-		{ manches = 3, presentation = 5.5, degats = 0.23, reaction = 0.9, pause = 1.8, allure = 0.75, vie = 80, aide = 1.6 },
+		{ manches = 2, presentation = 5.5, degats = 0.23, reaction = 0.9, pause = 1.8, allure = 0.75, vie = 80, aide = 1.6 },
 		{ manches = 3, presentation = 5.5, degats = 0.28, reaction = 0.65, pause = 1.55, allure = 0.82, vie = 88, aide = 1.4 },
 		{ manches = 3, presentation = 5.5, degats = 0.34, reaction = 0.4, pause = 1.3, allure = 0.9, vie = 95, aide = 1.2 },
 		{ manches = 3, presentation = 5.5, degats = 0.42, reaction = 0.2, pause = 1.1, allure = 1, vie = 100, aide = 1 },

@@ -35,7 +35,7 @@ local debut = 0 -- le départ du compte à rebours
 
 -- au doigt : comment tirer ? (le bouton AUTO, en jeu, change la même chose)
 local TIRS = { { auto = false, nom = "À LA MAIN", texte = "Tu appuies sur TIR" }, { auto = true, nom = "AUTOMATIQUE", texte = "Vise, l'arme tire toute seule" } }
-local blocTir = UI.boite({ Size = UDim2.new(1, -80, 0, 118), Position = UDim2.fromOffset(40, 168), Visible = false }, carte)
+local blocTir = UI.boite({ Size = UDim2.new(1, -80, 0, 118), Position = UDim2.fromOffset(40, 180), Visible = false }, carte)
 UI.texte({ Size = UDim2.new(1, 0, 0, 26), Text = "Ton tir", TextSize = 20, TextColor3 = UI.GRIS, TextXAlignment = CENTRE }, blocTir)
 local choixTir: { { fond: TextButton, contour: UIStroke, auto: boolean } } = {}
 local function majTir()
@@ -91,7 +91,7 @@ end
 -- avec le choix du tir, la carte est plus haute
 local function placer()
 	local doigt = Entrees.genre() == "Tactile"
-	local plus = if doigt then 112 else 0
+	local plus = if doigt then 124 else 0
 	carte.Size = UDim2.fromOffset(620, 356 + plus)
 	blocTir.Visible = doigt
 	compte.Position, jauge.fond.Position = UDim2.fromOffset(0, 180 + plus), UDim2.fromOffset(40, 216 + plus)
