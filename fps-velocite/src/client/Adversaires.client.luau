@@ -88,6 +88,7 @@ local function recenser()
 	local duel = Etat.duel
 	local arene = if duel then ArenesDuel.liste[tostring(duel:GetAttribute("Carte"))] else nil
 	local couleur = CHOIX[Reglages.valeurs.couleurContour] or (if arene then arene.contour else CONTOURS[tostring(ReplicatedStorage:GetAttribute("Carte") or "")]) or ROUGE
+	Etat.couleurEnnemis = couleur
 	for _, c in Combattants.autour(joueur) do
 		local perso = if c ~= joueur then Combattants.personnage(c) else nil
 		local hum = perso and perso:FindFirstChildOfClass("Humanoid")

@@ -11,7 +11,6 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
-local ArenesDuel = require(ReplicatedStorage.Shared.ArenesDuel)
 local Combattants = require(ReplicatedStorage.Shared.Combattants)
 local Lieux = require(ReplicatedStorage.Shared.Lieux)
 local Etat = require(script.Parent.Etat)
@@ -133,8 +132,7 @@ RunService.RenderStepped:Connect(function(dt: number)
 	local ex, y = surEcran(vers)
 	local x = ex or 0
 	local aLecran = ex ~= nil and math.abs(x) < 1 - BORD and math.abs(y) < 1 - BORD
-	local arene = if duel then ArenesDuel.liste[tostring(duel:GetAttribute("Carte"))] else nil
-	local couleur = if arene then arene.contour else UI.JAUNE
+	local couleur = Etat.couleurEnnemis or UI.ROUGE
 	local visible = math.clamp((depuis - attente) / 0.25, 0, 1) -- elle arrive en douceur
 	fleche.Visible, losange.Visible = not aLecran, aLecran
 	distance.Text = `{math.floor(vers.Magnitude / 3 + 0.5)} m`

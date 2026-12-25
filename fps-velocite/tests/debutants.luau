@@ -190,6 +190,7 @@ do
 	poser(0.5, true) verifier(#x.Combattants.bots() > 1 and not g.Enabled, "un bot devant lui : pas de flèche")
 	poser(1.5) verifier(not g.Enabled, "il ne voit plus personne : on lui laisse un moment")
 	poser(2) photo("arene") verifier(g.Enabled, "… puis la flèche, vers le plus proche")
+	local couleurs for _, o in g:GetDescendants() do if o:IsA("Frame") and o.BackgroundColor3 == F.requerirClient(F.client.Etat).couleurEnnemis then couleurs = true end end verifier(couleurs, "de la couleur du contour des ennemis")
 	J:SetAttribute("Debutant", 0.2) poser(1) verifier(not g.Enabled, "il a l'habitude : plus de flèche")
 	F.regard = nil ecrire() erreurs(F)
 end
