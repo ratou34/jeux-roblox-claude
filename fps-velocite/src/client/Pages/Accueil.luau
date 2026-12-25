@@ -480,7 +480,7 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 			local createur = j:GetAttribute("Createur") == true
 			local c = UI.panneau({ Size = UDim2.fromOffset(204, 204), LayoutOrder = if createur then -1000000 else -trophees }, listeJoueurs)
 			if createur then
-				UI.contour(c, UI.JAUNE, 0, 2)
+				UI.cadre({ Size = UDim2.new(1, 0, 0, 4), BackgroundColor3 = UI.JAUNE }, c)
 			end
 			local p = Scores.portrait(56, UDim2.fromOffset(12, 12), c)
 			p.montrer(j, true)
@@ -505,15 +505,40 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 				DuelLocal.defier(j, "Folie")
 			end })
 		end
-		listeJoueurs.CanvasSize = UDim2.fromOffset(n * 216 + (if n < 9 and Invitation.possible then 216 else 0), 0)
-		personne.Visible = n == 0
-		boutonInviter.objet.Visible = n == 0 and Invitation.possible
+		-- le créateur allume son mode live ici ; les autres serveurs y voient le chemin vers le sien
+		local monLive = joueur:GetAttribute("Createur") == true
+		local nomLive = ReplicatedStorage:GetAttribute("LiveNom")
+		local live = monLive or typeof(nomLive) == "string"
+		local ami = n < 9 and (n > 0 or live) and Invitation.possible
+		listeJoueurs.CanvasSize = UDim2.fromOffset((n + (if ami then 1 else 0) + (if live then 1 else 0)) * 216, 0)
+		personne.Visible = n == 0 and not live
+		boutonInviter.objet.Visible = personne.Visible and Invitation.possible
 		bonusAmis.Visible = boutonInviter.objet.Visible
 		bonusParrain.Visible = bonusAmis.Visible
-		if n > 0 and n < 9 and Invitation.possible then -- après les joueurs présents, la place d'un ami
+		if ami then -- après les joueurs présents, la place d'un ami
 			local c = UI.panneau({ Size = UDim2.fromOffset(204, 204), LayoutOrder = 1 }, listeJoueurs)
 			UI.texte({ Size = UDim2.new(1, -24, 0, 70), Position = UDim2.fromOffset(12, 12), Text = if joueur:GetAttribute("Amis") then `Un ami est là : +{BONUS} % d'Éclats en jouant !` else `Invite un ami : +{BONUS} % d'Éclats tant que vous êtes ensemble.`, Font = UI.TEXTE, TextSize = 17, TextColor3 = if joueur:GetAttribute("Amis") then UI.JAUNE else UI.GRIS, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top }, c)
 			UI.bouton("INVITER UN AMI", UDim2.new(1, -24, 0, 50), UDim2.fromOffset(12, 142), c, { plein = true, couleur = UI.ACCENT, taille = 17, clic = Invitation.ouvrir })
+		end
+		if live then
+			local c = UI.panneau({ Size = UDim2.fromOffset(204, 204), LayoutOrder = -2000000 }, listeJoueurs)
+			UI.cadre({ Size = UDim2.new(1, 0, 0, 4), BackgroundColor3 = UI.JAUNE }, c)
+			UI.texte({ Size = UDim2.new(1, -24, 0, 26), Position = UDim2.fromOffset(12, 14), Text = if monLive then "MODE LIVE" else tostring(nomLive), TextSize = 20, TextColor3 = UI.JAUNE, TextTruncate = Enum.TextTruncate.AtEnd }, c)
+			UI.texte({
+				Size = UDim2.new(1, -24, 0, 88), Position = UDim2.fromOffset(12, 44), Font = UI.TEXTE, TextSize = 17, TextColor3 = UI.GRIS, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top,
+				Text = if not monLive then "Le créateur du jeu est en live. Va jouer sur son serveur !" elseif joueur:GetAttribute("Live") then "Allumé : les joueurs des autres serveurs peuvent venir ici." else "Allume-le pendant ton live : les joueurs des autres serveurs pourront te rejoindre.",
+			}, c)
+			if monLive then
+				local allume = joueur:GetAttribute("Live") == true
+				UI.bouton(if allume then "ÉTEINDRE" else "ALLUMER", UDim2.new(1, -24, 0, 50), UDim2.fromOffset(12, 142), c, { plein = true, couleur = if allume then UI.ROUGE else UI.ACCENT, taille = 18, clic = function()
+					Remotes.Live:FireServer("mode", not allume)
+				end })
+			else
+				local plein = (tonumber(ReplicatedStorage:GetAttribute("LivePlaces")) or 0) <= 0
+				UI.bouton(if plein then "SERVEUR PLEIN" else "REJOINDRE", UDim2.new(1, -24, 0, 50), UDim2.fromOffset(12, 142), c, { plein = true, couleur = if plein then UI.CLAIR else UI.JAUNE, taille = 18, clic = function()
+					Remotes.Live:FireServer("rejoindre")
+				end })
+			end
 		end
 		ongletsBas.Joueurs:texte(if n > 0 then `JOUEURS ({n})` elseif Invitation.possible then "JOUER ENTRE AMIS" else "JOUEURS")
 	end
@@ -530,21 +555,59 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 			majJoueurs()
 		end)
 	end
+	local function quandLibre(f: () -> ())
+		task.spawn(function()
+			while DuelLocal.enDuel() or not ProfilLocal.recu do -- jamais en plein combat
+				task.wait(1)
+			end
+			f()
+		end)
+	end
 	local annonce = false
 	local function annoncerCreateur(j: Player)
 		if annonce or j:GetAttribute("Createur") ~= true then
 			return
 		end
 		annonce = true -- (une seule fois par visite)
-		task.spawn(function()
-			while DuelLocal.enDuel() or not ProfilLocal.recu do -- jamais en plein combat
-				task.wait(1)
-			end
+		quandLibre(function()
 			if j.Parent then
 				Nouveautes.dire("medaille", "LE CRÉATEUR EST LÀ", `{j.DisplayName} : onglet JOUEURS pour le regarder ou le défier`, UI.JAUNE)
 			end
 		end)
 	end
+	local liveAnnonce = false
+	local function majLive()
+		bientotJoueurs()
+		local nom = ReplicatedStorage:GetAttribute("LiveNom")
+		if liveAnnonce or typeof(nom) ~= "string" then
+			return
+		end
+		liveAnnonce = true
+		quandLibre(function()
+			if ReplicatedStorage:GetAttribute("LiveNom") then
+				Nouveautes.dire("medaille", "LE CRÉATEUR EST EN LIVE", `{nom} : onglet JOUEURS pour aller sur son serveur`, UI.JAUNE)
+			end
+		end)
+	end
+	ReplicatedStorage:GetAttributeChangedSignal("LiveNom"):Connect(majLive)
+	ReplicatedStorage:GetAttributeChangedSignal("LivePlaces"):Connect(bientotJoueurs)
+	for _, a in { "Live", "Createur" } do
+		joueur:GetAttributeChangedSignal(a):Connect(bientotJoueurs)
+	end
+	task.defer(majLive)
+	Remotes.Live.OnClientEvent:Connect(function(quoi: any, nom: any)
+		if quoi == "depart" then
+			message(`En route vers le serveur de {tostring(nom)}…`)
+		elseif quoi == "plein" then
+			message("Son serveur est plein. Réessaie dans un instant.")
+		elseif quoi == "fini" then
+			message("Le live est terminé.")
+		elseif quoi == "impossible" then
+			message("Le mode live ne marche que dans le vrai jeu, sur un serveur public.")
+		else
+			message("Impossible d'aller sur son serveur pour l'instant. Réessaie dans un instant.")
+		end
+	end)
 	local function suivreJoueur(j: Player)
 		if j ~= joueur then
 			j:GetAttributeChangedSignal("Duel"):Connect(bientotJoueurs)

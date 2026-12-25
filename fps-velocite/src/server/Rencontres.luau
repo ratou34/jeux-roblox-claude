@@ -199,6 +199,9 @@ end
 
 -- Cherche un serveur qui attend depuis plus longtemps que nous, avec assez de place et de besoin
 local function chercher(mode: string, etat: Etat, joueurs: { Player })
+	if ReplicatedStorage:GetAttribute("ServeurLive") then
+		return -- le créateur est en live ici : les autres viennent, lui ne part pas
+	end
 	local n = #joueurs
 	local fiches: { { key: string, value: Fiche, sortKey: number } } = {}
 	if not essayer(function()

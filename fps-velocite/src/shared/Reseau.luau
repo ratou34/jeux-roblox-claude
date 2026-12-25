@@ -34,5 +34,6 @@ return {
 	Entrainement = remote("Entrainement"), -- joueur ↔ serveur : entrer, quitter, temps des parcours
 	Duel = remote("Duel"), -- joueur ↔ serveur : chercher un duel, défier, résultat
 	Signal = remote("Signal"), -- joueur → serveur → son équipe : un ennemi ou un endroit montré (2V2)
+	Live = remote("Live"), -- le créateur allume son mode live ; joueur → serveur : aller sur son serveur
 	Boutique = dossier:WaitForChild("Boutique") :: RemoteFunction, -- joueur → serveur : acheter, ouvrir, équiper…
 }

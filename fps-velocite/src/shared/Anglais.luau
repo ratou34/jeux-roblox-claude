@@ -459,4 +459,21 @@ return {
 	["Créateur du jeu"] = "Game creator",
 	["LE CRÉATEUR EST LÀ"] = "THE CREATOR IS HERE",
 	["{1} : onglet JOUEURS pour le regarder ou le défier"] = "{1}: PLAYERS tab to watch or challenge them",
+
+	-- Le mode live du créateur
+	["MODE LIVE"] = "LIVE MODE",
+	["Le créateur du jeu est en live. Va jouer sur son serveur !"] = "The game creator is live. Go play on their server!",
+	["Allumé : les joueurs des autres serveurs peuvent venir ici."] = "On: players from other servers can come here.",
+	["Allume-le pendant ton live : les joueurs des autres serveurs pourront te rejoindre."] = "Turn it on during your live: players from other servers can join you.",
+	["ALLUMER"] = "TURN ON",
+	["ÉTEINDRE"] = "TURN OFF",
+	["SERVEUR PLEIN"] = "SERVER FULL",
+	["REJOINDRE"] = "JOIN",
+	["LE CRÉATEUR EST EN LIVE"] = "THE CREATOR IS LIVE",
+	["{1} : onglet JOUEURS pour aller sur son serveur"] = "{1}: PLAYERS tab to go to their server",
+	["En route vers le serveur de {1}…"] = "On the way to {1}'s server…",
+	["Son serveur est plein. Réessaie dans un instant."] = "Their server is full. Try again in a moment.",
+	["Le live est terminé."] = "The live is over.",
+	["Le mode live ne marche que dans le vrai jeu, sur un serveur public."] = "Live mode only works in the real game, on a public server.",
+	["Impossible d'aller sur son serveur pour l'instant. Réessaie dans un instant."] = "Can't go to their server right now. Try again in a moment.",
 } :: { [string]: string }

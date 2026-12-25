@@ -348,6 +348,13 @@ Tant qu'un numéro vaut 0 dans `Config.ROBUX`, la chose n'apparaît pas dans le 
 - **Heure dorée** (`Economie.HEURES_DOREES`) : de 18 h à 19 h et de minuit à 1 h, heure universelle (19 h et 1 h en France l'hiver), Éclats et
   points du pass comptent double pour tout le monde. Elle sert à réunir les joueurs au même moment.
 
+## Mode live (pour le créateur)
+
+- Dans le menu, onglet JOUEURS (ou JOUER ENTRE AMIS), le créateur du jeu a une carte MODE LIVE : ALLUMER, puis ÉTEINDRE à la fin. Personne
+  d'autre ne la voit. Elle s'éteint seule quand il quitte le jeu.
+- Tant qu'elle est allumée, les joueurs des autres serveurs publics voient REJOINDRE et arrivent sur le sien, s'il reste de la place
+  (`src/server/Live.luau`). Ça ne marche ni dans Studio ni sur un serveur privé.
+
 ## Inviter des amis
 
 - Un nouveau joueur arrivé par une invitation Roblox finit son premier duel : 300 Éclats pour lui, 500 Éclats et un coffre d'arène pour celui

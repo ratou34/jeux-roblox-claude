@@ -1190,4 +1190,21 @@ return {
 	["Créateur du jeu"] = "Creador del juego",
 	["LE CRÉATEUR EST LÀ"] = "EL CREADOR ESTÁ AQUÍ",
 	["{1} : onglet JOUEURS pour le regarder ou le défier"] = "{1}: pestaña JUGADORES para verlo o desafiarlo",
+
+	-- Le mode live du créateur
+	["MODE LIVE"] = "MODO DIRECTO",
+	["Le créateur du jeu est en live. Va jouer sur son serveur !"] = "El creador del juego está en directo. ¡Ve a jugar a su servidor!",
+	["Allumé : les joueurs des autres serveurs peuvent venir ici."] = "Activado: los jugadores de otros servidores pueden venir aquí.",
+	["Allume-le pendant ton live : les joueurs des autres serveurs pourront te rejoindre."] = "Actívalo durante tu directo: los jugadores de otros servidores podrán unirse a ti.",
+	["ALLUMER"] = "ACTIVAR",
+	["ÉTEINDRE"] = "DESACTIVAR",
+	["SERVEUR PLEIN"] = "SERVIDOR LLENO",
+	["REJOINDRE"] = "UNIRSE",
+	["LE CRÉATEUR EST EN LIVE"] = "EL CREADOR ESTÁ EN DIRECTO",
+	["{1} : onglet JOUEURS pour aller sur son serveur"] = "{1}: pestaña JUGADORES para ir a su servidor",
+	["En route vers le serveur de {1}…"] = "Rumbo al servidor de {1}…",
+	["Son serveur est plein. Réessaie dans un instant."] = "Su servidor está lleno. Inténtalo en un momento.",
+	["Le live est terminé."] = "El directo terminó.",
+	["Le mode live ne marche que dans le vrai jeu, sur un serveur public."] = "El modo directo solo funciona en el juego real, en un servidor público.",
+	["Impossible d'aller sur son serveur pour l'instant. Réessaie dans un instant."] = "No se puede ir a su servidor ahora. Inténtalo en un momento.",
 } :: { [string]: string }
