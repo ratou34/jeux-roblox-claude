@@ -394,6 +394,8 @@ Depuis la capture d'avant (62, 60, 47, 30, 6, 2) : +35, +34, +33, +32, +25, +18.
 **Suite complète** : 110 tests, 108 réussis du premier coup. « duels amis » attendait 6 secondes pile (délai du test porté à 7, réussi ensuite).
 « bots Anneau » : une manche de 80 s avec ce tirage au hasard ; trois autres tirages réussis, et la version d'avant a aussi des manches de 80 s.
 
+**Publié** par le propriétaire (forge, écran du retour, bouton MENU, skin en double) : il l'a dit le 25/12/2026 16:15 UTC. La rétention des joueurs arrivés avant ne compte pas pour cette version.
+
 ## Problèmes connus
 
 - Rien n'a été essayé dans le vrai Roblox Studio pendant cette session.
