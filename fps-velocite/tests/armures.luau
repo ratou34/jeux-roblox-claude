@@ -68,6 +68,21 @@ local bot for _, b in Combattants.bots() do if b:GetAttribute("Duel") == J:GetAt
 local perso = bot and Combattants.personnage(bot)
 local n = 0 for _, p in (if perso then perso:GetChildren() else {}) do if p.Name == "Armure" then n += 1 end end
 verifier(n >= 12, `en duel, avec le corps de secours : {n} pièces`)
+-- dans la Fournaise, tout est orange : jamais un bot orange ou rouge
+do
+	local pres, vues = 0, {}
+	local accent = F.requerirServeur(RS.Shared.ArenesDuel).liste.Fournaise.accent
+	for _ = 1, 6 do
+		F.dire(J, RS.Remotes.Duel, "quitter") F.avancer(9) F.dire(J, RS.Remotes.Duel, "chercher", "1V1", "Fournaise") F.avancer(5)
+		for _, b in Combattants.bots() do
+			if b:GetAttribute("Duel") and b:GetAttribute("Duel") == J:GetAttribute("Duel") then
+				local h, g = b:GetAttribute("Couleur"):ToHSV(), accent:ToHSV() local e = math.abs(h - g)
+				if math.min(e, 1 - e) < 0.16 then pres += 1 end table.insert(vues, string.format("%.2f", h))
+			end
+		end
+	end
+	verifier(#vues >= 5 and pres == 0, `Fournaise : {#vues} bots, aucun de la couleur du décor ({table.concat(vues, " ")})`)
+end
 for i, e in F.erreurs do if type(i) == "number" then print("💥", e) rate += 1 end end
 print(if rate == 0 then "OK" else `{rate} problèmes`)
 if rate > 0 then process.exit(1) end

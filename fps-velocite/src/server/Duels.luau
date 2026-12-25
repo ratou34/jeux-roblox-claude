@@ -219,6 +219,17 @@ local function defaitesDeSuite(j: Player): number
 end
 
 -- Un coéquipier est parti : un bot prend sa place (seulement s'il reste quelqu'un dans l'équipe)
+-- L'armure d'un bot ne doit pas se fondre dans le décor : trop proche de la couleur de l'arène, elle prend celle du contour
+local function couleurLisible(couleur: Color3, arene: string): Color3
+	local a = ArenesDuel.liste[arene]
+	if not a then
+		return couleur
+	end
+	local h1, h2 = couleur:ToHSV(), a.accent:ToHSV()
+	local ecart = math.abs(h1 - h2)
+	return if math.min(ecart, 1 - ecart) < 0.17 then a.contour else couleur
+end
+
 local function completer(d: Duel)
 	for equipe = 1, 2 do
 		local n = 0
@@ -230,6 +241,10 @@ local function completer(d: Duel)
 			local niveau = math.clamp(d.niveauBots - pouce * D.COUP_DE_POUCE.niveau + (if d.coupe or d.debut then 0 else (math.random() - 0.5) * 0.25), 0.05, 1)
 			local bot = Bots.ajouter({ id = d.id, equipe = equipe, niveau = niveau, debut = if equipe == 2 then d.debut else nil, pouce = pouce, reseau = d.reseau, trophees = math.floor(niveau * 1100) })
 			bot:SetAttribute("ArmeImposee", d.arme)
+			local couleur = bot:GetAttribute("Couleur")
+			if typeof(couleur) == "Color3" then
+				bot:SetAttribute("Couleur", couleurLisible(couleur, d.carte))
+			end
 			bot:SetAttribute("Menage", if d.mode.id == "2V2" and d.contreBots[1] and not d.coupe then true else nil)
 			if d.coupe == #Modes.COUPE.TOURS and equipe == 2 then
 				bot:SetAttribute("Titre", "champion") -- en finale : le tenant du titre

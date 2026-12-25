@@ -460,7 +460,7 @@ le 3e duel ; 4. ensuite, le plus utile trouvé en route.
   vrai ciel ni les vrais nuages de Roblox. **À voir dans le vrai Roblox** : leur force, et la fluidité.
 - **Fait : arme en main** : en qualité Haute, ses bords prennent la couleur de l'arène.
 - **Fait : l'armure des bots** (`server/Armures.luau`) : casque, plastron, épaulières, sac à dos ; quatre modèles, un par façon de jouer (fonceur à cornes,
-  acrobate à ailerons, tireur à un œil, malin masqué). La zone à toucher ne change pas. Test `armures.luau`, vu dans un rendu Blender sur un corps en blocs.
+  acrobate à ailerons, tireur à un œil, malin masqué), jamais de la couleur du décor ; son buste en 3D est à la présentation. La zone à toucher ne change pas. Test `armures.luau`, vu dans un rendu Blender sur un corps en blocs.
   **À voir dans le vrai Roblox** : si tout tombe bien en place sur le vrai corps R15 et pendant les animations.
 
 ## Problèmes connus
