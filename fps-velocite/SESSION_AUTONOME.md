@@ -362,6 +362,11 @@ Toujours des simulations : le vrai taux se lira dans l'Entonnoir, sur les joueur
 **Publié** par le propriétaire : il l'a dit le 25/12/2026 14:26 UTC. Pour l'Entonnoir du 30 décembre, ne comparer que les joueurs arrivés après.
 Il garde l'écran de chargement complet (demandé, réponse : garder).
 
+**Entonnoir juste avant la publication** (données du 25 décembre à 13:00, heure affichée par Roblox) : arrive 97, menu 94, mode 80, première manche 62,
+premier duel fini 31, deuxième duel commencé 20, trois duels finis 5 (5,15 %). C'est le point de départ à soustraire le 30 décembre.
+Depuis la capture d'avant (62, 60, 47, 30, 6, 2) : +35, +34, +33, +32, +25, +18. Premier duel fini : 6 sur 30 avant, environ 25 sur 32 ensuite
+(environ : un joueur d'avant a pu avancer entre les deux captures ; on ne sait pas si le fichier de 10 h 16 était en ligne).
+
 ## Problèmes connus
 
 - Rien n'a été essayé dans le vrai Roblox Studio pendant cette session.
