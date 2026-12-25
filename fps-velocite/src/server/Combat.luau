@@ -167,7 +167,7 @@ function Combat.infliger(victime: Combattant, degats: number, attaquant: Combatt
 	derniersDegats[victime] = maintenant()
 	if attaquant and Combattants.estBot(attaquant) then
 		degats *= if nomArme == "Aiguille" and not attaquant:GetAttribute("ArmeImposee") then Config.BOTS.SNIPER_DEGATS else ((attaquant:GetAttribute("Force") :: number?) or Config.BOTS.DEGATS)
-		if monde == "" then -- la grande arène : les bots ménagent celui qui découvre le jeu
+		if monde == "" or attaquant:GetAttribute("Menage") then -- grande arène, 2V2 : les bots ménagent celui qui découvre le jeu
 			degats *= 1 - Config.BOTS.MENAGE_DEBUTANT * ((victime:GetAttribute("Debutant") :: number?) or 0)
 		end
 	end

@@ -82,7 +82,7 @@ do -- 6. en anglais
 	verifier(t:find("YOUR FIRST DUEL", 1, true) and t:find("SEE THE MENU", 1, true) and t:find("Starting in", 1, true) and t:find("easy bot", 1, true), "tout est en anglais") erreurs(F)
 end
 do -- 7. deuxième, troisième, quatrième duel ; et ce qui part aux Analyses
-	for deja, prevu in { [1] = 3, [2] = 3, [3] = 5 } do
+	for deja, prevu in { [1] = 2, [2] = 3, [3] = 5 } do
 		local F, Profil = lancer()
 		Profil.donnees(F.joueur).stats.duels = deja Profil.envoyer(F.joueur) F.avancer(0.5) charge(F)
 		F.dire(F.joueur, F.service("ReplicatedStorage").Remotes.Duel, "chercher", "1V1")

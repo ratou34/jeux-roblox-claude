@@ -153,7 +153,9 @@ for _, loin in { 5, 9 } do -- (de tout près aussi)
 		end
 	end
 end photo("signal")
-verifier(repere() ~= nil and vu(" m"), "la distance est écrite")
+local ecrite = false
+for _, o in if repere() then repere():GetDescendants() else {} do ecrite = ecrite or (o:IsA("TextLabel") and o.Text:match("^%d+ m$") ~= nil) end
+verifier(ecrite, "la distance est écrite")
 local premier = repere() F.touche("F") F.avancer(0.1) verifier(repere() == premier, "pas deux signaux coup sur coup")
 F.avancer(4.5) verifier(repere() == nil, "le repère s'efface")
 local function tousVivants() for _, c in { J, ami, table.unpack(ennemis(J)) } do local p = Combattants.personnage(c) if not p or p.Humanoid.Health <= 0 then return false end end return etat() == "EnCours" end

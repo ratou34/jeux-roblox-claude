@@ -158,7 +158,7 @@ Config.DUEL = {
 	-- aide : multiplie l'aide à la visée du joueur (une balle qui passe tout près touche)
 	DEBUTS = {
 		{ manches = 2, presentation = 5.2, degats = 0.16, reaction = 1.4, pause = 2.4, allure = 0.6, vie = 65, aide = 2 },
-		{ manches = 3, presentation = 5.5, degats = 0.19, reaction = 1.15, pause = 2.1, allure = 0.68, vie = 72, aide = 1.8 },
+		{ manches = 2, presentation = 5.5, degats = 0.19, reaction = 1.15, pause = 2.1, allure = 0.68, vie = 72, aide = 1.8 },
 		{ manches = 3, presentation = 5.5, degats = 0.23, reaction = 0.9, pause = 1.8, allure = 0.75, vie = 80, aide = 1.6 },
 		{ manches = 3, presentation = 5.5, degats = 0.28, reaction = 0.65, pause = 1.55, allure = 0.82, vie = 88, aide = 1.4 },
 		{ manches = 3, presentation = 5.5, degats = 0.34, reaction = 0.4, pause = 1.3, allure = 0.9, vie = 95, aide = 1.2 },
@@ -178,7 +178,7 @@ Config.CARTE_DEPART = "Toits" -- Neon, Toits, Forge, Orbite, Temple ou Glacier ;
 Config.BOTS = {
 	COMBATTANTS_MIN = 10, -- des bots complètent la partie jusqu'à ce nombre (0 = jamais de bots)
 	DEGATS = 0.55, -- leurs dégâts, par rapport à ceux d'un joueur
-	DEBUTANT_ELIMS = 25, -- grande arène : un nouveau joueur est ménagé, de moins en moins, jusqu'à ce nombre d'éliminations
+	DEBUTANT_ELIMS = 25, -- grande arène et 2V2 contre des bots : un nouveau joueur est ménagé, de moins en moins, jusqu'à ce nombre d'éliminations
 	MENAGE_DEBUTANT = 0.6, -- … au tout début, leurs dégâts baissent d'autant
 	REACTION = { 0.35, 0.75 }, -- secondes avant de tirer sur quelqu'un qu'ils découvrent
 	PRECISION = { 2.0, 5.2 }, -- degrés d'erreur (le meilleur bot, le moins bon)

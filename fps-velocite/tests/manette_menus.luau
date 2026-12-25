@@ -51,7 +51,7 @@ end
 verifier(arrive ~= nil, "l'écran de fin s'affiche")
 verifier(not cache, "jamais un bouton caché derrière")
 verifier(not tot, "rien n'est choisi tout de suite : un saut en trop ne valide rien")
-verifier(choisi() ~= nil and ecran(choisi()) == "ResultatDuel" and string.find(mot(choisi()), "REJOUER") ~= nil, "puis REJOUER est choisi (" .. dit() .. ")")
+verifier(choisi() ~= nil and ecran(choisi()) == "ResultatDuel" and string.find(mot(choisi()), "DUEL SUIVANT") ~= nil, "puis DUEL SUIVANT (REJOUER, après ses premiers duels) est choisi (" .. dit() .. ")")
 local page = Etat.pageOuverte
 F.touche("ButtonR1") F.avancer(0.1) F.touche("ButtonR1", true) F.avancer(0.5)
 verifier(Etat.pageOuverte == page and ecran(choisi()) == "ResultatDuel", "RB ne change pas la page cachée derrière")

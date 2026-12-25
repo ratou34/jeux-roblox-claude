@@ -54,12 +54,13 @@ local function duel(avantMenu)
 	F.avancer(1) if avantMenu then F.avancer(6) avantMenu() end F.cliquer("MENU") F.avancer(3)
 	return force
 end
-local f1 = duel() verifier(etapes(F) == "1 2 3 4 5", `après son premier duel : {etapes(F)}`)
-local f2 = duel(function()
+local f1 = duel(function()
 	local n = F.invitations photo("fin_seul") F.cliquer("INVITER UN AMI") F.avancer(0.2)
 	local boutons = 0 for _, t in F.textes() do if t == "INVITER UN AMI" then boutons += 1 end end
 	verifier(boutons == 2 and F.invitations == n + 1, "seul contre des bots : la fin du duel propose d'inviter un ami")
 end)
+verifier(etapes(F) == "1 2 3 4 5", `après son premier duel : {etapes(F)}`)
+local f2 = duel(function() verifier(table.concat(F.textes(), "|"):find("OUVRIR MON COFFRE", 1, true) ~= nil, "deuxième duel : un coffre à ouvrir, à la place") end)
 local ami = F.ajouterJoueur("Zoe") F.avancer(1)
 F.retirerJoueur(ami) F.avancer(0.5) verifier(F.favoris == 0, "deux victoires : on ne demande rien")
 local f3 = duel() verifier(F.favoris == 1, `3e victoire, de retour au menu : proposé en favori ({F.favoris} fois)`)
@@ -71,10 +72,11 @@ verifier(finis == 4, `{finis} duels comptés`)
 ecrire() erreurs(F)
 
 -- un ancien joueur ne compte pas comme un nouveau ; sans droit d'inviter, pas de bouton ; service en panne : on joue
+F.avancer(125) -- (le temps que son profil soit sauvegardé)
 local garde = F.magasin
 F = lancer(function(f) f.magasin = garde f.invitationInterdite = true end)
 verifier(F.favoris == 0, "il revient demain : on ne redemande pas")
-verifier(etapes(F) == "", "un ancien joueur ne refait pas les étapes")
+verifier(etapes(F) == "", `un ancien joueur ne refait pas les étapes ({etapes(F)})`)
 F.cliquer("JOUEURS") F.avancer(0.3)
 verifier(not table.concat(F.textes(), "|"):find("INVITER UN AMI", 1, true), "pas le droit d'inviter : pas de bouton") erreurs(F)
 F = lancer(function(f) f.analysesPanne = true end) F.avancer(1)

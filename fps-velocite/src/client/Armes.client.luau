@@ -409,10 +409,10 @@ local function enLair(): boolean
 end
 
 -- Un nouveau joueur est plus aidé, seulement contre des bots : dans ses premiers duels (« Aide », écrit par le serveur)
--- et dans la grande arène jusqu'à ses premières éliminations (« Debutant », de 1 à 0).
+-- et dans la grande arène ou en 2V2 jusqu'à ses premières éliminations (« Debutant », de 1 à 0).
 local function aideDebutant(): number
 	local duel = Etat.duel
-	if duel then
+	if duel and (duel:GetAttribute("Mode") ~= "2V2" or duel:GetAttribute("ContreJoueurs") or duel:GetAttribute("Coupe")) then
 		return tonumber(duel:GetAttribute("Aide")) or 1
 	end
 	return 1 + (tonumber(joueur:GetAttribute("Debutant")) or 0)

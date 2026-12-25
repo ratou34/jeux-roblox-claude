@@ -72,9 +72,14 @@ do
 	local vus, caches, justes = 0, 0, true
 	for _, d in { 4, 7, 12, 20, 30, 45, 60, 80 } do
 		essayer(d, d * 0.15, 1.2)
-		local oeil = J.Character.Head.Position
-		local mur = F.murs(oeil, bot.HumanoidRootPart.Position - oeil) and F.murs(oeil, bot.HumanoidRootPart.Position + V.new(0, 1.8, 0) - oeil)
-		if mur then caches += 1 justes = justes and J.PlayerGui.Boussole.Enabled and losange.Visible and not fleche.Visible photo("losange") else vus += 1 justes = justes and not J.PlayerGui.Boussole.Enabled end
+		-- (depuis la vraie caméra, comme le jeu ; le corps et la tête cachés tous les deux)
+		local oeil, b = F.service("Workspace").CurrentCamera.CFrame.Position, bot.HumanoidRootPart.Position
+		local corps, tete = F.murs(oeil, b - oeil) and true or false, F.murs(oeil, b + V.new(0, 1.8, 0) - oeil) and true or false
+		local montre = J.PlayerGui.Boussole.Enabled
+		if corps and tete then caches += 1 photo("losange") else vus += 1 end
+		local juste = if corps and tete then montre and losange.Visible and not fleche.Visible else not montre
+		if not juste then print("    à", d, "corps caché", corps, "tête cachée", tete, "montré", montre, "losange", losange.Visible) end
+		justes = justes and juste
 	end
 	verifier(justes and vus > 0 and caches > 0, `devant lui : rien quand il le voit ({vus} fois), un losange derrière un mur ({caches} fois)`)
 	F.regard = nil
@@ -114,7 +119,8 @@ do
 	x.finir(true)
 	verifier(stats().debuts == 3 and (x.P.donnees(J).coffres.Forge or 0) == forge + 1, "troisième cadeau : le coffre de la forge")
 	x.attendre(function() return J.PlayerGui.ResultatDuel.Enabled end, 15) F.avancer(1) photo("fin3") ecrire()
-	F.avancer(8) F.cliquer("MENU") F.avancer(1)
+	F.cliquer("OUVRIR MON COFFRE") F.avancer(9)
+	verifier(not J.PlayerGui.ResultatDuel.Enabled and F.requerirClient(F.client.Etat).pageOuverte and table.concat(F.textes(), "|"):find("Coffre du rituel", 1, true) ~= nil, "« OUVRIR MON COFFRE » : la page des coffres")
 	local avant = table.clone(x.P.donnees(J).coffres)
 	x.duel() verifier(x.config():GetAttribute("Debut") == 2, "quatrième duel : toujours dans l'escalier")
 	x.finir(true)
@@ -154,6 +160,14 @@ print("La grande arène")
 do
 	local x = lancer()
 	verifier(x.J:GetAttribute("Debutant") == 1, "tout nouveau : ménagé")
+	-- en 2V2 contre des bots, on le ménage aussi
+	x.F.dire(x.J, x.RS.Remotes.Duel, "chercher", "2V2") x.attendre(function() return x.config() ~= nil end, 25)
+	x.attendre(function() return x.config():GetAttribute("Etat") == "EnCours" end, 20) x.F.avancer(0.2)
+	local bot for _, b in x.Combattants.bots() do if b:GetAttribute("Duel") == x.config().Name and b:GetAttribute("Equipe") ~= x.J:GetAttribute("Equipe") then bot = b end end
+	local h = x.J.Character.Humanoid
+	local function prend() local avant = h.Health x.Combat.infliger(x.J, 40, bot, "Pulsar") return avant - h.Health end
+	h.Health = 100 local doux = prend() x.J:SetAttribute("Debutant", nil) h.Health = 100 local dur = prend()
+	verifier(math.abs(doux / dur - 0.4) < 0.05, string.format("2V2 contre des bots : un coup lui fait %.0f au lieu de %.0f", doux, dur))
 	x.stats().elims = 20 x.P.envoyer(x.J) verifier(math.abs(x.J:GetAttribute("Debutant") - 0.2) < 0.01, "20 éliminations : presque plus")
 	x.stats().elims = 25 x.P.envoyer(x.J) verifier(x.J:GetAttribute("Debutant") == nil, "25 : comme tout le monde") erreurs(x.F)
 end

@@ -1017,6 +1017,8 @@ return {
 	["Sons chargés."] = "Sonidos cargados.",
 
 	-- Premiers duels
+	["OUVRIR MON COFFRE"] = "ABRIR MI COFRE",
+	["Ton prochain adversaire sera plus facile"] = "Tu próximo rival será más fácil",
 	["Avance : la flèche te montre où est ton adversaire."] = "Avanza: la flecha te muestra dónde está tu rival.",
 	["Fais glisser ton pouce à droite de l'écran pour regarder autour de toi."] = "Desliza el pulgar por la derecha de la pantalla para mirar a tu alrededor.",
 	["Fais glisser ton pouce à gauche de l'écran pour courir."] = "Desliza el pulgar por la izquierda de la pantalla para correr.",

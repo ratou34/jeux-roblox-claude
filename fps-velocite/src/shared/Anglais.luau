@@ -286,6 +286,8 @@ return {
 	["Chargement des sons…"] = "Loading sounds…", ["Sons chargés."] = "Sounds loaded.",
 
 	-- Premiers duels
+	["OUVRIR MON COFFRE"] = "OPEN MY CHEST",
+	["Ton prochain adversaire sera plus facile"] = "Your next opponent will be easier",
 	["Avance : la flèche te montre où est ton adversaire."] = "Move: the arrow shows where your opponent is.",
 	["Fais glisser ton pouce à droite de l'écran pour regarder autour de toi."] = "Slide your thumb on the right side of the screen to look around.",
 	["Fais glisser ton pouce à gauche de l'écran pour courir."] = "Slide your thumb on the left side of the screen to run.",

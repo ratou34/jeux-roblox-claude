@@ -228,6 +228,7 @@ local function completer(d: Duel)
 			local niveau = math.clamp(d.niveauBots - pouce * D.COUP_DE_POUCE.niveau + (if d.coupe or d.debut then 0 else (math.random() - 0.5) * 0.25), 0.05, 1)
 			local bot = Bots.ajouter({ id = d.id, equipe = equipe, niveau = niveau, debut = if equipe == 2 then d.debut else nil, pouce = pouce, reseau = d.reseau, trophees = math.floor(niveau * 1100) })
 			bot:SetAttribute("ArmeImposee", d.arme)
+			bot:SetAttribute("Menage", if d.mode.id == "2V2" and d.contreBots[1] and not d.coupe then true else nil)
 			if d.coupe == #Modes.COUPE.TOURS and equipe == 2 then
 				bot:SetAttribute("Titre", "champion") -- en finale : le tenant du titre
 			end
@@ -693,6 +694,7 @@ local function resultat(d: Duel, gagnant: number, parAbandon: boolean)
 			rangs = nouveauxRangs,
 			coupe = coupe,
 			folie = folie,
+			plusFacile = not victoire and (d.marche or 1) > 1, -- perdu dans l'escalier : le prochain bot descend d'une marche
 			debut = cadeauDebut, -- ses trois premiers duels : le cadeau qu'il vient de recevoir (Economie.DEBUTS)
 		})
 	end

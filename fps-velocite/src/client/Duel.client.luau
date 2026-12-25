@@ -431,6 +431,19 @@ end })
 -- seul sur le serveur, contre des bots : c'est le moment de proposer un vrai adversaire
 local inviter = UI.bouton("INVITER UN AMI", UDim2.fromOffset(300, 80), UDim2.new(0, 672, 1, -150), racineFin, { taille = 24, icone = "profil", clic = AmiRoblox.ouvrir })
 
+-- il vient de recevoir un coffre (ses premiers duels) : l'ouvrir tout de suite, à la place d'inviter un ami
+local ouvrirCoffre = UI.bouton("OUVRIR MON COFFRE", UDim2.fromOffset(300, 80), UDim2.new(0, 672, 1, -150), racineFin, { taille = 24, icone = "coffres", clic = function()
+	fermerFin()
+	local fin = os.clock() + 8 -- (on sort à peine du duel : le menu arrive dès que le serveur a rangé l'arène)
+	while DuelLocal.enDuel() and os.clock() < fin do
+		task.wait(0.1)
+	end
+	local f = Etat.commandes.Coffres
+	if f and not DuelLocal.enDuel() then
+		f(true)
+	end
+end })
+
 -- en bas à droite : dire quelque chose de gentil ; la phrase s'affiche sous le nom, chez tout le monde
 local boutonsPhrases: { UI.Bouton } = {}
 for i, phrase in Modes.PHRASES do
@@ -501,12 +514,13 @@ end
 
 -- Pendant ces premiers duels, le suivant part tout seul au bout de quelques secondes… sauf si on touche à quoi que ce soit
 local ENCHAINER = 10
-local enchaine = 0 -- le numéro de l'attente en cours
+local enchaine, enchaineA = 0, 0 -- le numéro de l'attente en cours, et quand elle a commencé
 local function arreterEnchainement()
 	enchaine += 1
 end
 UserInputService.InputBegan:Connect(function(e: InputObject)
-	if ecranFin.Enabled and e.UserInputType ~= Enum.UserInputType.Focus then
+	-- (la première seconde ne compte pas : il était encore en train de tirer)
+	if ecranFin.Enabled and e.UserInputType ~= Enum.UserInputType.Focus and os.clock() - enchaineA > 1 then
 		arreterEnchainement()
 	end
 end)
@@ -514,6 +528,7 @@ local function enchainer()
 	enchaine += 1
 	local mienne = enchaine
 	local debut = os.clock()
+	enchaineA = debut
 	while mienne == enchaine and ecranFin.Enabled do
 		local reste = ENCHAINER - (os.clock() - debut)
 		if reste <= 0 then
@@ -602,6 +617,12 @@ local function montrerFin(r: any)
 	end
 	local debut = if coupe then nil else tonumber(r.debut)
 	montrerDebuts(debut)
+	local cadeauDebut = if debut then Economie.DEBUTS[debut] else nil
+	ouvrirCoffre.objet.Visible = cadeauDebut ~= nil and cadeauDebut.coffre ~= nil and r.revanche ~= true
+	if ouvrirCoffre.objet.Visible then
+		ouvrirCoffre.objet.Position, ouvrirCoffre.objet.Size = inviter.objet.Position, inviter.objet.Size
+		inviter.objet.Visible = false
+	end
 	montrerVisee(r.visee)
 	UI.vider(lignes)
 	table.clear(bulles)
@@ -639,6 +660,7 @@ local function montrerFin(r: any)
 		elseif victoire and serie >= 2 and serie >= record
 		then `{serie} victoires d'affilée : ton record !`
 		elseif victoire and serie >= 2 then `{serie} victoires d'affilée (record : {record})`
+		elseif r.plusFacile then "Ton prochain adversaire sera plus facile"
 		elseif not victoire and serie >= 2 then `Ta série de {serie} victoires s'arrête ici`
 		elseif record >= 2 then `Record : {record} victoires d'affilée`
 		else ""

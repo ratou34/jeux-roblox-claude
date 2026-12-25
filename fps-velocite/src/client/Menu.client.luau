@@ -272,6 +272,10 @@ Etat.commandes.Menu = function()
 		aller("Accueil")
 	end
 end
+-- (l'écran de fin d'un duel : « OUVRIR MON COFFRE »)
+Etat.commandes.Coffres = function()
+	aller("Coffres")
+end
 -- sur un clavier français, la touche marquée M est ailleurs : elle ouvre aussi le menu
 pcall(function()
 	if string.upper(UserInputService:GetStringForKeyCode(Enum.KeyCode.Semicolon)) == "M" then

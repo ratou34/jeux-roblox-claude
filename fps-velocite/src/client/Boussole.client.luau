@@ -112,12 +112,15 @@ RunService.RenderStepped:Connect(function(dt: number)
 	else
 		-- le côté où tourner : devant = en haut, à droite = à droite, derrière = en bas
 		local voulu = math.atan2(vers.X, -vers.Z)
+		if vers.Z < -1 and math.abs(x) < 1 - BORD then
+			voulu = if y > 0 then 0 else math.pi -- en face, mais plus haut ou plus bas que l'écran
+		end
 		local ecart = (voulu - angle + math.pi) % (2 * math.pi) - math.pi
-		angle += ecart * (if visible < 0.1 then 1 else math.min(1, dt * 18))
+		angle = (angle + ecart * (if visible < 0.1 then 1 else math.min(1, dt * 18)) + math.pi) % (2 * math.pi) - math.pi
 		local rayon = RAYON + 7 * math.sin(t * 6)
 		fleche.Position = UDim2.new(0.5, math.sin(angle) * rayon, 0.5, -math.cos(angle) * rayon)
 		fleche.Rotation = math.deg(angle)
-		for i, trait in traits do
+		for _, trait in traits do
 			trait.BackgroundColor3 = couleur
 			trait.BackgroundTransparency = 1 - visible
 		end
