@@ -213,6 +213,19 @@ end
 
 local BLANC = Color3.new(1, 1, 1)
 
+-- Les fenêtres d'une ville ne brillent pas toutes pareil : selon l'endroit, certaines sont plus sombres, d'autres d'une lumière chaude.
+-- (seulement du décor : le tirage dépend de l'endroit, pas du hasard)
+local CHAUD = Color3.fromRGB(255, 196, 128)
+local function fenetre(couleur: Color3, p: Vector3): Color3
+	local h = (math.floor(math.abs(p.X) * 1.7 + 0.5) * 73 + math.floor(math.abs(p.Y) * 1.3 + 0.5) * 151 + math.floor(math.abs(p.Z) * 1.9 + 0.5) * 37) % 100
+	if h < 22 then
+		return couleur:Lerp(CHAUD, 0.75):Lerp(Color3.new(0, 0, 0), 0.12)
+	elseif h < 60 then
+		return couleur:Lerp(Color3.new(0, 0, 0), 0.2 + (h - 22) / 38 * 0.35)
+	end
+	return couleur
+end
+
 -- Pose un modèle : ses meshes sont copiés, mis à l'échelle et colorés dans `parent`.
 function Decors.poser(nom: string, cf: CFrame, options: Options, parent: Instance): { MeshPart }
 	local modele = Decors3D[nom]
@@ -246,6 +259,9 @@ function Decors.poser(nom: string, cf: CFrame, options: Options, parent: Instanc
 			else
 				p.Material = Enum.Material.Neon
 				p.Color = (if zone == "NeonA" then options.A elseif zone == "NeonB" then options.B else options.C) or BLANC
+				if zone == "NeonC" and (string.find(nom, "Facade") or string.find(nom, "Tour") or string.find(nom, "Immeuble")) then
+					p.Color = fenetre(p.Color, p.Position)
+				end
 			end
 		end
 		p.Parent = parent
