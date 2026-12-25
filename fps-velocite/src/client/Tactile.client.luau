@@ -16,6 +16,7 @@ local Armes = require(ReplicatedStorage.Shared.Armes)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Entrees = require(script.Parent.Entrees)
 local Etat = require(script.Parent.Etat)
+local ProfilLocal = require(script.Parent.ProfilLocal)
 local Reglages = require(script.Parent.Reglages)
 local Icones = require(script.Parent.Icones)
 local UI = require(script.Parent.UI)
@@ -599,6 +600,28 @@ local function allumer(b: Bouton, oui: boolean)
 	end
 end
 
+-- Pendant ses premiers duels, le débutant lit le nom de chaque bouton sous son dessin
+local NOMS_DUELS = 3
+local ETIQUETTES: { { b: Bouton, nom: string } } = {
+	{ b = parId.Tir, nom = "TIR" }, { b = parId.Tir2, nom = "TIR" }, { b = viser, nom = "VISER" }, { b = grappin, nom = "GRAPPIN" },
+	{ b = glisser, nom = "GLISSE" }, { b = recharge, nom = "RECHARGE" }, { b = sautBouton, nom = "SAUT" },
+}
+local nomsVus = false
+local function majNoms()
+	local oui = ProfilLocal.recu and (ProfilLocal.donnees.stats.duels or 0) < NOMS_DUELS
+	if oui == nomsVus then
+		return
+	end
+	nomsVus = oui
+	for _, n in ETIQUETTES do
+		local dessin, etiquette = n.b.dessin, n.b.etiquette
+		if dessin and etiquette then
+			etiquette.Text = if oui then n.nom else ""
+			dessin.cadre.Position = UDim2.fromScale(0.5, if oui then 0.4 else 0.5)
+		end
+	end
+end
+
 local prochain = 0
 local grappinPret = true
 RunService.RenderStepped:Connect(function()
@@ -610,7 +633,8 @@ RunService.RenderStepped:Connect(function()
 	prochain = t + 0.1
 	cacherSautRoblox()
 	-- l'état se lit sur les boutons : charges de dash, grappin prêt, arme en main, balles
-	local charges = tostring(Etat.chargesDash)
+	majNoms()
+	local charges = if nomsVus then `DASH {Etat.chargesDash}` else tostring(Etat.chargesDash)
 	local etiquette, dessinDash, dessinGrappin = dash.etiquette, dash.dessin, grappin.dessin
 	if etiquette and dessinDash and etiquette.Text ~= charges then
 		etiquette.Text = charges

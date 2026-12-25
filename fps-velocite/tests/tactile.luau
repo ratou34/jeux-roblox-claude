@@ -68,6 +68,14 @@ do
 	verifier(math.abs(sans - lent) < lent * 0.12, string.format("Virages rapides éteint : pareil dans les deux cas (%.0f°)", sans))
 	F.avancer(2)
 end
+-- le débutant voit le nom des boutons ; après trois duels, seulement les dessins
+do
+	local P = F.requerirServeur(F.service("ServerScriptService").Serveur.Profil)
+	local function nom(b) return gui[b]:FindFirstChildWhichIsA("TextLabel").Text end
+	F.avancer(0.3) verifier(nom("HookshotSaut") ~= "" and nom("HookshotGrappin") ~= "" and #nom("HookshotDash") > 2, `débutant : le nom des boutons ({nom("HookshotSaut")}, {nom("HookshotDash")})`) photo("noms")
+	P.fixer(F.joueur, "duels", 3) P.envoyer(F.joueur) F.avancer(0.5)
+	verifier(nom("HookshotSaut") == "" and nom("HookshotGrappin") == "" and #nom("HookshotDash") == 1, "après trois duels : seulement les dessins")
+end
 -- les armes : une case chacune, on prend directement celle qu'on veut
 for _, k in { 3, 4, 2, 1 } do
 	local ordre = { "Pulsar", "Eventail", "Comete", "Aiguille" }
