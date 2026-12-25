@@ -851,7 +851,7 @@ end
 -- La recherche, les invitations et les messages : visibles partout
 --------------------------------------------------------------------------------
 
-local guiFile, racineFile = UI.ecran("FileDuel", 15)
+local guiFile, racineFile = UI.ecran("FileDuel", 21) -- (par-dessus l'écran de fin : un défi peut arriver à ce moment-là)
 Manette.partout(racineFile)
 local recherche = UI.panneau({ Size = UDim2.fromOffset(470, 60), Position = UDim2.new(0.5, 0, 0, 74), AnchorPoint = Vector2.new(0.5, 0), BackgroundColor3 = UI.ACCENT, BackgroundTransparency = 0, Visible = false }, racineFile)
 UI.suivreEtroit(function(etroit: boolean)
@@ -1036,6 +1036,9 @@ local function entrer(id: string)
 	if not config or not config:IsA("Configuration") or joueur:GetAttribute("Duel") ~= id then
 		return
 	end
+	if duel == config then
+		return -- (deux annonces pour le même duel)
+	end
 	ActionFinale.oublier()
 	duel = config
 	Etat.duel = config
@@ -1112,7 +1115,8 @@ RunService.RenderStepped:Connect(function()
 	recherche.Visible = DuelLocal.recherche ~= nil
 	local i = invitation
 	if i then
-		carteSous.Text = invitationArme .. (if Etat.menuOuvert then "" elseif Entrees.genre() == "Manette" then "Croix haut : accepter   " elseif Entrees.genre() == "Clavier" then "Y : accepter   N : refuser   " else "") .. `{math.max(0, math.ceil(i.fin - t))} s`
+		local suite = tonumber(joueur:GetAttribute("Defis")) or 0
+		carteSous.Text = invitationArme .. (if suite > 0 then `+{suite} en attente   ` else "") .. (if Etat.menuOuvert then "" elseif Entrees.genre() == "Manette" then "Croix haut : accepter   " elseif Entrees.genre() == "Clavier" then "Y : accepter   N : refuser   " else "") .. `{math.max(0, math.ceil(i.fin - t))} s`
 		if t > i.fin or not i.de.Parent then
 			invitation = nil
 			carte.Visible = false

@@ -434,6 +434,16 @@ mise en vente vérifiés auprès de Roblox. À ce moment-là, le produit Season 
 
 **Publié** par le propriétaire (pass, heure dorée, packs, parrainage, vrais numéros) : il l'a dit le 25/12/2026 22:29 UTC.
 
+### Mode auto du 25 décembre au soir (demandé à 22 h 30 UTC, « jusqu'à ce que je te dise d'arrêter »)
+
+Plan : 1. relire le pass, les packs et le parrainage ; 2. le live de mercredi (serveur plein de vrais joueurs) ; 3. garder les joueurs entre le 2e et
+le 3e duel ; 4. ensuite, le plus utile trouvé en route.
+
+- **Fait : regarder un duel** (`Regarder.client.luau`, onglet JOUEURS) : la caméra suit un joueur, on change de joueur d'un clic, « LE DÉFIER APRÈS ».
+  **Défis en attente** : plusieurs défis au même joueur passent un par un, dans l'ordre (avant, le nouveau effaçait l'autre) ; ils se voient aussi
+  par-dessus l'écran de fin. L'onglet JOUEURS montre tout le monde (avant : cinq). Test `regarder.luau`.
+- **Demandé à 22 h 50** : « améliore à fond les graphismes », avec « un mode spécial pour tel avec de moins bons graphismes ».
+
 ## Problèmes connus
 
 - Rien n'a été essayé dans le vrai Roblox Studio pendant cette session.

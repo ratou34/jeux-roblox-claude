@@ -430,4 +430,20 @@ return {
 	["Éclair royal"] = "Royal bolt",
 	["Un éclair d'or, tenu en laisse."] = "A golden bolt on a leash.",
 	["+{1} Éclats et un coffre quand il finit son premier duel"] = "+{1} Shards and a chest when they finish their first duel",
+
+	-- Regarder un duel, les défis en attente
+	["CHANGER DE JOUEUR"] = "SWITCH PLAYER",
+	["LE DÉFIER APRÈS"] = "CHALLENGE NEXT",
+	["DÉFIER APRÈS"] = "CHALLENGE NEXT",
+	["DÉFI EN ATTENTE"] = "CHALLENGE QUEUED",
+	["RETOUR AU MENU"] = "BACK TO MENU",
+	["REGARDER"] = "WATCH",
+	["{1} gagne le duel"] = "{1} wins the duel",
+	["Manche pour {1}"] = "Round to {1}",
+	["En duel  {1} – {2}"] = "In a duel  {1} – {2}",
+	["+{1} en attente"] = "+{1} waiting",
+	["Ton défi partira dès que {1} sera libre."] = "Your challenge will be sent as soon as {1} is free.",
+	["Ton défi attend : {1} avant toi."] = "Your challenge is waiting: {1} ahead of you.",
+	["Retourne au menu pour regarder un duel."] = "Go back to the menu to watch a duel.",
+	["Ce duel est fini."] = "That duel is over.",
 } :: { [string]: string }

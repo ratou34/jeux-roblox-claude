@@ -1,7 +1,7 @@
 --!strict
 -- 🌍 CE QUI EST LOIN NE COÛTE RIEN : la grande arène et les arènes de duel sont dans le même monde, à des
 -- milliers de studs. Pendant un duel, on range la grande arène chez soi (seulement sur cet écran) ; les duels
--- des autres sont toujours rangés. L'ordinateur n'a donc qu'une seule arène à dessiner.
+-- des autres sont toujours rangés, sauf celui qu'on regarde (« Regarde », Regarder.client.luau). L'ordinateur n'a donc qu'une seule arène à dessiner.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -19,7 +19,7 @@ local function placer(objet: Instance, chez: Instance, visible: boolean)
 end
 
 local function trier()
-	local id = joueur:GetAttribute("Duel")
+	local id = joueur:GetAttribute("Duel") or joueur:GetAttribute("Regarde")
 	local duels = workspace:FindFirstChild("Duels")
 	local objets: { Instance } = reserve:GetChildren()
 	local arene = workspace:FindFirstChild("Arene")
@@ -54,6 +54,7 @@ local function bientot()
 end
 
 joueur:GetAttributeChangedSignal("Duel"):Connect(trier)
+joueur:GetAttributeChangedSignal("Regarde"):Connect(trier)
 workspace.ChildAdded:Connect(function(objet)
 	if objet.Name == "Arene" then
 		bientot()

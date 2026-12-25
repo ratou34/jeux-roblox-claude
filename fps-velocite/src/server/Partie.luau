@@ -663,6 +663,9 @@ function Partie.demarrer()
 	-- Les duels : ils prennent des joueurs au menu ou dans la grande arène, et les rendent au menu
 	Duels.demarrer({
 		apparaitre = chargerPersonnage,
+		auMenu = function(joueur: Player): boolean
+			return not enJeu[joueur] and not Entrainement.actif(joueur)
+		end,
 		entrer = function(joueur: Player)
 			Surtension.lacher(joueur)
 			Entrainement.oublier(joueur)
@@ -706,6 +709,7 @@ function Partie.demarrer()
 		if enJeu[joueur] then
 			return
 		end
+		joueur:SetAttribute("Regarde", nil)
 		Mesures.choix(joueur, "Grande arène")
 		enJeu[joueur] = true
 		if not joueur.Character then

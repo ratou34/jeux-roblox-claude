@@ -89,6 +89,12 @@ function Combattants.monde(c: Combattant): string
 	return if c:GetAttribute("Entrainement") then "Entrainement" else ""
 end
 
+-- Le monde qu'il a sous les yeux : le sien, ou depuis le menu, le duel d'un autre qu'il regarde (« Regarde »)
+function Combattants.vu(c: Combattant): string
+	local regarde = c:GetAttribute("Regarde")
+	return if typeof(regarde) == "string" and c:GetAttribute("Duel") == nil then regarde else Combattants.monde(c)
+end
+
 -- Tous ceux qui jouent dans le même monde que lui (lui compris)
 function Combattants.autour(c: Combattant): { Combattant }
 	return Combattants.dans(Combattants.monde(c))

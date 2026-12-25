@@ -453,7 +453,10 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 	ReplicatedStorage:GetAttributeChangedSignal("Mode"):Connect(majCartes)
 
 	-- 3. les joueurs du serveur : les défier, ou faire équipe avec eux
-	local listeJoueurs = UI.boite({ Size = UDim2.fromScale(1, 1) }, vues.Joueurs)
+	local listeJoueurs = UI.creer("ScrollingFrame", {
+		Name = "Liste", Size = UDim2.new(1, 0, 1, 10), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollingDirection = Enum.ScrollingDirection.X,
+		CanvasSize = UDim2.fromOffset(0, 0), ScrollBarThickness = 6, ScrollBarImageColor3 = UI.GRIS, ScrollBarImageTransparency = 0.3,
+	}, vues.Joueurs) :: ScrollingFrame
 	UI.liste(listeJoueurs, false, 12)
 	local personne = UI.texte({ Size = UDim2.new(1, 0, 0, 60), Text = "Personne d'autre ici pour l'instant. Invite un ami dans le jeu, ou lance un duel contre un bot.", Font = UI.TEXTE, TextSize = 20, TextColor3 = UI.GRIS, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top }, vues.Joueurs)
 	local boutonInviter = UI.bouton("INVITER UN AMI", UDim2.fromOffset(260, 56), UDim2.fromOffset(0, 72), vues.Joueurs, { plein = true, couleur = UI.ACCENT, taille = 20, icone = "profil", clic = Invitation.ouvrir })
@@ -467,16 +470,25 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 				continue
 			end
 			n += 1
-			if n > 5 then
-				continue
-			end
+			local id = j:GetAttribute("Duel")
+			local duels = ReplicatedStorage:FindFirstChild("Duels")
+			local config = if typeof(id) == "string" and duels then duels:FindFirstChild(id) else nil
 			local trophees = tonumber(j:GetAttribute("Trophees")) or 0
 			local rang = Rangs.de(trophees)
 			local c = UI.panneau({ Size = UDim2.fromOffset(204, 204), LayoutOrder = -trophees }, listeJoueurs)
 			local p = Scores.portrait(56, UDim2.fromOffset(12, 12), c)
 			p.montrer(j, true)
 			UI.texte({ Size = UDim2.new(1, -88, 0, 26), Position = UDim2.fromOffset(78, 14), Text = j.DisplayName, TextSize = 20, TextTruncate = Enum.TextTruncate.AtEnd }, c)
-			UI.texte({ Size = UDim2.new(1, -88, 0, 22), Position = UDim2.fromOffset(78, 40), Text = `{rang.nom}  {trophees}`, Font = UI.TEXTE, TextSize = 17, TextColor3 = rang.couleur }, c)
+			UI.texte({ Size = UDim2.new(1, -88, 0, 22), Position = UDim2.fromOffset(78, 40), Text = if config then `En duel  {config:GetAttribute("Score1") or 0} – {config:GetAttribute("Score2") or 0}` else `{rang.nom}  {trophees}`, Font = UI.TEXTE, TextSize = 17, TextColor3 = if config then UI.ROUGE:Lerp(UI.BLANC, 0.3) else rang.couleur }, c)
+			if config then -- il joue : on peut le regarder, et prendre son tour
+				UI.bouton("REGARDER", UDim2.new(1, -24, 0, 50), UDim2.fromOffset(12, 84), c, { plein = true, couleur = UI.JAUNE, taille = 18, icone = "oeil", clic = function()
+					DuelLocal.regarder(j)
+				end })
+				UI.bouton("DÉFIER APRÈS", UDim2.new(1, -24, 0, 50), UDim2.fromOffset(12, 142), c, { taille = 18, clic = function()
+					DuelLocal.defier(j, "1V1")
+				end })
+				continue
+			end
 			UI.bouton("DÉFIER EN 1V1", UDim2.new(1, -24, 0, 50), UDim2.fromOffset(12, 84), c, { plein = true, taille = 18, clic = function()
 				DuelLocal.defier(j, "1V1")
 			end })
@@ -487,11 +499,12 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 				DuelLocal.defier(j, "Folie")
 			end })
 		end
+		listeJoueurs.CanvasSize = UDim2.fromOffset(n * 216 + (if n < 9 and Invitation.possible then 216 else 0), 0)
 		personne.Visible = n == 0
 		boutonInviter.objet.Visible = n == 0 and Invitation.possible
 		bonusAmis.Visible = boutonInviter.objet.Visible
 		bonusParrain.Visible = bonusAmis.Visible
-		if n > 0 and n < 5 and Invitation.possible then -- après les joueurs présents, la place d'un ami
+		if n > 0 and n < 9 and Invitation.possible then -- après les joueurs présents, la place d'un ami
 			local c = UI.panneau({ Size = UDim2.fromOffset(204, 204), LayoutOrder = 1 }, listeJoueurs)
 			UI.texte({ Size = UDim2.new(1, -24, 0, 70), Position = UDim2.fromOffset(12, 12), Text = if joueur:GetAttribute("Amis") then `Un ami est là : +{BONUS} % d'Éclats en jouant !` else `Invite un ami : +{BONUS} % d'Éclats tant que vous êtes ensemble.`, Font = UI.TEXTE, TextSize = 17, TextColor3 = if joueur:GetAttribute("Amis") then UI.JAUNE else UI.GRIS, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top }, c)
 			UI.bouton("INVITER UN AMI", UDim2.new(1, -24, 0, 50), UDim2.fromOffset(12, 142), c, { plein = true, couleur = UI.ACCENT, taille = 17, clic = Invitation.ouvrir })
@@ -499,6 +512,28 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 		ongletsBas.Joueurs:texte(if n > 0 then `JOUEURS ({n})` elseif Invitation.possible then "JOUER ENTRE AMIS" else "JOUEURS")
 	end
 	Invitation.surChangement(majJoueurs)
+	-- quelqu'un commence ou finit un duel : sa carte change (seulement si on la regarde)
+	local prevuJoueurs = false
+	local function bientotJoueurs()
+		if prevuJoueurs or not cadre.Visible then
+			return
+		end
+		prevuJoueurs = true
+		task.delay(0.3, function()
+			prevuJoueurs = false
+			majJoueurs()
+		end)
+	end
+	local function suivreJoueur(j: Player)
+		if j ~= joueur then
+			j:GetAttributeChangedSignal("Duel"):Connect(bientotJoueurs)
+			j:GetAttributeChangedSignal("Trophees"):Connect(bientotJoueurs)
+		end
+	end
+	Players.PlayerAdded:Connect(suivreJoueur)
+	for _, j in Players:GetPlayers() do
+		suivreJoueur(j)
+	end
 	joueur:GetAttributeChangedSignal("Amis"):Connect(majJoueurs)
 	Players.PlayerAdded:Connect(function(j: Player)
 		task.defer(majJoueurs)

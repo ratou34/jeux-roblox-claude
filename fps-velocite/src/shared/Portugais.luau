@@ -1161,4 +1161,20 @@ return {
 	["Éclair royal"] = "Relâmpago real",
 	["Un éclair d'or, tenu en laisse."] = "Um raio de ouro na coleira.",
 	["+{1} Éclats et un coffre quand il finit son premier duel"] = "+{1} Fragmentos e um baú quando ele terminar o primeiro duelo",
+
+	-- Regarder un duel, les défis en attente
+	["CHANGER DE JOUEUR"] = "TROCAR JOGADOR",
+	["LE DÉFIER APRÈS"] = "DESAFIAR DEPOIS",
+	["DÉFIER APRÈS"] = "DESAFIAR DEPOIS",
+	["DÉFI EN ATTENTE"] = "DESAFIO NA FILA",
+	["RETOUR AU MENU"] = "VOLTAR AO MENU",
+	["REGARDER"] = "ASSISTIR",
+	["{1} gagne le duel"] = "{1} vence o duelo",
+	["Manche pour {1}"] = "Rodada para {1}",
+	["En duel  {1} – {2}"] = "Em duelo  {1} – {2}",
+	["+{1} en attente"] = "+{1} na fila",
+	["Ton défi partira dès que {1} sera libre."] = "Seu desafio será enviado assim que {1} estiver livre.",
+	["Ton défi attend : {1} avant toi."] = "Seu desafio está na fila: {1} na sua frente.",
+	["Retourne au menu pour regarder un duel."] = "Volte ao menu para assistir a um duelo.",
+	["Ce duel est fini."] = "Esse duelo já acabou.",
 } :: { [string]: string }

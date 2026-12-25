@@ -67,6 +67,7 @@ export type Partie = {
 	apparaitre: (Player) -> (), -- fait (ré)apparaître un joueur
 	entrer: (Player) -> (), -- il quitte la grande arène ou le menu
 	sortir: (Player) -> (), -- il retourne au menu
+	auMenu: (Player) -> boolean,
 	recompenser: (Player, number, string) -> number,
 }
 local partie: Partie
@@ -726,6 +727,11 @@ local function demonter(d: Duel)
 			Bots.retirer(m.c)
 		end
 	end
+	for _, j in Players:GetPlayers() do
+		if j:GetAttribute("Regarde") == d.id then
+			j:SetAttribute("Regarde", nil)
+		end
+	end
 	d.reseau.annule = true
 	duels[d.id] = nil
 	places[d.place] = nil
@@ -892,6 +898,7 @@ function Duels.lancer(modeId: string, equipes: { { Player } }, voeux: { string }
 			Combat.remettreVisee(j)
 			j:SetAttribute("Equipe", e)
 			j:SetAttribute("ArmeImposee", arme)
+			j:SetAttribute("Regarde", nil)
 			j:SetAttribute("Duel", id)
 			partie.entrer(j)
 		end
@@ -915,6 +922,12 @@ local file: { [Player]: Demande } = {}
 type Invitation = { mode: string, date: number, carte: string?, arme: string? }
 local invitations: { [Player]: { [Player]: Invitation } } = {} -- invité → qui l'invite
 local INVITATION_DUREE = 20
+-- Les défis lancés à quelqu'un d'occupé (en duel, ou qui a déjà une invitation sous les yeux) : ils passent un par un, dans l'ordre
+type Defi = { de: Player, mode: string, carte: string?, arme: string? }
+local defis: { [Player]: { Defi } } = {}
+local affichee: { [Player]: { de: Player, fin: number } } = {} -- l'invitation qu'il a sous les yeux
+local libreDepuis: { [Player]: number } = {}
+local PAUSE_DEFI = 2 -- il sort d'un duel : on le laisse souffler avant de lui montrer le suivant
 
 local function annuler(joueur: Player)
 	if file[joueur] then
@@ -1076,6 +1089,77 @@ local function unJoueur(v: any): Player?
 	return if typeof(v) == "Instance" and (v :: Instance):IsA("Player") then v :: Player else nil
 end
 
+-- L'invitation s'affiche chez lui
+local function inviter(cible: Player, defi: Defi)
+	local joueur = defi.de
+	local recues: { [Player]: Invitation } = invitations[cible] or {}
+	invitations[cible] = recues
+	local avant = recues[joueur]
+	if avant and os.clock() - avant.date < 5 then
+		return -- pas plus d'un défi toutes les 5 secondes à la même personne
+	end
+	recues[joueur] = { mode = defi.mode, date = os.clock(), carte = defi.carte, arme = defi.arme }
+	affichee[cible] = { de = joueur, fin = os.clock() + INVITATION_DUREE }
+	Remotes.Duel:FireClient(cible, "invitation", joueur, defi.mode, INVITATION_DUREE, defi.arme)
+	Remotes.Duel:FireClient(joueur, "message", `Défi envoyé à {cible.DisplayName}.`)
+end
+
+-- Il est occupé : ce défi attend son tour (un seul par personne ; le dernier demandé remplace l'autre, sans perdre sa place)
+local function attendreSonTour(cible: Player, defi: Defi)
+	local liste: { Defi } = defis[cible] or {}
+	defis[cible] = liste
+	local place = 0
+	for i, a in liste do
+		if a.de == defi.de then
+			liste[i] = defi
+			place = i
+		end
+	end
+	if place == 0 then
+		table.insert(liste, defi)
+		place = #liste
+	end
+	cible:SetAttribute("Defis", #liste)
+	Remotes.Duel:FireClient(defi.de, "message", if place == 1 then `Ton défi partira dès que {cible.DisplayName} sera libre.` else `Ton défi attend : {place - 1} avant toi.`)
+end
+
+-- Ceux qui sont libres reçoivent le défi suivant
+local function passerDefis()
+	local t = os.clock()
+	for cible, liste in table.clone(defis) do
+		for i = #liste, 1, -1 do
+			if not liste[i].de.Parent then
+				table.remove(liste, i)
+			end
+		end
+		if not cible.Parent or #liste == 0 then
+			defis[cible] = nil
+			libreDepuis[cible] = nil
+			if cible.Parent then
+				cible:SetAttribute("Defis", nil)
+			end
+			continue
+		end
+		cible:SetAttribute("Defis", #liste)
+		local vue = affichee[cible]
+		if not libre(cible) or (vue and t < vue.fin) then
+			libreDepuis[cible] = nil
+			continue
+		end
+		libreDepuis[cible] = libreDepuis[cible] or t
+		if t - libreDepuis[cible] < PAUSE_DEFI then
+			continue
+		end
+		for i, defi in liste do
+			if libre(defi.de) then -- (s'il joue lui-même en attendant, il garde sa place)
+				table.remove(liste, i)
+				inviter(cible, defi)
+				break
+			end
+		end
+	end
+end
+
 local function defier(joueur: Player, qui: any, modeId: any, carte: any, arme: any)
 	local cible = unJoueur(qui)
 	if not cible or cible == joueur or typeof(modeId) ~= "string" or not Modes.duel[modeId] then
@@ -1084,19 +1168,17 @@ local function defier(joueur: Player, qui: any, modeId: any, carte: any, arme: a
 	if not libre(joueur) then
 		return
 	end
-	if not libre(cible) then
+	if Rencontres.enRoute(cible) then
 		Remotes.Duel:FireClient(joueur, "message", `{cible.DisplayName} est déjà en duel.`)
 		return
 	end
-	local recues: { [Player]: Invitation } = invitations[cible] or {}
-	invitations[cible] = recues
-	local avant = recues[joueur]
-	if avant and os.clock() - avant.date < 5 then
-		return -- pas plus d'un défi toutes les 5 secondes à la même personne
+	local defi: Defi = { de = joueur, mode = modeId, carte = if typeof(carte) == "string" and ArenesDuel.liste[carte] then carte else nil, arme = uneArme(arme) }
+	local devant = affichee[cible]
+	if Duels.actif(cible) or (devant and devant.de ~= joueur and os.clock() < devant.fin) then
+		attendreSonTour(cible, defi)
+	else
+		inviter(cible, defi)
 	end
-	recues[joueur] = { mode = modeId, date = os.clock(), carte = if typeof(carte) == "string" and ArenesDuel.liste[carte] then carte else nil, arme = uneArme(arme) }
-	Remotes.Duel:FireClient(cible, "invitation", joueur, modeId, INVITATION_DUREE, uneArme(arme))
-	Remotes.Duel:FireClient(joueur, "message", `Défi envoyé à {cible.DisplayName}.`)
 end
 
 local function repondre(joueur: Player, qui: any, oui: any)
@@ -1110,6 +1192,10 @@ local function repondre(joueur: Player, qui: any, oui: any)
 		return
 	end
 	recues[de] = nil
+	local vue = affichee[joueur]
+	if vue and vue.de == de then
+		affichee[joueur] = nil
+	end
 	if oui ~= true then
 		Remotes.Duel:FireClient(de, "message", `{joueur.DisplayName} a refusé le défi.`)
 		return
@@ -1125,6 +1211,20 @@ local function repondre(joueur: Player, qui: any, oui: any)
 	if not Duels.lancer(i.mode, if seul then { { de }, { joueur } } else { { de, joueur }, {} }, if i.carte then { i.carte } else {}, i.arme) then
 		Remotes.Duel:FireClient(joueur, "message", "Toutes les arènes de duel sont prises.")
 	end
+end
+
+-- Depuis le menu : regarder le duel de quelqu'un d'autre (nil : on arrête). Son écran a déjà tout : il manquait les tirs et les explosions.
+local function regarder(joueur: Player, qui: any)
+	local cible = unJoueur(qui)
+	local d = if cible and cible ~= joueur then Duels.de(cible) else nil
+	if not d or Duels.actif(joueur) or not partie.auMenu(joueur) then
+		joueur:SetAttribute("Regarde", nil)
+		if cible then
+			Remotes.Duel:FireClient(joueur, "message", if d then "Retourne au menu pour regarder un duel." else "Ce duel est fini.")
+		end
+		return
+	end
+	joueur:SetAttribute("Regarde", d.id)
 end
 
 -- Partir en plein duel (bouton « quitter » ou jeu fermé) : ça compte comme une défaite
@@ -1153,6 +1253,7 @@ local function partir(joueur: Player)
 	annulerRevanche(joueur, `{joueur.DisplayName} est parti.`)
 	invitations[joueur] = nil
 	salons[joueur] = nil
+	joueur:SetAttribute("Regarde", nil)
 	local d = Duels.de(joueur)
 	if d then
 		for i, m in d.membres do
@@ -1221,6 +1322,8 @@ function Duels.demarrer(p: Partie)
 			defier(joueur, a, b, c, e)
 		elseif quoi == "repondre" then
 			repondre(joueur, a, b)
+		elseif quoi == "regarder" then
+			regarder(joueur, a)
 		elseif quoi == "revanche" then
 			if a == false then
 				annulerRevanche(joueur, `{joueur.DisplayName} ne veut pas de revanche.`)
@@ -1247,6 +1350,7 @@ function Duels.demarrer(p: Partie)
 		partir(joueur)
 		dernierePhrase[joueur] = nil
 		coupes[joueur] = nil
+		defis[joueur], affichee[joueur], libreDepuis[joueur] = nil, nil, nil
 	end)
 
 	Rencontres.demarrer({
@@ -1283,6 +1387,7 @@ function Duels.demarrer(p: Partie)
 			prochainTri = t + 0.5
 			apparier()
 			lancerRevanches()
+			passerDefis()
 		end
 	end)
 end

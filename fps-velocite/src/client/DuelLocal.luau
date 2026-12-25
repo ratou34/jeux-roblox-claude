@@ -16,6 +16,8 @@ local DuelLocal = {
 	arme = nil :: string?, -- l'arme imposée voulue (nil : toutes les armes)
 	voyage = "", -- adversaire trouvé sur un autre serveur : "arrivee" (il vient) ou "depart" (on y va)
 	dernier = "1V1", -- le dernier mode joué, pour REJOUER
+	regarde = nil :: Player?, -- celui dont on a voulu regarder le duel (Regarder.client.luau)
+	defiLance = nil :: Player?, -- … et celui qu'on a défié pour après
 }
 
 local ecouteurs: { () -> () } = {}
@@ -115,6 +117,13 @@ end
 function DuelLocal.defier(cible: Player, mode: string)
 	DuelLocal.dernier = mode
 	Remotes.Duel:FireServer("defier", cible, mode, DuelLocal.arene, DuelLocal.arme)
+end
+
+-- Regarder le duel de quelqu'un, depuis le menu (nil : on arrête)
+function DuelLocal.regarder(cible: Player?)
+	DuelLocal.regarde = cible
+	DuelLocal.defiLance = nil
+	Remotes.Duel:FireServer("regarder", cible)
 end
 
 function DuelLocal.abandonner()

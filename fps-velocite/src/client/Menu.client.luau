@@ -202,7 +202,7 @@ end
 aller = function(id: string, arg: any?)
 	local avant = if ouverte then pages[ouverte] else nil
 	local page = pages[id]
-	if not page and not enPartie then
+	if not page and not enPartie and not joueur:GetAttribute("Regarde") then
 		return
 	end
 	if avant then
@@ -212,7 +212,7 @@ aller = function(id: string, arg: any?)
 	local vitrineAvant = Vitrine.active
 	ouverte = if page then id else nil
 	Etat.pageOuverte = page ~= nil
-	Etat.menuOuvert = page ~= nil or Etat.bilanOuvert or Etat.resultatOuvert
+	Etat.menuOuvert = page ~= nil or Etat.bilanOuvert or Etat.resultatOuvert or joueur:GetAttribute("Regarde") ~= nil
 	Etat.menuPrincipal = not enPartie
 	Etat.reglagesOuverts = id == "Reglages"
 	barre.Visible = true
@@ -334,6 +334,14 @@ local function surDuel()
 	end
 end
 joueur:GetAttributeChangedSignal("Duel"):Connect(surDuel)
+-- Il regarde le duel d'un autre : le menu s'efface, puis revient
+joueur:GetAttributeChangedSignal("Regarde"):Connect(function()
+	if joueur:GetAttribute("Regarde") then
+		aller("")
+	elseif not DuelLocal.enDuel() and not enPartie then
+		aller("Accueil")
+	end
+end)
 
 local angle = 0
 RunService.RenderStepped:Connect(function(dt: number)

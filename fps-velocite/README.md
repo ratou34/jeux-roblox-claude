@@ -165,6 +165,8 @@ Les durées et les astuces sont en haut de `src/premier/Chargement.client.luau`.
 - **Cadeaux de rang** : la première fois qu'on atteint un rang, des Éclats et un coffre (`src/shared/Rangs.luau`).
 - **Montrer un ennemi (2V2)** : `F` (stick droit de la manette, bouton MONTRER au téléphone). Un coéquipier bot écoute aussi.
 - **Défier un ami** : menu, onglet JOUEURS, « DÉFIER EN 1V1 » ou « ÉQUIPE 2V2 ». Il accepte avec Y, refuse avec N.
+- **Regarder un duel** : menu, onglet JOUEURS, bouton REGARDER sur quelqu'un qui joue (`src/client/Regarder.client.luau`). « DÉFIER APRÈS »
+  met ton défi en attente : ils passent un par un dès qu'il est libre. Pratique en live.
 - En 2V2, pas de tir ami : le coéquipier a un contour bleu qu'on voit à travers les murs. Éliminé, on regarde jouer son coéquipier.
 - Abandonner compte comme une défaite.
 
@@ -896,6 +898,7 @@ lune run tests/effets_skins.luau build/Hookshot.rbxlx     # tous les effets de t
 | `debutants.luau`          | les premiers duels : la flèche, l'escalier de difficulté, les cadeaux, le duel suivant |
 | `pass.luau`               | le pass, le changement de saison, les packs, l'essai VIP, le parrainage : rien donné deux fois |
 | `pass_ecrans.luau`        | le pass et les packs à l'écran, avec ou sans numéros de vente (`SANSID=1`)             |
+| `regarder.luau`           | regarder le duel d'un autre, et les défis qui attendent leur tour                         |
 | `retour.luau`             | la forge, l'écran du lendemain, les jours ratés, et quitter un duel fini sans revoir l'arène vide |
 | `changer_tirer.luau`      | tirer juste après avoir changé d'arme, et jamais deux fois la même arme à l'écran |
 | `invitations.luau`        | inviter un ami, son arrivée, et les étapes d'un nouveau joueur envoyées aux Analyses |

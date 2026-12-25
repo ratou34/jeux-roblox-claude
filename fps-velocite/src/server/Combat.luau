@@ -54,11 +54,11 @@ local function envoyer(remote: RemoteEvent, c: Combattant, ...: any)
 	end
 end
 
--- N'envoie qu'à ceux qui jouent dans le même monde (sa partie, son duel) : les autres n'ont rien à voir
+-- N'envoie qu'à ceux qui ont ce monde sous les yeux (sa partie, son duel, celui qu'il regarde) : les autres n'ont rien à voir
 local function diffuser(remote: RemoteEvent, source: Combattant, ...: any)
 	local monde = Combattants.monde(source)
 	for _, joueur in Players:GetPlayers() do
-		if Combattants.monde(joueur) == monde then
+		if Combattants.vu(joueur) == monde then
 			remote:FireClient(joueur, ...)
 		end
 	end

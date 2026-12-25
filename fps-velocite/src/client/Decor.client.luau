@@ -217,7 +217,7 @@ local function trierLumieres(oeil: Vector3)
 		Lighting.GlobalShadows = niveau == 0
 	end
 	-- (en duel, les autres arènes sont rangées par Mondes.client.luau : il n'y a que la nôtre)
-	local duels = if joueur:GetAttribute("Duel") then workspace:FindFirstChild("Duels") else nil
+	local duels = if joueur:GetAttribute("Duel") or joueur:GetAttribute("Regarde") then workspace:FindFirstChild("Duels") else nil
 	local arene: Instance? = if duels then duels else workspace:FindFirstChild("Arene")
 	if not arene then
 		return
