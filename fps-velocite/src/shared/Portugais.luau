@@ -1177,4 +1177,8 @@ return {
 	["Ton défi attend : {1} avant toi."] = "Seu desafio está na fila: {1} na sua frente.",
 	["Retourne au menu pour regarder un duel."] = "Volte ao menu para assistir a um duelo.",
 	["Ce duel est fini."] = "Esse duelo já acabou.",
+
+	-- Le mode téléphone
+	["Téléphone"] = "Celular",
+	["Mode téléphone : image plus simple, jeu plus fluide"] = "Modo celular: imagem mais simples, jogo mais fluido",
 } :: { [string]: string }

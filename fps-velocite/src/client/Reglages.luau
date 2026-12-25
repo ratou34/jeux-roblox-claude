@@ -129,6 +129,11 @@ end
 function Reglages.reduits(): boolean
 	return Reglages.niveau() > 0
 end
+-- LE MODE TÉLÉPHONE : sur un écran tactile, « Auto » veut dire image simplifiée (sans ombres, sans halo, sans pluie ni brume).
+-- Celui qui a un très bon téléphone peut choisir « Haute » : il a alors la même image que sur ordinateur.
+function Reglages.telephone(): boolean
+	return Reglages.mobile and Reglages.niveau() > 0
+end
 -- un cran de moins ; répond « false » si on est déjà au plus bas ou si le joueur a choisi lui-même
 function Reglages.reduireAuto(): boolean
 	local v = Reglages.valeurs

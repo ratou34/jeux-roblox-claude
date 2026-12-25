@@ -66,6 +66,14 @@ for nom in noms:
             if q['s'][1] <= 0 or vig: continue
             l = bpy.data.lights.new('l', 'POINT'); l.color = q['r']; l.energy = q['s'][1] * 11; portee(l, q['s'][0]); l.shadow_soft_size = .4
             o = bpy.data.objects.new('l', l); o.visible_camera = False; o.visible_glossy = False; sc.collection.objects.link(o); o.location = P @ Vector(q['c']); continue
+        if q['t'] == 'S': # une ombre au sol (Beam) : un dégradé noir, du mur vers le vide
+            if 'S' not in mats:
+                m = bpy.data.materials.new('S'); m.use_nodes = True; n = m.node_tree; p = n.nodes['Principled BSDF']; p.inputs['Base Color'].default_value = (0, 0, 0, 1); p.inputs['Specular IOR Level'].default_value = 0; p.inputs['Roughness'].default_value = 1
+                u = n.nodes.new('ShaderNodeUVMap'); s = n.nodes.new('ShaderNodeSeparateXYZ'); g = n.nodes.new('ShaderNodeValToRGB'); e = g.color_ramp.elements; e[0].color = (.58,) * 3 + (1,); e[1].color = (0, 0, 0, 1); z = e.new(.35); z.color = (.28,) * 3 + (1,)
+                n.links.new(u.outputs[0], s.inputs[0]); n.links.new(s.outputs[0], g.inputs[0]); n.links.new(g.outputs[0], p.inputs['Alpha']); mats['S'] = m
+            me = bpy.data.meshes.new('S'); me.from_pydata([P @ Vector(v) for v in q['q']], [], [(0, 1, 2, 3)]); uv = me.uv_layers.new(name='UVMap')
+            for i, v in enumerate(((0, 0), (0, 1), (1, 1), (1, 0))): uv.data[i].uv = v
+            me.materials.append(mats['S']); o = bpy.data.objects.new('S', me); o.visible_shadow = False; sc.collection.objects.link(o); continue
         M = cadre(q['c'])
         if q.get('mesh') in MESH or (q.get('mesh') and q['mesh'].replace('.', '_') in MESH):
             me, ce, ta = MESH[q['mesh']]

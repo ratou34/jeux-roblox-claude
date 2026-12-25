@@ -843,7 +843,10 @@ fps-velocite/
     │   ├── Decor.client.luau        le décor animé des cartes, les soins
     │   ├── Langue.luau              affiche le jeu dans la langue du joueur (lancé par Traduction.client.luau)
     │   ├── Reglages.luau            réglages du joueur
+    │   ├── Ambiance.client.luau     ombres au pied des murs, pluie, neige, brume, poussière, ronds sous les pieds
     │   ├── Eclairage.luau           luminosité, halo, lumière du studio
+    │   ├── Traces.luau              traces de balles sur les murs
+    │   ├── Regarder.client.luau     regarder le duel d'un autre joueur
     │   ├── Scores.luau              portraits et tableau des scores
     │   ├── ViseeAir.luau            aide à la visée en l'air
     │   ├── TirAuto.luau             tir automatique au doigt (téléphone)
@@ -898,6 +901,7 @@ lune run tests/effets_skins.luau build/Hookshot.rbxlx     # tous les effets de t
 | `debutants.luau`          | les premiers duels : la flèche, l'escalier de difficulté, les cadeaux, le duel suivant |
 | `pass.luau`               | le pass, le changement de saison, les packs, l'essai VIP, le parrainage : rien donné deux fois |
 | `pass_ecrans.luau`        | le pass et les packs à l'écran, avec ou sans numéros de vente (`SANSID=1`)             |
+| `ambiance.luau`           | ombres au pied des murs, pluie, traces de balles, mode téléphone                          |
 | `regarder.luau`           | regarder le duel d'un autre, et les défis qui attendent leur tour                         |
 | `retour.luau`             | la forge, l'écran du lendemain, les jours ratés, et quitter un duel fini sans revoir l'arène vide |
 | `changer_tirer.luau`      | tirer juste après avoir changé d'arme, et jamais deux fois la même arme à l'écran |

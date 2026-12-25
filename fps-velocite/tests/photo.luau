@@ -54,6 +54,14 @@ function pieces(racine, garder)
 			if pos and garder({ Position = pos, Size = roblox.Vector3.new(1, 1, 1) }) then table.insert(l, { t = "L", s = { p.Range, p.Brightness, 0 }, c = { pos.X, pos.Y, pos.Z }, r = { p.Color.R, p.Color.G, p.Color.B } }) end
 		end
 	end
+	for _, b in racine:GetDescendants() do -- les ombres au sol (Beam couché) : quatre coins, d'opaque à transparent
+		if b:IsA("Beam") and not b.FaceCamera and b.Attachment0 and garder({ Position = b.Attachment0.WorldPosition, Size = roblox.Vector3.new(1, 1, 1) }) then
+			local a, z = b.Attachment0.WorldCFrame, b.Attachment1.WorldCFrame
+			local q = {}
+			for _, p in { a * roblox.CFrame.new(0, b.Width0 / 2, 0), a * roblox.CFrame.new(0, -b.Width0 / 2, 0), z * roblox.CFrame.new(0, -b.Width1 / 2, 0), z * roblox.CFrame.new(0, b.Width1 / 2, 0) } do table.insert(q, { p.X, p.Y, p.Z }) end
+			table.insert(l, { t = "S", s = { 1, 1, 1 }, c = q[1], q = q, r = { 0, 0, 0 }, m = "Beam", a = 0 })
+		end
+	end
 	return l
 end
 function vueDe(cam) return { cf = { cam.CFrame:GetComponents() }, fov = cam.FieldOfView } end

@@ -20,6 +20,7 @@
 local RunService = game:GetService("RunService")
 
 local Reglages = require(script.Parent.Reglages)
+local Traces = require(script.Parent.Traces)
 local StylesCollection = require(script.Parent.StylesCollection)
 local StylesPlus = require(script.Parent.StylesPlus)
 
@@ -991,6 +992,7 @@ function EffetsSkins.impact(skin: string?, nomArme: string, position: Vector3, n
 	end
 	local n = if normale.Magnitude > 0.1 then normale.Unit else Vector3.yAxis
 	local haut = if math.abs(n.Y) > 0.95 then Vector3.xAxis else Vector3.yAxis
+	Traces.poser(position, n)
 	style(skin).impact(CFrame.lookAt(position + n * 0.04, position + n, haut), EffetsSkins.force(nomArme), leger == true)
 end
 

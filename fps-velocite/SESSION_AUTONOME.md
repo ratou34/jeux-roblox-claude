@@ -444,6 +444,12 @@ le 3e duel ; 4. ensuite, le plus utile trouvé en route.
   par-dessus l'écran de fin. L'onglet JOUEURS montre tout le monde (avant : cinq). Test `regarder.luau`.
 - **Demandé à 22 h 50** : « améliore à fond les graphismes », avec « un mode spécial pour tel avec de moins bons graphismes ».
 
+- **Fait : graphismes, 1re partie** (`Ambiance.client.luau`, `Traces.luau`, `Eclairage.luau`, `Decor.client.luau`) : ombres au pied des murs et des
+  caisses, pluie dans la Ruelle, neige dans la Crevasse, braises, pollen, brume au sol, poussière quand on retombe, traces de balles, vraies ombres des
+  cinq lampes les plus fortes en duel, lumière plus contrastée en qualité Haute. Tout est fabriqué sur l'écran du joueur.
+  **Mode téléphone** (Réglages, Qualité, « Téléphone », choisi d'office) : rien de tout ça, lumière simple, sans halo ; un rond sombre sous les pieds.
+  Test `ambiance.luau`. **À voir dans le vrai Roblox** : l'intensité de la pluie et de la brume, et les ombres au sol (couchées, jamais debout).
+
 ## Problèmes connus
 
 - Rien n'a été essayé dans le vrai Roblox Studio pendant cette session.

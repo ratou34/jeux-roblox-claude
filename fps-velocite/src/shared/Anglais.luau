@@ -446,4 +446,8 @@ return {
 	["Ton défi attend : {1} avant toi."] = "Your challenge is waiting: {1} ahead of you.",
 	["Retourne au menu pour regarder un duel."] = "Go back to the menu to watch a duel.",
 	["Ce duel est fini."] = "That duel is over.",
+
+	-- Le mode téléphone
+	["Téléphone"] = "Phone",
+	["Mode téléphone : image plus simple, jeu plus fluide"] = "Phone mode: simpler picture, smoother game",
 } :: { [string]: string }

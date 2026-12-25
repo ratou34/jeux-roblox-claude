@@ -151,6 +151,9 @@ local niveau = -1
 local lumieresCarte: { Lumiere } = {}
 local particulesCarte: { ParticleEmitter } = {}
 local petits: { Petit } = {}
+-- en qualité haute et en duel, les lampes les plus fortes font de vraies ombres (les joueurs, les caisses, les piliers)
+local OMBRES_LAMPES = 5
+local lampesOmbres: { Light } = {}
 local prochainPetit = 1
 local carteRelevee: any = nil
 local releverA = 0
@@ -197,6 +200,29 @@ local function relever(arene: Instance)
 	end
 end
 
+local function ombresDesLampes(oui: boolean)
+	for _, l in lampesOmbres do
+		l.Shadows = false
+	end
+	table.clear(lampesOmbres)
+	if not oui then
+		return
+	end
+	local fortes: { Light } = {}
+	for _, x in lumieresCarte do
+		if not x.l.Shadows and (x.l:IsA("PointLight") or x.l:IsA("SpotLight")) and (x.l :: any).Range >= 30 then
+			table.insert(fortes, x.l)
+		end
+	end
+	table.sort(fortes, function(a: Light, b: Light): boolean
+		return (a :: any).Range * a.Brightness > (b :: any).Range * b.Brightness
+	end)
+	for i = 1, math.min(OMBRES_LAMPES, #fortes) do
+		fortes[i].Shadows = true
+		table.insert(lampesOmbres, fortes[i])
+	end
+end
+
 local function regler(objet: Light | ParticleEmitter, allumer: boolean)
 	if not allumer and (objet :: any).Enabled then
 		eteintes[objet] = true;
@@ -215,6 +241,7 @@ local function trierLumieres(oeil: Vector3)
 	if Reglages.niveau() ~= niveau then
 		niveau = Reglages.niveau()
 		Lighting.GlobalShadows = niveau == 0
+		releverA = 0
 	end
 	-- (en duel, les autres arènes sont rangées par Mondes.client.luau : il n'y a que la nôtre)
 	local duels = if joueur:GetAttribute("Duel") or joueur:GetAttribute("Regarde") then workspace:FindFirstChild("Duels") else nil
@@ -231,6 +258,7 @@ local function trierLumieres(oeil: Vector3)
 	if arene ~= carteRelevee or t >= releverA then
 		carteRelevee, releverA = arene, t + 12
 		relever(arene)
+		ombresDesLampes(niveau == 0 and duels ~= nil)
 	end
 	-- les plus proches d'abord : on n'en garde qu'un certain nombre
 	local proches: { { l: Light, d: number } } = {}

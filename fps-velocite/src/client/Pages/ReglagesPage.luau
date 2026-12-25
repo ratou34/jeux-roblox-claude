@@ -112,8 +112,9 @@ function ReglagesPage.creer(parent: Frame)
 	end
 
 	-- une ligne avec quelques mots ; celui qui est choisi est en bleu
-	local function choix(nom: string, options: { string }, cle: string, large: number?, apres: (() -> ())?)
-		local l = ligne(nom)
+	-- `affiches` : ce qu'on écrit à la place du nom enregistré
+	local function choix(nom: string, options: { string }, cle: string, large: number?, apres: (() -> ())?, sous: string?, affiches: { [string]: string }?)
+		local l = ligne(nom, sous)
 		local pas = large or 53
 		local mots: { [string]: TextLabel } = {}
 		local function afficher()
@@ -123,7 +124,7 @@ function ReglagesPage.creer(parent: Frame)
 			end
 		end
 		for i, o in options do
-			local m = UI.texte({ Size = UDim2.fromOffset(pas - 3, 32), Position = UDim2.new(1, (i - 1 - #options) * pas + 3, 0.5, -16), Text = o, TextSize = 17, TextXAlignment = Enum.TextXAlignment.Center, BackgroundColor3 = UI.ACCENT }, l)
+			local m = UI.texte({ Size = UDim2.fromOffset(pas - 3, 32), Position = UDim2.new(1, (i - 1 - #options) * pas + 3, 0.5, -16), Text = if affiches and affiches[o] then affiches[o] else o, TextSize = 17, TextXAlignment = Enum.TextXAlignment.Center, BackgroundColor3 = UI.ACCENT }, l)
 			UI.arrondi(m)
 			mots[o] = m
 			UI.zone(m, function()
@@ -187,7 +188,7 @@ function ReglagesPage.creer(parent: Frame)
 	choix("Qualité", { "Auto", "Haute", "Moyenne", "Basse" }, Reglages.cleQualite, 82, function()
 		Reglages.changer("effetsReduits", false)
 		Reglages.changer("qualiteAuto", true)
-	end)
+	end, if Reglages.mobile then "Mode téléphone : image plus simple, jeu plus fluide" else nil, if Reglages.mobile then { Auto = "Téléphone" } else nil)
 	section("CONFORT")
 	do
 		local l = ligne("Mode confort", "Si le mouvement te donne mal à la tête : coupe tout d'un coup")
