@@ -359,6 +359,9 @@ le 3e duel en 2 manches gagnantes. Défaut trouvé et corrigé : pendant une Cou
 le perdu tourne autour des marches 1-3, le moyen 3-5, le joueur correct 4-6. Ces parties ont été jouées avec le 3e duel encore en 3 manches.
 Toujours des simulations : le vrai taux se lira dans l'Entonnoir, sur les joueurs arrivés après la publication.
 
+**Publié** par le propriétaire : il l'a dit le 25/12/2026 14:26 UTC. Pour l'Entonnoir du 30 décembre, ne comparer que les joueurs arrivés après.
+Il garde l'écran de chargement complet (demandé, réponse : garder).
+
 ## Problèmes connus
 
 - Rien n'a été essayé dans le vrai Roblox Studio pendant cette session.
