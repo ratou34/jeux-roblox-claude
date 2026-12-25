@@ -2,6 +2,7 @@
 -- 🌧️ L'AMBIANCE DES ARÈNES (tout se passe sur l'écran du joueur : le serveur n'en sait rien)
 --   * les ombres au pied des murs et des caisses : sans elles, tout a l'air posé sur le sol au lieu d'y tenir ;
 --   * la pluie, la neige, les braises, le pollen autour de la caméra, et la brume au ras du sol ;
+--   * le ciel des arènes de duel (Ciel.luau) ;
 --   * la poussière quand on retombe ;
 --   * l'ombre ronde sous les personnages quand les vraies ombres sont éteintes (téléphone, qualité moyenne ou basse).
 -- Selon la qualité (Reglages.niveau) : tout en haute, moins en moyenne ; sur un téléphone et en basse, seulement les ronds sous les pieds.
@@ -10,7 +11,9 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local ArenesDuel = require(ReplicatedStorage.Shared.ArenesDuel)
 local Combattants = require(ReplicatedStorage.Shared.Combattants)
+local Ciel = require(script.Parent.Ciel)
 local Etat = require(script.Parent.Etat)
 local Reglages = require(script.Parent.Reglages)
 
@@ -223,6 +226,13 @@ brume.Parent = ras
 local temps: Temps? = nil
 local solArene = 0
 
+local function centreDe(arene: Instance): Vector3?
+	local duels = ReplicatedStorage:FindFirstChild("Duels")
+	local config = duels and duels:FindFirstChild(tostring(arene:GetAttribute("Duel")))
+	local centre = config and config:GetAttribute("Centre")
+	return if typeof(centre) == "Vector3" then centre else nil
+end
+
 local function changerTemps(arene: Instance?, niveau: number)
 	local carte = if arene and arene.Name ~= "Arene" then arene:GetAttribute("Carte") else nil
 	local part = PART[niveau]
@@ -252,9 +262,8 @@ local function changerTemps(arene: Instance?, niveau: number)
 	if t.brume then
 		brume.Color = ColorSequence.new(t.brume)
 	end
-	local config = ReplicatedStorage:FindFirstChild("Duels") and (ReplicatedStorage :: any).Duels:FindFirstChild(tostring((arene :: Instance):GetAttribute("Duel")))
-	local centre = config and config:GetAttribute("Centre")
-	solArene = if typeof(centre) == "Vector3" then centre.Y else 0
+	local centre = centreDe(arene :: Instance)
+	solArene = if centre then centre.Y else 0
 end
 
 --------------------------------------------------------------------------------
@@ -367,6 +376,8 @@ RunService.RenderStepped:Connect(function()
 			derniere, dernierNiveau = arene, niveau
 			rayonPieds.FilterDescendantsInstances = if arene then { arene } else {}
 			changerTemps(arene, niveau)
+			local fiche = if arene and arene.Name ~= "Arene" and niveau == 0 then ArenesDuel.liste[tostring(arene:GetAttribute("Carte"))] else nil
+			Ciel.changer(if fiche then fiche.theme else nil, if arene and fiche then centreDe(arene) else nil)
 			if arene then
 				local a = arene
 				task.spawn(function()
@@ -381,6 +392,7 @@ RunService.RenderStepped:Connect(function()
 			end
 		end
 	end
+	Ciel.avancer(t)
 	local ciel = temps
 	if ciel then
 		-- un peu devant la caméra : c'est là qu'on regarde

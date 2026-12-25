@@ -106,12 +106,17 @@ local function appliquer()
 			regler(e, nom)
 		end
 	end
-	-- les nuages de la grande carte n'ont rien à faire au-dessus d'une arène de duel
+	-- les nuages de la grande carte n'ont rien à faire au-dessus d'une arène de duel (sauf ceux que Ciel.luau a repeints pour elle)
 	local terrain = workspace:FindFirstChildOfClass("Terrain")
 	local nuages = terrain and terrain:FindFirstChildOfClass("Clouds")
 	if nuages then
-		(nuages :: any).Enabled = duel == nil and not Reglages.telephone()
+		(nuages :: any).Enabled = (duel == nil or nuages:GetAttribute("Duel") == true) and not Reglages.telephone()
 	end
+end
+
+-- (Ciel.luau vient de changer les nuages)
+function Eclairage.rafraichir()
+	appliquer()
 end
 
 function Eclairage.studio(oui: boolean)

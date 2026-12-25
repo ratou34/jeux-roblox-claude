@@ -22,7 +22,7 @@ for f in besoin:
             mi = Vector([min(x[k] for x in v) for k in range(3)]); ma = Vector([max(x[k] for x in v) for k in range(3)])
             MESH[o.name] = (me, (mi + ma) / 2, ma - mi); MATS[o.name] = me.materials[0] if me.materials else None
         bpy.data.objects.remove(o)
-sc.render.engine = 'CYCLES'; sc.cycles.samples = int(os.environ.get('RENDU_FINESSE', 10)); sc.cycles.use_denoising = True; sc.cycles.max_bounces = 3; sc.cycles.transparent_max_bounces = 12
+sc.render.engine = 'CYCLES'; sc.cycles.samples = int(os.environ.get('RENDU_FINESSE', 10)); sc.cycles.use_denoising = True; sc.cycles.max_bounces = 3; sc.cycles.transparent_max_bounces = 40
 sc.render.threads_mode = 'FIXED'; sc.render.threads = 2; sc.view_settings.view_transform = 'Standard'
 w = bpy.data.worlds.new('w'); w.use_nodes = True; sc.world = w; fond = w.node_tree.nodes['Background']
 def mesh(n, f):
@@ -74,6 +74,17 @@ for nom in noms:
             me = bpy.data.meshes.new('S'); me.from_pydata([P @ Vector(v) for v in q['q']], [], [(0, 1, 2, 3)]); uv = me.uv_layers.new(name='UVMap')
             for i, v in enumerate(((0, 0), (0, 1), (1, 1), (1, 0))): uv.data[i].uv = v
             me.materials.append(mats['S']); o = bpy.data.objects.new('S', me); o.visible_shadow = False; sc.collection.objects.link(o); continue
+        if q['t'] == 'F': # un faisceau du ciel : il s'ajoute à ce qu'il y a derrière, sans rien cacher
+            m = bpy.data.materials.new('F'); m.use_nodes = True; n = m.node_tree; n.nodes.clear(); N = n.nodes.new
+            u = N('ShaderNodeUVMap'); s = N('ShaderNodeSeparateXYZ'); g = N('ShaderNodeValToRGB'); g2 = N('ShaderNodeValToRGB'); em = N('ShaderNodeEmission'); tr = N('ShaderNodeBsdfTransparent'); ad = N('ShaderNodeAddShader'); so = N('ShaderNodeOutputMaterial')
+            e = g.color_ramp.elements
+            for i, (x, v) in enumerate(q['deg']): z = e[i] if i < 2 else e.new(x); z.position = x; z.color = (v, v, v, 1)
+            e = g2.color_ramp.elements; e[0].color = (*[x ** 2.2 for x in q['r']], 1); e[1].color = (*[x ** 2.2 for x in q['r2']], 1)
+            k = n.links.new; k(u.outputs[0], s.inputs[0]); k(s.outputs[0], g.inputs[0]); k(s.outputs[0], g2.inputs[0]); k(g2.outputs[0], em.inputs['Color']); k(g.outputs[0], em.inputs['Strength'])
+            k(em.outputs[0], ad.inputs[0]); k(tr.outputs[0], ad.inputs[1]); k(ad.outputs[0], so.inputs['Surface'])
+            me = bpy.data.meshes.new('F'); me.from_pydata([P @ Vector(v) for v in q['q']], [], [(0, 1, 2, 3)]); uv = me.uv_layers.new(name='UVMap')
+            for i, v in enumerate(((0, 0), (0, 1), (1, 1), (1, 0))): uv.data[i].uv = v
+            me.materials.append(m); o = bpy.data.objects.new('F', me); o.visible_shadow = False; o.visible_diffuse = False; o.visible_glossy = False; sc.collection.objects.link(o); continue
         M = cadre(q['c'])
         if q.get('mesh') in MESH or (q.get('mesh') and q['mesh'].replace('.', '_') in MESH):
             me, ce, ta = MESH[q['mesh']]

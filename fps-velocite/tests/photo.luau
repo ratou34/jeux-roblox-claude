@@ -62,6 +62,18 @@ function pieces(racine, garder)
 			table.insert(l, { t = "S", s = { 1, 1, 1 }, c = q[1], q = q, r = { 0, 0, 0 }, m = "Beam", a = 0 })
 		end
 	end
+	local cam = F.service("Workspace").CurrentCamera.CFrame.Position
+	for _, b in racine:GetDescendants() do -- le ciel (client/Ciel.luau) : des faisceaux tournés vers la caméra, qui brillent
+		if b:IsA("Beam") and b.FaceCamera and b.Enabled and b.LightEmission > 0.9 and b.Attachment0 then
+			local a, z = b.Attachment0.WorldPosition, b.Attachment1.WorldPosition
+			local cote = (z - a):Cross(cam - (a + z) / 2).Unit
+			local q, deg = {}, {}
+			for _, p in { a + cote * b.Width0 / 2, a - cote * b.Width0 / 2, z - cote * b.Width1 / 2, z + cote * b.Width1 / 2 } do table.insert(q, { p.X, p.Y, p.Z }) end
+			for _, k in b.Transparency.Keypoints do table.insert(deg, { k.Time, 1 - k.Value }) end
+			local c = b.Color.Keypoints
+			table.insert(l, { t = "F", s = { 1, 1, 1 }, c = q[1], q = q, deg = deg, r = { c[1].Value.R, c[1].Value.G, c[1].Value.B }, r2 = { c[#c].Value.R, c[#c].Value.G, c[#c].Value.B }, m = "Beam", a = 0 })
+		end
+	end
 	return l
 end
 function vueDe(cam) return { cf = { cam.CFrame:GetComponents() }, fov = cam.FieldOfView } end

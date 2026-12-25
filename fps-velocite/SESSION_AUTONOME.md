@@ -455,6 +455,9 @@ le 3e duel ; 4. ensuite, le plus utile trouvé en route.
   de rejouer. Maintenant le coffre s'ouvre tout de suite, puis « DUEL SUIVANT » est juste à côté de « ÉQUIPER ». En plus : la présentation du duel dit
   quel cadeau attend à la fin, gagné ou perdu ; au menu, pendant un duel, « Ton cadeau t'attend à la fin » ; et toucher l'écran de fin ne supprime plus
   le départ automatique, il redonne 10 s. Effet réel inconnu : à lire dans l'entonnoir après publication.
+- **Fait : le ciel des arènes de duel** (`client/Ciel.luau`, qualité Haute seulement, rien sur téléphone) : nuages de la couleur du thème, aurores dans
+  l'espace, projecteurs et étoiles filantes sur la ville, lueur de lave, rayons de soleil au temple. Test `ciel.luau`. Vu dans un rendu Blender, sans le
+  vrai ciel ni les vrais nuages de Roblox. **À voir dans le vrai Roblox** : leur force, et la fluidité.
 
 ## Problèmes connus
 
