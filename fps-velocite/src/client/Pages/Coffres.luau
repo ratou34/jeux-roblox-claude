@@ -8,6 +8,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Economie = require(ReplicatedStorage.Shared.Economie)
 local Sons = require(ReplicatedStorage.Shared.Sons)
 local VentesRobux = require(ReplicatedStorage.Shared.VentesRobux)
+local DuelLocal = require(script.Parent.Parent.DuelLocal)
+local Etat = require(script.Parent.Parent.Etat)
 local ProfilLocal = require(script.Parent.Parent.ProfilLocal)
 local UI = require(script.Parent.Parent.UI)
 local Vignettes = require(script.Parent.Parent.Vignettes)
@@ -116,6 +118,7 @@ function Coffres.creer(parent: Frame, message: (string, Color3?) -> (), aller: (
 	passer.Activated:Connect(Vitrine.passer)
 
 	local gagne: Economie.Objet? = nil
+	local suite = false -- le coffre gagné à la fin d'un duel : après lui, le duel suivant
 	local ouvrir: () -> ()
 	local boutonOuvrir: UI.Bouton
 	local boutonUn: UI.Bouton
@@ -178,6 +181,13 @@ function Coffres.creer(parent: Frame, message: (string, Color3?) -> (), aller: (
 		boutonCinq:actif(ProfilLocal.eclats() >= c.prix * 5)
 		bEncore:texte(if n > 0 then `OUVRIR LE SUIVANT  (×{n})` else "PLUS DE COFFRE")
 		bEncore:actif(n > 0)
+		if suite then
+			bEncore:texte("DUEL SUIVANT")
+			bEncore:actif(true)
+		end
+		-- (un seul bouton bleu à la fois : ÉQUIPER, puis DUEL SUIVANT)
+		local ob = gagne
+		bEncore:couleur(if suite and ob and ProfilLocal.equipe(ProfilLocal.emplacement(ob)) == ob.cle then UI.ACCENT else UI.CLAIR)
 	end
 
 	local function choisir(id: string)
@@ -271,15 +281,24 @@ function Coffres.creer(parent: Frame, message: (string, Color3?) -> (), aller: (
 			if r.ok then
 				bEquiper:texte("ÉQUIPÉ")
 				bEquiper:actif(false)
+				maj()
 				Sons.jouer("changer_arme", { groupe = "Interface" })
 			end
 		end
 	end })
-	bEncore = UI.bouton("", UDim2.fromOffset(320, 54), UDim2.fromOffset(232, 0), rBoutons, { clic = function()
+	bEncore = UI.bouton("", UDim2.fromOffset(320, 54), UDim2.fromOffset(232, 0), rBoutons, { plein = true, couleur = UI.CLAIR, clic = function()
+		if suite then
+			suite = false
+			fermerRevelation()
+			choisir(choisi)
+			DuelLocal.chercher("1V1")
+			return
+		end
 		revelation.Visible = false
 		ouvrir()
 	end })
 	UI.bouton("RETOUR", UDim2.fromOffset(196, 54), UDim2.fromOffset(564, 0), rBoutons, { clic = function()
+		suite = false
 		fermerRevelation()
 		choisir(choisi)
 	end })
@@ -322,11 +341,17 @@ function Coffres.creer(parent: Frame, message: (string, Color3?) -> (), aller: (
 			enCours = false
 			fermerRevelation()
 			fermerDetails()
-			choisir(if Economie.coffre(arg) then arg else choisi)
+			local offert = Etat.coffreOffert
+			Etat.coffreOffert = nil
+			suite = offert ~= nil and ProfilLocal.coffres(offert) > 0
+			choisir(if suite then offert :: string elseif Economie.coffre(arg) then arg else choisi)
 			hauteurListe()
+			if suite then
+				task.spawn(ouvrir)
+			end
 		end,
 		fermer = function()
-			enCours = false
+			enCours, suite = false, false
 			fermerRevelation()
 		end,
 		maj = function()

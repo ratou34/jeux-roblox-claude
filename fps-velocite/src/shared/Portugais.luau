@@ -1181,4 +1181,8 @@ return {
 	-- Le mode téléphone
 	["Téléphone"] = "Celular",
 	["Mode téléphone : image plus simple, jeu plus fluide"] = "Modo celular: imagem mais simples, jogo mais fluido",
+
+	-- Le cadeau des premiers duels
+	["À la fin de ce duel, gagné ou perdu : {1}"] = "No fim deste duelo, ganhando ou perdendo: {1}",
+	["Ton cadeau t'attend à la fin"] = "Seu presente espera no final",
 } :: { [string]: string }

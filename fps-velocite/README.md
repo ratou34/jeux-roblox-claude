@@ -65,8 +65,8 @@ menu et scores, et une case par arme en bas ; le doigt posé sur n'importe quel 
   s'il en sort un instant, et se recharge quand il n'y a personne. La vue accompagne doucement l'ennemi visé (`TirAuto.luau`).
 - **Double appui** : toucher deux fois l'écran, sans lâcher la deuxième fois, tire.
 - Taille et opacité des boutons, sensibilité au doigt, force de l'aide à la visée.
-- **Qualité** (Auto, Haute, Moyenne, Basse) : Auto part de Moyenne sur téléphone, de Haute sur ordinateur, et
-  baisse d'un cran si le jeu rame. Moins de lumières, de particules et de petits décors au loin ; rien de solide
+- **Qualité** (Auto, Haute, Moyenne, Basse) : Auto part de Moyenne sur téléphone (affiché « Téléphone » : lumière simple,
+  sans pluie, brume ni ombres au sol), de Haute sur ordinateur (tous les effets), et baisse d'un cran si le jeu rame. Moins de lumières, de particules et de petits décors au loin ; rien de solide
   ne disparaît jamais, donc les cachettes sont les mêmes pour tout le monde.
 
 ## Les techniques de mouvement

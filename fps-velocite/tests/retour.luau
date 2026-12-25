@@ -206,7 +206,10 @@ do
 		g.F.avancer(0.3)
 		verifier(g.F.horloge - t < 1.2 and vide == 0, string.format("%s : sorti en %.1f s, sans revoir l'arène vide", bouton, g.F.horloge - t - 0.3))
 		verifier(not resultat.Enabled, "l'écran de fin est fermé")
-		if bouton == "OUVRIR MON COFFRE" then verifier(g.vu("Coffre d'arène"), "les coffres sont ouverts") end
+		if bouton == "OUVRIR MON COFFRE" then
+			g.F.avancer(12) verifier(g.vu("DUEL SUIVANT") and g.vu("RETOUR"), "le coffre s'est ouvert, avec le duel suivant juste à côté")
+			g.F.cliquer("RETOUR") g.F.avancer(0.5) verifier(g.vu("Coffre d'arène"), "RETOUR : les coffres")
+		end
 	end
 	g.partir()
 end

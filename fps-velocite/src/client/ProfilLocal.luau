@@ -125,6 +125,20 @@ function ProfilLocal.eclats(): number
 	return if typeof(n) == "number" then n else 0
 end
 
+-- Ses trois premiers duels ont chacun un cadeau (même compte que server/Profil.debuts) : celui du prochain duel fini, ou nil
+function ProfilLocal.cadeauDebut(): string?
+	local d = ProfilLocal.donnees
+	if not ProfilLocal.recu then
+		return nil
+	end
+	local cadeau = Economie.DEBUTS[(d.stats.debuts or math.min(d.stats.duels or 0, #Economie.DEBUTS)) + 1]
+	if not cadeau then
+		return nil
+	end
+	local coffre = Economie.coffre(cadeau.coffre or "")
+	return if coffre then coffre.nom else `+{cadeau.eclats} {Economie.SYMBOLE}`
+end
+
 function ProfilLocal.niveau(): (number, number, number)
 	local n, dans, pour = joueur:GetAttribute("Niveau"), joueur:GetAttribute("XpDans"), joueur:GetAttribute("XpPour")
 	return if typeof(n) == "number" then n else 1, if typeof(dans) == "number" then dans else 0, if typeof(pour) == "number" then pour else 200

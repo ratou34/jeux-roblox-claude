@@ -450,6 +450,12 @@ le 3e duel ; 4. ensuite, le plus utile trouvé en route.
   **Mode téléphone** (Réglages, Qualité, « Téléphone », choisi d'office) : rien de tout ça, lumière simple, sans halo ; un rond sombre sous les pieds.
   Test `ambiance.luau`. **À voir dans le vrai Roblox** : l'intensité de la pluie et de la brume, et les ombres au sol (couchées, jamais debout).
 
+- **Fait : villes** : les fenêtres ne sont plus toutes de la même lumière, certaines sont chaudes (`server/Decors.luau`).
+- **Fait : entre le 2e et le 3e duel**. Défaut trouvé : après le 2e duel, « OUVRIR MON COFFRE » menait à la page des coffres, et plus rien n'y proposait
+  de rejouer. Maintenant le coffre s'ouvre tout de suite, puis « DUEL SUIVANT » est juste à côté de « ÉQUIPER ». En plus : la présentation du duel dit
+  quel cadeau attend à la fin, gagné ou perdu ; au menu, pendant un duel, « Ton cadeau t'attend à la fin » ; et toucher l'écran de fin ne supprime plus
+  le départ automatique, il redonne 10 s. Effet réel inconnu : à lire dans l'entonnoir après publication.
+
 ## Problèmes connus
 
 - Rien n'a été essayé dans le vrai Roblox Studio pendant cette session.

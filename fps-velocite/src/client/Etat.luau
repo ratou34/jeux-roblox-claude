@@ -65,6 +65,7 @@ local Etat = {
 	gesteFait = nil :: ((string) -> ())?, -- appelé à chaque dash, glissade, grappin… (conseils des premiers duels)
 	boutonConseil = nil :: string?, -- l'action dont parle le conseil affiché : son bouton s'allume (Tactile)
 	couleurEnnemis = nil :: Color3?, -- la couleur du contour des adversaires en ce moment (Adversaires) : la flèche des débutants a la même
+	coffreOffert = nil :: string?, -- « OUVRIR MON COFFRE » à la fin d'un duel : la page des coffres l'ouvre tout de suite
 	commandes = {} :: { [string]: (boolean) -> () }, -- les actions du jeu, pour les boutons tactiles
 	secousse = Vector2.zero, -- tremblement de l'image (explosions, dégâts) : ne change JAMAIS où on vise
 	regard = nil :: CFrame?, -- là où on vise vraiment, sans les tremblements

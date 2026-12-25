@@ -450,4 +450,8 @@ return {
 	-- Le mode téléphone
 	["Téléphone"] = "Phone",
 	["Mode téléphone : image plus simple, jeu plus fluide"] = "Phone mode: simpler picture, smoother game",
+
+	-- Le cadeau des premiers duels
+	["À la fin de ce duel, gagné ou perdu : {1}"] = "At the end of this duel, win or lose: {1}",
+	["Ton cadeau t'attend à la fin"] = "Your gift is waiting at the end",
 } :: { [string]: string }

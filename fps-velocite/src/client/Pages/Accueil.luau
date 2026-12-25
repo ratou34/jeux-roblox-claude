@@ -720,7 +720,7 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 			local cherche = DuelLocal.recherche == id
 			t.titre.Text = if enDuel then (if i == 1 then "JOUER" else "QUITTER") else id
 			t.titre.TextSize = if enDuel then 50 else 92
-			t.sous.Text = if enDuel then (if i == 1 then "Retour au duel" else "Le duel est perdu") elseif cherche then (if DuelLocal.enRoute() then "On y va !" else "Annuler") elseif i == 1 then "Face à face" else "Avec un coéquipier"
+			t.sous.Text = if enDuel then (if i == 1 then "Retour au duel" elseif ProfilLocal.cadeauDebut() then "Ton cadeau t'attend à la fin" else "Le duel est perdu") elseif cherche then (if DuelLocal.enRoute() then "On y va !" else "Annuler") elseif i == 1 then "Face à face" else "Avec un coéquipier"
 			t.fond.BackgroundColor3 = teinte(i)
 		end
 		if ProfilLocal.recu and (d.stats.duels_gagnes or 0) < 3 then

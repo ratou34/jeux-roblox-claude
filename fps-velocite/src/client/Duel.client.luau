@@ -151,6 +151,11 @@ local presentation = UI.boite({ Size = UDim2.fromScale(1, 1), Visible = false, Z
 UI.cadre({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = UI.FOND, BackgroundTransparency = 0.6, ZIndex = 20 }, presentation)
 local titreCarte = UI.ombre(UI.texte({ Size = UDim2.new(1, 0, 0, 70), Position = UDim2.fromScale(0, 0.14), Font = UI.TITRE, TextSize = 72, TextXAlignment = CENTRE, ZIndex = 22 }, presentation))
 local titreMode = UI.ombre(UI.texte({ Size = UDim2.new(1, 0, 0, 28), Position = UDim2.new(0, 0, 0.14, 76), Font = UI.TEXTE, TextSize = 24, TextXAlignment = CENTRE, ZIndex = 22 }, presentation))
+-- les premiers duels : le cadeau qui l'attend à la fin de celui-ci
+local cadeauPresente = UI.cadre({ Size = UDim2.fromOffset(560, 48), Position = UDim2.new(0.5, 0, 0.36, 326), AnchorPoint = Vector2.new(0.5, 0), BackgroundColor3 = UI.FOND, BackgroundTransparency = 0.1, Visible = false, ZIndex = 22 }, presentation)
+UI.arrondi(cadeauPresente)
+UI.contour(cadeauPresente, UI.JAUNE, 0.3, 2)
+local cadeauTexte = UI.riche({ Size = UDim2.fromScale(1, 1), Text = "", TextSize = 22, TextColor3 = UI.JAUNE, TextXAlignment = CENTRE, Icone = "cadeau", ZIndex = 23 }, cadeauPresente)
 local bandes: { Frame } = {}
 for i, couleur in { BLEU, ROUGE } do
 	bandes[i] = UI.cadre({ Size = UDim2.new(0.5, 0, 0, 300), Position = UDim2.fromScale(if i == 1 then 0 else 0.5, 0.36), BackgroundColor3 = couleur, BackgroundTransparency = 0.12, ZIndex = 21 }, presentation)
@@ -254,6 +259,11 @@ local function presenter()
 	end
 	if duel ~= d or lire("Etat") ~= "Depart" then
 		return
+	end
+	local cadeau = if tour then nil else ProfilLocal.cadeauDebut() -- (pendant une Coupe, il attend le duel suivant)
+	cadeauPresente.Visible = cadeau ~= nil
+	if cadeau then
+		cadeauTexte:texte(`À la fin de ce duel, gagné ou perdu : {cadeau}`)
 	end
 	presentation.Visible = true
 	local centre = lire("Centre")
@@ -504,8 +514,12 @@ local retourMenu = UI.bouton("MENU", UDim2.fromOffset(220, 80), UDim2.new(0, 436
 	quitterFin()
 end })
 
+local enchaine, enchaineA = 0, 0 -- le duel suivant qui part tout seul : le numéro de l'attente en cours, et quand elle a (re)commencé
 -- seul sur le serveur, contre des bots : c'est le moment de proposer un vrai adversaire
-local inviter = UI.bouton("INVITER UN AMI", UDim2.fromOffset(300, 80), UDim2.new(0, 672, 1, -150), racineFin, { taille = 24, icone = "profil", clic = AmiRoblox.ouvrir })
+local inviter = UI.bouton("INVITER UN AMI", UDim2.fromOffset(300, 80), UDim2.new(0, 672, 1, -150), racineFin, { taille = 24, icone = "profil", clic = function()
+	enchaine += 1 -- (la fenêtre de Roblox est devant : le duel suivant n'attend plus)
+	AmiRoblox.ouvrir()
+end })
 
 -- il vient de recevoir un coffre (ses premiers duels) : l'ouvrir tout de suite, à la place d'inviter un ami
 UI.zone(finPass, function()
@@ -537,10 +551,12 @@ local function montrerPass(p: any)
 		else ""
 end
 
+local coffreGagne: string? = nil
 local ouvrirCoffre = UI.bouton("OUVRIR MON COFFRE", UDim2.fromOffset(300, 80), UDim2.new(0, 672, 1, -150), racineFin, { taille = 24, icone = "coffres", clic = function()
 	quitterFin(function()
 		local f = Etat.commandes.Coffres
 		if f and not DuelLocal.enDuel() then
+			Etat.coffreOffert = coffreGagne
 			f(true)
 		end
 	end)
@@ -614,25 +630,24 @@ local function montrerDebuts(n: number?)
 	end
 end
 
--- Pendant ces premiers duels, le suivant part tout seul au bout de quelques secondes… sauf si on touche à quoi que ce soit
+-- Pendant ces premiers duels, le suivant part tout seul au bout de quelques secondes ; toucher à quelque chose
+-- redonne tout le temps (il regarde l'écran, ou il tapait encore pour tirer), et un bouton qui mène ailleurs l'arrête
 local ENCHAINER = 10
-local enchaine, enchaineA = 0, 0 -- le numéro de l'attente en cours, et quand elle a commencé
 local function arreterEnchainement()
 	enchaine += 1
 end
 UserInputService.InputBegan:Connect(function(e: InputObject)
 	-- (la première seconde ne compte pas : il était encore en train de tirer)
 	if ecranFin.Enabled and e.UserInputType ~= Enum.UserInputType.Focus and os.clock() - enchaineA > 1 then
-		arreterEnchainement()
+		enchaineA = os.clock()
 	end
 end)
 local function enchainer()
 	enchaine += 1
 	local mienne = enchaine
-	local debut = os.clock()
-	enchaineA = debut
+	enchaineA = os.clock()
 	while mienne == enchaine and ecranFin.Enabled do
-		local reste = ENCHAINER - (os.clock() - debut)
+		local reste = ENCHAINER - (os.clock() - enchaineA)
 		if reste <= 0 then
 			quitterFin(function()
 				DuelLocal.chercher("1V1")
@@ -722,6 +737,7 @@ local function montrerFin(r: any)
 	montrerDebuts(debut)
 	local cadeauDebut = if debut then Economie.DEBUTS[debut] else nil
 	ouvrirCoffre.objet.Visible = cadeauDebut ~= nil and cadeauDebut.coffre ~= nil and r.revanche ~= true
+	coffreGagne = if cadeauDebut then cadeauDebut.coffre else nil
 	if ouvrirCoffre.objet.Visible then
 		ouvrirCoffre.objet.Position, ouvrirCoffre.objet.Size = inviter.objet.Position, inviter.objet.Size
 		inviter.objet.Visible = false
