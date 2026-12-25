@@ -92,6 +92,8 @@ local tempsBloque = 0
 -- glissade / frappe au sol
 local dernierBonusGlissade = -10
 local plongeon = false
+local appuiGlisse = -10 -- (doigt) quand on a touché GLISSE…
+local glisseSeule = false -- … d'un petit appui : la glissade continue sans garder le doigt dessus
 
 -- course murale
 local murNormale = Vector3.xAxis
@@ -132,6 +134,7 @@ local baisseCamera = 0
 local ressortY, ressortV = 0, 0 -- petit « amorti » de la caméra à l'atterrissage
 local phaseBalancement = 0
 local fovActuel = C.FOV_BASE
+local prochaineCible = 0
 
 -- sons en boucle
 type Boucle = Sons.Boucle
@@ -218,6 +221,14 @@ local function secouer(force: number)
 	end
 end
 
+-- Au doigt, on a plus de marge (Config.MOUVEMENT.DOIGT_…)
+local function auDoigt(): boolean
+	return Entrees.genre() == "Tactile"
+end
+local function marge(duree: number): number
+	return if auDoigt() then duree * C.DOIGT_TOLERANCE else duree
+end
+
 -- Direction voulue par le joueur, dans le monde, longueur de 0 à 1.
 local function entreeMouvement(): Vector3
 	if Etat.menuOuvert or Etat.fige then
@@ -231,6 +242,9 @@ local function entreeMouvement(): Vector3
 			local avant = regardPlat()
 			local droite = Vector3.new(-avant.Z, 0, avant.X)
 			local w = droite * mv.X - avant * mv.Z
+			if auDoigt() then
+				w /= C.DOIGT_PLEIN -- (peu de pouces poussent un joystick jusqu'au bord)
+			end
 			return if w.Magnitude > 1 then w.Unit else w
 		end
 	end
@@ -268,12 +282,25 @@ local function ailleurs(p: Vector3): boolean
 end
 
 -- Le point que le grappin accrocherait maintenant (assistance vers les points jaunes).
--- Renvoie : position, point jaune ou non, normale de la surface.
+-- Au doigt : si le viseur est sur le sol ou dans le vide, on prend le mur le plus proche du viseur, plutôt en hauteur.
+-- Renvoie : position, trouvé par l'aide ou non, normale de la surface.
+type Essai = { cote: number, haut: number, angle: number }
+local AUTOUR: { Essai } = {}
+for _, haut in { 0, 7, 14, 22, 30 } do
+	for _, cote in { 0, 8, -8, 17, -17 } do
+		if haut > 0 or cote ~= 0 then
+			table.insert(AUTOUR, { cote = math.rad(cote), haut = math.rad(haut), angle = math.sqrt(cote ^ 2 + (haut * 0.7) ^ 2) })
+		end
+	end
+end
+table.sort(AUTOUR, function(a: Essai, b: Essai)
+	return a.angle < b.angle
+end)
 local function chercherCibleGrappin(): (Vector3?, boolean, Vector3?)
 	local cf = camera.CFrame
 	local origine, regard = cf.Position, cf.LookVector
 	local meilleur: Vector3? = nil
-	local meilleurAngle = math.rad(C.GRAPPIN_ASSISTANCE)
+	local meilleurAngle = math.rad(if auDoigt() then C.DOIGT_GRAPPIN else C.GRAPPIN_ASSISTANCE)
 	for _, m in CollectionService:GetTagged("PointGrappin") do
 		if m:IsA("Model") then
 			local p = m:GetPivot().Position
@@ -294,6 +321,27 @@ local function chercherCibleGrappin(): (Vector3?, boolean, Vector3?)
 		return meilleur, true, nil
 	end
 	local res = rayon(origine, regard * C.GRAPPIN_PORTEE)
+	-- (déjà accroché, on ne cherche pas autour : viser le même endroit doit lâcher)
+	if auDoigt() and not pointGrappin and (not res or res.Normal.Y > 0.7) then
+		local lacet, tangage = math.atan2(-regard.X, -regard.Z), math.asin(math.clamp(regard.Y, -1, 1))
+		for _, e in AUTOUR do
+			local vers: Vector3 = (CFrame.Angles(0, lacet + e.cote, 0) * CFrame.Angles(math.min(tangage + e.haut, 1.4), 0, 0)).LookVector
+			local autre = rayon(origine, vers * C.GRAPPIN_PORTEE)
+			if autre and autre.Normal.Y < 0.5 and autre.Distance > 12 and autre.Position.Y > origine.Y then
+				return autre.Position, true, autre.Normal
+			end
+		end
+	end
+	-- au doigt, on regarde devant soi : on accroche ce mur plus haut, pour s'envoler au lieu de raser le sol
+	if auDoigt() and not pointGrappin and res and res.Normal.Y < 0.5 and res.Distance > 12 and regard.Y < 0.2 then
+		for _, h in C.DOIGT_GRAPPIN_HAUT do
+			local vers = res.Position + Y * h - res.Normal * 0.5 - origine
+			local plusHaut = rayon(origine, vers * 1.05)
+			if plusHaut and plusHaut.Normal.Y < 0.5 and math.abs(plusHaut.Distance - vers.Magnitude) < 3 then
+				return plusHaut.Position, true, plusHaut.Normal
+			end
+		end
+	end
 	if res and res.Distance > 6 and ailleurs(res.Position) then
 		return res.Position, false, res.Normal
 	end
@@ -781,7 +829,7 @@ local function presqueAuSol(): boolean
 	if vy > -8 then
 		return false
 	end
-	local d = C.TAMPON_SAUT
+	local d = marge(C.TAMPON_SAUT)
 	local chute = -vy * d + workspace.Gravity * d * d / 2
 	if rayon(r.Position, Vector3.new(0, -(3.05 + chute), 0)) then
 		sautAuSolJusqua = t + d + 0.06
@@ -814,9 +862,9 @@ local function sauter(souhait: Vector3, auSol: boolean): boolean
 	elseif mode == "Sol" or mode == "Glissade" then
 		sautSol()
 	elseif mode == "Air" then
-		if not sautUtilise and t - tSol < C.TEMPS_COYOTE then
+		if not sautUtilise and t - tSol < marge(C.TEMPS_COYOTE) then
 			sautSol() -- saut « coyote » : on vient juste de quitter un rebord
-		elseif t - finMur < C.TEMPS_COYOTE_MUR and t - Etat.dernierSautMural > 0.3 then
+		elseif t - finMur < marge(C.TEMPS_COYOTE_MUR) and t - Etat.dernierSautMural > 0.3 then
 			sautMural() -- on vient juste de quitter un mur : ça compte encore
 		elseif presqueAuSol() then
 			return false -- on touche le sol dans un instant : le saut part à l'atterrissage
@@ -936,7 +984,7 @@ local function vitesseCourse(souhait: Vector3): number
 		return C.VITESSE_ACCROUPI
 	end
 	local avance = if souhait.Magnitude > 0.1 then souhait.Unit:Dot(regardPlat()) else 0
-	local sprint = sprintTouche or (Reglages.valeurs.sprintAuto and avance > 0.5)
+	local sprint = sprintTouche or (Reglages.valeurs.sprintAuto and avance > (if auDoigt() then C.DOIGT_SPRINT else 0.5))
 	return if sprint then C.VITESSE_SPRINT else C.VITESSE_MARCHE
 end
 
@@ -1181,6 +1229,11 @@ local function etape(dt: number)
 	local va = r.AssemblyLinearVelocity
 	local souhait = entreeMouvement()
 
+	-- (doigt) la glissade lancée d'un petit appui est finie : on se relève tout seul
+	if glisseSeule and (not accroupi or (mode ~= "Glissade" and mode ~= "Air") or (mode == "Air" and not plongeon and t - appuiGlisse > 0.6)) then
+		glisseSeule, accroupi = false, false
+	end
+
 	-- recharge des dashs
 	if Etat.chargesDash < Etat.chargesDashMax and t >= Etat.prochaineChargeDash then
 		Etat.chargesDash += 1
@@ -1197,7 +1250,7 @@ local function etape(dt: number)
 	verifierTrampoline()
 
 	-- saut demandé (ou en attente : tampon de saut)
-	if (t - sautDemandeA <= C.TAMPON_SAUT or t < sautAuSolJusqua) and sauter(souhait, auSol) then
+	if (t - sautDemandeA <= marge(C.TAMPON_SAUT) or t < sautAuSolJusqua) and sauter(souhait, auSol) then
 		sautDemandeA = -10
 		sautAuSolJusqua = 0
 		auSol = false
@@ -1305,18 +1358,31 @@ end
 
 -- À la souris, Roblox règle la sensibilité tout seul (Armes.client.luau). Au stick et au doigt, non : on refait
 -- donc le mouvement de la vue, plus doux quand on vise et tout près d'un adversaire.
-local function adoucir(vraie: CFrame, rendue: CFrame): CFrame
+-- Un geste vif du doigt tourne plus loin qu'un geste lent : on se retourne d'un coup de pouce, et on vise finement.
+-- Jamais en visant, ni quand un adversaire est dans le viseur.
+local vitesseDoigt = { 0, 0 } -- pixels par seconde, lissée : le doigt sur l'écran, le doigt sur un bouton
+local function virage(doigt: number, pixels: number, dt: number): number
+	vitesseDoigt[doigt] += (pixels / math.max(dt, 1e-3) - vitesseDoigt[doigt]) * 0.5
+	if not Reglages.valeurs.viragesVifs or Etat.zoomFov or Etat.freinVisee < 0.97 or not auDoigt() then
+		return 1
+	end
+	local v = C.DOIGT_VIRAGE
+	return 1 + math.clamp((vitesseDoigt[doigt] - v[1]) / (v[2] - v[1]), 0, 1) * (v[3] - 1)
+end
+
+local function adoucir(vraie: CFrame, rendue: CFrame, duree: number): CFrame
 	local l0, t0 = lacetTangage(rendue.LookVector)
 	local l1, t1 = lacetTangage(vraie.LookVector)
 	local dl, dt = (l1 - l0 + math.pi) % (2 * math.pi) - math.pi, t1 - t0
 	tourneAvant = math.abs(dl) + math.abs(dt)
+	local vif = virage(1, math.deg(tourneAvant), duree) -- (Roblox : 1° par pixel)
 	if tourneAvant < 1e-5 or Entrees.genre() == "Clavier" then
 		return vraie
 	end
 	local reglages = Reglages.valeurs
 	local zoom = if Etat.zoomFov then math.tan(math.rad(camera.FieldOfView / 2)) / math.tan(math.rad(reglages.fov / 2)) * reglages.sensibiliteVisee else 1
 	-- (Roblox tourne la vue de 1° par pixel de doigt : trop vif pour viser, on en garde une partie)
-	local k = (if Entrees.genre() == "Tactile" then reglages.sensibiliteTactile * C.VISEE_DOIGT else reglages.sensibilite) * zoom * Etat.freinVisee
+	local k = (if Entrees.genre() == "Tactile" then reglages.sensibiliteTactile * C.VISEE_DOIGT else reglages.sensibilite) * zoom * Etat.freinVisee * vif
 	return CFrame.new(vraie.Position) * CFrame.Angles(0, l0 + dl * k, 0) * CFrame.Angles(math.clamp(t0 + dt * k, -1.38, 1.38), 0, 0)
 end
 
@@ -1326,7 +1392,8 @@ local function rendreVisee(dt: number)
 	if vraie and not Etat.menuOuvert and camera.CameraType ~= Enum.CameraType.Scriptable then
 		local r = racine
 		local tourne = Etat.tourner
-		if tourne ~= Vector2.zero then -- le doigt posé sur TIR ou VISER tourne aussi la vue
+		tourne *= virage(2, math.deg(tourne.Magnitude) / (C.VISEE_DOIGT * Reglages.valeurs.sensibiliteTactile), dt)
+		if tourne ~= Vector2.zero then -- le doigt posé sur un bouton (TIR, SAUT…) tourne aussi la vue
 			local l = vraie.LookVector
 			vraie = CFrame.new(vraie.Position)
 				* CFrame.Angles(0, math.atan2(-l.X, -l.Z) + tourne.X * Etat.freinVisee, 0)
@@ -1378,7 +1445,7 @@ local function majCamera(dt: number)
 	-- déplacerait la visée pour de bon. On garde donc la vraie visée de côté (voir rendreVisee).
 	local rendue = cameraRendue
 	cameraRendue = nil
-	local vraie = if rendue then adoucir(camera.CFrame, rendue) else camera.CFrame
+	local vraie = if rendue then adoucir(camera.CFrame, rendue, dt) else camera.CFrame
 	cameraVraie = vraie
 	local vise = Etat.zoomFov ~= nil
 	local recul = Etat.recul
@@ -1410,9 +1477,12 @@ local function majCamera(dt: number)
 
 	-- point visé par le grappin (pour l'interface)
 	if grappinPret(t) then
-		local cible, assistee = chercherCibleGrappin()
-		Etat.cibleGrappin = cible
-		Etat.cibleGrappinAssistee = assistee
+		if t >= prochaineCible then -- (au doigt, l'aide regarde tout autour du viseur : dix fois par seconde suffisent)
+			prochaineCible = if auDoigt() then t + 0.1 else t
+			local cible, assistee = chercherCibleGrappin()
+			Etat.cibleGrappin = cible
+			Etat.cibleGrappinAssistee = assistee
+		end
 	else
 		Etat.cibleGrappin = nil
 		Etat.cibleGrappinAssistee = false
@@ -1451,6 +1521,9 @@ local function agir(nom: string, debut: boolean, fin: boolean): Enum.ContextActi
 		if debut then
 			sautMaintenu = true
 			sautDemandeA = os.clock()
+			if glisseSeule then
+				glisseSeule, accroupi = false, false -- (on se relève pour sauter)
+			end
 		elseif fin then
 			sautMaintenu = false
 		end
@@ -1502,9 +1575,28 @@ Etat.replacer = function(cf: CFrame)
 	camera.CFrame = CFrame.lookAt(camera.CFrame.Position, camera.CFrame.Position + cf.LookVector)
 	cameraVraie = nil
 end
-for _, nom in { "HookshotGlisser", "HookshotDash", "HookshotGrappin" } do
+for _, nom in { "HookshotSaut", "HookshotDash", "HookshotGrappin" } do
 	Etat.commandes[nom] = function(debut: boolean)
 		agir(nom, debut, not debut)
+	end
+end
+
+-- GLISSE au doigt : un petit appui fait toute la glissade (le pouce repart aussitôt viser ou sauter) ;
+-- garder le doigt dessus marche comme au clavier. En pleine glissade, un nouvel appui la relance.
+Etat.commandes.HookshotGlisser = function(debut: boolean)
+	local t = os.clock()
+	if debut then
+		local relance = glisseSeule and mode == "Glissade"
+		glisseSeule, appuiGlisse = false, t
+		if relance then
+			entrerGlissade(true)
+		else
+			agir("HookshotGlisser", true, false)
+		end
+	elseif accroupi and t - appuiGlisse < C.DOIGT_APPUI and (mode == "Glissade" or mode == "Air") then
+		glisseSeule = true
+	else
+		agir("HookshotGlisser", false, true)
 	end
 end
 
@@ -1515,10 +1607,10 @@ ContextActionService:BindActionAtPriority("HookshotGlisser", action, false, PRIO
 ContextActionService:BindActionAtPriority("HookshotDash", action, false, PRIORITE, Enum.KeyCode.Q, Enum.KeyCode.ButtonX)
 ContextActionService:BindActionAtPriority("HookshotGrappin", action, false, PRIORITE, Enum.KeyCode.E, Enum.KeyCode.ButtonY)
 
--- Sur mobile, le bouton de saut de Roblox : double saut, saut mural… (le saut au sol est natif)
+-- Secours : le bouton de saut de Roblox, si le nôtre (Tactile.client.luau) n'est pas là (le saut au sol est natif)
 local dernierJumpRequest = 0
 UserInputService.JumpRequest:Connect(function()
-	if not UserInputService.TouchEnabled or UserInputService.KeyboardEnabled or Etat.menuOuvert or Etat.fige then
+	if Etat.boutonSaut or not UserInputService.TouchEnabled or UserInputService.KeyboardEnabled or Etat.menuOuvert or Etat.fige then
 		return
 	end
 	local t = os.clock()

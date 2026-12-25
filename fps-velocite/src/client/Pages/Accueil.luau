@@ -54,6 +54,13 @@ local ASTUCES = {
 	"Les éliminations sans toucher le sol comptent pour un défi du jour.",
 	"Les auras s'effacent quand tu vises, pour ne jamais te gêner.",
 }
+if mobile then -- (téléphone, tablette : pas de touches)
+	ASTUCES[2] = "En 2V2, montre un ennemi à ton coéquipier avec le bouton MONTRER : même un bot t'écoute."
+	ASTUCES[11] = "Garde le bouton de saut enfoncé pour enchaîner les sauts sans perdre ta vitesse."
+	table.insert(ASTUCES, 1, "Garde le doigt posé après avoir sauté ou dashé : il tourne aussi la vue.")
+	table.insert(ASTUCES, 2, "Un petit appui sur le bouton de glissade suffit : tu glisses jusqu'au bout.")
+	table.insert(ASTUCES, 3, "Regarde un mur devant toi et lance ton grappin : il l'accroche en hauteur pour t'envoler.")
+end
 
 -- L'icône d'un défi, selon ce qu'il compte
 local ICONES: { [string]: string } = {

@@ -40,6 +40,34 @@ lever(e) F.avancer(0.3)
 local apres = Etat.munitions[Etat.arme] F.avancer(1)
 verifier(Etat.munitions[Etat.arme] == apres, "doigt levé : plus de tir")
 lever(poser("HookshotVisee")) F.avancer(0.3) verifier(Etat.vise, "VISER : un appui vise") lever(poser("HookshotVisee")) F.avancer(0.3) verifier(not Etat.vise, "VISER : un deuxième arrête")
+-- SAUT : le nôtre ; celui de Roblox est mis de côté. SAUT, DASH et GLISSE tournent aussi la vue, sans trembler sur un simple appui
+do
+	local WS, V = F.service("Workspace"), roblox.Vector3
+	local function regard() return WS.CurrentCamera.CFrame.LookVector end
+	local function ecart(a, b) return math.deg(math.acos(math.clamp(a:Dot(b), -1, 1))) end
+	local tg = F.nouveau("ScreenGui", F.joueur.PlayerGui, "TouchGui") local c = F.nouveau("Frame", tg, "TouchControlFrame") local s = F.nouveau("ImageButton", c, "JumpButton")
+	F.avancer(0.3) verifier(s.Position.X.Offset >= 500 and Etat.boutonSaut, "le bouton de saut de Roblox est hors de l'écran, le nôtre le remplace")
+	F.avancer(2) e = poser("HookshotSaut", 780, 330) local monte = 0 for _ = 1, 9 do F.avancer(1 / 60, 1 / 60) monte = math.max(monte, F.joueur.Character.HumanoidRootPart.AssemblyLinearVelocity.Y) end verifier(monte > 20, string.format("SAUT fait sauter (%.0f studs/s vers le haut)", monte)) lever(e) F.avancer(1.5)
+	for _, nom in { "HookshotSaut", "HookshotDash", "HookshotGlisser" } do
+		F.avancer(1)
+		-- (à deux doigts : la même chose sans bouger le doigt, pour ne mesurer que le geste)
+		local r0 = regard() e = poser(nom, 780, 330) e.Position = V.new(785, 333, 0) F.signalDe(uis, "InputChanged"):tirer(e, true) F.avancer(0.03) local petit = ecart(r0, regard())
+		r0 = regard() for i = 1, 8 do e.Position = V.new(785 - i * 14, 333, 0) F.signalDe(uis, "InputChanged"):tirer(e, true) F.avancer(1 / 30) end local grand = ecart(r0, regard()) lever(e)
+		verifier(petit < 1.5 and grand > 30, string.format("%s : un appui ne bouge pas la vue (%.1f°), un geste la tourne (%.0f°)", nom, petit, grand))
+	end
+	-- 240 pixels, lentement puis d'un coup sec
+	local Reglages = F.requerirClient(F.client.Reglages)
+	local function geste(images)
+		F.avancer(1) local r0, x = regard(), 760
+		local t = poser("HookshotSaut", x, 330) t.Position = V.new(x - 10, 330, 0) F.signalDe(uis, "InputChanged"):tirer(t, true) F.avancer(1 / 60, 1 / 60)
+		for i = 1, images do t.Position = V.new(x - 10 - i * 200 / images, 330, 0) F.signalDe(uis, "InputChanged"):tirer(t, true) F.avancer(1 / 60, 1 / 60) end
+		lever(t) return ecart(r0, regard())
+	end
+	local lent, vif = geste(60), geste(10) Reglages.valeurs.viragesVifs = false local sans = geste(10) Reglages.valeurs.viragesVifs = true
+	verifier(vif > lent * 1.25 and vif < lent * 1.75, string.format("un geste vif tourne plus loin : %.0f° (lent : %.0f°)", vif, lent))
+	verifier(math.abs(sans - lent) < lent * 0.12, string.format("Virages rapides éteint : pareil dans les deux cas (%.0f°)", sans))
+	F.avancer(2)
+end
 -- les armes : une case chacune, on prend directement celle qu'on veut
 for _, k in { 3, 4, 2, 1 } do
 	local ordre = { "Pulsar", "Eventail", "Comete", "Aiguille" }
@@ -113,7 +141,7 @@ end
 do
 	local Reglages = F.requerirClient(F.client.Reglages)
 	lever(poser("Menu")) F.avancer(1) F.cliquer("RÉGLAGES") F.avancer(0.5) photo("reglages") F.cliquer("PLACER") F.avancer(0.3)
-	verifier(gui.Enabled and gui.SautPlace.Visible, "PLACER montre tous les boutons, même le saut") photo("placer")
+	verifier(gui.Enabled and gui.HookshotSaut.Visible, "PLACER montre tous les boutons, même le saut") photo("placer")
 	local b = gui.HookshotTir
 	local x0, y0, t0 = b.Position.X.Offset, b.Position.Y.Offset, b.Size.X.Offset
 	local g = poser("HookshotTir", x0, y0) g.Position = roblox.Vector3.new(x0 - 80, y0 - 40, 0) F.signalDe(uis, "InputChanged"):tirer(g, true) lever(g)

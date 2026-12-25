@@ -103,6 +103,15 @@ Config.MOUVEMENT = {
 	VISEE_AUTO_SUIVI = 0.55,
 	VISEE_AUTO_VITESSE = 17, -- degrés par seconde vers lui, au plus
 
+	-- AU DOIGT (téléphone, tablette) : les mêmes mouvements, avec plus de marge. Rien ne va plus vite que sur ordinateur.
+	DOIGT_PLEIN = 0.45, -- joystick poussé de cette part (0 à 1) : déjà à fond
+	DOIGT_SPRINT = 0.2, -- on court aussi presque de côté (0,5 au clavier ; 1 = tout droit)
+	DOIGT_TOLERANCE = 1.5, -- sauts demandés un peu trop tôt ou un peu trop tard
+	DOIGT_GRAPPIN = 17, -- degrés, pour les points jaunes (à la place de GRAPPIN_ASSISTANCE)
+	DOIGT_GRAPPIN_HAUT = { 16, 12, 8, 5 }, -- studs au-dessus du point visé, sur le même mur (le premier possible)
+	DOIGT_APPUI = 0.3, -- secondes : un appui plus court sur GLISSE fait une glissade entière
+	DOIGT_VIRAGE = { 450, 1300, 1.7 }, -- pixels par seconde : à partir de là, un geste vif tourne plus (jusqu'à 1,7 fois)
+
 	-- Caméra
 	FOV_BASE = 80,
 	FOV_BONUS_MAX = 20,

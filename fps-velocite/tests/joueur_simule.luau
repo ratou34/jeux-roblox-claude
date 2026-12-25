@@ -10,7 +10,7 @@ local ws = place:GetService("Workspace")
 local collection, commun = ctx.collection, ctx.commun
 
 -- Un joueur neuf pour chaque scénario
-local function joueurNeuf(depart, regard)
+local function joueurNeuf(depart, regard, genre)
 	local R = Sim.personnage(monde, depart)
 	local actions, touches = {}, {}
 	local presim, rendu = {}, {}
@@ -56,9 +56,9 @@ local function joueurNeuf(depart, regard)
 	cache.Sons = { jouer = function(n) table.insert(sons, n) end, boucle = function() return boucle end, etat = function() return "ok" end, volumeGroupe = function() end }
 	cache.Reseau = bus
 	cache.EffetsVisuels = { corde = function() return { mou = 0, detruire = function() end } end }
-	cache.Entrees = { genre = function() return "Clavier" end } -- (les touches affichées à l'écran)
+	cache.Entrees = { genre = function() return genre or "Clavier" end } -- (les touches affichées à l'écran)
 	cache.Vibrations = { choc = function() end }
-	cache.Reglages = { valeurs = { sprintAuto = true, secousses = true, balancement = true, fov = 80, sensibilite = 1 } }
+	cache.Reglages = { valeurs = { sprintAuto = true, secousses = true, balancement = true, fov = 80, sensibilite = 1, sensibiliteTactile = 1, sensibiliteVisee = 1, viragesVifs = true } }
 	local Etat = charger(client.Etat)
 	Etat.menuOuvert = false
 	charger(client.Mouvement)

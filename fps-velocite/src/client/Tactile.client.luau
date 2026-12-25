@@ -1,7 +1,8 @@
 --!strict
 -- 📱 LES COMMANDES TACTILES (téléphone et tablette)
--- * Un bouton par action, autour du bouton de saut de Roblox ; les armes en bas au centre, à portée des deux pouces.
--- * Tirer, viser et le grappin suivent le doigt : on tourne la vue avec le même doigt.
+-- * Un bouton par action, en bas à droite. Notre bouton SAUT remplace celui de Roblox : gardé enfoncé, il enchaîne
+--   les sauts, comme la barre Espace. Les armes en bas au centre, à portée des deux pouces.
+-- * Tous les boutons de combat et de mouvement suivent le doigt : on tourne la vue sans le lever.
 -- * AUTO : l'arme tire toute seule quand un ennemi est dans le viseur (Armes.client.luau).
 -- * Toucher deux fois l'écran, sans relâcher la deuxième fois, tire aussi.
 -- * Chaque joueur place et agrandit les boutons comme il veut (Réglages, PLACER LES BOUTONS).
@@ -43,6 +44,8 @@ type Bouton = {
 	place: Place,
 	appui: (boolean) -> (),
 	viseAussi: boolean,
+	seuil: number, -- (viseAussi) pixels à parcourir avant de tourner la vue : un simple appui ne la fait pas trembler
+	tourne: boolean, -- ce doigt tourne la vue
 	doigt: InputObject?,
 	avant: Vector3,
 	allume: boolean, -- un bouton qui reste enfoncé (viser, AUTO)
@@ -99,7 +102,7 @@ local function brancher(b: Bouton, objet: GuiButton)
 		if not doigt or b.doigt or e.UserInputState ~= Enum.UserInputState.Begin then
 			return
 		end
-		b.doigt, b.avant = e, e.Position
+		b.doigt, b.avant, b.tourne = e, e.Position, b.seuil == 0
 		peindre(b)
 		b.appui(true)
 	end)
@@ -112,7 +115,7 @@ local function bouton(id: string, nom: string, icone: string, texte: string, pla
 	}, gui) :: TextButton
 	UI.arrondi(objet, 200)
 	local b: Bouton = {
-		id = id, icone = icone, objet = objet, contour = UI.contour(objet, UI.BLANC, 0.55, 2), place = place, appui = appui, viseAussi = viseAussi,
+		id = id, icone = icone, objet = objet, contour = UI.contour(objet, UI.BLANC, 0.55, 2), place = place, appui = appui, viseAussi = viseAussi, seuil = 0, tourne = false,
 		dessin = if icone ~= "" then Icones.creer(objet, icone, 20, UI.BLANC, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, if texte == "" then 0.5 else 0.4) }) else nil,
 		etiquette = UI.texte({ Text = texte, Size = if icone ~= "" then UDim2.fromScale(1, 0.24) else UDim2.fromScale(1, 1), Position = UDim2.fromScale(0, if icone ~= "" then 0.64 else 0), TextXAlignment = Enum.TextXAlignment.Center }, objet),
 		doigt = nil, avant = Vector3.zero, allume = false, pleine = false,
@@ -128,8 +131,12 @@ UserInputService.InputChanged:Connect(function(e: InputObject)
 	for _, b in boutons do
 		if b.viseAussi and b.doigt == e then
 			local d = e.Position - b.avant
-			b.avant = e.Position
-			tournerVue(d)
+			if b.tourne then
+				b.avant = e.Position
+				tournerVue(d)
+			elseif d.Magnitude > b.seuil then
+				b.tourne, b.avant = true, e.Position
+			end
 		end
 	end
 end)
@@ -175,13 +182,13 @@ local viser = bouton("Viser", "HookshotVisee", "arsenal", "", autour(-1.9, -1.2,
 		commande("HookshotVisee", not Etat.vise)
 	end
 end)
-local dash = bouton("Dash", "HookshotDash", "dash", "2", autour(0.05, -1.12, 0.88), false, function(d)
+local dash = bouton("Dash", "HookshotDash", "dash", "2", autour(0.05, -1.12, 0.88), true, function(d)
 	commande("HookshotDash", d)
 end)
 local grappin = bouton("Grappin", "HookshotGrappin", "grappin", "", autour(-0.93, -1.24, 0.92), true, function(d)
 	commande("HookshotGrappin", d)
 end)
-bouton("Glisser", "HookshotGlisser", "glisse", "", autour(-2.5, -0.05, 0.9), false, function(d)
+local glisser = bouton("Glisser", "HookshotGlisser", "glisse", "", autour(-2.5, -0.05, 0.9), true, function(d)
 	commande("HookshotGlisser", d)
 end)
 local recharge = bouton("Recharge", "HookshotRecharge", "recharge", "", autour(0.12, -2.08, 0.78), false, function(d)
@@ -251,11 +258,16 @@ for i, nom in Armes.ORDRE do
 	end)
 end
 
--- Le bouton de saut est celui de Roblox : on ne le dessine que pendant l'édition, pour pouvoir le déplacer
-local sautBouton = bouton("Saut", "SautPlace", "air", "SAUT", function(t: number, saut: Vector2)
+-- Le nôtre prend la place de celui de Roblox, qui ne sait ni enchaîner les sauts ni tourner la vue
+local sautBouton = bouton("Saut", "HookshotSaut", "air", "", function(t: number, saut: Vector2)
 	return saut, Vector2.one * t
-end, false, function() end)
-sautBouton.objet.Visible = false
+end, true, function(d)
+	commande("HookshotSaut", d)
+end)
+for _, b in { sautBouton, dash, glisser } do
+	b.seuil = 9
+end
+Etat.boutonSaut = true
 
 --------------------------------------------------------------------------------
 -- La place des boutons
@@ -295,23 +307,13 @@ local function boutonSaut(): GuiObject?
 	local s = c and c:FindFirstChild("JumpButton")
 	return if s and s:IsA("GuiObject") then s else nil
 end
-local sautPlace = false -- on a déplacé le bouton de saut de Roblox
-local function placerSaut(centre: Vector2, taille: number, ecran: Vector2, t: number, normal: Vector2)
+-- (Roblox le remet en place quand l'écran change ou quand on réapparaît : on vérifie de temps en temps)
+local CACHE = UDim2.new(1, 500, 1, 500)
+local function cacherSautRoblox()
 	local s = boutonSaut()
-	if not s then
-		return
+	if s and s.Position ~= CACHE then
+		s.Position = CACHE
 	end
-	local change = places.Saut ~= nil
-	if not change and not sautPlace then
-		return -- on n'y touche pas
-	end
-	sautPlace = change
-	if not change then
-		centre, taille = normal, t
-	end
-	-- son cadre peut commencer sous la barre de Roblox : on compte depuis le coin en bas à droite
-	s.Size = UDim2.fromOffset(taille, taille)
-	s.Position = UDim2.new(1, centre.X - ecran.X - taille / 2, 1, centre.Y - ecran.Y - taille / 2)
 end
 
 local function placer()
@@ -326,9 +328,7 @@ local function placer()
 	for _, b in boutons do
 		local centre, taille = b.place(t, saut, ecran)
 		local p = places[b.id]
-		if b ~= sautBouton then
-			taille *= v.tailleBoutons
-		end
+		taille *= v.tailleBoutons
 		if p then
 			centre = Vector2.new(ecran.X * p.x, ecran.Y * p.y) / 1000
 			taille *= p.taille / 100
@@ -347,9 +347,7 @@ local function placer()
 		if etiquette then
 			etiquette.TextSize = math.floor(taille.X * 0.2)
 		end
-		if b == sautBouton then
-			placerSaut(centre, taille.X, ecran, t, saut)
-		elseif b == barre then
+		if b == barre then
 			-- l'interface pose la vie et les munitions juste au-dessus des armes, si elles sont en bas au centre
 			local auCentre = math.abs(centre.X - ecran.X / 2) < ecran.X * 0.18 and centre.Y > ecran.Y * 0.6
 			Etat.hautArmes = if auCentre then ecran.Y - centre.Y + taille.Y / 2 else 0
@@ -372,6 +370,7 @@ local function placer()
 		end
 		peindre(b)
 	end
+	cacherSautRoblox()
 	if Etat.surPlaceTactile then
 		Etat.surPlaceTactile()
 	end
@@ -483,7 +482,6 @@ local function editer(oui: boolean)
 	glisse = nil
 	ecranEdition.Enabled = oui
 	gui.DisplayOrder = if oui then 41 else 2
-	sautBouton.objet.Visible = oui
 	choisirBouton(nil)
 	if not oui then
 		placesLues = nil
@@ -583,7 +581,7 @@ function majVisible()
 	if vivant ~= vivantAvant then
 		vivantAvant = vivant
 		for _, b in boutons do
-			if b ~= sautBouton and b ~= montrer then
+			if b ~= montrer then
 				b.objet.Visible = vivant or b.pleine
 				if not b.objet.Visible then
 					relacher(b)
@@ -610,6 +608,7 @@ RunService.RenderStepped:Connect(function()
 		return
 	end
 	prochain = t + 0.1
+	cacherSautRoblox()
 	-- l'état se lit sur les boutons : charges de dash, grappin prêt, arme en main, balles
 	local charges = tostring(Etat.chargesDash)
 	local etiquette, dessinDash, dessinGrappin = dash.etiquette, dash.dessin, grappin.dessin

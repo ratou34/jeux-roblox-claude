@@ -24,6 +24,11 @@ local GESTES: { Geste } = {
 	{ nom = "saut_mural", touche = "saut", texte = "Saute contre un mur, puis encore : tu rebondis dessus." },
 }
 
+local AU_DOIGT: { [string]: string } = { -- ce qui change sur téléphone et tablette
+	grappin = "Regarde un mur devant toi et lance ton grappin : tu t'envoles vers lui.",
+	glisse = "Un petit appui en courant : tu vas plus vite et tu es dur à toucher.",
+}
+
 local faits: { [string]: boolean } = {}
 local montre: string? = nil
 local jeton = 0
@@ -77,7 +82,8 @@ function Conseils.manche()
 				montre = g.nom
 				touche:texte(Entrees.touche(g.touche))
 				touche:icone(Entrees.icone(g.touche))
-				texte.Text, texte.TextColor3 = g.texte, UI.BLANC
+				texte.Text = if Entrees.genre() == "Tactile" then AU_DOIGT[g.nom] or g.texte else g.texte
+				texte.TextColor3 = UI.BLANC
 				cadre.Visible = true
 				task.delay(DUREE, function()
 					if mien == jeton then

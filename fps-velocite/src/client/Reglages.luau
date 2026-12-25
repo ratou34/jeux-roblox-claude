@@ -40,6 +40,7 @@ export type Valeurs = {
 	qualiteTactile: string, -- la même chose, pour le téléphone et la tablette
 	-- téléphone et tablette
 	sensibiliteTactile: number,
+	viragesVifs: boolean, -- un geste rapide du doigt tourne la vue plus loin
 	tirAuto: boolean, -- l'arme tire toute seule quand un ennemi est dans le viseur
 	vitesseTirAuto: string, -- Lent, Normal, Rapide
 	doubleAppui: boolean, -- toucher deux fois l'écran, sans relâcher, tire
@@ -79,6 +80,7 @@ Reglages.valeurs = {
 	qualite = "Auto",
 	qualiteTactile = "Auto",
 	sensibiliteTactile = 1,
+	viragesVifs = true,
 	tirAuto = false,
 	vitesseTirAuto = "Normal",
 	doubleAppui = true,

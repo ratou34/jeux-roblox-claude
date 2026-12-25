@@ -62,7 +62,7 @@ local TACTILE: { [string]: string } = {
 }
 -- Au doigt, les boutons montrent une icône : la même, pour l'écrire à côté de leur nom
 local ICONES: { [string]: string } = {
-	glisser = "glisse", dash = "dash", grappin = "grappin", tirer = "tir", viser = "arsenal", recharger = "recharge", armes = "Pulsar", scores = "scores", menu = "menu", signaler = "arsenal",
+	saut = "air", glisser = "glisse", dash = "dash", grappin = "grappin", tirer = "tir", viser = "arsenal", recharger = "recharge", armes = "Pulsar", scores = "scores", menu = "menu", signaler = "arsenal",
 }
 function Entrees.icone(action: string): string?
 	return if genre == "Tactile" then ICONES[action] else nil

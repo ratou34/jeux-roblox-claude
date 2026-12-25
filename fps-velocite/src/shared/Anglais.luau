@@ -7,6 +7,14 @@
 
 return {
 	-- Menu, accueil
+	["Regarde un mur devant toi et lance ton grappin : tu t'envoles vers lui."] = "Look at a wall in front of you and fire your grapple: you fly to it.",
+	["Un petit appui en courant : tu vas plus vite et tu es dur à toucher."] = "One quick tap while running: you go faster and you're hard to hit.",
+	["En 2V2, montre un ennemi à ton coéquipier avec le bouton MONTRER : même un bot t'écoute."] = "In 2V2, show an enemy to your teammate with the PING button: even a bot listens.",
+	["Garde le bouton de saut enfoncé pour enchaîner les sauts sans perdre ta vitesse."] = "Hold the jump button to chain jumps without losing speed.",
+	["Garde le doigt posé après avoir sauté ou dashé : il tourne aussi la vue."] = "Keep your finger down after a jump or a dash: it turns the view too.",
+	["Un petit appui sur le bouton de glissade suffit : tu glisses jusqu'au bout."] = "One quick tap on the slide button is enough: you slide all the way.",
+	["Regarde un mur devant toi et lance ton grappin : il l'accroche en hauteur pour t'envoler."] = "Look at a wall in front of you and fire your grapple: it hooks high up so you fly.",
+	["Virages rapides"] = "Quick turns", ["Un geste vif du doigt tourne la vue plus loin"] = "A quick swipe turns the view further",
 	["TON PREMIER DUEL"] = "YOUR FIRST DUEL", ["Un 1V1 contre un bot facile. Les touches s'affichent pendant le combat."] = "A 1V1 against an easy bot. The controls show up during the fight.", ["Départ dans {1}"] = "Starting in {1}", ["VOIR LE MENU"] = "SEE THE MENU",
 	["JOUER"] = "PLAY", ["ARSENAL"] = "ARMORY", ["BOUTIQUE"] = "SHOP", ["COFFRES"] = "CHESTS", ["PROFIL"] = "PROFILE", ["RÉGLAGES"] = "SETTINGS",
 	["RETOUR AU JEU"] = "BACK TO GAME", ["MENU"] = "MENU", ["Niveau {1}"] = "Level {1}", ["NIVEAU {1}"] = "LEVEL {1}",
