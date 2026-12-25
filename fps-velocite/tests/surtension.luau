@@ -42,6 +42,9 @@ for _, b in Combattants.bots() do local q = Combattants.personnage(b) if q then 
 if RS.NoyauPorteur.Value then Surtension.lacher(RS.NoyauPorteur.Value) end
 local pos = RS:GetAttribute("NoyauPosition")
 J.Character:PivotTo(CF.new(pos.X, pos.Y, pos.Z)) F.avancer(0.2)
+-- (si c'est nous qui venions de le lâcher, le jeu empêche de le reprendre pendant REPRISE secondes)
+t0 = F.horloge
+while RS.NoyauPorteur.Value ~= J and F.horloge - t0 < 2 do F.avancer(0.1) end
 verifier(RS.NoyauPorteur.Value == J, "on ramasse le noyau en passant dessus")
 verifier(vu("TU AS LE NOYAU"), "le bandeau le dit") photo("porteur")
 local bouclier = Instance and nil

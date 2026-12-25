@@ -310,6 +310,8 @@
 - **Espagnol et portugais du Brésil** (`Espagnol.luau`, `Portugais.luau`, 1 010 textes chacun, comme l'anglais), parce que la publicité montre le jeu dans
   tous les pays. L'écran de chargement aussi. Choix dans les réglages, ou langue du compte Roblox. Écrans vérifiés sur PC et téléphone.
   Traductions non relues par quelqu'un dont c'est la langue.
+  Vérification complète : 100 bons sur 101. Le raté (Surtension) venait du test, qui n'attendait pas la seconde pendant laquelle l'ancien porteur ne peut
+  pas reprendre le noyau : il attend maintenant, rejoué 8 fois, tout bon.
 
 ## Problèmes connus
 
