@@ -479,9 +479,8 @@ local function placerBoutons(avecRevanche: boolean, mode: string)
 		return if petit then telephone else normal
 	end
 	finTitre.Position, finScore.Position = UDim2.fromOffset(80, y(70, 14)), UDim2.new(1, -80, 0, y(70, 6))
-	finSous.Position, tableauCoupe.Position = UDim2.fromOffset(86, y(204, 144)), UDim2.fromOffset(700, y(128, 70))
+	finSous.Position, tableauCoupe.Position = UDim2.fromOffset(86, y(204, 144)), UDim2.fromOffset(700, y(128, 94))
 	blocRang.Position, tableau.Position = UDim2.fromOffset(80, y(290, 186)), UDim2.new(0.42, 40, 0, y(290, 186))
-	blocVisee.Position = UDim2.new(0.42, 40, 0, y(634, 518))
 	revancheTexte.Position = UDim2.new(0, 82, 1, -y(192, 132))
 	local bas, haut = -y(150, 92), y(80, 72)
 	local l1, l2, l3 = y(340, 300), y(340, if avecRevanche then 260 elseif UI.etroit() then 300 else 340), y(220, if UI.etroit() then 160 else 180)
@@ -554,7 +553,7 @@ local function montrerFin(r: any)
 		end
 		return a.elims > b.elims
 	end)
-	blocVisee.Position = UDim2.new(0.42, 40, 0, if #ordre > 2 then 634 else 528) -- juste sous le tableau
+	blocVisee.Position = UDim2.new(0.42, 40, 0, tableau.Position.Y.Offset + 34 + #ordre * 62 + 18 + 14) -- juste sous le tableau
 	for i, l in ordre do
 		local allie = l.equipe == r.equipe
 		local h = 62
