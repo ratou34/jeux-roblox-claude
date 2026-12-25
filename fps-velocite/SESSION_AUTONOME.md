@@ -416,6 +416,10 @@ d'être là à la même heure que les autres, aucune récompense pour inviter.
 **Fait** : pass de saison, heure dorée, quatre packs dont le VIP, parrainage, code dans un lien de partage, 12 effets réservés. Détails dans le README.
 **Laissé de côté** : vendre des Éclats (tous les coffres deviendraient payants), sauter des niveaux du pass, fenêtres d'achat automatiques.
 
+**Suite complète** : 117 tests, 113 réussis du premier coup. Les 4 autres : trois vérifications ne connaissaient pas la nouveauté (objets réservés, onglet PASS,
+points du vieux pass) et ont été mises à jour ; « partie » signalait la boucle de `Annonces.client.luau`, mise à part. Puis 19 tests relancés, tous réussis.
+**Pas essayé** : les vraies fenêtres d'achat, les passes, l'essai gratuit et le parrainage, qui n'existent que dans le jeu publié.
+
 **À mesurer le 30 décembre** : temps de jeu moyen, D1, part des joueurs qui paient. Départ : 1 joueur en même temps, 3 par jour, D1 25 %, 13 minutes, 0 Robux
 (accueil du créateur, 25 décembre 17:09, heure affichée ; très peu de joueurs, donc très imprécis).
 

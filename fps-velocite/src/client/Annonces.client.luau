@@ -24,15 +24,17 @@ pcall(function()
 	end
 end)
 
-local avant = false
-while true do
-	local maintenant, reste = Economie.heureDoree(os.time())
-	-- (on attend que son écran de chargement soit parti)
-	if joueur:GetAttribute("Charge") == true then
-		if maintenant and not avant and reste > 120 then
-			Nouveautes.dire("eclair", "HEURE DORÉE", `Éclats et points du pass ×{Economie.HEURE_DOREE} pendant {math.ceil(reste / 60)} min`, UI.JAUNE)
+task.spawn(function()
+	local avant = false
+	while true do
+		local maintenant, reste = Economie.heureDoree(os.time())
+		-- (on attend que son écran de chargement soit parti)
+		if joueur:GetAttribute("Charge") == true then
+			if maintenant and not avant and reste > 120 then
+				Nouveautes.dire("eclair", "HEURE DORÉE", `Éclats et points du pass ×{Economie.HEURE_DOREE} pendant {math.ceil(reste / 60)} min`, UI.JAUNE)
+			end
+			avant = maintenant
 		end
-		avant = maintenant
+		task.wait(5)
 	end
-	task.wait(5)
-end
+end)

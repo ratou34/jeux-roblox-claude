@@ -146,6 +146,11 @@ function ProfilLocal.totalCoffres(): number
 	return n
 end
 
+-- Un objet réservé (pass, VIP) ne se montre que s'il peut s'obtenir, ou s'il est déjà à lui
+function ProfilLocal.montrable(ob: Economie.Objet): boolean
+	return ob.exclusif == nil or ProfilLocal.possede(ob.id) or VentesRobux.visible(if ob.exclusif == "vip" then "VIP" else VentesRobux.PASS_SAISON)
+end
+
 function ProfilLocal.aPack(pack: VentesRobux.Pack): boolean
 	return ProfilLocal.donnees.passes[pack.cle] == true or (pack.vip == true and joueur:GetAttribute("VIP") == true)
 end

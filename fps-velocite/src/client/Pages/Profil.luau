@@ -227,6 +227,9 @@ function Profil.creer(parent: Frame, aller: (string, any?) -> ())
 		end
 		local eus: { [string]: number }, total: { [string]: number } = {}, {}
 		for _, o in Economie.objets() do
+			if not ProfilLocal.montrable(o) then
+				continue
+			end
 			total[o.rarete] = (total[o.rarete] or 0) + 1
 			if ProfilLocal.possede(o.id) then
 				eus[o.rarete] = (eus[o.rarete] or 0) + 1

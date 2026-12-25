@@ -88,7 +88,7 @@ partir(F)
 
 print("Longue absence, sans jouer")
 F, P = demarrer(le(2027, 9, 10)) d = P.donnees(F.joueur)
-verifier(d.stats.trophees == 205 and d.stats.saison == 10 and d.eclats == eclats, "sept mois plus tard : une seule moitié perdue, pas de cadeau sans avoir joué")
+verifier(d.stats.trophees == 205 and d.stats.saison == 10 and d.eclats == eclats + 100, `sept mois plus tard : une seule moitié perdue, pas de cadeau sans avoir joué (+{d.eclats - eclats} : ce qui l'attendait dans son vieux pass)`)
 verifier(vu(F, "SAISON 2 TERMINÉE") and vu(F, "il fallait 3 duels"), "et on explique pourquoi")
 partir(F)
 

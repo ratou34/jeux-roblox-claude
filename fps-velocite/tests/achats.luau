@@ -76,7 +76,7 @@ do -- 1. la vente normale
 		end
 	end
 	local reste = 0
-	for _, o in E.objets() do if not o.saison and o.rarete ~= "Commun" and not d.objets[o.id] then reste += 1 end end
+	for _, o in E.objets() do if E.ordinaire(o) and o.rarete ~= "Commun" and not d.objets[o.id] then reste += 1 end end
 	verifier(doublons == 0 and reste == 0 and J:GetAttribute("Eclats") == avant, `{n} coffres : zéro doublon, puis il ne reste rien`)
 	verifier(pire < G, `garantie prisme : {pire} coffres de suite sans Légendaire au pire (limite {G})`)
 	verifier(d.coffres.Prisme == 1000 - n and demande("coffreRobux", "Prisme").ok == false, "tout possédé : le coffre reste, et on ne peut plus en acheter")

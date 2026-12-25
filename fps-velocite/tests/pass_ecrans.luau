@@ -71,8 +71,9 @@ if ENVENTE then
 	F.acheterPasse(J, 301) F.avancer(1) photo("pack_achete")
 	verifier(vu("À TOI") and vu("À toi"), "acheté : à toi")
 	F.acheterPasse(J, 302) F.avancer(1)
-	F.cliquer("ARSENAL") F.avancer(1) photo("arsenal")
 end
+F.onglet("Arsenal") F.avancer(1) F.cliquer("TRAÎNÉE") F.avancer(1) photo("arsenal")
+verifier(vu("Ailes boréales") == ENVENTE and vu("Sillage royal") == ENVENTE, if ENVENTE then "l'arsenal montre les objets réservés" else "l'arsenal ne montre pas ce qui ne peut pas s'obtenir")
 ecrire()
 for i, x in F.erreurs do if type(i) == "number" then rate += 1 print("  💥 " .. x) end end
 print(if rate == 0 then "OK" else `{rate} problèmes`)

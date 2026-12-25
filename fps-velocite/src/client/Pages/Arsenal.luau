@@ -65,7 +65,7 @@ function Arsenal.creer(parent: Frame, message: (string, Color3?) -> (), aller: (
 	local function objets(): { Economie.Objet }
 		local liste: { Economie.Objet } = {}
 		for _, ob in Economie.objets() do
-			if ProfilLocal.emplacement(ob) == categorie then
+			if ProfilLocal.emplacement(ob) == categorie and ProfilLocal.montrable(ob) then
 				table.insert(liste, ob)
 			end
 		end
