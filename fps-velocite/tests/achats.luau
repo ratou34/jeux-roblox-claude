@@ -177,6 +177,15 @@ do -- 6. les vrais numéros du jeu : chacun ouvre sa fenêtre et livre la bonne 
 		vus[produit] = true n += 1
 	end
 	verifier(n == 8, "les 8 produits sont en vente")
+	-- le pass de saison, un vrai numéro lui aussi
+	local ouvert = demande("passPremium").ok and F.fenetres[#F.fenetres][2] == R.PASS_SAISON
+	local rep = F.payer(F.joueur, R.PASS_SAISON, "vrai-pass") F.avancer(1)
+	verifier(ouvert and R.PASS_SAISON > 0 and not vus[R.PASS_SAISON] and rep() == "PurchaseGranted" and d.pass.premium == true, `Pass de saison : le produit {R.PASS_SAISON} ouvre la piste premium`)
+	vus[R.PASS_SAISON] = true
+	for cle, passe in R.PASSES do -- (0 : pas encore créé)
+		verifier(passe == 0 or not vus[passe], `{cle} : un numéro à lui ({passe})`)
+		if passe > 0 then vus[passe] = true end
+	end
 	for i, e in F.erreurs do if type(i) == "number" then print("💥", e) rate += 1 end end
 end
 print(if rate == 0 then "OK" else `{rate} problèmes`)

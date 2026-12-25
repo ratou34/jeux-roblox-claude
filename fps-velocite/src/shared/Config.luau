@@ -222,7 +222,7 @@ Config.ROBUX = {
 		Astral = 3750946571,
 	} :: { [string]: number },
 	-- le pass de saison premium : un « produit développeur », le même tous les mois
-	PASS_SAISON = 0,
+	PASS_SAISON = 3752159453,
 	-- les packs : des « passes » (menu Passes, pas Produits développeur). Ce qu'il y a dedans : VentesRobux.PACKS
 	PASSES = {
 		DEPART = 0,

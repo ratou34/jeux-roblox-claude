@@ -423,6 +423,9 @@ points du vieux pass) et ont été mises à jour ; « partie » signalait la bou
 **À mesurer le 30 décembre** : temps de jeu moyen, D1, part des joueurs qui paient. Départ : 1 joueur en même temps, 3 par jour, D1 25 %, 13 minutes, 0 Robux
 (accueil du créateur, 25 décembre 17:09, heure affichée ; très peu de joueurs, donc très imprécis).
 
+**Numéros reçus** : Season Pass 3752159453, en place. Starter Pack, VIP, Sakura et Phoenix ont d'abord été créés comme produits développeur
+(3752158227, 3752158645, 3752160049, 3752160384, vérifié auprès de Roblox) : le jeu ne s'en sert pas, ils sont à refaire dans « Passes ».
+
 ## Problèmes connus
 
 - Rien n'a été essayé dans le vrai Roblox Studio pendant cette session.
