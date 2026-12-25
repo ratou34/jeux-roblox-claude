@@ -1185,4 +1185,9 @@ return {
 	-- Le cadeau des premiers duels
 	["À la fin de ce duel, gagné ou perdu : {1}"] = "Al final de este duelo, ganes o pierdas: {1}",
 	["Ton cadeau t'attend à la fin"] = "Tu regalo te espera al final",
+
+	-- Le créateur du jeu sur le serveur
+	["Créateur du jeu"] = "Creador del juego",
+	["LE CRÉATEUR EST LÀ"] = "EL CREADOR ESTÁ AQUÍ",
+	["{1} : onglet JOUEURS pour le regarder ou le défier"] = "{1}: pestaña JUGADORES para verlo o desafiarlo",
 } :: { [string]: string }

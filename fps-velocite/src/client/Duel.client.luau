@@ -204,7 +204,10 @@ local function carteJoueur(bande: Frame, c: Instance, gauche: boolean, i: number
 	local marge = taille + 24
 	local titre = Titres.titre(c:GetAttribute("Titre"))
 	local bas = 0 -- le titre se glisse entre le nom et le rang
-	if titre then
+	if c:GetAttribute("Createur") then
+		bas = 8
+		UI.texte({ Size = UDim2.new(1, -marge, 0, 24), Position = UDim2.new(0, if gauche then 0 else marge, 0.5, -17), Text = "Créateur du jeu", TextSize = 21, TextColor3 = UI.JAUNE, TextXAlignment = alignement, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 22 }, boite)
+	elseif titre then
 		bas = 8
 		UI.texte({ Size = UDim2.new(1, -marge, 0, 24), Position = UDim2.new(0, if gauche then 0 else marge, 0.5, -17), Text = titre.nom, TextSize = 21, TextColor3 = Titres.couleur(titre), TextXAlignment = alignement, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 22 }, boite)
 	end

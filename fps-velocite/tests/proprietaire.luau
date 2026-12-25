@@ -26,6 +26,7 @@ local function agir(j, ...)
 end
 local autre = F.ajouterJoueur("Autre") F.avancer(2)
 verifier(next(Profil.donnees(autre).objets) == nil or not Profil.donnees(autre).objets["skin:Pulsar:Infernal"], "un autre joueur n'a rien de plus")
+verifier(J:GetAttribute("Createur") == true and autre:GetAttribute("Createur") == nil, "lui seul est marqué « créateur »")
 -- il équipe un skin Ultime, un effet et un titre, part, et revient
 local refus = 0
 for _, a in { { "Pulsar", "Infernal" }, { "elim", "Envol" } } do
@@ -48,5 +49,22 @@ quitter(F) erreurs(F)
 F, Profil, P, Economie = lancer(999, magasin)
 verifier(compter(P, Economie) == 0 or not P.possede("skin:Pulsar:Infernal"), "le même compte, s'il n'est plus propriétaire : plus rien de débloqué")
 verifier(F.joueur:GetAttribute("Skin_Pulsar") ~= "Infernal", "et le skin est retiré proprement") erreurs(F)
+-- vu par un autre joueur : le créateur arrive sur son serveur (le numéro 3), après quelqu'un d'autre
+F = lancer(3, {})
+local function vu(quoi) return table.concat(F.textes(), "|"):find(quoi, 1, true) ~= nil end
+F.joueur:SetAttribute("Charge", true) F.avancer(1.5) F.cliquer("VOIR LE MENU") F.avancer(1)
+F.ajouterJoueur("Bruno") F.avancer(2)
+verifier(not vu("LE CRÉATEUR EST LÀ") and not vu("Créateur du jeu"), "un joueur normal arrive : rien de spécial")
+F.ajouterJoueur("Patron") F.avancer(1.5)
+verifier(vu("LE CRÉATEUR EST LÀ") and vu("Patron : onglet JOUEURS"), "le créateur arrive : un petit message le dit")
+F.cliquer("JOUEURS (2)") F.avancer(0.6)
+local cartes = {}
+for _, o in F.joueur.PlayerGui.MenuHookshot:GetDescendants() do
+	if o.ClassName == "TextLabel" and (o.Text == "Patron" or o.Text == "Bruno") then cartes[o.Text] = o.Parent.LayoutOrder end
+end
+verifier(vu("Créateur du jeu") and cartes.Patron and cartes.Bruno and cartes.Patron < cartes.Bruno, "sa carte est la première de la liste")
+F.dire(F.joueur, F.service("ReplicatedStorage").Remotes.Duel, "chercher", "1V1") F.avancer(20)
+local avant = #F.textes() F.avancer(1)
+verifier(not vu("LE CRÉATEUR EST LÀ") and avant > 0, "et le message ne revient pas pendant un duel") erreurs(F)
 print(if rate == 0 then "OK" else `{rate} problèmes`)
 if rate > 0 then process.exit(1) end

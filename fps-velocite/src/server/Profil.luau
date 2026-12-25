@@ -445,6 +445,7 @@ local function charger(joueur: Player)
 	if not joueur.Parent then
 		return
 	end
+	joueur:SetAttribute("Createur", if proprietaire(joueur) then true else nil) -- (les autres le voient : onglet JOUEURS, présentation d'un duel)
 	local d = completer(brut, proprietaire(joueur))
 	if lu and brut == nil and ancienMagasin then
 		-- les skins choisis avant la boutique restent à leur propriétaire

@@ -23,6 +23,7 @@ local DuelLocal = require(script.Parent.Parent.DuelLocal)
 local Etat = require(script.Parent.Parent.Etat)
 local ForgeLocal = require(script.Parent.Parent.ForgeLocal)
 local HeureDoree = require(script.Parent.Parent.HeureDoree)
+local Nouveautes = require(script.Parent.Parent.Nouveautes)
 local ProfilLocal = require(script.Parent.Parent.ProfilLocal)
 local Icones = require(script.Parent.Parent.Icones)
 local Invitation = require(script.Parent.Parent.Invitation)
@@ -475,11 +476,16 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 			local config = if typeof(id) == "string" and duels then duels:FindFirstChild(id) else nil
 			local trophees = tonumber(j:GetAttribute("Trophees")) or 0
 			local rang = Rangs.de(trophees)
-			local c = UI.panneau({ Size = UDim2.fromOffset(204, 204), LayoutOrder = -trophees }, listeJoueurs)
+			-- le créateur du jeu : toujours en premier, en doré
+			local createur = j:GetAttribute("Createur") == true
+			local c = UI.panneau({ Size = UDim2.fromOffset(204, 204), LayoutOrder = if createur then -1000000 else -trophees }, listeJoueurs)
+			if createur then
+				UI.contour(c, UI.JAUNE, 0, 2)
+			end
 			local p = Scores.portrait(56, UDim2.fromOffset(12, 12), c)
 			p.montrer(j, true)
-			UI.texte({ Size = UDim2.new(1, -88, 0, 26), Position = UDim2.fromOffset(78, 14), Text = j.DisplayName, TextSize = 20, TextTruncate = Enum.TextTruncate.AtEnd }, c)
-			UI.texte({ Size = UDim2.new(1, -88, 0, 22), Position = UDim2.fromOffset(78, 40), Text = if config then `En duel  {config:GetAttribute("Score1") or 0} – {config:GetAttribute("Score2") or 0}` else `{rang.nom}  {trophees}`, Font = UI.TEXTE, TextSize = 17, TextColor3 = if config then UI.ROUGE:Lerp(UI.BLANC, 0.3) else rang.couleur }, c)
+			UI.texte({ Size = UDim2.new(1, -88, 0, 26), Position = UDim2.fromOffset(78, 14), Text = j.DisplayName, TextSize = 20, TextColor3 = if createur then UI.JAUNE else UI.BLANC, TextTruncate = Enum.TextTruncate.AtEnd }, c)
+			UI.texte({ Size = UDim2.new(1, -88, 0, 22), Position = UDim2.fromOffset(78, 40), Text = if config then `En duel  {config:GetAttribute("Score1") or 0} – {config:GetAttribute("Score2") or 0}` elseif createur then "Créateur du jeu" else `{rang.nom}  {trophees}`, Font = UI.TEXTE, TextSize = 17, TextColor3 = if createur and not config then UI.JAUNE elseif config then UI.ROUGE:Lerp(UI.BLANC, 0.3) else rang.couleur }, c)
 			if config then -- il joue : on peut le regarder, et prendre son tour
 				UI.bouton("REGARDER", UDim2.new(1, -24, 0, 50), UDim2.fromOffset(12, 84), c, { plein = true, couleur = UI.JAUNE, taille = 18, icone = "oeil", clic = function()
 					DuelLocal.regarder(j)
@@ -524,10 +530,30 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 			majJoueurs()
 		end)
 	end
+	local annonce = false
+	local function annoncerCreateur(j: Player)
+		if annonce or j:GetAttribute("Createur") ~= true then
+			return
+		end
+		annonce = true -- (une seule fois par visite)
+		task.spawn(function()
+			while DuelLocal.enDuel() or not ProfilLocal.recu do -- jamais en plein combat
+				task.wait(1)
+			end
+			if j.Parent then
+				Nouveautes.dire("medaille", "LE CRÉATEUR EST LÀ", `{j.DisplayName} : onglet JOUEURS pour le regarder ou le défier`, UI.JAUNE)
+			end
+		end)
+	end
 	local function suivreJoueur(j: Player)
 		if j ~= joueur then
 			j:GetAttributeChangedSignal("Duel"):Connect(bientotJoueurs)
 			j:GetAttributeChangedSignal("Trophees"):Connect(bientotJoueurs)
+			j:GetAttributeChangedSignal("Createur"):Connect(function()
+				bientotJoueurs()
+				annoncerCreateur(j)
+			end)
+			annoncerCreateur(j)
 		end
 	end
 	Players.PlayerAdded:Connect(suivreJoueur)

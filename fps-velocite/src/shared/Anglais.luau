@@ -454,4 +454,9 @@ return {
 	-- Le cadeau des premiers duels
 	["À la fin de ce duel, gagné ou perdu : {1}"] = "At the end of this duel, win or lose: {1}",
 	["Ton cadeau t'attend à la fin"] = "Your gift is waiting at the end",
+
+	-- Le créateur du jeu sur le serveur
+	["Créateur du jeu"] = "Game creator",
+	["LE CRÉATEUR EST LÀ"] = "THE CREATOR IS HERE",
+	["{1} : onglet JOUEURS pour le regarder ou le défier"] = "{1}: PLAYERS tab to watch or challenge them",
 } :: { [string]: string }
