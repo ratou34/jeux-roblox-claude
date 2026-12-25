@@ -88,6 +88,7 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 	local function teinte(i: number): Color3 -- en duel, le deuxième bouton sert à quitter
 		return if i == 2 and DuelLocal.enDuel() then Color3.fromRGB(176, 44, 36) else UI.ACCENT
 	end
+	local debut: Frame -- l'étiquette « COMMENCE ICI »
 	for i, id in Modes.DUELS do
 		local fond = UI.cadre({ Size = UDim2.fromOffset(209, 128), Position = UDim2.fromOffset(64 + (i - 1) * 221, 270), BackgroundColor3 = UI.ACCENT }, cadre)
 		UI.arrondi(fond)
@@ -103,6 +104,8 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 				end
 			elseif DuelLocal.recherche == id then
 				DuelLocal.annuler()
+			elseif id == "1V1" and debut.Visible and not DuelLocal.arene and not DuelLocal.arme then
+				DuelLocal.premier() -- (jamais joué : pas d'attente, un bot facile)
 			else
 				DuelLocal.chercher(id)
 			end
@@ -112,7 +115,7 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 	end
 
 	-- jamais joué : on montre par où commencer
-	local debut = UI.cadre({ Size = UDim2.fromOffset(106, 24), Position = UDim2.new(1, -8, 1, -12), AnchorPoint = Vector2.new(1, 1), BackgroundColor3 = UI.JAUNE, Visible = false }, duels["1V1"].fond)
+	debut = UI.cadre({ Size = UDim2.fromOffset(106, 24), Position = UDim2.new(1, -8, 1, -12), AnchorPoint = Vector2.new(1, 1), BackgroundColor3 = UI.JAUNE, Visible = false }, duels["1V1"].fond)
 	UI.arrondi(debut)
 	UI.texte({ Size = UDim2.fromScale(1, 1), Text = "COMMENCE ICI", TextSize = 15, TextColor3 = UI.FOND, TextXAlignment = Enum.TextXAlignment.Center }, debut)
 

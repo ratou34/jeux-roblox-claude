@@ -967,7 +967,7 @@ local function uneArme(v: any): string?
 	return if typeof(v) == "string" and (Armes.liste[v] or v == "Surprise") then v else nil
 end
 
-local function chercher(joueur: Player, modeId: any, carte: any, arme: any)
+local function chercher(joueur: Player, modeId: any, carte: any?, arme: any?)
 	if typeof(modeId) ~= "string" or not Modes.duel[modeId] or not libre(joueur) then
 		return
 	end
@@ -976,6 +976,21 @@ local function chercher(joueur: Player, modeId: any, carte: any, arme: any)
 	local deja = file[joueur]
 	file[joueur] = { mode = modeId, depuis = if deja and deja.mode == modeId then deja.depuis else os.clock(), carte = voeu, arme = uneArme(arme) }
 	Remotes.Duel:FireClient(joueur, "file", modeId)
+end
+
+-- Le tout premier duel d'un joueur : tout de suite, contre un bot facile. Un inconnu très fort le ferait fuir.
+local function premierDuel(joueur: Player)
+	if not libre(joueur) then
+		return
+	end
+	local p = Profil.donnees(joueur)
+	if p and (p.stats.duels or 0) == 0 then
+		annuler(joueur)
+		if Duels.lancer("1V1", { { joueur }, {} }, D.ARENES_PREMIER) then
+			return
+		end
+	end
+	chercher(joueur, "1V1") -- (déjà joué, ou plus d'arène libre : la file normale)
 end
 
 -- Commencer la Coupe, ou jouer le tour suivant. Pas d'attente : l'adversaire est toujours un bot.
@@ -1100,11 +1115,13 @@ function Duels.demarrer(p: Partie)
 	dossierArenes.Parent = workspace
 
 	Remotes.Duel.OnServerEvent:Connect(function(joueur: Player, quoi: any, a: any, b: any, c: any, e: any)
-		if quoi == "chercher" or quoi == "coupe" or quoi == "defier" then
+		if quoi == "chercher" or quoi == "premier" or quoi == "coupe" or quoi == "defier" then
 			Mesures.etape(joueur, 3)
 		end
 		if quoi == "chercher" then
 			chercher(joueur, a, b, c)
+		elseif quoi == "premier" then
+			premierDuel(joueur)
 		elseif quoi == "annuler" then
 			annuler(joueur)
 		elseif quoi == "coupe" then

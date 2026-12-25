@@ -7,6 +7,7 @@
 
 return {
 	-- Menu, accueil
+	["TON PREMIER DUEL"] = "YOUR FIRST DUEL", ["Un 1V1 contre un bot facile. Les touches s'affichent pendant le combat."] = "A 1V1 against an easy bot. The controls show up during the fight.", ["Départ dans {1}"] = "Starting in {1}", ["VOIR LE MENU"] = "SEE THE MENU",
 	["JOUER"] = "PLAY", ["ARSENAL"] = "ARMORY", ["BOUTIQUE"] = "SHOP", ["COFFRES"] = "CHESTS", ["PROFIL"] = "PROFILE", ["RÉGLAGES"] = "SETTINGS",
 	["RETOUR AU JEU"] = "BACK TO GAME", ["MENU"] = "MENU", ["Niveau {1}"] = "Level {1}", ["NIVEAU {1}"] = "LEVEL {1}",
 	["COUPE {1}"] = "CUP {1}", ["GRANDE ARÈNE"] = "BIG ARENA", ["ENTRAÎNEMENT"] = "TRAINING", ["ARÈNES DE DUEL"] = "DUEL ARENAS", ["GRANDES ARÈNES"] = "BIG ARENAS",

@@ -53,6 +53,16 @@ function DuelLocal.chercher(mode: string)
 	end
 end
 
+-- Le tout premier duel : contre un bot facile, sans attendre personne
+function DuelLocal.premier()
+	if DuelLocal.enRoute() then
+		return
+	end
+	DuelLocal.recherche, DuelLocal.dernier, DuelLocal.depuis, DuelLocal.voyage = "1V1", "1V1", os.clock(), ""
+	prevenir()
+	Remotes.Duel:FireServer("premier")
+end
+
 -- La Coupe : la commencer, ou jouer le tour suivant
 function DuelLocal.coupe(mode: string)
 	if DuelLocal.enRoute() then
