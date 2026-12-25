@@ -643,8 +643,8 @@ function Faux.creer(chemin)
 	donnees[service("AssetService")].extra = {}
 	donnees[service("HttpService")].extra = { GenerateGUID = function() return tostring(math.random(1, 2 ^ 30)) end, JSONEncode = function(_, t) return require("@lune/serde").encode("json", t) end, JSONDecode = function(_, t) return require("@lune/serde").decode("json", t) end }
 	donnees[service("StarterGui")].extra = {}
-	-- LANGUE=en lune run … : un joueur anglais
-	donnees[service("LocalizationService")].extra = { RobloxLocaleId = if require("@lune/process").env.LANGUE == "en" then "en-us" else "fr-fr" }
+	-- LANGUE=en (ou es, pt) lune run … : un joueur anglais (espagnol, brésilien)
+	donnees[service("LocalizationService")].extra = { RobloxLocaleId = ({ en = "en-us", es = "es-es", pt = "pt-br" })[require("@lune/process").env.LANGUE or ""] or "fr-fr" }
 	donnees[services.ReplicatedFirst].extra = { RemoveDefaultLoadingScreen = vide }
 	-- les listes partagées entre serveurs : F.memoire (la même table pour deux simulateurs), F.memoirePanne
 	donnees[service("MemoryStoreService")].extra = { GetSortedMap = function(_, nom)
@@ -900,7 +900,7 @@ function Faux.creer(chemin)
 	local ENV = require("@lune/process").env
 	function F.cliquer(texte, numero)
 		local n = 0
-		if ENV.LANGUE == "en" then texte = F.requerirClient(F.client.Langue).traduire(texte) end
+		if ENV.LANGUE == "en" or ENV.LANGUE == "es" or ENV.LANGUE == "pt" then texte = F.requerirClient(F.client.Langue).traduire(texte) end
 		for _, o in J:FindFirstChild("PlayerGui"):GetDescendants() do
 			if (donnees[o].classe == "TextLabel" or donnees[o].classe == "TextButton") and string.find(o.Text, texte, 1, true) and visible(o) then
 				local b = if donnees[o].classe == "TextButton" then o else nil

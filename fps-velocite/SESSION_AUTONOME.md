@@ -306,6 +306,10 @@
   Dans le simulateur, un grappin lancé en regardant droit devant monte de 6 à 11 studs au lieu de 3 à 5. Test `mouvement_doigt.luau`, et `tactile.luau` complété.
   Vérification complète : 101 bons sur 102 ; le raté (un script qui attendait pour rien) est corrigé, et les 4 tests concernés sont rejoués, tous bons.
   À confirmer avec un vrai téléphone : le réglage des gestes ne se juge que sous le pouce.
+- **Fin de 2V2** : le bloc « Précision » ne passe plus sous les boutons « Bien joué ! ».
+- **Espagnol et portugais du Brésil** (`Espagnol.luau`, `Portugais.luau`, 1 010 textes chacun, comme l'anglais), parce que la publicité montre le jeu dans
+  tous les pays. L'écran de chargement aussi. Choix dans les réglages, ou langue du compte Roblox. Écrans vérifiés sur PC et téléphone.
+  Traductions non relues par quelqu'un dont c'est la langue.
 
 ## Problèmes connus
 

@@ -27,10 +27,10 @@ local EQUIPES = 6 -- téléchargements en même temps
 local DUREE_SKIN = 4.5 -- secondes pour chaque skin montré
 
 local joueur = Players.LocalPlayer
--- (le dictionnaire du jeu n'est pas encore arrivé : cet écran a ses deux langues sur place)
-local anglais = string.sub(string.lower(LocalizationService.RobloxLocaleId), 1, 2) ~= "fr"
-local function L(francais: string, en: string): string
-	return if anglais then en else francais
+-- (le dictionnaire du jeu n'est pas encore arrivé : cet écran a ses quatre langues sur place)
+local pays = string.sub(string.lower(LocalizationService.RobloxLocaleId), 1, 2)
+local function L(francais: string, en: string, es: string, pt: string): string
+	return if pays == "fr" then francais elseif pays == "es" then es elseif pays == "pt" then pt else en
 end
 local debut = os.clock()
 local mobile = UserInputService.TouchEnabled and not UserInputService.MouseEnabled
@@ -100,12 +100,12 @@ local nomSkin = texte({ Size = UDim2.new(0.5, -MARGE, 0, 34), Position = UDim2.n
 local rareteSkin = texte({ Size = UDim2.new(0.5, -MARGE, 0, 28), Position = UDim2.new(0.5, 0, 1, -222), FontFace = TEXTE, TextSize = PETIT, Text = "", TextXAlignment = Enum.TextXAlignment.Right }, racine)
 
 texte({ Size = UDim2.new(0.6, 0, 0, 100), Position = UDim2.new(0, MARGE, 1, -250), FontFace = TITRE, TextSize = 104, Text = "HOOKSHOT" }, racine)
-local etape = texte({ Size = UDim2.new(0.5, 0, 0, 30), Position = UDim2.new(0, MARGE, 1, -134), FontFace = GRAS, TextSize = PETIT + 4, Text = L("Connexion au serveur", "Connecting to the server") }, racine)
+local etape = texte({ Size = UDim2.new(0.5, 0, 0, 30), Position = UDim2.new(0, MARGE, 1, -134), FontFace = GRAS, TextSize = PETIT + 4, Text = L("Connexion au serveur", "Connecting to the server", "Conectando al servidor", "Conectando ao servidor") }, racine)
 local pourcent = texte({ Size = UDim2.new(0, 160, 0, 40), Position = UDim2.new(1, -MARGE, 1, -142), AnchorPoint = Vector2.new(1, 0), FontFace = TITRE, TextSize = 38, Text = "0 %", TextXAlignment = Enum.TextXAlignment.Right }, racine)
 local rail: Frame = creer("Frame", { Size = UDim2.new(1, -2 * MARGE, 0, 6), Position = UDim2.new(0, MARGE, 1, -92), BackgroundColor3 = LIGNE }, racine)
 local barre: Frame = creer("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = ACCENT }, rail)
 local astuce = texte({ Size = UDim2.new(1, -2 * MARGE - 220, 0, 30), Position = UDim2.new(0, MARGE, 1, -70), FontFace = TEXTE, TextSize = PETIT, TextColor3 = GRIS, Text = "" }, racine)
-local passer: TextButton = creer("TextButton", { Size = UDim2.fromOffset(200, if telephone then 66 else 46), Position = UDim2.new(1, -MARGE, 1, -76), AnchorPoint = Vector2.new(1, 0), BackgroundColor3 = LIGNE, FontFace = GRAS, TextSize = PETIT, TextColor3 = BLANC, Text = L("PASSER", "SKIP"), Visible = false }, racine)
+local passer: TextButton = creer("TextButton", { Size = UDim2.fromOffset(200, if telephone then 66 else 46), Position = UDim2.new(1, -MARGE, 1, -76), AnchorPoint = Vector2.new(1, 0), BackgroundColor3 = LIGNE, FontFace = GRAS, TextSize = PETIT, TextColor3 = BLANC, Text = L("PASSER", "SKIP", "SALTAR", "PULAR"), Visible = false }, racine)
 creer("UICorner", { CornerRadius = UDim.new(0, 3) }, passer)
 
 local function adapter()
@@ -125,11 +125,11 @@ ReplicatedFirst:RemoveDefaultLoadingScreen()
 
 type Etape = { nom: string, poids: number, part: number }
 local ETAPES: { Etape } = {
-	{ nom = L("Connexion au serveur", "Connecting to the server"), poids = 8, part = 0 },
-	{ nom = L("Préparation des cartes", "Preparing the maps"), poids = 12, part = 0 },
-	{ nom = L("Armes, skins et décors", "Weapons, skins and scenery"), poids = 60, part = 0 },
-	{ nom = L("Sons", "Sounds"), poids = 10, part = 0 },
-	{ nom = L("Ton profil", "Your profile"), poids = 10, part = 0 },
+	{ nom = L("Connexion au serveur", "Connecting to the server", "Conectando al servidor", "Conectando ao servidor"), poids = 8, part = 0 },
+	{ nom = L("Préparation des cartes", "Preparing the maps", "Preparando los mapas", "Preparando os mapas"), poids = 12, part = 0 },
+	{ nom = L("Armes, skins et décors", "Weapons, skins and scenery", "Armas, skins y decorados", "Armas, skins e cenários"), poids = 60, part = 0 },
+	{ nom = L("Sons", "Sounds", "Sonidos", "Sons"), poids = 10, part = 0 },
+	{ nom = L("Ton profil", "Your profile", "Tu perfil", "Seu perfil"), poids = 10, part = 0 },
 }
 local fini = false
 local passe = false
@@ -138,15 +138,15 @@ passer.Activated:Connect(function()
 end)
 
 local ASTUCES = {
-	L("Le grappin n'a pas de recharge tant que tu ne touches pas le sol.", "The grapple has no cooldown as long as you don't touch the ground."),
-	L("Vise en l'air avec le clic droit : tu planes un instant.", "Aim in the air with right click: you glide for a moment."),
-	L("Glisse avant de sauter : tu gardes toute ta vitesse.", "Slide before you jump: you keep all your speed."),
-	L("Cours le long d'un mur, puis saute pour repartir plus vite.", "Run along a wall, then jump off to go even faster."),
-	L("Avant chaque duel, tu vois l'arme et le style de ton adversaire.", "Before each duel, you see your opponent's weapon and style."),
-	L("Le centre d'entraînement a des parcours chronométrés avec des médailles.", "The training center has timed courses with medals."),
+	L("Le grappin n'a pas de recharge tant que tu ne touches pas le sol.", "The grapple has no cooldown as long as you don't touch the ground.", "El gancho no tiene recarga mientras no toques el suelo.", "O gancho não tem recarga enquanto você não toca o chão."),
+	L("Vise en l'air avec le clic droit : tu planes un instant.", "Aim in the air with right click: you glide for a moment.", "Apunta en el aire con el clic derecho: planeas un instante.", "Mire no ar com o botão direito: você plana por um instante."),
+	L("Glisse avant de sauter : tu gardes toute ta vitesse.", "Slide before you jump: you keep all your speed.", "Deslízate antes de saltar: conservas toda tu velocidad.", "Deslize antes de pular: você mantém toda a velocidade."),
+	L("Cours le long d'un mur, puis saute pour repartir plus vite.", "Run along a wall, then jump off to go even faster.", "Corre por una pared y salta para salir aún más rápido.", "Corra por uma parede e pule para sair ainda mais rápido."),
+	L("Avant chaque duel, tu vois l'arme et le style de ton adversaire.", "Before each duel, you see your opponent's weapon and style.", "Antes de cada duelo, ves el arma y el estilo de tu rival.", "Antes de cada duelo, você vê a arma e o estilo do adversário."),
+	L("Le centre d'entraînement a des parcours chronométrés avec des médailles.", "The training center has timed courses with medals.", "El centro de entrenamiento tiene circuitos cronometrados con medallas.", "O centro de treino tem percursos cronometrados com medalhas."),
 }
 if mobile then
-	ASTUCES[2] = L("Vise en l'air : tu planes un instant.", "Aim in the air: you glide for a moment.")
+	ASTUCES[2] = L("Vise en l'air : tu planes un instant.", "Aim in the air: you glide for a moment.", "Apunta en el aire: planeas un instante.", "Mire no ar: você plana por um instante.")
 end
 
 local affiche = 0
@@ -166,7 +166,7 @@ local lien = RunService.RenderStepped:Connect(function(dt: number)
 	affiche = math.max(affiche, math.min(total, affiche + math.max(8, (total - affiche) * 5) * dt))
 	barre.Size = UDim2.fromScale(affiche / 100, 1)
 	pourcent.Text = `{math.floor(affiche + 0.5)} %`
-	etape.Text = if total >= 100 then L("C'est prêt", "Ready") elseif voyage then L("Adversaire trouvé, le duel arrive", "Opponent found, the duel is coming") else courante
+	etape.Text = if total >= 100 then L("C'est prêt", "Ready", "Listo", "Pronto") elseif voyage then L("Adversaire trouvé, le duel arrive", "Opponent found, the duel is coming", "Rival encontrado, llega el duelo", "Adversário encontrado, o duelo vai começar") else courante
 	astuce.Text = ASTUCES[math.floor((os.clock() - debut) / 6) % #ASTUCES + 1]
 	local large = camera.ViewportSize.X / echelle.Scale
 	for _, t in traits do

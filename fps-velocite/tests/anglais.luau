@@ -1,6 +1,6 @@
--- 🌍 Le jeu en anglais : la langue du joueur, le choix dans les réglages, et la liste de ce qui n'est pas traduit.
+-- 🌍 Le jeu en anglais, en espagnol et en portugais : la langue du joueur, le choix dans les réglages, et la liste de ce qui n'est pas traduit.
 --   lune run tests/anglais.luau build/Hookshot.rbxlx
--- (pour chercher plus loin : LANGUE=en JOURNAL=vus.txt lune run tests/singe.luau … note tous les textes affichés)
+-- (pour chercher plus loin : LANGUE=en (ou es, pt) JOURNAL=vus.txt lune run tests/singe.luau … note tous les textes affichés)
 local process = require("@lune/process")
 local Faux = require("./faux_roblox")
 local rate = 0
@@ -17,7 +17,7 @@ local function erreurs(F) for i, e in F.erreurs do if type(i) == "number" then p
 local MOTS = { "le", "la", "les", "un", "une", "des", "du", "de", "et", "tu", "ton", "ta", "tes", "pour", "dans", "sur", "avec", "est", "sans", "joueur", "arme", "coffre", "niveau", "manche" }
 local function francais(t)
 	t = string.gsub(t, "<[^>]*>", "")
-	if string.find(t, "Français") or string.find(t, "Hookshot%a+%.glb") or string.find(t, "hors ligne") then return false end
+	if string.find(t, "Français") or string.find(t, "Português") or string.find(t, "Hookshot%a+%.glb") or string.find(t, "hors ligne") then return false end
 	if string.find(t, "Zéphyr") then t = string.gsub(t, "Zéphyr", "") end -- (un bot)
 	for _, l in { "é", "è", "ê", "à", "â", "î", "ô", "û", "ç", "É", "È", "Ê", "À" } do if string.find(t, l, 1, true) then return true end end
 	for m in string.gmatch(string.lower(t), "%a+") do if table.find(MOTS, m) then return true end end
@@ -57,12 +57,41 @@ do
 	verifier(#manque == 0 and total > 150, `{total} textes affichés, {#manque} encore en français : {table.concat(manque, " | ")}`)
 	erreurs(F)
 end
+print("L'espagnol et le portugais")
+for _, l in {
+	{ code = "es", pays = "es-mx", module = "Espagnol", menu = { "JUGAR", "TIENDA", "COFRES" }, manche = "RONDA",
+		textes = { ["Niveau 12"] = "Nivel 12", ["RANG DIAMANT"] = "RANGO DIAMANTE", ["Médaille or"] = "Medalla de oro", ["0,45 %"] = "0,45%", ["Fournaise : 4"] = "Horno: 4", ["PULSAR  –  GIVRE ÉTERNEL"] = "PULSAR  –  ESCARCHA ETERNA", ["CONSTELLATION"] = "CONSTELACIÓN", ["Zed42"] = "Zed42" } },
+	{ code = "pt", pays = "pt-br", module = "Portugais", menu = { "JOGAR", "LOJA", "BAÚS" }, manche = "RODADA",
+		textes = { ["Niveau 12"] = "Nível 12", ["RANG DIAMANT"] = "RANK DIAMANTE", ["Médaille or"] = "Medalha de ouro", ["0,45 %"] = "0,45%", ["Fournaise : 4"] = "Fornalha: 4", ["SACRIFICE"] = "SACRIFÍCIO", ["CONSTELLATION"] = "CONSTELAÇÃO", ["Zed42"] = "Zed42" } },
+} do
+	local F = lancer(l.pays)
+	local L, RS = F.requerirClient(F.client.Langue), F.service("ReplicatedStorage").Shared
+	verifier(L.code() == l.code, `{l.pays} : le jeu est en « {L.code()} »`)
+	-- mêmes phrases que l'anglais, avec les mêmes morceaux variables
+	local en, d = F.requerirClient(RS.Anglais), F.requerirClient(RS[l.module])
+	local function trous(t) local r = {} for n in string.gmatch(t, "{(%d)}") do table.insert(r, n) end table.sort(r) return table.concat(r) end
+	local soucis, n = {}, 0
+	for fr, a in en do n += 1 if not d[fr] or trous(d[fr]) ~= trous(a) then table.insert(soucis, fr) end end
+	for fr in d do if not en[fr] then table.insert(soucis, fr) end end
+	verifier(#soucis == 0 and n > 900, `{n} textes, {#soucis} oubliés ou mal remplis : {table.concat(soucis, " | ")}`)
+	for fr, voulu in l.textes do verifier(L.traduire(fr) == voulu, `{fr}  →  {L.traduire(fr)}`) end
+	for _, m in l.menu do verifier(vu(F, m), `le menu montre « {m} »`) end
+	F.dire(F.joueur, F.service("ReplicatedStorage").Remotes.Duel, "chercher", "1V1")
+	local manche = false
+	for _ = 1, 60 do F.avancer(0.5) manche = manche or vu(F, l.manche) end
+	verifier(manche, `en duel : « {l.manche} »`)
+	erreurs(F)
+end
 print("Le choix dans les réglages")
 do
 	local F = lancer("fr-fr")
 	verifier(vu(F, "JOUER") and not vu(F, "ARMORY"), "un joueur français voit le français")
 	F.cliquer("RÉGLAGES") F.avancer(1) F.cliquer("English") F.avancer(0.5)
 	verifier(vu(F, "SETTINGS") and vu(F, "PLAY") and not vu(F, "RÉGLAGES"), "« English » : tout passe en anglais aussitôt")
+	F.cliquer("Español") F.avancer(0.5)
+	verifier(vu(F, "AJUSTES") and vu(F, "TIENDA") and not vu(F, "SHOP"), "« Español » : de l'anglais à l'espagnol")
+	F.cliquer("Português") F.avancer(0.5)
+	verifier(vu(F, "LOJA") and vu(F, "BAÚS") and not vu(F, "TIENDA"), "« Português » : de l'espagnol au portugais")
 	F.cliquer("Français") F.avancer(0.5)
 	verifier(vu(F, "RÉGLAGES") and vu(F, "JOUER") and not vu(F, "SETTINGS"), "« Français » : tout revient")
 	F.avancer(8)

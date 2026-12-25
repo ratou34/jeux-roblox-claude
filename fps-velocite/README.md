@@ -122,10 +122,10 @@ qui rapportent des Éclats la première fois). Les temps sont dans `src/shared/P
 
 ## Les langues
 
-Le jeu est en **français** et en **anglais**. Il prend la langue du compte Roblox du joueur : français, ou anglais pour tous
-les autres. On peut choisir dans **Réglages > Langue / Language**.
+Le jeu est en **français**, en **anglais**, en **espagnol** et en **portugais du Brésil**. Il prend la langue du compte Roblox du
+joueur, et montre l'anglais à tous les autres pays. On peut choisir dans **Réglages > Langue / Language**.
 
-Le code reste écrit en français. `src/shared/Anglais.luau` est le dictionnaire : pour corriger une traduction, change le texte
+Le code reste écrit en français. `src/shared/Anglais.luau`, `Espagnol.luau` et `Portugais.luau` sont les dictionnaires (mêmes phrases dans les trois) : pour corriger une traduction, change le texte
 de droite. Un nouveau texte ajouté au jeu doit y être ajouté aussi, sinon il reste en français
 (`lune run tests/anglais.luau build/Hookshot.rbxlx` dit lesquels manquent). `src/client/Langue.luau` fait le remplacement à l'écran.
 
@@ -686,6 +686,8 @@ fps-velocite/
     ├── shared/   (ReplicatedStorage > Shared)
     │   ├── Config.luau          réglages
     │   ├── Anglais.luau         le dictionnaire français → anglais
+    │   ├── Espagnol.luau        le dictionnaire français → espagnol
+    │   ├── Portugais.luau       le dictionnaire français → portugais du Brésil
     │   ├── Armes.luau           les 4 armes
     │   ├── Modeles3D.luau       manifeste généré par Blender (ne pas modifier à la main)
     │   ├── Armes3D.luau         manifeste des armes détaillées et des skins (généré)
@@ -758,7 +760,7 @@ fps-velocite/
     │   ├── Eliminations.luau        les effets d'élimination
     │   ├── Papillon.luau            la forme des ailes de papillon (traînée, élimination, images)
     │   ├── Decor.client.luau        le décor animé des cartes, les soins
-    │   ├── Langue.luau              affiche le jeu en anglais (lancé par Traduction.client.luau)
+    │   ├── Langue.luau              affiche le jeu dans la langue du joueur (lancé par Traduction.client.luau)
     │   ├── Reglages.luau            réglages du joueur
     │   ├── Eclairage.luau           luminosité, halo, lumière du studio
     │   ├── Scores.luau              portraits et tableau des scores
@@ -792,7 +794,7 @@ lune run tests/effets_skins.luau build/Hookshot.rbxlx     # tous les effets de t
 | `rendu_skin.py`           | dessine un skin à partir des fichiers `.glb` exportés                             |
 | `economie.luau`           | chances des coffres, garantie, triche, sauvegarde                                 |
 | `modeles_refuses.luau`    | modèles 3D refusés (mauvais compte) ou ratés de Roblox : nouveaux essais, message   |
-| `anglais.luau`            | le jeu en anglais : langue du joueur, choix dans les réglages, textes oubliés       |
+| `anglais.luau`            | les quatre langues : celle du joueur, le choix dans les réglages, les textes oubliés |
 | `chargement.luau`         | écran de chargement : tout est préparé, connexion lente, téléphone, duel qui commence |
 | `achats.luau`             | ventes en Robux : reçus en double, pannes, bons, joueurs protégés                  |
 | `rencontres.luau`         | deux serveurs à la fois : leurs joueurs se trouvent et jouent ensemble            |

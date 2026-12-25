@@ -141,7 +141,7 @@ function Profil.creer(parent: Frame, aller: (string, any?) -> ())
 		UI.filet(UDim2.new(), UDim2.new(1, 0, 0, 1), c)
 		Icones.creer(c, s.icone, 34, UI.BLEU, { Position = UDim2.fromOffset(2, 22) })
 		valeurs[i] = UI.texte({ Size = UDim2.new(1, -52, 0, 44), Position = UDim2.fromOffset(52, 8), TextSize = 34 }, c)
-		UI.texte({ Size = UDim2.new(1, -52, 0, 22), Position = UDim2.fromOffset(52, 50), Text = s.nom, Font = UI.TEXTE, TextSize = 16, TextColor3 = UI.GRIS }, c)
+		UI.texte({ Size = UDim2.new(1, -52, 0, 40), Position = UDim2.fromOffset(52, 51), Text = s.nom, Font = UI.TEXTE, TextSize = 16, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, TextColor3 = UI.GRIS }, c)
 	end
 
 	-- les titres : une case chacun, avec l'avancement ; un clic pour le porter, un autre pour l'enlever

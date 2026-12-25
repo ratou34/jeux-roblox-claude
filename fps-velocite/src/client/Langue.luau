@@ -1,41 +1,53 @@
 --!strict
 -- 🌍 LA LANGUE DU JEU
 -- Le jeu est écrit en français. Si le joueur n'est pas francophone (langue de son compte Roblox, ou choix dans les
--- réglages), chaque texte affiché est remplacé par sa traduction (shared/Anglais.luau). Le reste du code ne s'en occupe pas.
+-- réglages), chaque texte affiché est remplacé par sa traduction (shared/Anglais, Espagnol, Portugais). Le reste du code ne s'en occupe pas.
 
 local LocalizationService = game:GetService("LocalizationService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Anglais = require(ReplicatedStorage.Shared.Anglais)
+local Espagnol = require(ReplicatedStorage.Shared.Espagnol)
+local Portugais = require(ReplicatedStorage.Shared.Portugais)
 local Reglages = require(script.Parent.Reglages)
 local UI = require(script.Parent.UI)
 
 local Langue = {}
-Langue.CHOIX = { "Auto", "Français", "English" }
 
-function Langue.anglais(): boolean
-	local choix = Reglages.valeurs.langue
-	if choix == "Français" then
-		return false
-	elseif choix == "English" then
-		return true
+local CHOIX: { [string]: string } = { ["Français"] = "fr", English = "en", ["Español"] = "es", ["Português"] = "pt" }
+local DICTIONNAIRES: { [string]: { [string]: string } } = { en = Anglais, es = Espagnol, pt = Portugais }
+
+-- « fr », « en », « es » ou « pt ». Les autres pays voient l'anglais.
+function Langue.code(): string
+	local choisi = CHOIX[Reglages.valeurs.langue]
+	if choisi then
+		return choisi
 	end
-	return string.sub(string.lower(LocalizationService.RobloxLocaleId), 1, 2) ~= "fr"
+	local pays = string.sub(string.lower(LocalizationService.RobloxLocaleId), 1, 2)
+	return if pays == "fr" or DICTIONNAIRES[pays] then pays else "en"
 end
 
 --------------------------------------------------------------------------------
 -- Traduire un texte
 --------------------------------------------------------------------------------
 
-type Modele = { motif: string, ordre: { number }, anglais: string, poids: number }
+type Modele = { motif: string, ordre: { number }, traduit: string, poids: number }
 local exact: { [string]: string } = {}
 local modeles: { [string]: { Modele } } = {} -- rangés par premier caractère ; « » = ceux qui commencent par un morceau variable
-local pret = false
+local memoire: { [string]: string } = {}
+local combien = 0
+local pret = "" -- la langue déjà préparée
 
-local function preparer()
-	pret = true
-	for fr, en in Anglais do
+local function preparer(code: string)
+	pret = code
+	table.clear(exact)
+	table.clear(modeles)
+	table.clear(memoire)
+	combien = 0
+	local dictionnaire = DICTIONNAIRES[code] or Anglais
+	for fr, anglais in Anglais do
+		local en = dictionnaire[fr] or anglais -- (un oubli : l'anglais plutôt que le français)
 		if not string.find(fr, "{%d}") then
 			exact[fr] = en
 			continue
@@ -49,7 +61,7 @@ local function preparer()
 		end)
 		local premier = if string.sub(fr, 1, 1) == "{" then "" else string.sub(fr, 1, 1)
 		modeles[premier] = modeles[premier] or {}
-		table.insert(modeles[premier], { motif = "^" .. motif .. "$", ordre = ordre, anglais = en, poids = #string.gsub(fr, "{%d}", "") })
+		table.insert(modeles[premier], { motif = "^" .. motif .. "$", ordre = ordre, traduit = en, poids = #string.gsub(fr, "{%d}", "") })
 	end
 	for _, l in modeles do -- les plus précis d'abord
 		table.sort(l, function(a: Modele, b: Modele)
@@ -132,7 +144,7 @@ function traduire(t: string, niveau: number): string?
 					local v = tostring(valeurs[i])
 					parNumero[tostring(n)] = traduire(v, niveau + 1) or v
 				end
-				local r = string.gsub(m.anglais, "{(%d)}", parNumero)
+				local r = string.gsub(m.traduit, "{(%d)}", parNumero)
 				-- « Médaille or » : « Gold medal », avec sa majuscule
 				return if string.find(premier, "%u") then string.upper(string.sub(r, 1, 1)) .. string.sub(r, 2) else r
 			end
@@ -159,24 +171,29 @@ function traduire(t: string, niveau: number): string?
 		or parMorceaux(t, ", ", ", ", niveau)
 end
 
-local memoire: { [string]: string } = {}
-local combien = 0
--- Le texte en anglais, ou le même s'il n'est pas dans le dictionnaire
+-- Le texte dans la langue du joueur (en anglais pour un Français), ou le même s'il n'est pas dans le dictionnaire
 function Langue.traduire(t: string): string
+	local code = Langue.code()
+	if code == "fr" then
+		code = "en"
+	end
+	if code ~= pret then
+		preparer(code)
+	end
 	local connu = memoire[t]
 	if connu then
 		return connu
-	end
-	if not pret then
-		preparer()
 	end
 	if combien > 3000 then -- (les textes avec des nombres qui changent finiraient par remplir la mémoire)
 		table.clear(memoire)
 		combien = 0
 	end
 	local r = traduire(t, 0) or t
-	if string.find(t, "%d,%d") or string.find(t, "%d %%") then -- « 0,45 % » : « 0.45% »
-		r = string.gsub(string.gsub(r, "(%d),(%d)", "%1.%2"), "(%d) %%", "%1%%")
+	if string.find(t, "%d,%d") or string.find(t, "%d %%") then -- « 0,45 % » : « 0.45% » (« 0,45% » en espagnol)
+		r = string.gsub(r, "(%d) %%", "%1%%")
+		if code == "en" then
+			r = string.gsub(r, "(%d),(%d)", "%1.%2")
+		end
 	end
 	memoire[t] = r
 	combien += 1
@@ -190,7 +207,8 @@ end
 type Etiquette = any -- TextLabel ou TextButton
 type Suivi = { francais: string, affiche: string }
 local suivis: { [Etiquette]: Suivi } = setmetatable({}, { __mode = "k" }) :: any
-local actif, branche = false, false
+local langue = "fr" -- celle qui est à l'écran
+local actif, branche = false, false -- actif : on traduit
 
 local function traiter(o: Etiquette)
 	local t = o.Text
@@ -218,8 +236,8 @@ end
 local connus: { [Etiquette]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 local function suivre(d: Instance)
 	if d:IsA("ScreenGui") then
-		-- La traduction automatique de Roblox part de l'anglais : inutile sur un texte déjà en français
-		d.AutoLocalize = actif
+		-- La traduction automatique de Roblox part de l'anglais : inutile sur un texte déjà dans la langue du joueur
+		d.AutoLocalize = langue == "en"
 	elseif (d:IsA("TextLabel") or d:IsA("TextButton")) and not connus[d] then
 		connus[d] = true
 		d:GetPropertyChangedSignal("Text"):Connect(function()
@@ -230,11 +248,11 @@ local function suivre(d: Instance)
 end
 
 local function changer()
-	local voulu = Langue.anglais()
-	if voulu == actif then
+	local voulu = Langue.code()
+	if voulu == langue then
 		return
 	end
-	actif = voulu
+	langue, actif = voulu, voulu ~= "fr"
 	if not branche then -- (en français, rien n'est surveillé : ça ne coûte rien)
 		branche = true
 		for _, lieu in { Players.LocalPlayer:WaitForChild("PlayerGui"), workspace } :: { Instance } do
@@ -247,12 +265,11 @@ local function changer()
 	end
 	for o in connus do
 		local s = suivis[o]
-		if s and not actif and o.Text == s.affiche then
+		if s and o.Text == s.affiche then -- (on repart toujours du français)
 			suivis[o] = nil
 			o.Text = s.francais
-		else
-			traiter(o)
 		end
+		traiter(o)
 	end
 	for _, d in Players.LocalPlayer:WaitForChild("PlayerGui"):GetChildren() do
 		suivre(d)

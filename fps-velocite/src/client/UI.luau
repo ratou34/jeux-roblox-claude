@@ -509,8 +509,8 @@ function UI.nombre(n: number): string
 	return (if n < 0 then "-" else "") .. t .. resultat
 end
 
-local MINUSCULES = { "é", "è", "ê", "à", "â", "î", "ï", "ô", "û", "ù", "ç", "ë" }
-local MAJUSCULES = { "É", "È", "Ê", "À", "Â", "Î", "Ï", "Ô", "Û", "Ù", "Ç", "Ë" }
+local MINUSCULES = { "é", "è", "ê", "à", "â", "î", "ï", "ô", "û", "ù", "ç", "ë", "á", "í", "ó", "ú", "ñ", "ã", "õ", "ü" }
+local MAJUSCULES = { "É", "È", "Ê", "À", "Â", "Î", "Ï", "Ô", "Û", "Ù", "Ç", "Ë", "Á", "Í", "Ó", "Ú", "Ñ", "Ã", "Õ", "Ü" }
 -- Majuscules, accents compris (string.upper les oublie)
 function UI.majuscules(t: string): string
 	local r = string.upper(t)

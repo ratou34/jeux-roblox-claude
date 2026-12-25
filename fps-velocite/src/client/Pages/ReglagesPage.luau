@@ -144,7 +144,7 @@ function ReglagesPage.creer(parent: Frame)
 		return string.format("%.2f", v)
 	end
 	section("LANGUE")
-	choix("Langue / Language", { "Auto", "Français", "English" }, "langue", 84)
+	choix("Langue / Language", { "Auto", "Français", "English", "Español", "Português" }, "langue", 84)
 	if UserInputService.TouchEnabled then
 		section("TÉLÉPHONE ET TABLETTE")
 		local l = ligne("Boutons à l'écran", "Mets-les où tu veux, à la taille que tu veux")
@@ -181,7 +181,7 @@ function ReglagesPage.creer(parent: Frame)
 	end)
 	curseur("Halo des lumières", 0, 2, 0.1, "halo", pourcent)
 	interrupteur("Contour des adversaires", nil, "contours")
-	choix("Couleur du contour", { "Auto", "Rouge", "Cyan", "Vert", "Jaune", "Rose" }, "couleurContour")
+	choix("Couleur du contour", { "Auto", "Rouge", "Cyan", "Vert", "Jaune", "Rose" }, "couleurContour", if UserInputService.TouchEnabled then 70 else 60)
 	interrupteur("Auras autour des armes", nil, "auras")
 	-- (« Auto » baisse la qualité toute seule si le jeu rame ; les deux anciens réglages ne servent plus)
 	choix("Qualité", { "Auto", "Haute", "Moyenne", "Basse" }, Reglages.cleQualite, 82, function()
@@ -254,14 +254,14 @@ function ReglagesPage.creer(parent: Frame)
 
 	-- la taille du viseur : cinq boutons sous l'aperçu
 	local tailles: { [number]: UI.Bouton } = {}
-	UI.texte({ Size = UDim2.fromOffset(60, 30), Position = UDim2.fromOffset(0, 250), Text = "Taille", TextSize = 19, Font = UI.TEXTE }, droite)
+	UI.texte({ Size = UDim2.fromOffset(74, 30), Position = UDim2.fromOffset(0, 250), Text = "Taille", TextSize = 19, Font = UI.TEXTE }, droite)
 	local function afficherTaille()
 		for v, b in tailles do
 			b:couleur(if math.abs(v - valeurs.tailleViseur) < 0.01 then UI.ACCENT else UI.CLAIR)
 		end
 	end
 	for i, v in { 0.6, 0.8, 1, 1.4, 1.8 } do
-		tailles[v] = UI.bouton(({ "Petit", "Moyen", "Normal", "Grand", "Géant" })[i], UDim2.fromOffset(86, 32), UDim2.fromOffset(68 + (i - 1) * 92, 249), droite, { plein = true, taille = 17, clic = function()
+		tailles[v] = UI.bouton(({ "Petit", "Moyen", "Normal", "Grand", "Géant" })[i], UDim2.fromOffset(86, 32), UDim2.fromOffset(78 + (i - 1) * 90, 249), droite, { plein = true, taille = 17, clic = function()
 			Reglages.changer("tailleViseur", v)
 			afficherViseur()
 			afficherTaille()
