@@ -39,6 +39,10 @@ local images: { Image } = {}
 local acteurs: { [Instance]: Acteur } = {}
 local transparences: { [BasePart]: number } = {} -- d'avant l'élimination : son effet cache le corps
 local corpsDe: { [BasePart]: Model } = {} -- à qui est ce morceau (il peut avoir disparu quand on revoit l'action)
+-- l'armure d'un bot est soudée à son corps : on ne note que sa place sur le morceau qui la porte (moitié moins à noter)
+type Plaque = { part: BasePart, place: CFrame }
+local plaques: { [BasePart]: { Plaque } } = {}
+local porteurs: { [BasePart]: BasePart } = {}
 local derniere: Elimination? = nil
 local prochaine = 0
 local enCours = false
@@ -52,7 +56,16 @@ local function relever(a: Acteur)
 	table.clear(a.parts)
 	for _, d in a.perso:GetDescendants() do
 		if d:IsA("BasePart") and d.Name ~= "HumanoidRootPart" and (d.Transparency < 1 or transparences[d]) then
-			table.insert(a.parts, d)
+			local soudure = if d.Name == "Armure" then d:FindFirstChildOfClass("WeldConstraint") else nil
+			local porteur = if soudure then soudure.Part0 else nil
+			if not porteur then
+				table.insert(a.parts, d)
+			elseif not porteurs[d] then
+				porteurs[d] = porteur
+				local liste = plaques[porteur] or {}
+				plaques[porteur] = liste
+				table.insert(liste, { part = d, place = porteur.CFrame:ToObjectSpace(d.CFrame) })
+			end
 			corpsDe[d] = a.perso
 			if not transparences[d] then
 				transparences[d] = d.Transparency
@@ -66,6 +79,8 @@ function ActionFinale.oublier()
 	table.clear(acteurs)
 	table.clear(transparences)
 	table.clear(corpsDe)
+	table.clear(plaques)
+	table.clear(porteurs)
 	derniere = nil
 end
 
@@ -313,16 +328,26 @@ function ActionFinale.jouer()
 			if victime and tombe then
 				continue -- son effet d'élimination s'en occupe
 			end
+			local parent: Instance = if victime then corpsVictime elseif corpsDe[p] == e.persoTueur then corpsTueur else scene
 			local copie = copies[p]
 			if not copie then
-				copie = copier(p, if victime then corpsVictime elseif corpsDe[p] == e.persoTueur then corpsTueur else scene)
+				copie = copier(p, parent)
 				copies[p] = copie
 			end
 			local cf2 = b.poses[p]
-			copie.CFrame = if cf2 then cf:Lerp(cf2, part) else cf
+			local ici = if cf2 then cf:Lerp(cf2, part) else cf
+			copie.CFrame = ici
+			for _, x in plaques[p] or {} :: { Plaque } do
+				local plaque = copies[x.part]
+				if not plaque then
+					plaque = copier(x.part, parent)
+					copies[x.part] = plaque
+				end
+				plaque.CFrame = ici * x.place
+			end
 		end
 		for p, copie in copies do -- l'arme rangée disparaît
-			if not a.poses[p] then
+			if not a.poses[porteurs[p] or p] then
 				copie:Destroy()
 				copies[p] = nil
 			end

@@ -93,6 +93,12 @@ local function jouerUnPeu() for _ = 1, 6 do F.avancer(0.2) if J.Character and et
 while etat() ~= "Fin" and gardes < 10 do gardes += 1 if attendre("EnCours", 10) then jouerUnPeu() tuer(lui, J) F.avancer(0.3) end end
 verifier(etat() == "Fin" and config():GetAttribute("Score1") == 5, "5 manches : le duel est gagné") photo("duel_gagne")
 F.avancer(1.4) verifier(Etat.ralenti and vu("ACTION FINALE") and vu("Testeur  élimine") and ws:FindFirstChild("ActionFinale") ~= nil and not vu("VICTOIRE"), "on revoit l'action finale")
+do
+	-- l'armure du bot est revue aussi, chaque plaque collée à son corps
+	local n, loin = 0, 0
+	for _, p in ws.ActionFinale.Victime:GetChildren() do if p.Name == "Armure" then n += 1 local d = 99 for _, q in ws.ActionFinale.Victime:GetChildren() do if q:IsA("BasePart") and q.Name ~= "Armure" then d = math.min(d, (q.Position - p.Position).Magnitude) end end if d > 1.8 then loin += 1 end end end
+	verifier(n >= 12 and loin == 0, `l'armure du bot est là aussi ({n} plaques, {loin} mal placées)`)
+end
 verifier(#ws.ActionFinale.Tueur:GetChildren() > 5 and #ws.ActionFinale.Victime:GetChildren() > 5, `les deux corps sont là ({#ws.ActionFinale.Tueur:GetChildren()} et {#ws.ActionFinale.Victime:GetChildren()} morceaux)`) photo("action_finale")
 F.avancer(1) photo("action_finale_2") F.avancer(0.9) photo("action_finale_3") F.avancer(1.6) photo("resultat_debut") verifier(not Etat.ralenti and ws:FindFirstChild("ActionFinale") == nil, "elle se termine") F.avancer(1.2) photo("resultat")
 local s = Profil.donnees(J).stats
