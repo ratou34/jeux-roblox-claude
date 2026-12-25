@@ -238,7 +238,7 @@ F.dire(J, RS.Remotes.Duel, "quitter") F.avancer(1.5)
 for _, j in { C, J } do Profil.fixer(j, "duels", 10) end
 F.dire(C, RS.Remotes.Duel, "chercher", "1V1") F.dire(J, RS.Remotes.Duel, "chercher", "1V1") F.avancer(1.5)
 verifier(J:GetAttribute("Duel") ~= nil and C:GetAttribute("Duel") == J:GetAttribute("Duel"), "deux joueurs qui cherchent se trouvent")
-F.dire(J, RS.Remotes.Duel, "quitter") F.avancer(6)
+F.dire(J, RS.Remotes.Duel, "quitter") F.avancer(7)
 verifier(#ws.Duels:GetChildren() == 0, "tout est rangé")
 -- la grande arène marche toujours
 F.retirerJoueur(C) F.cliquer("GRANDE ARÈNE") F.avancer(4)

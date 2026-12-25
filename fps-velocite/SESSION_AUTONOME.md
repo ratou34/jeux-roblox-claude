@@ -388,6 +388,9 @@ Depuis la capture d'avant (62, 60, 47, 30, 6, 2) : +35, +34, +33, +32, +25, +18.
 
 **Outil de test** : le faux Roblox mélangeait l'ordre de deux messages partis au même instant ; il le garde maintenant, comme Roblox.
 
+**Suite complète** : 110 tests, 108 réussis du premier coup. « duels amis » attendait 6 secondes pile (délai du test porté à 7, réussi ensuite).
+« bots Anneau » : une manche de 80 s avec ce tirage au hasard ; trois autres tirages réussis, et la version d'avant a aussi des manches de 80 s.
+
 ## Problèmes connus
 
 - Rien n'a été essayé dans le vrai Roblox Studio pendant cette session.
