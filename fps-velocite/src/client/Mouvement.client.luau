@@ -544,9 +544,12 @@ local function tenterMur(souhait: Vector3): boolean
 	local t = os.clock()
 	local direction = vh.Unit
 	local droite = Vector3.new(-direction.Z, 0, direction.X)
+	-- (au doigt, le mur attire d'un peu plus loin et d'un peu plus de travers)
+	local distance = C.MUR_DISTANCE + (if auDoigt() then C.DOIGT_MUR else 0)
+	local travers = if auDoigt() then 0.25 else 0.4
 	for _, cote in { droite, -droite } do
 		for _, essai in { cote, (cote + direction * 0.9).Unit, (cote - direction * 0.5).Unit } do
-			local res = rayon(r.Position, essai * C.MUR_DISTANCE)
+			local res = rayon(r.Position, essai * distance)
 			if res and math.abs(res.Normal.Y) < 0.3 then
 				local normale = unitaire(horizontal(res.Normal), -cote)
 				local long = normale:Cross(Y)
@@ -556,8 +559,8 @@ local function tenterMur(souhait: Vector3): boolean
 				local alignement = long:Dot(direction)
 				local memeMur = res.Instance == dernierMur and t - finMur < C.MUR_DELAI_MEME_MUR
 				-- le mur doit être assez haut (pas une barrière) et on doit le longer
-				local assezHaut = rayon(r.Position + Y * 2, -normale * (C.MUR_DISTANCE + 1)) ~= nil
-				if alignement > 0.4 and not memeMur and assezHaut and souhait:Dot(normale) < 0.6 then
+				local assezHaut = rayon(r.Position + Y * 2, -normale * (distance + 1)) ~= nil
+				if alignement > travers and not memeMur and assezHaut and souhait:Dot(normale) < 0.6 then
 					local v = r.AssemblyLinearVelocity
 					murNormale, murDirection, murInstance = normale, long, res.Instance
 					vitesseMur = math.max(vh.Magnitude * (0.6 + 0.4 * alignement), C.MUR_VITESSE_MIN)
@@ -605,10 +608,11 @@ local function majMur(dt: number, souhait: Vector3, auSol: boolean)
 	end
 	local t = os.clock()
 	-- tout droit vers le mur, sinon un peu devant (angle de mur)
-	local res = rayon(r.Position, -murNormale * (C.MUR_DISTANCE + 1.2))
-		or rayon(r.Position, (-murNormale + murDirection * 0.8).Unit * (C.MUR_DISTANCE + 1.6))
+	local distance = C.MUR_DISTANCE + (if auDoigt() then C.DOIGT_MUR else 0)
+	local res = rayon(r.Position, -murNormale * (distance + 1.2))
+		or rayon(r.Position, (-murNormale + murDirection * 0.8).Unit * (distance + 1.6))
 	local duree = t - debutMur
-	local sEloigne = souhait:Dot(murNormale) > 0.6
+	local sEloigne = souhait:Dot(murNormale) > (if auDoigt() then 0.8 else 0.6)
 	if not res then
 		quitterMur(false)
 		return
@@ -662,7 +666,7 @@ local function tenterEscalade(souhait: Vector3): boolean
 		return false
 	end
 	local normale = unitaire(horizontal(resMur.Normal), -direction)
-	if direction:Dot(-normale) < 0.5 then
+	if direction:Dot(-normale) < (if auDoigt() then 0.35 else 0.5) then
 		return false
 	end
 	-- le mur ne doit pas continuer au-dessus de la hauteur maximale

@@ -109,6 +109,7 @@ Config.MOUVEMENT = {
 	DOIGT_TOLERANCE = 1.5, -- sauts demandés un peu trop tôt ou un peu trop tard
 	DOIGT_GRAPPIN = 17, -- degrés, pour les points jaunes (à la place de GRAPPIN_ASSISTANCE)
 	DOIGT_GRAPPIN_HAUT = { 16, 12, 8, 5 }, -- studs au-dessus du point visé, sur le même mur (le premier possible)
+	DOIGT_MUR = 1.2, -- studs : la course sur les murs commence d'un peu plus loin
 	DOIGT_APPUI = 0.3, -- secondes : un appui plus court sur GLISSE fait une glissade entière
 	DOIGT_VIRAGE = { 450, 1300, 1.7 }, -- pixels par seconde : à partir de là, un geste vif tourne plus (jusqu'à 1,7 fois)
 

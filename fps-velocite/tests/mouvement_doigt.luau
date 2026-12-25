@@ -142,5 +142,29 @@ essai("déjà accroché : GRAPPIN encore, on lâche", function()
 	end
 	return `{lache} fois`
 end)
+essai("course murale : le mur attire d'un peu plus loin qu'au clavier, et on y reste", function()
+	local trouve = nil
+	for _, s in monde.solides do
+		local t = s.part.Size
+		if s.part.ClassName == "Part" and s.part.CFrame.UpVector.Y > 0.99 and t.Y > 14 and math.max(t.X, t.Z) > 24 and math.min(t.X, t.Z) < 12 then
+			local long = if t.X > t.Z then s.part.CFrame.RightVector else s.part.CFrame.LookVector
+			local n = if t.X > t.Z then s.part.CFrame.LookVector else s.part.CFrame.RightVector
+			for _, sens in { 1, -1 } do
+				local p = s.centre + n * sens * (math.min(t.X, t.Z) / 2 + 4.1) - long * (math.max(t.X, t.Z) / 2 - 3) + Vector3.new(0, 2, 0)
+				if not monde:rayon(p, long * 26) and not monde:rayon(p, Vector3.new(0, -7, 0)) then trouve = { p, long, math.max(t.X, t.Z) } break end
+			end
+		end
+		if trouve then break end
+	end
+	if not trouve then return "(pas de mur adapté sur cette carte)" end
+	local function mur(genre)
+		local j = joueurNeuf(trouve[1], trouve[2], genre) j.touches.mv = Vector3.new(0, 0, -1)
+		j.R.v = trouve[2] * 40 j:avancer(1 / 60) poser(j, "HookshotDash") j:avancer(0.35)
+		local colle = j.Etat.mode == "Mur" j:avancer(0.2)
+		return colle, j.Etat.mode == "Mur" or j.R.sol or trouve[3] < 40 -- (un mur court : on arrive au bout)
+	end
+	local doigt, reste = mur("Tactile")
+	assert(doigt and reste, `au doigt : {doigt}, {reste}`) assert(not mur("Clavier"), "au clavier aussi : le test ne montre rien")
+end)
 print(`{ok} sur {total}`)
 process.exit(if ok == total then 0 else 1)
