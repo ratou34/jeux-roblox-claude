@@ -432,6 +432,8 @@ Premier duel fini : 37 % des arrivés avant, 70 % depuis ; trois duels : 8 % ava
 **Les 4 passes sont créés et en place** : Starter Pack 2133377549 (79), VIP 2133325537 (199), Sakura 2133535009 (799), Phoenix 2133443297 (1 999) ; nom, prix et
 mise en vente vérifiés auprès de Roblox. À ce moment-là, le produit Season Pass avait été retiré de la vente par erreur, et l'ancien produit Starter Pack y était encore.
 
+**Publié** par le propriétaire (pass, heure dorée, packs, parrainage, vrais numéros) : il l'a dit le 25/12/2026 22:29 UTC.
+
 ## Problèmes connus
 
 - Rien n'a été essayé dans le vrai Roblox Studio pendant cette session.
