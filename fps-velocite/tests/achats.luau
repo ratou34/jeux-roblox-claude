@@ -182,9 +182,16 @@ do -- 6. les vrais numéros du jeu : chacun ouvre sa fenêtre et livre la bonne 
 	local rep = F.payer(F.joueur, R.PASS_SAISON, "vrai-pass") F.avancer(1)
 	verifier(ouvert and R.PASS_SAISON > 0 and not vus[R.PASS_SAISON] and rep() == "PurchaseGranted" and d.pass.premium == true, `Pass de saison : le produit {R.PASS_SAISON} ouvre la piste premium`)
 	vus[R.PASS_SAISON] = true
-	for cle, passe in R.PASSES do -- (0 : pas encore créé)
-		verifier(passe == 0 or not vus[passe], `{cle} : un numéro à lui ({passe})`)
-		if passe > 0 then vus[passe] = true end
+	-- les quatre packs : des passes, achetés dans leur propre fenêtre
+	F.passes = {}
+	for _, pack in V.PACKS do
+		local passe = R.PASSES[pack.cle]
+		local ouvert = demande("pack", pack.cle).ok and F.fenetres[#F.fenetres][2] == passe
+		F.acheterPasse(F.joueur, passe) F.avancer(2)
+		local livre = if pack.vip then F.joueur:GetAttribute("VIP") == true else d.passes[pack.cle] == true
+		for _, id in pack.contenu do livre = livre and (pack.vip == true or d.objets[id] == true) end
+		verifier(ouvert and passe > 0 and not vus[passe] and livre, `{pack.cle} : le passe {passe} livre le pack`)
+		vus[passe] = true
 	end
 	for i, e in F.erreurs do if type(i) == "number" then print("💥", e) rate += 1 end end
 end

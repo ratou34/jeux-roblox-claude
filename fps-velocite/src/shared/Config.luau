@@ -225,10 +225,10 @@ Config.ROBUX = {
 	PASS_SAISON = 3752159453,
 	-- les packs : des « passes » (menu Passes, pas Produits développeur). Ce qu'il y a dedans : VentesRobux.PACKS
 	PASSES = {
-		DEPART = 0,
-		VIP = 0,
-		SAKURA = 0,
-		PHOENIX = 0,
+		DEPART = 2133377549,
+		VIP = 2133325537,
+		SAKURA = 2133535009,
+		PHOENIX = 2133443297,
 	} :: { [string]: number },
 }
 

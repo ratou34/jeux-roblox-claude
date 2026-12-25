@@ -429,6 +429,9 @@ points du vieux pass) et ont été mises à jour ; « partie » signalait la bou
 **Entonnoir, données du 25 décembre à 19:00** (heure affichée) : 157, 151, 135, 117, 73, 51, 20 (12,74 %). Depuis 15:00 : +44, +42, +40, +40, +31, +22, +11.
 Premier duel fini : 37 % des arrivés avant, 70 % depuis ; trois duels : 8 % avant, 25 % depuis. Seulement 44 joueurs, et un joueur d'avant a pu avancer entre les deux.
 
+**Les 4 passes sont créés et en place** : Starter Pack 2133377549 (79), VIP 2133325537 (199), Sakura 2133535009 (799), Phoenix 2133443297 (1 999) ; nom, prix et
+mise en vente vérifiés auprès de Roblox. À ce moment-là, le produit Season Pass avait été retiré de la vente par erreur, et l'ancien produit Starter Pack y était encore.
+
 ## Problèmes connus
 
 - Rien n'a été essayé dans le vrai Roblox Studio pendant cette session.
