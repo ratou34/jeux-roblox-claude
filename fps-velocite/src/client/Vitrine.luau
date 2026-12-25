@@ -586,7 +586,7 @@ function Vitrine.ouvrir()
 		scene.Parent = workspace
 	end
 	lacet, tangage, elanLacet, zoom = 0, 0, 0, 1
-	distance, visee = distanceVoulue + 3, viseeVoulue
+	distance, visee = distanceVoulue * Vitrine.recul + 3, viseeVoulue
 end
 
 function Vitrine.fermer()
@@ -639,6 +639,10 @@ end)
 -- L'interface décale l'objet quand des panneaux cachent un côté de l'écran (-1 à 1)
 Vitrine.decalage = 0
 local decalage = 0
+-- … et le remonte quand un panneau cache le bas (0 : au milieu ; remis à 0 à chaque page)
+Vitrine.hauteur = 0
+local hauteur = 0
+Vitrine.recul = 1 -- plus de 1 : la caméra se met plus loin (1 à chaque page)
 
 RunService:BindToRenderStep("HookshotVitrine", Enum.RenderPriority.Camera.Value + 3, function(dt: number)
 	if not Vitrine.active then
@@ -666,14 +670,15 @@ RunService:BindToRenderStep("HookshotVitrine", Enum.RenderPriority.Camera.Value 
 	end
 	-- caméra
 	local k = 1 - math.exp(-6 * dt)
-	distance += (distanceVoulue * zoom - distance) * k
+	distance += (distanceVoulue * zoom * Vitrine.recul - distance) * k
 	visee = visee:Lerp(viseeVoulue, k)
 	decalage += (Vitrine.decalage - decalage) * k
+	hauteur += (Vitrine.hauteur - hauteur) * k
 	camera.CameraType = Enum.CameraType.Scriptable
 	camera.FieldOfView = 42
 	local cote = decalage * distance * 0.4
 	local oeil = visee + Vector3.new(math.sin(t * 0.25) * 0.25, 0.9 + distance * 0.06 + math.sin(t * 0.33) * 0.12, distance)
-	camera.CFrame = CFrame.lookAt(oeil, visee) * CFrame.new(cote, 0, 0)
+	camera.CFrame = CFrame.lookAt(oeil, visee) * CFrame.new(cote, -hauteur * distance, 0)
 end)
 
 return Vitrine

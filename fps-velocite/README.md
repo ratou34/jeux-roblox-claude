@@ -319,6 +319,40 @@ Chaque achat est livré, sauvegardé, **puis** confirmé à Roblox (`src/server/
 représente le reçu plus tard : rien n'est perdu, rien n'est donné deux fois. Si l'objet choisi n'est plus à donner, le joueur
 reçoit un bon pour un autre objet de la même rareté.
 
+### Le pass premium et les packs
+
+Tant qu'un numéro vaut 0 dans `Config.ROBUX`, la chose n'apparaît pas dans le jeu publié. Images : `publication/produits/`.
+
+| Nom sur Roblox    | Où le créer               | Prix conseillé | Ligne dans `Config.ROBUX` | Image                       |
+| ----------------- | ------------------------- | -------------- | ------------------------- | --------------------------- |
+| Season Pass       | **Produits développeur**  | 249            | `PASS_SAISON`             | `9_Season_Pass.png`         |
+| Starter Pack      | **Passes**                | 79             | `PASSES.DEPART`           | `P1_Starter_Pack.png`       |
+| VIP               | **Passes**                | 199            | `PASSES.VIP`              | `P2_VIP.png`                |
+| Sakura Collection | **Passes**                | 799            | `PASSES.SAKURA`           | `P3_Sakura_Collection.png`  |
+| Phoenix Collection| **Passes**                | 1 999          | `PASSES.PHOENIX`          | `P4_Phoenix_Collection.png` |
+
+- **Pass premium** : à racheter chaque mois, donc un produit et pas un passe. Il ne contient ni Éclats ni coffre : ce seraient des objets
+  aléatoires payants, avec d'autres règles. Payé deux fois le même mois, le deuxième vaut pour la saison suivante.
+- **Packs** (`VentesRobux.PACKS`) : achetés une fois ; tout le contenu est montré avant le prix. Un objet déjà possédé devient un bon pour un
+  autre de la même rareté. Un pack acheté sur le site de Roblox est livré à l'arrivée dans le jeu.
+- **VIP** : nom en or (présentation, scores, au-dessus du joueur), « [VIP] » dans la discussion, trois effets à lui. Rien n'est sauvegardé :
+  le jeu redemande à Roblox toutes les 5 minutes, donc l'essai gratuit de Roblox (à allumer sur le site, passe VIP seulement) marche.
+
+## Le pass de saison et l'heure dorée
+
+- **Pass** (`src/shared/PassSaison.luau`) : 30 niveaux, un nouveau chaque mois (le premier va jusqu'à fin janvier 2027). Points : duel fini 30,
+  victoire +20, première partie du jour +50, défi du jour 60, défi de la semaine 200, une minute de grande arène 4. Environ dix jours de jeu.
+  Ce qui n'a pas été récupéré est donné tout seul à la fin. Les couleurs des objets réservés tournent sur trois saisons.
+- **Heure dorée** (`Economie.HEURES_DOREES`) : de 18 h à 19 h et de minuit à 1 h, heure universelle (19 h et 1 h en France l'hiver), Éclats et
+  points du pass comptent double pour tout le monde. Elle sert à réunir les joueurs au même moment.
+
+## Inviter des amis
+
+- Un nouveau joueur arrivé par une invitation Roblox finit son premier duel : 300 Éclats pour lui, 500 Éclats et un coffre d'arène pour celui
+  qui l'a invité, même s'il n'est pas là (`src/server/Parrains.luau`, 20 invités payés au plus).
+- Un **lien de partage** peut contenir un code cadeau : sur create.roblox.com, « Use custom LaunchData », écrire `HOOKSHOT`. Le code
+  s'applique tout seul en arrivant.
+
 ## Le compte propriétaire a tout
 
 Le compte Roblox qui possède le jeu a tous les skins, effets, cordes, traînées et titres (`src/server/Profil.luau`, `proprietaire`).
@@ -860,6 +894,8 @@ lune run tests/effets_skins.luau build/Hookshot.rbxlx     # tous les effets de t
 | `proprietaire.luau`       | le propriétaire du jeu a tout débloqué, les autres non, et sa sauvegarde n'est pas modifiée |
 | `conseils.luau`           | les conseils des trois premiers duels : seulement les gestes jamais faits |
 | `debutants.luau`          | les premiers duels : la flèche, l'escalier de difficulté, les cadeaux, le duel suivant |
+| `pass.luau`               | le pass, le changement de saison, les packs, l'essai VIP, le parrainage : rien donné deux fois |
+| `pass_ecrans.luau`        | le pass et les packs à l'écran, avec ou sans numéros de vente (`SANSID=1`)             |
 | `retour.luau`             | la forge, l'écran du lendemain, les jours ratés, et quitter un duel fini sans revoir l'arène vide |
 | `changer_tirer.luau`      | tirer juste après avoir changé d'arme, et jamais deux fois la même arme à l'écran |
 | `invitations.luau`        | inviter un ami, son arrivée, et les étapes d'un nouveau joueur envoyées aux Analyses |

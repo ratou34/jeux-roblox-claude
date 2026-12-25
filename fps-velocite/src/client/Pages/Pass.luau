@@ -257,7 +257,7 @@ function Pass.creer(parent: Frame, message: (string, Color3?) -> (), aller: (str
 		cadre = cadre,
 		vitrine = true,
 		ouvrir = function(_: any)
-			Vitrine.decalage = 0.02
+			Vitrine.decalage, Vitrine.hauteur, Vitrine.recul = 0.02, 0.175, 1.25
 			numero = ProfilLocal.donnees.pass.numero or PassSaison.numero(os.time())
 			construire()
 			maj()

@@ -396,6 +396,29 @@ Depuis la capture d'avant (62, 60, 47, 30, 6, 2) : +35, +34, +33, +32, +25, +18.
 
 **Publié** par le propriétaire (forge, écran du retour, bouton MENU, skin en double) : il l'a dit le 25/12/2026 16:15 UTC. La rétention des joueurs arrivés avant ne compte pas pour cette version.
 
+### 25 décembre, soir : plus de joueurs en même temps, et de meilleurs achats
+
+**Joueurs en même temps** = visites par jour × minutes par visite / 1440. Cent visites de 13 minutes donnent 0,9 joueur en moyenne. Le code
+peut allonger les visites, faire revenir et réunir les gens à la même heure ; le nombre de visites vient surtout de la publicité et des vidéos.
+
+**Ce que disent les sources**
+- Roblox recommande un jeu selon le premier essai, les jours joués, le temps par joueur (60 minutes par jour au plus), le jeu entre amis voulu,
+  les jours avec achat et les Robux par joueur ([Discovery](https://create.roblox.com/docs/en-us/discovery)).
+- Dépense médiane 0,70 $ par payeur, 2,33 $ pour le meilleur dixième ; 3,8 % des joueurs ont payé dans l'année
+  ([résumé GameAnalytics 2026](https://gamedevreports.substack.com/p/gameanalytics-key-roblox-and-roblox)).
+- Petite offre de départ, prix variés, boutique visible ([Monetization](https://create.roblox.com/docs/en-us/production/analytics/monetization)) ;
+  pas de fenêtre d'achat dès l'arrivée ([Contextual purchases](https://create.roblox.com/docs/en-us/production/game-design/contextual-purchases)).
+- Un pass de saison se construit autour d'une piste gratuite ([Season pass design](https://create.roblox.com/docs/en-us/production/game-design/season-pass-design)).
+
+**Ce qui manquait** : rien entre 39 et 119 Robux à part un coffre, rien à acheter une fois pour toutes, aucun but sur un mois, aucune raison
+d'être là à la même heure que les autres, aucune récompense pour inviter.
+
+**Fait** : pass de saison, heure dorée, quatre packs dont le VIP, parrainage, code dans un lien de partage, 12 effets réservés. Détails dans le README.
+**Laissé de côté** : vendre des Éclats (tous les coffres deviendraient payants), sauter des niveaux du pass, fenêtres d'achat automatiques.
+
+**À mesurer le 30 décembre** : temps de jeu moyen, D1, part des joueurs qui paient. Départ : 1 joueur en même temps, 3 par jour, D1 25 %, 13 minutes, 0 Robux
+(accueil du créateur, 25 décembre 17:09, heure affichée ; très peu de joueurs, donc très imprécis).
+
 ## Problèmes connus
 
 - Rien n'a été essayé dans le vrai Roblox Studio pendant cette session.

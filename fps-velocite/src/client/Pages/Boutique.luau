@@ -175,6 +175,7 @@ function Boutique.creer(parent: Frame, message: (string, Color3?) -> (), aller: 
 
 	local function choisir(ob: Economie.Objet)
 		choisi, packChoisi = ob, nil
+		Vitrine.hauteur = 0
 		Vitrine.objet(ob, 0.45)
 		fiche:montrer(ob)
 		maj()
@@ -182,6 +183,7 @@ function Boutique.creer(parent: Frame, message: (string, Color3?) -> (), aller: 
 
 	choisirPack = function(p: VentesRobux.Pack)
 		choisi, packChoisi = nil, p
+		Vitrine.hauteur = 0.09
 		fichePack:montrer(p)
 		maj()
 	end

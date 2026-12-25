@@ -240,6 +240,7 @@ aller = function(id: string, arg: any?)
 			Remotes.Profil:FireServer() -- on arrive du jeu : statistiques et défis à jour
 		end
 		page.cadre.Visible = true
+		Vitrine.hauteur, Vitrine.recul = 0, 1
 		page.ouvrir(arg)
 		UserInputService.MouseIconEnabled = true
 	else

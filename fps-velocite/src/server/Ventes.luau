@@ -117,6 +117,9 @@ local function verifierPack(joueur: Player, pack: Catalogue.Pack)
 	end
 	if p.achete and not d.passes[pack.cle] then
 		Profil.livrer(joueur, "pack " .. pack.cle, function(donnees)
+			if donnees.passes[pack.cle] then
+				return -- (deux vérifications en même temps)
+			end
 			donnees.passes[pack.cle] = true -- (d'abord : jamais deux fois)
 			for _, id in pack.contenu do
 				local o = Economie.objet(id)
