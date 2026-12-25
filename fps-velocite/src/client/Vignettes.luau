@@ -60,6 +60,40 @@ local function plusTard(f: () -> ())
 	end)
 end
 
+-- Le buste d'un personnage, de trois quarts. Renvoie faux s'il n'a pas de tête à montrer.
+local BUSTE = { Head = true, UpperTorso = true, Torso = true, LeftUpperArm = true, RightUpperArm = true, ["Left Arm"] = true, ["Right Arm"] = true, Armure = true }
+function Vignettes.buste(parent: Instance, perso: Model, versLaDroite: boolean, plan: number): boolean
+	local tete = perso:FindFirstChild("Head")
+	local torse = perso:FindFirstChild("UpperTorso") or perso:FindFirstChild("Torso")
+	if not tete or not torse or not tete:IsA("BasePart") or not torse:IsA("BasePart") then
+		return false
+	end
+	local vue, cam, monde = vue3D(parent, UI.BLANC)
+	vue.ZIndex = plan
+	local repere = torse.CFrame:Inverse()
+	for _, p in perso:GetChildren() do
+		if p:IsA("BasePart") and BUSTE[p.Name] and p.Transparency < 1 then
+			local place = repere * p.CFrame
+			if place.Y > -1.3 then -- (les jambes ne se voient pas d'ici)
+				local c = p:Clone()
+				for _, e in c:GetChildren() do
+					if e:IsA("JointInstance") or e:IsA("WeldConstraint") or e:IsA("Attachment") or e:IsA("Constraint") then
+						e:Destroy()
+					end
+				end
+				c.Anchored = true
+				c.CFrame = place
+				c.Parent = monde
+			end
+		end
+	end
+	local cible = Vector3.new(0, (repere * tete.CFrame).Y - 0.35, 0)
+	local cote = if versLaDroite then 1 else -1
+	cam.CFrame = CFrame.lookAt(cible + Vector3.new(2 * cote, 0.35, -6.6), cible)
+	cam.FieldOfView = 25
+	return true
+end
+
 -- `versLaDroite` : dans quel sens elle est tournée (vers la gauche d'habitude)
 function Vignettes.arme(parent: Instance, nomArme: string, skin: string, accent: Color3, versLaDroite: boolean?)
 	local vue, cam, monde = vue3D(parent, accent)

@@ -53,7 +53,16 @@ photo("armures") ecrire()
 -- en vrai : un duel, le corps de secours, une élimination qui cache tout
 F.demarrerServeur() F.connecter() F.avancer(3)
 local RS, J = F.service("ReplicatedStorage"), F.joueur
-F.dire(J, RS.Remotes.Duel, "chercher", "1V1", "Sas") F.avancer(14)
+F.dire(J, RS.Remotes.Duel, "chercher", "1V1", "Sas")
+local buste, propre = nil, true
+for _ = 1, 160 do
+	F.avancer(0.1)
+	for _, v in J.PlayerGui:GetDescendants() do if not buste and v.ClassName == "ViewportFrame" and v:FindFirstChild("Head", true) then buste = v end end
+	if buste then break end
+end
+if buste then for _, d in buste:GetDescendants() do if d.ClassName == "WeldConstraint" or d.ClassName == "Motor6D" or d:IsA("BasePart") and not d.Anchored then propre = false end end end
+verifier(buste ~= nil and propre and buste:FindFirstChild("Armure", true) ~= nil, "la présentation du duel montre son buste en 3D")
+F.avancer(12)
 local Combattants, Combat = F.requerirServeur(RS.Shared.Combattants), F.requerirServeur(serveur.Combat)
 local bot for _, b in Combattants.bots() do if b:GetAttribute("Duel") == J:GetAttribute("Duel") then bot = b end end
 local perso = bot and Combattants.personnage(bot)

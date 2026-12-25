@@ -31,6 +31,7 @@ local function decrire(o)
 	end
 	if r.c == "ViewportFrame" then
 		for _, m in o:GetDescendants() do if D[m].classe == "Model" and not r.modele then r.modele = D[m].nom r.skin = m:GetAttribute("Skin") end end
+		if not r.modele and o.CurrentCamera and o:FindFirstChild("Head", true) then r.modele, r.skin = "Buste", tostring(#o:GetDescendants()) end
 		if r.modele and o.CurrentCamera then
 			r.image = r.modele .. "_" .. tostring(r.skin)
 			vignettes[r.image] = vignettes[r.image] or { cam = vueDe(o.CurrentCamera), parts = pieces(o, function() return true end) }

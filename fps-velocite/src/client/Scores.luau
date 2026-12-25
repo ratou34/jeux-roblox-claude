@@ -37,7 +37,7 @@ end
 -- Le portrait : la photo Roblox du joueur, ou une tête de robot sur la couleur du bot
 --------------------------------------------------------------------------------
 
-export type Portrait = { cadre: Frame, montrer: (c: Instance?, vivant: boolean) -> () }
+export type Portrait = { cadre: Frame, icone: Icones.Icone, montrer: (c: Instance?, vivant: boolean) -> () }
 
 function Scores.portrait(taille: number, position: UDim2, parent: Instance): Portrait
 	local cadre = UI.cadre({ Size = UDim2.fromOffset(taille, taille), Position = position, BackgroundColor3 = UI.CLAIR, ClipsDescendants = true }, parent)
@@ -53,6 +53,7 @@ function Scores.portrait(taille: number, position: UDim2, parent: Instance): Por
 	local etaitVivant: boolean? = nil
 	return {
 		cadre = cadre,
+		icone = robot,
 		montrer = function(c: Instance?, vivant: boolean)
 			if c ~= montre then
 				montre = c

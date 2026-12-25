@@ -196,6 +196,11 @@ local function carteJoueur(bande: Frame, c: Instance, gauche: boolean, i: number
 	end
 	p.cadre.ZIndex = 22
 	p.montrer(c, true)
+	-- un bot : son vrai buste en 3D, avec son armure (un joueur a déjà la photo de son personnage)
+	local corps = if Combattants.estBot(c) then Combattants.personnage(c) else nil
+	if corps and Vignettes.buste(p.cadre, corps, gauche, 24) then
+		p.icone.cadre.Visible = false
+	end
 	local marge = taille + 24
 	local titre = Titres.titre(c:GetAttribute("Titre"))
 	local bas = 0 -- le titre se glisse entre le nom et le rang
