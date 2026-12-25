@@ -324,6 +324,33 @@
   présentation devenue trop courte (1, corrigé dans le jeu). Rejoués : tous bons.
   La vraie raison des départs n'est pas prouvée : à comparer dans l'entonnoir après la publication.
 
+### 25 décembre, 11 h 05 : une heure d'analyse sur la conversion (3,23 % : 62 arrivées, 47 modes choisis, 30 premières manches, 6 premiers duels finis, 2 deuxièmes duels)
+
+**Mesuré avec un faux débutant** (394 duels simulés avec le vrai code ; il ne voit que son écran, réagit en retard, tourne lentement, vise mal ;
+trois niveaux : perdu, moyen, joueur correct). C'est un modèle, pas de vrais joueurs : il sert à comparer des réglages, pas à prédire un pourcentage.
+
+| Premier duel | Duels gagnés | Durée moyenne |
+|---|---|---|
+| Réglages d'hier (premier à 5) | 0 sur 12 | 385 s |
+| Réglages de ce matin | 13 sur 30 | 152 s |
+| + flèche vers l'adversaire | 21 sur 30 | 130 s |
+| + flèche, bot à 65 de vie, aide à la visée x2 (perdu et moyen seulement) | 11 sur 12 | 107 s |
+| Tir automatique allumé, sans flèche | 11 sur 12 | 88 s |
+
+- En duel, rien ne dit où est l'adversaire : le bot n'est à l'écran que 12 à 28 % du temps. Faire partir le bot plus près n'y change presque rien.
+- **Une falaise** : au 4e duel (bot normal), 0 duel et 0 manche gagnés sur 12 (tir à la main). D'où un escalier qui monte d'une marche par victoire et redescend après une défaite.
+  Simulé sur 12 joueurs, 6 duels de suite (72 duels) : premier duel gagné 12 fois sur 12, et ensuite le joueur correct arrive à la 6e marche, le moyen reste
+  vers les marches 3-4, le perdu vers les marches 1-3, chacun avec des manches gagnées à chaque duel. Sur ordinateur, premier duel : 18 gagnés sur 18.
+- Grande arène : un débutant fait 0 ou 1 élimination en 3 minutes. Avec des bots plus doux et plus d'aide à la visée, le débutant perdu passe de 2-5 morts à 0, le moyen de 0-4 à 0-2.
+- Le premier conseil affiché était le grappin ; rien ne disait comment regarder et tirer. Sur ordinateur, 13 lignes de touches d'un coup.
+- Après le premier duel : aucun cadeau, aucune raison de rejouer, et il faut cliquer. Son coffre gratuit n'est jamais annoncé.
+- « Choisit un mode » compte aussi la Grande arène et l'Entraînement, l'étape suivante seulement les duels : une partie des 17 « perdus » joue ailleurs.
+- La publicité amène aussi des visiteurs qui ne touchent à rien (45 % chez un autre créateur, forum Roblox, août 2026) : il faut mesurer qui a vraiment joué.
+
+**Plan** : 1. flèche ; 2. escalier de difficulté et aide ; 3. conseils de base d'abord, bouton qui s'allume, aide courte sur ordinateur ; 4. cadeaux des trois
+premiers duels et duel suivant qui s'enchaîne ; 5. choix du tir (à la main ou automatique) sur la première carte du téléphone, à la main par défaut ;
+6. bots plus doux avec les débutants en Grande arène ; 7. qualité qui baisse plus vite quand ça rame beaucoup ; 8. mesures plus précises.
+
 ## Problèmes connus
 
 - Rien n'a été essayé dans le vrai Roblox Studio pendant cette session.

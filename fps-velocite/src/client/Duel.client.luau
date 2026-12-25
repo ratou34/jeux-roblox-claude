@@ -469,6 +469,66 @@ local function montrerPhrase(ligne: any, numero: any)
 	end)
 end
 
+-- Les trois premiers duels ont chacun leur cadeau (Economie.DEBUTS) : celui qu'on vient d'avoir, et ceux qui attendent
+local blocDebuts = UI.boite({ Size = UDim2.fromOffset(592, 64), Position = UDim2.new(0, 80, 1, -230), Visible = false }, racineFin)
+type Etape = { fond: Frame, contour: UIStroke, etat: Frame, titre: TextLabel, cadeau: UI.Riche }
+local etapes: { Etape } = {}
+for i, cadeau in Economie.DEBUTS do
+	local fond = UI.cadre({ Size = UDim2.fromOffset(190, 64), Position = UDim2.fromOffset((i - 1) * 201, 0), BackgroundColor3 = UI.PANNEAU }, blocDebuts)
+	UI.arrondi(fond)
+	local coffre = Economie.coffre(cadeau.coffre or "")
+	etapes[i] = {
+		fond = fond, contour = UI.contour(fond, UI.JAUNE, 1, 2),
+		etat = UI.boite({ Size = UDim2.fromOffset(26, 26), Position = UDim2.fromOffset(12, 19) }, fond),
+		titre = UI.texte({ Size = UDim2.new(1, -50, 0, 20), Position = UDim2.fromOffset(48, 10), Text = `Duel {i}`, Font = UI.TEXTE, TextSize = 16, TextColor3 = UI.GRIS }, fond),
+		cadeau = UI.riche({ Size = UDim2.new(1, -50, 0, 24), Position = UDim2.fromOffset(48, 31), Text = if coffre then coffre.nom else `+{cadeau.eclats} {Economie.SYMBOLE}`, TextSize = 16 }, fond),
+	}
+end
+local function montrerDebuts(n: number?)
+	blocDebuts.Visible = n ~= nil
+	if not n then
+		return
+	end
+	for i, e in etapes do
+		local eu, suivant = i <= n, i == n + 1
+		UI.vider(e.etat)
+		Icones.creer(e.etat, if eu then "coche" else "cadeau", 26, if eu then UI.VERT elseif suivant then UI.JAUNE else UI.GRIS)
+		e.fond.BackgroundTransparency = if i > n + 1 then 0.45 else 0
+		e.contour.Transparency = if suivant then 0.2 else 1
+		e.cadeau:couleur(if i > n + 1 then UI.GRIS elseif suivant then UI.JAUNE else UI.BLANC)
+	end
+end
+
+-- Pendant ces premiers duels, le suivant part tout seul au bout de quelques secondes… sauf si on touche à quoi que ce soit
+local ENCHAINER = 10
+local enchaine = 0 -- le numéro de l'attente en cours
+local function arreterEnchainement()
+	enchaine += 1
+end
+UserInputService.InputBegan:Connect(function(e: InputObject)
+	if ecranFin.Enabled and e.UserInputType ~= Enum.UserInputType.Focus then
+		arreterEnchainement()
+	end
+end)
+local function enchainer()
+	enchaine += 1
+	local mienne = enchaine
+	local debut = os.clock()
+	while mienne == enchaine and ecranFin.Enabled do
+		local reste = ENCHAINER - (os.clock() - debut)
+		if reste <= 0 then
+			fermerFin()
+			DuelLocal.chercher("1V1")
+			return
+		end
+		rejouer:texte(`DUEL SUIVANT  {math.ceil(reste)}`)
+		task.wait(0.1)
+	end
+	if ecranFin.Enabled then
+		rejouer:texte("DUEL SUIVANT")
+	end
+end
+
 -- la revanche passe devant ; REJOUER cherche alors quelqu'un d'autre
 local function placerBoutons(avecRevanche: boolean, mode: string)
 	revancheOfferte = avecRevanche
@@ -490,6 +550,7 @@ local function placerBoutons(avecRevanche: boolean, mode: string)
 		b.objet.Position = UDim2.new(1, -480 + (i - 1) % 2 * 204, 1, -y(182, 104) + (i - 1) // 2 * y(60, 48))
 		b.objet.Size = UDim2.fromOffset(196, y(52, 42))
 	end
+	blocDebuts.Position = UDim2.new(0, 80, 1, -y(230, 164))
 	revanche.objet.Visible = avecRevanche
 	revanche:actif(true)
 	revanche:texte("REVANCHE")
@@ -539,6 +600,8 @@ local function montrerFin(r: any)
 			finTitre.TextColor3 = UI.JAUNE
 		end
 	end
+	local debut = if coupe then nil else tonumber(r.debut)
+	montrerDebuts(debut)
 	montrerVisee(r.visee)
 	UI.vider(lignes)
 	table.clear(bulles)
@@ -611,6 +674,15 @@ local function montrerFin(r: any)
 	Etat.resultatOuvert, Etat.menuOuvert = true, true
 	ecranFin.Enabled = true
 	Sons.jouer(if victoire then "partie_fin" else "vide", { groupe = "Interface" })
+	-- (il n'a pas tiré une seule fois : il n'est peut-être plus là, on ne l'emmène pas dans un autre duel)
+	if debut and debut < #Economie.DEBUTS and r.mode == "1V1" and not r.revanche and (tonumber(r.visee and r.visee.tirs) or 0) > 0 then
+		task.spawn(enchainer)
+	else
+		arreterEnchainement()
+		if debut and debut < #Economie.DEBUTS and r.mode == "1V1" and not r.revanche then
+			rejouer:texte("DUEL SUIVANT")
+		end
+	end
 	-- les trophées et les Éclats défilent ; le blason change au passage d'un rang
 	task.spawn(function()
 		local debut = os.clock()
@@ -806,6 +878,7 @@ local function surEtat()
 		Conseils.cacher()
 		local gagnant = lire("Gagnant")
 		local moi = gagnant == monEquipe()
+		Conseils.fin(moi)
 		local texte = `{score(true)} – {score(false)}`
 		if etat == "Fin" then
 			annoncer(if moi then "DUEL GAGNÉ" else "DUEL PERDU", texte, if moi then UI.VERT else UI.ROUGE, 1.8)

@@ -359,8 +359,9 @@ function Bots.apparaitre(bot: Instance, cf: CFrame)
 	local hum = perso:FindFirstChildOfClass("Humanoid") :: Humanoid
 	local racine = perso:FindFirstChild("HumanoidRootPart") :: BasePart
 	hum.DisplayName = Combattants.nom(bot)
-	hum.MaxHealth = Config.PARTIE.VIE_MAX
-	hum.Health = Config.PARTIE.VIE_MAX
+	local vie = if c.debut then c.debut.vie else Config.PARTIE.VIE_MAX
+	hum.MaxHealth = vie
+	hum.Health = vie
 	hum.WalkSpeed = B.VITESSE[1]
 	hum.UseJumpPower = false
 	hum.JumpHeight = Config.MOUVEMENT.HAUTEUR_SAUT
@@ -463,7 +464,7 @@ end
 
 -- `duel` : son duel, son équipe, son niveau et les endroits de son arène (sinon : la grande arène)
 -- debut : contre un joueur qui découvre le jeu (Config.DUEL.DEBUTS) ; pouce : contre un joueur qui vient de perdre plusieurs fois (0 = normal)
-export type Debut = { manches: number, presentation: number, degats: number, reaction: number, pause: number, allure: number }
+export type Debut = { manches: number, presentation: number, degats: number, reaction: number, pause: number, allure: number, vie: number, aide: number }
 export type PourDuel = { id: string, equipe: number, niveau: number, reseau: Nav.Reseau, trophees: number, debut: Debut?, pouce: number? }
 
 function Bots.ajouter(duel: PourDuel?): Instance

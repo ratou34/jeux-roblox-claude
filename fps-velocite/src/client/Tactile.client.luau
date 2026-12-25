@@ -625,12 +625,33 @@ local function majNoms()
 	end
 end
 
+-- Le bouton dont parle le conseil affiché (Conseils.luau) bat doucement
+local PAR_ACTION: { [string]: string } = { tirer = "Tir", saut = "Saut", dash = "Dash", grappin = "Grappin", glisser = "Glisser", auto = "Auto" }
+local eclaire: Bouton? = nil
+local function eclairer(t: number)
+	local action = Etat.boutonConseil
+	local b = if action then parId[PAR_ACTION[action] or ""] else nil
+	if eclaire and eclaire ~= b then
+		eclaire.contour.Color, eclaire.contour.Thickness = UI.BLANC, 2
+		peindre(eclaire)
+	end
+	eclaire = b
+	if b then
+		local force = 0.5 + 0.5 * math.sin(t * 7)
+		b.contour.Color, b.contour.Thickness, b.contour.Transparency = UI.JAUNE, 2 + 4 * force, 0.35 * (1 - force)
+	end
+end
+
 local prochain = 0
 local grappinPret = true
 RunService.RenderStepped:Connect(function()
 	majVisible()
 	local t = os.clock()
-	if not gui.Enabled or edition or t < prochain then
+	if not gui.Enabled or edition then
+		return
+	end
+	eclairer(t)
+	if t < prochain then
 		return
 	end
 	prochain = t + 0.1
@@ -648,7 +669,9 @@ RunService.RenderStepped:Connect(function()
 		grappinPret = pret
 		dessinGrappin:transparence(if pret then 0.05 else 0.65)
 	end
-	grappin.contour.Color = if pret and Etat.cibleGrappin then UI.JAUNE else UI.BLANC
+	if grappin ~= eclaire then
+		grappin.contour.Color = if pret and Etat.cibleGrappin then UI.JAUNE else UI.BLANC
+	end
 	allumer(viser, Etat.vise)
 	allumer(auto, Reglages.valeurs.tirAuto)
 	recharge.contour.Color = if (Etat.munitions[Etat.arme] or 1) <= 0 then UI.ROUGE else UI.BLANC

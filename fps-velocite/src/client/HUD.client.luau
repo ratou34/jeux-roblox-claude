@@ -524,6 +524,7 @@ end
 local aide = UI.panneau({ Size = UDim2.fromOffset(372, 462), Position = UDim2.fromOffset(40, 252), BackgroundTransparency = 0.12, Visible = false }, racine)
 UI.section("Comment jouer", UDim2.fromOffset(20, 16), aide)
 local lignesAide = UI.boite({ Size = UDim2.fromScale(1, 1) }, aide)
+local aideCourte = false -- premiers duels : l'essentiel seulement (H : tout)
 local function ecrireAide()
 	UI.vider(lignesAide)
 	local E = Entrees.touche
@@ -544,6 +545,18 @@ local function ecrireAide()
 	}
 	if Entrees.genre() == "Tactile" then
 		table.insert(lignes, 10, { "AUTO", "l'arme tire toute seule", "tirer" })
+	end
+	if aideCourte then
+		lignes = {
+			{ E("courir"), "courir", "courir" },
+			{ E("tirer"), "tirer", "tirer" },
+			{ E("saut"), "saut, double saut", "saut" },
+			{ E("glisser"), "glisser, plonger", "glisser" },
+			{ E("grappin"), "grappin", "grappin" },
+		}
+		if Entrees.genre() == "Clavier" then
+			table.insert(lignes, { "H", "toutes les touches" })
+		end
 	end
 	-- au doigt, l'aide s'arrête au-dessus de la vie
 	local pas = if Entrees.genre() == "Tactile" then 23 else 30
@@ -589,8 +602,10 @@ camera:GetPropertyChangedSignal("ViewportSize"):Connect(placerSelonEntree)
 joueur:GetAttributeChangedSignal("ArmeImposee"):Connect(placerSelonEntree)
 placerSelonEntree()
 local jetonAide = 0
-local function montrerAide(duree: number?)
+local function montrerAide(duree: number?, courte: boolean?)
 	jetonAide += 1
+	aideCourte = courte == true
+	ecrireAide()
 	local jeton = jetonAide
 	aide.Position = if Entrees.genre() == "Tactile" then blocPlan.Position + UDim2.fromOffset(COTE + 12, 0) else blocPlan.Position + UDim2.fromOffset(0, COTE + 12)
 	aide.Visible = true
@@ -615,7 +630,7 @@ UserInputService.InputBegan:Connect(function(e: InputObject, pris: boolean)
 	if e.KeyCode == Enum.KeyCode.Tab or e.KeyCode == Enum.KeyCode.ButtonSelect then
 		montrerScores(true)
 	elseif e.KeyCode == Enum.KeyCode.H and not pris and gui.Enabled then
-		if aide.Visible then
+		if aide.Visible and not aideCourte then
 			aide.Visible = false
 		else
 			montrerAide(nil)
@@ -874,7 +889,7 @@ RunService.RenderStepped:Connect(function(dt: number)
 			premiereFois = false
 			-- (au doigt, jamais : les boutons sont déjà à l'écran, et la liste en cachait la moitié)
 			if Entrees.genre() ~= "Tactile" then
-				montrerAide(if Etat.duel then 9 else 14)
+				montrerAide(if Etat.duel then 9 else 14, Etat.duel ~= nil and Etat.duel:GetAttribute("Debut") ~= nil)
 			end
 			if Etat.duel then
 				modeAnnonce = "" -- la présentation du duel est dans Duel.client.luau

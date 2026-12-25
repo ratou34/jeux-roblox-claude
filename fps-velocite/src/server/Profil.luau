@@ -139,6 +139,8 @@ local function publier(joueur: Player)
 	joueur:SetAttribute("Niveau", niveau)
 	joueur:SetAttribute("Saison", d.stats.saison)
 	joueur:SetAttribute("SerieDuels", d.stats.serie_duels or 0)
+	local debutant = 1 - (d.stats.elims or 0) / Config.BOTS.DEBUTANT_ELIMS -- 1 : il découvre le jeu ; plus rien ensuite
+	joueur:SetAttribute("Debutant", if debutant > 0 then debutant else nil)
 	joueur:SetAttribute("Trophees", d.stats.trophees or 0)
 	local titre = Titres.porte(pourTitres(d), d.equipe.titre)
 	joueur:SetAttribute("Titre", if titre then titre.id else nil)
@@ -533,6 +535,29 @@ function Profil.recompenserRangs(joueur: Player): { number }
 		Profil.gagner(joueur, cadeau.eclats, `Rang {rang.nom}`, 0)
 	end
 	return liste
+end
+
+-- Les cadeaux des trois premiers duels. (statistique « debuts » : combien il en a eu ; pas encore écrite : un par duel déjà
+-- joué avant que ces cadeaux existent, on ne revient pas dessus.) Renvoie le numéro du cadeau donné.
+function Profil.debuts(joueur: Player): number
+	local d = profils[joueur]
+	return if d then d.stats.debuts or math.min(d.stats.duels or 0, #Economie.DEBUTS) else #Economie.DEBUTS
+end
+function Profil.offrirDebut(joueur: Player): number?
+	local d = profils[joueur]
+	local n = Profil.debuts(joueur) + 1
+	local cadeau = Economie.DEBUTS[n]
+	if not d or not cadeau then
+		return nil
+	end
+	d.stats.debuts = n -- (d'abord : jamais deux fois le même)
+	if cadeau.coffre then
+		d.coffres[cadeau.coffre] = (d.coffres[cadeau.coffre] or 0) + 1
+	end
+	if cadeau.eclats then
+		Profil.gagner(joueur, cadeau.eclats, "Cadeau du premier duel", 0)
+	end
+	return n
 end
 
 -- La Coupe est gagnée : des Éclats, et un coffre pour la première du jour. Renvoie les deux.

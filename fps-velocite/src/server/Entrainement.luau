@@ -555,7 +555,7 @@ function Entrainement.demarrer(replacer: (Player) -> ())
 			if not def or (c and c.id == def.id) or joueur:GetAttribute("Duel") then
 				return
 			end
-			Mesures.etape(joueur, 3)
+			Mesures.choix(joueur, "Entraînement")
 			construire()
 			local portes = portesDe(def.id)
 			local depart = if stand

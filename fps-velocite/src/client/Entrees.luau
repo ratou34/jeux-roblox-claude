@@ -53,11 +53,11 @@ end
 
 -- Le bouton de chaque action, tel que le joueur le voit
 local MANETTE: { [string]: string } = {
-	courir = "Stick gauche", saut = "A", glisser = "B", dash = "X", grappin = "Y",
+	courir = "Stick gauche", regarder = "Stick droit", saut = "A", glisser = "B", dash = "X", grappin = "Y",
 	tirer = "RT", viser = "LT", recharger = "Croix gauche", armes = "LB / RB", scores = "Select", menu = "Start", signaler = "Stick droit (appui)",
 }
 local TACTILE: { [string]: string } = {
-	courir = "Pouce gauche", saut = "SAUT", glisser = "GLISSE", dash = "DASH", grappin = "GRAPPIN",
+	courir = "Pouce gauche", regarder = "Pouce droit", saut = "SAUT", glisser = "GLISSE", dash = "DASH", grappin = "GRAPPIN",
 	tirer = "TIR", viser = "VISER", recharger = "RECHARGE", armes = "ARMES", scores = "SCORES", menu = "MENU", signaler = "MONTRER", auto = "AUTO",
 }
 -- Au doigt, les boutons montrent une icône : la même, pour l'écrire à côté de leur nom
@@ -78,6 +78,8 @@ function Entrees.touche(action: string): string
 	local T = UI.touche
 	if action == "courir" then
 		return T(K.W) .. T(K.A) .. T(K.S) .. T(K.D)
+	elseif action == "regarder" then
+		return "Souris"
 	elseif action == "saut" then
 		return "Espace"
 	elseif action == "glisser" then

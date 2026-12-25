@@ -50,6 +50,8 @@ type Duel = {
 	placement: { [Instance]: CFrame }, -- où chacun apparaît pour cette manche
 	niveauBots: number,
 	debut: Bots.Debut?, -- un nouveau joueur contre un bot : un duel plus court et plus facile
+	marche: number?, -- … et sa marche dans l'escalier (Config.DUEL.DEBUTS)
+	bouge: boolean?, -- … a-t-il fait plus de quelques pas ? (Mesures)
 	pouce: number, -- contre des bots, après plusieurs défaites de suite : de combien de crans ils baissent (0 = normal)
 	contreBots: { boolean }, -- pour chaque équipe : ses adversaires sont-ils tous des bots ?
 	fige: boolean,
@@ -179,6 +181,25 @@ local function ancrer(d: Duel, oui: boolean)
 				end)
 			end
 		end
+	end
+end
+
+-- Sa marche dans l'escalier des premiers duels (Config.DUEL.DEBUTS), ou nil s'il a déjà l'habitude.
+-- (statistique « marche » ; pas encore écrite : un nouveau, ou quelqu'un d'avant l'escalier qui avait fini ses trois premiers duels)
+local function marcheDe(joueur: Player): number?
+	local p = Profil.donnees(joueur)
+	if not p then
+		return nil
+	end
+	local duels = p.stats.duels or 0
+	local marche = p.stats.marche or (if duels < 3 then duels + 1 else math.huge)
+	return if D.DEBUTS[marche] and duels < D.DEBUT_DUELS then marche else nil
+end
+
+-- Ce duel de débutant est fini : on monte ou on descend d'une marche
+local function changerMarche(d: Duel, joueur: Player, victoire: boolean)
+	if d.marche then
+		Profil.fixer(joueur, "marche", math.max(1, d.marche + (if victoire then 1 else -1)))
 	end
 end
 
@@ -320,6 +341,19 @@ local function attendre(d: Duel, duree: number)
 end
 
 -- Joue une manche ; renvoie l'équipe qui la gagne (nil : égalité, on la rejoue)
+-- La place d'un joueur au sol, sans la hauteur
+local function ouEst(j: Player): Vector3?
+	local racine = j.Character and j.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	return if racine then racine.Position * Vector3.new(1, 0, 1) else nil
+end
+
+local function mesurerPremier(d: Duel, joueur: Player)
+	if d.debut then
+		local v = Combat.visee(joueur)
+		Mesures.premierDuel(joueur, d.bouge == true, v.tirs > 0, v.touches > 0)
+	end
+end
+
 local function jouerManche(d: Duel, compte: number): number?
 	completer(d)
 	if d.debut then
@@ -364,6 +398,8 @@ local function jouerManche(d: Duel, compte: number): number?
 	end
 	local fin = os.clock() + d.mode.duree
 	local debut = os.clock()
+	local seul = if d.debut then humains(d)[1] else nil
+	local depart = if seul then ouEst(seul) else nil
 	local avant = debut
 	local gagnant: number? = nil
 	while true do
@@ -374,6 +410,10 @@ local function jouerManche(d: Duel, compte: number): number?
 		gagnant = abandon(d)
 		if gagnant then
 			break
+		end
+		if seul and depart and not d.bouge then
+			local ou = ouEst(seul)
+			d.bouge = ou ~= nil and (ou - depart).Magnitude > 6
 		end
 		if t > fin then
 			-- ☠️ mort subite : la vie de tout le monde fond, de plus en plus vite
@@ -601,7 +641,10 @@ local function resultat(d: Duel, gagnant: number, parAbandon: boolean)
 		end
 		local victoire = m.equipe == gagnant
 		recompenser(d, m, if victoire then Economie.GAINS.DUEL_VICTOIRE else Economie.GAINS.DUEL_DEFAITE, if victoire then "Duel gagné !" else "Duel terminé")
+		changerMarche(d, joueur, victoire)
+		local cadeauDebut = Profil.offrirDebut(joueur)
 		Profil.compter(joueur, "duels")
+		mesurerPremier(d, joueur)
 		Mesures.duelFini(joueur, d.mode.id, victoire)
 		local stats = (Profil.donnees(joueur) or { stats = {} } :: any).stats
 		local serieAvant: number = stats.serie_duels or 0
@@ -650,6 +693,7 @@ local function resultat(d: Duel, gagnant: number, parAbandon: boolean)
 			rangs = nouveauxRangs,
 			coupe = coupe,
 			folie = folie,
+			debut = cadeauDebut, -- ses trois premiers duels : le cadeau qu'il vient de recevoir (Economie.DEBUTS)
 		})
 	end
 end
@@ -734,12 +778,6 @@ local function choisirCarte(voeux: { string }): string
 	return parmi[math.random(#parmi)]
 end
 
--- Ses tout premiers duels (Config.DUEL.DEBUTS), ou nil s'il a déjà l'habitude
-local function debutDe(joueur: Player): Bots.Debut?
-	local p = Profil.donnees(joueur)
-	return if p then D.DEBUTS[(p.stats.duels or 0) + 1] else nil
-end
-
 -- Lance un duel entre deux équipes de joueurs (complétées par des bots). `choix` : l'arme imposée à tous, ou "Surprise".
 function Duels.lancer(modeId: string, equipes: { { Player } }, voeux: { string }, choix: string?, coupe: number?): boolean
 	local folie = if modeId == "Folie" then Folies.duJour(os.time()) else nil
@@ -764,7 +802,8 @@ function Duels.lancer(modeId: string, equipes: { { Player } }, voeux: { string }
 		end
 	end
 	-- un nouveau joueur, contre un bot (en 2V2, il a un coéquipier : comme d'habitude)
-	local debut: Bots.Debut? = if modeId == "1V1" and not coupe and #(equipes[2] or {}) == 0 and #equipes[1] == 1 then debutDe(equipes[1][1]) else nil
+	local marche = if modeId == "1V1" and not coupe and #(equipes[2] or {}) == 0 and #equipes[1] == 1 then marcheDe(equipes[1][1]) else nil
+	local debut: Bots.Debut? = if marche then D.DEBUTS[marche] else nil
 	local manches = if coupe then Modes.COUPE.MANCHES elseif debut then debut.manches else mode.manches
 	compteur += 1
 	local id = `Duel_{compteur}`
@@ -777,6 +816,8 @@ function Duels.lancer(modeId: string, equipes: { { Player } }, voeux: { string }
 	config:SetAttribute("NomCarte", infos.nom)
 	config:SetAttribute("Manches", manches)
 	config:SetAttribute("Coupe", coupe)
+	config:SetAttribute("Debut", marche) -- (l'écran aide un débutant : Boussole, Conseils)
+	config:SetAttribute("Aide", if debut then debut.aide else nil)
 	config:SetAttribute("Arme", arme)
 	config:SetAttribute("Surprise", surprise)
 	config:SetAttribute("FolieJour", if folie then folie.id else nil)
@@ -814,7 +855,7 @@ function Duels.lancer(modeId: string, equipes: { { Player } }, voeux: { string }
 		membres = {}, partis = {}, score = { 0, 0 }, manche = 1, placement = {},
 		-- les bots s'adaptent au classement des joueurs
 		niveauBots = math.clamp(0.12 + niveau / math.max(1, nb) / 1300 + (if coupe then Modes.COUPE.TOURS[coupe].niveau else 0), 0.1, 1),
-		debut = debut, pouce = pouce,
+		debut = debut, marche = marche, pouce = pouce,
 		contreBots = { #(equipes[2] or {}) == 0, #(equipes[1] or {}) == 0 },
 		fige = true, manches = manches, coupe = coupe, folie = folie, folies = {},
 	}
@@ -985,7 +1026,7 @@ local function chercher(joueur: Player, modeId: any, carte: any?, arme: any?)
 	annulerRevanche(joueur, `{joueur.DisplayName} cherche un autre adversaire.`)
 	local voeu = if typeof(carte) == "string" and ArenesDuel.liste[carte] then carte else nil
 	-- Un nouveau joueur : tout de suite, contre un bot facile. Attendre, ou tomber sur un inconnu très fort, le ferait fuir.
-	if modeId == "1V1" and debutDe(joueur) then
+	if modeId == "1V1" and marcheDe(joueur) then
 		annuler(joueur)
 		local premier = (Profil.donnees(joueur) :: any).stats.duels or 0
 		if Duels.lancer("1V1", { { joueur }, {} }, if voeu then { voeu } elseif premier == 0 then D.ARENES_PREMIER else {}, uneArme(arme)) then
@@ -1083,7 +1124,10 @@ local function abandonner(joueur: Player)
 	if not d.mode.amical then
 		Profil.fixer(joueur, "serie_duels", 0)
 	end
+	changerMarche(d, joueur, false)
+	Profil.fixer(joueur, "debuts", Profil.debuts(joueur)) -- (le cadeau de ce duel-là l'attend encore)
 	Profil.compter(joueur, "duels")
+	mesurerPremier(d, joueur)
 	Mesures.abandon(joueur)
 end
 
@@ -1121,7 +1165,7 @@ function Duels.demarrer(p: Partie)
 
 	Remotes.Duel.OnServerEvent:Connect(function(joueur: Player, quoi: any, a: any, b: any, c: any, e: any)
 		if quoi == "chercher" or quoi == "premier" or quoi == "coupe" or quoi == "defier" then
-			Mesures.etape(joueur, 3)
+			Mesures.choix(joueur, if quoi == "coupe" then "Coupe" elseif quoi == "defier" then "Défi" elseif quoi == "chercher" and Modes.duel[a] then a else "1V1")
 		end
 		if quoi == "chercher" then
 			chercher(joueur, a, b, c)

@@ -284,4 +284,25 @@ return {
 
 	-- Son
 	["Chargement des sons…"] = "Loading sounds…", ["Sons chargés."] = "Sounds loaded.",
+
+	-- Premiers duels
+	["Avance : la flèche te montre où est ton adversaire."] = "Move: the arrow shows where your opponent is.",
+	["Fais glisser ton pouce à droite de l'écran pour regarder autour de toi."] = "Slide your thumb on the right side of the screen to look around.",
+	["Fais glisser ton pouce à gauche de l'écran pour courir."] = "Slide your thumb on the left side of the screen to run.",
+	["Suis la flèche, mets ton adversaire dans le viseur et tire."] = "Follow the arrow, put your opponent in your sights and fire.",
+	["Mets ton adversaire au centre de l'écran et garde le bouton TIR appuyé."] = "Put your opponent at the center of the screen and hold the FIRE button.",
+	["Garde ton adversaire au centre de l'écran : l'arme tire toute seule."] = "Keep your opponent at the center of the screen: the weapon fires by itself.",
+	["Pouce droit"] = "Right thumb",
+	["Stick droit"] = "Right stick",
+	["Souris"] = "Mouse",
+	["toutes les touches"] = "all controls",
+	["Ton tir"] = "Your fire mode",
+	["À LA MAIN"] = "MANUAL",
+	["AUTOMATIQUE"] = "AUTOMATIC",
+	["Tu appuies sur TIR"] = "You press FIRE",
+	["Vise, l'arme tire toute seule"] = "Aim, the weapon fires itself",
+	["DUEL SUIVANT"] = "NEXT DUEL",
+	["DUEL SUIVANT  {1}"] = "NEXT DUEL  {1}",
+	["Duel {1}"] = "Duel {1}",
+	["Cadeau du premier duel"] = "First duel gift",
 } :: { [string]: string }

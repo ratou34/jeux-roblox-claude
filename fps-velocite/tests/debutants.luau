@@ -1,0 +1,161 @@
+-- 🧭 Les premiers duels d'un nouveau joueur : la flèche vers l'adversaire, l'escalier de difficulté, l'aide à la visée, les cadeaux, le duel suivant.
+--   [TACTILE=1 ECRAN=667x375] lune run tests/debutants.luau build/Hookshot.rbxlx [fichier.json des écrans]
+local process = require("@lune/process")
+local Faux = require("./faux_roblox")
+local roblox = require("@lune/roblox")
+local V, CF = roblox.Vector3, roblox.CFrame
+local rate = 0
+local function verifier(ok, quoi) print((if ok then "  ✅ " else "  ❌ ") .. quoi) if not ok then rate += 1 end end
+local function erreurs(F) for i, e in F.erreurs do if type(i) == "number" then print("  💥 " .. e) rate += 1 end end end
+
+local function lancer(stats)
+	local F = Faux.creer(process.args[1])
+	F.magasin, F.studio = {}, false
+	F.demarrerServeur() F.connecter() F.avancer(3)
+	local J, RS = F.joueur, F.service("ReplicatedStorage")
+	local serveur = F.service("ServerScriptService").Serveur
+	local P = F.requerirServeur(serveur.Profil)
+	for k, v in stats or {} do P.donnees(J).stats[k] = v end
+	P.envoyer(J) F.avancer(0.5)
+	local x = { F = F, J = J, RS = RS, P = P, Combat = F.requerirServeur(serveur.Combat), Combattants = F.requerirServeur(RS.Shared.Combattants), stats = function() return P.donnees(J).stats end }
+	function x.config() local id = J:GetAttribute("Duel") return id and RS.Duels:FindFirstChild(id) end
+	function x.bot() local id = J:GetAttribute("Duel") for _, b in x.Combattants.bots() do if b:GetAttribute("Duel") == id then return b end end return nil end
+	function x.attendre(f, duree) local t = F.horloge while not f() and F.horloge - t < duree do F.avancer(0.1) end return f() end
+	function x.duel() F.dire(J, RS.Remotes.Duel, "chercher", "1V1", "Sas") return x.attendre(function() return x.config() ~= nil end, 20) end
+	-- joue toutes les manches ; `gagne` : c'est le joueur qui les gagne
+	function x.finir(gagne)
+		local c = x.config()
+		while c.Parent and c:GetAttribute("Etat") ~= "Fin" do
+			if not x.attendre(function() return c:GetAttribute("Etat") == "EnCours" end, 30) then break end
+			F.avancer(0.3)
+			if gagne then x.Combat.infliger(x.bot(), 500, J, "Pulsar") else J.Character.Humanoid.Health = 0 end
+			x.attendre(function() return c:GetAttribute("Etat") ~= "EnCours" end, 5)
+		end
+		F.avancer(0.5)
+	end
+	return x
+end
+
+print("La flèche")
+do
+	local x = lancer() local F, J = x.F, x.J
+	local photo, ecrire = require("./photo")(F, process.args[2])
+	x.duel()
+	local c = x.config()
+	verifier(c:GetAttribute("Debut") == 1 and c:GetAttribute("Aide") == 2, "tout premier duel : première marche, visée très aidée")
+	verifier(not J.PlayerGui.Boussole.Enabled, "rien pendant le compte à rebours")
+	x.attendre(function() return c:GetAttribute("Etat") == "EnCours" end, 15)
+	local bot = x.Combattants.personnage(x.bot())
+	verifier(bot.Humanoid.MaxHealth == 65, "un bot à 65 points de vie")
+	x.bot():SetAttribute("Force", 0)
+	local ecran = J.PlayerGui.Boussole.Racine
+	local fleche, losange
+	for _, o in ecran:GetChildren() do if o:IsA("Frame") then if o:FindFirstChildOfClass("Frame") then fleche = o else losange = o end end end
+	-- le bot est posé où on veut autour du joueur
+	local function essayer(devant, droite, duree)
+		local r = J.Character.HumanoidRootPart
+		local t = F.horloge
+		while F.horloge - t < duree do
+			bot:PivotTo(CF.new(r.Position + V.new(droite, 0, -devant)))
+			F.regard = CF.new()
+			F.avancer(0.05, 1 / 60)
+		end
+	end
+	essayer(-30, 0, 1.2) photo("fleche")
+	verifier(J.PlayerGui.Boussole.Enabled and fleche.Visible and not losange.Visible, "derrière lui : la flèche")
+	verifier(math.abs(math.abs(fleche.Rotation) - 180) < 25, string.format("elle montre l'arrière (%.0f°)", fleche.Rotation))
+	essayer(0, 30, 1.2)
+	verifier(fleche.Visible and math.abs(fleche.Rotation - 90) < 25, string.format("à droite : elle montre la droite (%.0f°)", fleche.Rotation))
+	essayer(0, -30, 1.2)
+	verifier(fleche.Visible and math.abs((fleche.Rotation + 90 + 180) % 360 - 180) < 25, string.format("à gauche : elle montre la gauche (%.0f°)", fleche.Rotation))
+	-- devant lui : rien s'il le voit, un losange s'il y a un mur entre eux (on essaie plusieurs places)
+	local vus, caches, justes = 0, 0, true
+	for _, d in { 4, 7, 12, 20, 30, 45, 60, 80 } do
+		essayer(d, d * 0.15, 1.2)
+		local oeil = J.Character.Head.Position
+		local mur = F.murs(oeil, bot.HumanoidRootPart.Position - oeil) and F.murs(oeil, bot.HumanoidRootPart.Position + V.new(0, 1.8, 0) - oeil)
+		if mur then caches += 1 justes = justes and J.PlayerGui.Boussole.Enabled and losange.Visible and not fleche.Visible photo("losange") else vus += 1 justes = justes and not J.PlayerGui.Boussole.Enabled end
+	end
+	verifier(justes and vus > 0 and caches > 0, `devant lui : rien quand il le voit ({vus} fois), un losange derrière un mur ({caches} fois)`)
+	F.regard = nil
+	ecrire()
+	erreurs(F)
+end
+do
+	local x = lancer({ duels = 30, marche = 7 }) x.duel()
+	verifier(x.config():GetAttribute("Debut") == nil and x.config():GetAttribute("Aide") == nil and x.config():GetAttribute("Manches") == 5, "un habitué : duel normal, sans aide")
+	x.attendre(function() return x.config():GetAttribute("Etat") == "EnCours" end, 15) x.F.avancer(3)
+	verifier(not x.J.PlayerGui.Boussole.Enabled, "et jamais de flèche") erreurs(x.F)
+end
+
+print("L'escalier et les cadeaux")
+do
+	local x = lancer() local F, J, stats = x.F, x.J, x.stats
+	local eclats, arene, forge = x.P.donnees(J).eclats, x.P.donnees(J).coffres.Arene or 0, x.P.donnees(J).coffres.Forge or 0
+	local photo, ecrire = require("./photo")(F, process.args[2] and process.args[2]:gsub("%.json", "2.json"))
+	x.duel() x.finir(true)
+	verifier(stats().marche == 2 and stats().debuts == 1, `gagné : marche {stats().marche}, cadeau n°{stats().debuts}`)
+	verifier(x.P.donnees(J).eclats >= eclats + 200, `+200 Éclats ({eclats} → {x.P.donnees(J).eclats})`)
+	x.attendre(function() return J.PlayerGui.ResultatDuel.Enabled end, 15) F.avancer(1) photo("fin1")
+	local t = table.concat(F.textes(), "|")
+	verifier(t:find("Duel 1", 1, true) and t:find("Coffre d'arène", 1, true) and t:find("Coffre de la forge", 1, true), "l'écran de fin montre les trois cadeaux")
+	verifier(t:find("DUEL SUIVANT", 1, true) and not t:find("DUEL SUIVANT  ", 1, true), "il n'a pas tiré : le duel suivant ne part pas tout seul")
+	F.avancer(14) verifier(J:GetAttribute("Duel") == nil, "… et 14 s après, il est toujours là")
+	F.cliquer("MENU") F.avancer(1)
+	x.duel()
+	verifier(x.config():GetAttribute("Debut") == 2, "deuxième duel : une marche plus haut")
+	x.finir(false)
+	verifier(stats().marche == 1 and stats().debuts == 2 and (x.P.donnees(J).coffres.Arene or 0) == arene + 1, "perdu : une marche de moins, et le coffre d'arène quand même")
+	x.attendre(function() return J.PlayerGui.ResultatDuel.Enabled end, 15) F.avancer(8) F.cliquer("MENU") F.avancer(1)
+	x.duel()
+	verifier(x.config():GetAttribute("Debut") == 1 and x.config():GetAttribute("Manches") == 2, "troisième duel : on redescend, premier à 2")
+	-- cette fois il tire
+	x.attendre(function() return x.config():GetAttribute("Etat") == "EnCours" end, 15)
+	x.finir(true)
+	verifier(stats().debuts == 3 and (x.P.donnees(J).coffres.Forge or 0) == forge + 1, "troisième cadeau : le coffre de la forge")
+	x.attendre(function() return J.PlayerGui.ResultatDuel.Enabled end, 15) F.avancer(1) photo("fin3") ecrire()
+	F.avancer(8) F.cliquer("MENU") F.avancer(1)
+	local avant = table.clone(x.P.donnees(J).coffres)
+	x.duel() verifier(x.config():GetAttribute("Debut") == 2, "quatrième duel : toujours dans l'escalier")
+	x.finir(true)
+	verifier(stats().debuts == 3 and x.P.donnees(J).coffres.Forge == avant.Forge and x.P.donnees(J).coffres.Arene == avant.Arene, "plus de cadeau de début ensuite")
+	erreurs(F)
+end
+do
+	local x = lancer({ marche = 6, duels = 8 }) x.duel()
+	verifier(x.config():GetAttribute("Debut") == 6 and x.config():GetAttribute("Aide") == 1, "dernière marche") x.finir(true)
+	verifier(x.stats().marche == 7, "gagnée : il est sorti de l'escalier") x.F.avancer(8) x.F.cliquer("MENU") x.F.avancer(1)
+	x.duel() verifier(x.config():GetAttribute("Debut") == nil and x.config():GetAttribute("Manches") == 5, "le duel d'après est normal") erreurs(x.F)
+end
+do
+	local x = lancer({ duels = 20, marche = 2 }) x.duel()
+	verifier(x.config():GetAttribute("Debut") == nil, "après 20 duels, on arrête l'escalier de toute façon") erreurs(x.F)
+	x = lancer({ duels = 40 }) x.duel()
+	verifier(x.config():GetAttribute("Debut") == nil, "sauvegarde d'avant : un joueur de 40 duels n'y entre pas") x.finir(true)
+	verifier(x.stats().debuts == nil, "et ne reçoit pas les cadeaux de début") erreurs(x.F)
+end
+
+print("Le duel suivant, et partir au milieu")
+do
+	local x = lancer() local F, J = x.F, x.J
+	x.duel() x.attendre(function() return x.config():GetAttribute("Etat") == "EnCours" end, 15) F.avancer(0.5)
+	local v = x.Combat.visee(J) v.tirs, v.touches = 12, 4
+	x.finir(true) v = x.Combat.visee(J)
+	x.attendre(function() return J.PlayerGui.ResultatDuel.Enabled end, 15) F.avancer(1)
+	verifier(table.concat(F.textes(), "|"):find("DUEL SUIVANT", 1, true) ~= nil, "il a joué : « DUEL SUIVANT » avec un compte à rebours")
+	local id = J:GetAttribute("Duel")
+	verifier(x.attendre(function() local n = J:GetAttribute("Duel") return n ~= nil and n ~= id end, 25), "le duel suivant part tout seul")
+	F.dire(J, x.RS.Remotes.Duel, "quitter") F.avancer(1)
+	verifier(x.stats().duels == 2 and x.stats().debuts == 1 and x.stats().marche == 1, `il quitte : une marche de moins, le cadeau l'attend encore (duels {x.stats().duels}, cadeaux {x.stats().debuts}, marche {x.stats().marche})`)
+	erreurs(F)
+end
+
+print("La grande arène")
+do
+	local x = lancer()
+	verifier(x.J:GetAttribute("Debutant") == 1, "tout nouveau : ménagé")
+	x.stats().elims = 20 x.P.envoyer(x.J) verifier(math.abs(x.J:GetAttribute("Debutant") - 0.2) < 0.01, "20 éliminations : presque plus")
+	x.stats().elims = 25 x.P.envoyer(x.J) verifier(x.J:GetAttribute("Debutant") == nil, "25 : comme tout le monde") erreurs(x.F)
+end
+print(if rate == 0 then "OK" else `{rate} problèmes`)
+process.exit(if rate == 0 then 0 else 1)

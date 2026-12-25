@@ -361,6 +361,13 @@ end
 -- Gains, niveaux, cadeau et défis du jour
 --------------------------------------------------------------------------------
 
+-- Les cadeaux des trois premiers duels finis (gagnés ou perdus) : une seule fois par joueur, une bonne raison de rejouer
+Economie.DEBUTS = {
+	{ eclats = 200 },
+	{ coffre = "Arene" },
+	{ coffre = "Forge" },
+} :: { { eclats: number?, coffre: string? } }
+
 Economie.GAINS = {
 	ELIMINATION = 20,
 	TETE = 8, -- en plus, pour une élimination d'un tir dans la tête

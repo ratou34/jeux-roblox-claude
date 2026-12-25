@@ -138,6 +138,7 @@ passer.Activated:Connect(function()
 end)
 
 local ASTUCES = {
+	L("Trouve ton adversaire, vise, tire : le premier qui gagne assez de manches gagne le duel.", "Find your opponent, aim, shoot: the first to win enough rounds wins the duel.", "Encuentra a tu rival, apunta y dispara: gana el duelo quien gane antes las rondas necesarias.", "Encontre seu adversário, mire e atire: quem vencer rodadas suficientes primeiro ganha o duelo."),
 	L("Le grappin n'a pas de recharge tant que tu ne touches pas le sol.", "The grapple has no cooldown as long as you don't touch the ground.", "El gancho no tiene recarga mientras no toques el suelo.", "O gancho não tem recarga enquanto você não toca o chão."),
 	L("Vise en l'air avec le clic droit : tu planes un instant.", "Aim in the air with right click: you glide for a moment.", "Apunta en el aire con el clic derecho: planeas un instante.", "Mire no ar com o botão direito: você plana por um instante."),
 	L("Glisse avant de sauter : tu gardes toute ta vitesse.", "Slide before you jump: you keep all your speed.", "Deslízate antes de saltar: conservas toda tu velocidad.", "Deslize antes de pular: você mantém toda a velocidade."),
@@ -146,7 +147,7 @@ local ASTUCES = {
 	L("Le centre d'entraînement a des parcours chronométrés avec des médailles.", "The training center has timed courses with medals.", "El centro de entrenamiento tiene circuitos cronometrados con medallas.", "O centro de treino tem percursos cronometrados com medalhas."),
 }
 if mobile then
-	ASTUCES[2] = L("Vise en l'air : tu planes un instant.", "Aim in the air: you glide for a moment.", "Apunta en el aire: planeas un instante.", "Mire no ar: você plana por um instante.")
+	ASTUCES[3] = L("Vise en l'air : tu planes un instant.", "Aim in the air: you glide for a moment.", "Apunta en el aire: planeas un instante.", "Mire no ar: você plana por um instante.")
 end
 
 local affiche = 0

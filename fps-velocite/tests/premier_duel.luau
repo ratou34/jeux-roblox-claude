@@ -46,7 +46,15 @@ end
 do -- 2. il clique JOUER : aucune attente
 	local F = lancer() charge(F)
 	local ecran = F.joueur.PlayerGui.PremierDuel
-	for _, b in F.boutons() do if b:IsDescendantOf(ecran) then F.appuyer(b) break end end -- (le premier bouton : JOUER)
+	if process.env.TACTILE == "1" then -- au doigt, il choisit d'abord son tir : à la main au départ
+		local Reglages = F.requerirClient(F.client.Reglages)
+		verifier(not Reglages.valeurs.tirAuto, "au départ : tir à la main")
+		F.avancer(4) F.appuyer(ecran:FindFirstChild("Tir2", true)) F.avancer(4)
+		verifier(Reglages.valeurs.tirAuto and carte(F), "AUTOMATIQUE : allumé, et le compte à rebours repart de zéro")
+		F.appuyer(ecran:FindFirstChild("Tir1", true)) F.avancer(0.2)
+		verifier(not Reglages.valeurs.tirAuto, "À LA MAIN : éteint")
+	end
+	for _, b in F.boutons() do if b:IsDescendantOf(ecran) and not b.Name:match("^Tir%d") then F.appuyer(b) break end end -- (le premier bouton : JOUER)
 	local ok, t = dansUnDuel(F, 5)
 	verifier(ok and t < 1, string.format("JOUER : le duel commence tout de suite (%.1f s)", t)) erreurs(F)
 end

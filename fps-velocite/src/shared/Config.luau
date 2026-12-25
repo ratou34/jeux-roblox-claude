@@ -150,15 +150,21 @@ Config.DUEL = {
 	ATTENTE_MONDE = 10, -- la même chose quand le jeu cherche sur tous les serveurs (voir server/Rencontres.luau)
 	MORT_SUBITE = { 3, 9 }, -- vie perdue par seconde quand la manche dure trop : au début, puis 10 s après
 	FORCE_BOTS = { 0.5, 0.85 }, -- dégâts des bots par rapport à un joueur (débutant, expert)
-	-- LES PREMIERS DUELS 1V1 d'un nouveau joueur : courts, et toujours contre un bot vraiment facile, sans attendre personne.
-	-- (le 25 décembre 2026, 20 nouveaux joueurs sur 26 partaient pendant leur premier duel : le bot éliminait souvent en moins de 25 s quelqu'un d'immobile)
+	-- LES PREMIERS DUELS 1V1 d'un nouveau joueur : courts, contre un bot facile, sans attendre personne. C'est un escalier : une marche de plus
+	-- à chaque duel gagné, une de moins à chaque duel perdu. En haut de la dernière marche (ou après DEBUT_DUELS duels), les duels normaux commencent.
+	-- (le 25 décembre 2026, 20 nouveaux joueurs sur 26 partaient pendant leur premier duel ; réglé avec de faux débutants, voir SESSION_AUTONOME.md)
 	-- manches : à gagner ; presentation : secondes avant de se battre (dont les 3 du compte à rebours) ; degats : par rapport à un joueur ;
-	-- reaction : secondes de plus avant qu'il tire ; pause : multiplie ses pauses entre deux rafales ; allure : sa vitesse
+	-- reaction : secondes de plus avant qu'il tire ; pause : multiplie ses pauses entre deux rafales ; allure : sa vitesse ; vie : la sienne ;
+	-- aide : multiplie l'aide à la visée du joueur (une balle qui passe tout près touche)
 	DEBUTS = {
-		{ manches = 2, presentation = 5.2, degats = 0.16, reaction = 1.4, pause = 2.4, allure = 0.6 },
-		{ manches = 3, presentation = 5.5, degats = 0.22, reaction = 0.9, pause = 1.8, allure = 0.75 },
-		{ manches = 3, presentation = 5.5, degats = 0.3, reaction = 0.4, pause = 1.3, allure = 0.9 },
+		{ manches = 2, presentation = 5.2, degats = 0.16, reaction = 1.4, pause = 2.4, allure = 0.6, vie = 65, aide = 2 },
+		{ manches = 3, presentation = 5.5, degats = 0.19, reaction = 1.15, pause = 2.1, allure = 0.68, vie = 72, aide = 1.8 },
+		{ manches = 3, presentation = 5.5, degats = 0.23, reaction = 0.9, pause = 1.8, allure = 0.75, vie = 80, aide = 1.6 },
+		{ manches = 3, presentation = 5.5, degats = 0.28, reaction = 0.65, pause = 1.55, allure = 0.82, vie = 88, aide = 1.4 },
+		{ manches = 3, presentation = 5.5, degats = 0.34, reaction = 0.4, pause = 1.3, allure = 0.9, vie = 95, aide = 1.2 },
+		{ manches = 3, presentation = 5.5, degats = 0.42, reaction = 0.2, pause = 1.1, allure = 1, vie = 100, aide = 1 },
 	},
+	DEBUT_DUELS = 20,
 	DEBUT_RETARD = 0.6, -- multiplie ses dégâts pour chaque manche de retard du nouveau joueur
 	ARENES_PREMIER = { "Ruelle", "Terrasse", "Sanctuaire" }, -- le tout premier duel : une arène simple à comprendre
 	-- défaites de suite contre des bots : à partir de la 2e, ceux d'en face baissent un peu à chaque fois (4 au plus)
@@ -172,6 +178,8 @@ Config.CARTE_DEPART = "Toits" -- Neon, Toits, Forge, Orbite, Temple ou Glacier ;
 Config.BOTS = {
 	COMBATTANTS_MIN = 10, -- des bots complètent la partie jusqu'à ce nombre (0 = jamais de bots)
 	DEGATS = 0.55, -- leurs dégâts, par rapport à ceux d'un joueur
+	DEBUTANT_ELIMS = 25, -- grande arène : un nouveau joueur est ménagé, de moins en moins, jusqu'à ce nombre d'éliminations
+	MENAGE_DEBUTANT = 0.6, -- … au tout début, leurs dégâts baissent d'autant
 	REACTION = { 0.35, 0.75 }, -- secondes avant de tirer sur quelqu'un qu'ils découvrent
 	PRECISION = { 2.0, 5.2 }, -- degrés d'erreur (le meilleur bot, le moins bon)
 	VITESSE = { 25, 30 }, -- leur course, sans élan (le moins bon, le meilleur ; un joueur : 31)

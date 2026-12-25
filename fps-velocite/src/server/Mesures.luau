@@ -50,6 +50,25 @@ local function noter(joueur: Player, nom: string, valeur: number)
 	end
 end
 
+-- Son tout premier choix : un duel (et lequel), la grande arène, l'entraînement ? (l'étape 3 de l'entonnoir les mélange)
+local choisi: { [Player]: boolean } = {}
+function Mesures.choix(joueur: Player, quoi: string)
+	Mesures.etape(joueur, 3)
+	if avancement[joueur] and not choisi[joueur] then
+		choisi[joueur] = true
+		noter(joueur, `Premier choix : {quoi}`, 1)
+	end
+end
+
+-- Pendant son tout premier duel : a-t-il bougé, tiré, touché ? (0 ou 1 ; sépare ceux qui ne sont pas là de ceux pour qui c'est trop dur)
+function Mesures.premierDuel(joueur: Player, bouge: boolean, tire: boolean, touche: boolean)
+	if (duels[joueur] or 0) == 0 then
+		noter(joueur, "Premier duel : bouge", if bouge then 1 else 0)
+		noter(joueur, "Premier duel : tire", if tire then 1 else 0)
+		noter(joueur, "Premier duel : touche", if touche then 1 else 0)
+	end
+end
+
 -- Son écran de chargement est parti : il voit vraiment le menu
 function Mesures.charge(joueur: Player)
 	local debut = arrive[joueur]
@@ -97,7 +116,7 @@ Players.PlayerRemoving:Connect(function(joueur: Player)
 		noter(joueur, "Part pendant le chargement", math.floor(os.clock() - debut + 0.5))
 	end
 	Mesures.abandon(joueur)
-	avancement[joueur], duels[joueur], arrive[joueur], manches[joueur] = nil, nil, nil, nil
+	avancement[joueur], duels[joueur], arrive[joueur], manches[joueur], choisi[joueur] = nil, nil, nil, nil, nil
 end)
 
 return Mesures

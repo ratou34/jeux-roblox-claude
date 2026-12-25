@@ -706,7 +706,7 @@ function Partie.demarrer()
 		if enJeu[joueur] then
 			return
 		end
-		Mesures.etape(joueur, 3)
+		Mesures.choix(joueur, "Grande arène")
 		enJeu[joueur] = true
 		if not joueur.Character then
 			chargerPersonnage(joueur)

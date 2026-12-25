@@ -39,16 +39,40 @@ local function partie(dejaJoues, photos)
 	return F, manche, Conseils, ecrire
 end
 
-local F, manche, Conseils, ecrire = partie(0, process.args[2])
-local a, apres = manche(1, function(_, photo) photo("conseil") end)
-verifier(a:find("ton grappin", 1, true) ~= nil, `manche 1 : « {a} »`)
-verifier(apres == "", "il disparaît à la fin de la manche")
 local doigt = process.env.TACTILE == "1"
-local b = manche(2, function(_, photo) photo("conseil2") Conseils.fait(if doigt then "auto" else "glisse") F.avancer(0.3) photo("reussi") verifier(table.concat(F.textes(), "|"):find("Bien joué", 1, true) ~= nil, "il le fait : « Bien joué ! »") F.avancer(1.5) end, true)
-verifier(b:find(if doigt then "AUTO" else "Cours puis glisse", 1, true) ~= nil, `manche 2 : un autre conseil (« {b} »)`)
-Conseils.fait("glisse")
-local d = manche(3)
-verifier(d:find("deuxième fois", 1, true) ~= nil, `manche 3 : la glissade est déjà faite, on ne la montre pas (« {d} »)`)
+-- le tout premier duel : l'essentiel d'abord
+local F, manche, Conseils, ecrire = partie(0, process.args[2])
+local function vu(texte) return table.concat(F.textes(), "|"):find(texte, 1, true) ~= nil end
+local premier, apres = manche(1, function(lire, photo)
+	photo("conseil")
+	if doigt then
+		verifier(F.requerirClient(F.client.Etat).boutonConseil == "courir", "il parle du pouce gauche")
+		Conseils.fait("bouger") F.avancer(1.5)
+		verifier(lire():find("regarder autour", 1, true) ~= nil, `ensuite : « {lire()} »`) photo("regarder")
+		Conseils.fait("regarder") F.avancer(1.5)
+	else
+		Conseils.fait("bouger") F.avancer(1.5)
+	end
+	verifier(lire():find("adversaire", 1, true) ~= nil, `puis : « {lire()} »`) photo("tirer")
+	verifier(F.requerirClient(F.client.Etat).boutonConseil == "tirer", "le bouton TIR s'allume")
+end)
+verifier(premier:find(if doigt then "pour courir" else "Avance", 1, true) ~= nil, `manche 1, sans bouger : « {premier} »`)
+verifier(apres == "", "il disparaît à la fin de la manche")
+verifier(F.requerirClient(F.client.Etat).boutonConseil == nil, "et le bouton s'éteint")
+Conseils.fait("tirer")
+local grappin = manche(2, nil, true)
+verifier(grappin:find("ton grappin", 1, true) ~= nil, `manche 2, il sait courir et tirer : « {grappin} »`)
+local b = manche(3)
+verifier(b:find(if doigt then "AUTO" else "Cours puis glisse", 1, true) ~= nil, `manche 3, après une manche perdue : « {b} »`)
+for i, x in F.erreurs do if type(i) == "number" then print("  💥 " .. x) rate += 1 end end
+
+-- un deuxième duel : un geste jamais fait par manche
+F, manche, Conseils = partie(1)
+local a = manche(1, function() Conseils.fait("grappin") F.avancer(0.3) verifier(vu("Bien joué"), "il le fait : « Bien joué ! »") F.avancer(1.5) end)
+verifier(a:find("ton grappin", 1, true) ~= nil, `deuxième duel, manche 1 : « {a} »`)
+Conseils.fait("auto") Conseils.fait("glisse")
+local d = manche(2)
+verifier(d:find("deuxième fois", 1, true) ~= nil, `manche 2 : la glissade est déjà faite, on ne la montre pas (« {d} »)`)
 ecrire()
 for i, x in F.erreurs do if type(i) == "number" then print("  💥 " .. x) rate += 1 end end
 F, manche = partie(3)

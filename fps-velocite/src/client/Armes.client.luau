@@ -408,6 +408,16 @@ local function enLair(): boolean
 	return Etat.mode ~= "Sol" and Etat.mode ~= "Glissade"
 end
 
+-- Un nouveau joueur est plus aidé, seulement contre des bots : dans ses premiers duels (« Aide », écrit par le serveur)
+-- et dans la grande arène jusqu'à ses premières éliminations (« Debutant », de 1 à 0).
+local function aideDebutant(): number
+	local duel = Etat.duel
+	if duel then
+		return tonumber(duel:GetAttribute("Aide")) or 1
+	end
+	return 1 + (tonumber(joueur:GetAttribute("Debutant")) or 0)
+end
+
 -- La balle passe à côté, mais tout près d'un ennemi visible ? Elle le touche.
 -- (à 100 studs/s, sans ça, un écran en retard d'une image suffit pour rater)
 -- (avec le tir automatique, au doigt : tout ce qui a déclenché le tir touche, mais jamais dans la tête par hasard)
@@ -422,6 +432,7 @@ local function rattraper(a: Armes.Arme, origine: Vector3, direction: Vector3): (
 	if aide <= 0 then
 		return nil, nil
 	end
+	local debutant = aideDebutant()
 	local meilleurePart: BasePart?, meilleurPoint: Vector3?, meilleur = nil, nil, 1
 	for _, autre in Combattants.autour(joueur) do
 		local corps = Combattants.personnage(autre)
@@ -434,7 +445,7 @@ local function rattraper(a: Armes.Arme, origine: Vector3, direction: Vector3): (
 				local loin = vers:Dot(direction)
 				if loin > 2 and loin < a.portee then
 					local ecart = (vers - direction * loin).Magnitude
-					local permis = 1 + math.min(aide + loin * math.tan(math.rad(a.aideAngle)), aide * 2.2) * (if enLair() then Config.MOUVEMENT.VISEE_AIR_BALLES else 1)
+					local permis = 1 + math.min(aide + loin * math.tan(math.rad(a.aideAngle)), aide * 2.2) * (if Combattants.estBot(autre) then debutant else 1) * (if enLair() then Config.MOUVEMENT.VISEE_AIR_BALLES else 1)
 					if ecart / permis < meilleur and not workspace:Raycast(origine, vers, paramsMurs) then
 						meilleur = ecart / permis
 						meilleurePart = (corps:FindFirstChild("UpperTorso") or corps:FindFirstChild("Torso") or r) :: BasePart
