@@ -367,6 +367,9 @@ premier duel fini 31, deuxième duel commencé 20, trois duels finis 5 (5,15 %).
 Depuis la capture d'avant (62, 60, 47, 30, 6, 2) : +35, +34, +33, +32, +25, +18. Premier duel fini : 6 sur 30 avant, environ 25 sur 32 ensuite
 (environ : un joueur d'avant a pu avancer entre les deux captures ; le propriétaire confirme : le fichier de 10 h 16, premiers duels plus courts et plus faciles, était en ligne depuis le matin).
 
+**Point de départ plus récent** (données du 25 décembre à 15:00, heure affichée ; publication vers 15:26 à la même heure, donc toujours la version du matin) :
+113, 109, 95, 77, 42, 29, 9 (7,96 %). Depuis la capture de 13:00 : +16, +15, +15, +15, +11, +9, +4. C'est celui-ci qu'il faut soustraire le 30 décembre.
+
 ### 25 décembre, après-midi : faire revenir les joueurs
 
 **Ce que disent les sources**
