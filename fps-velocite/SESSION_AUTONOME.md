@@ -549,6 +549,12 @@ le 3e duel ; 4. ensuite, le plus utile trouvé en route.
 
 - **Fait : mode téléphone encore plus léger** : fumée, vapeur et poussière d'eau seulement à moins de 45 studs, décor animé à moins de 110.
 
+- **Fait : relecture avant le live** (26 décembre) de tout ce qui n'a pas encore été publié : aucune erreur trouvée. Chaque propriété, fonction et valeur
+  utilisée a été comparée à la liste officielle de Roblox : rien d'interdit, rien en lecture seule. Les 6 grandes cartes : aucun gros bloc nu visible.
+- **Fait : battre le créateur** : un titre exclusif (« A battu le créateur », Mythique), annoncé à la présentation du duel et à tout le serveur la première
+  fois. Ne compte pas s'il abandonne. Statistique `bat_createur`. Test `bat_createur.luau`.
+- **Corrigé** : « Défi envoyé à… » cachait le nom de l'arène quand l'autre acceptait vite.
+
 ## Problèmes connus
 
 - Rien n'a été essayé dans le vrai Roblox Studio pendant cette session.

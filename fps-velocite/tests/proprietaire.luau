@@ -56,7 +56,7 @@ F.joueur:SetAttribute("Charge", true) F.avancer(1.5) F.cliquer("VOIR LE MENU") F
 F.ajouterJoueur("Bruno") F.avancer(2)
 verifier(not vu("LE CRÉATEUR EST LÀ") and not vu("Créateur du jeu"), "un joueur normal arrive : rien de spécial")
 F.ajouterJoueur("Patron") F.avancer(1.5)
-verifier(vu("LE CRÉATEUR EST LÀ") and vu("Patron : onglet JOUEURS"), "le créateur arrive : un petit message le dit")
+verifier(vu("LE CRÉATEUR EST LÀ") and vu("bats-le pour gagner un titre"), "le créateur arrive : un petit message le dit")
 F.cliquer("JOUEURS (2)") F.avancer(0.6)
 local cartes = {}
 for _, o in F.joueur.PlayerGui.MenuHookshot:GetDescendants() do

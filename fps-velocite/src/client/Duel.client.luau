@@ -333,8 +333,17 @@ local function presenter()
 	local cadeau = if tour then nil else ProfilLocal.cadeauDebut() -- (pendant une Coupe, il attend le duel suivant)
 	local arene = tostring(lire("Carte"))
 	local aGagner = cadeau == nil and ProfilLocal.recu and ArenesDuel.liste[arene] ~= nil and (ProfilLocal.donnees.stats[ArenesDuel.stat(arene)] or 0) == 0
-	cadeauPresente.Visible = cadeau ~= nil or aGagner
-	if cadeau then
+	-- (contre le créateur du jeu : le titre à gagner passe avant)
+	local createur = false
+	for _, c in Combattants.dans(d.Name) do
+		if c ~= joueur and c:GetAttribute("Createur") == true and not Combattants.allies(c, joueur) then
+			createur = (ProfilLocal.donnees.stats.bat_createur or 0) == 0
+		end
+	end
+	cadeauPresente.Visible = cadeau ~= nil or aGagner or createur
+	if createur then
+		cadeauTexte:texte("Bats le créateur : un titre exclusif à gagner")
+	elseif cadeau then
 		cadeauTexte:texte(`À la fin de ce duel, gagné ou perdu : {cadeau}`)
 	elseif aGagner then -- (le tour des arènes)
 		cadeauTexte:texte(`Première victoire ici : +{Economie.TOUR.ECLATS} {Economie.SYMBOLE}`)
@@ -998,6 +1007,9 @@ local function informer(t: string)
 		end
 	end)
 end
+presentation:GetPropertyChangedSignal("Visible"):Connect(function()
+	infos.Visible = false -- (« Défi envoyé » cachait le nom de l'arène)
+end)
 
 type Invitation = { de: Player, fin: number }
 local invitation: Invitation? = nil

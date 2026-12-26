@@ -39,6 +39,7 @@ local BRUT: { { any } } = {
 	{ "diamant", "Taillé dans le diamant", "Légendaire", "record_trophees", 5, "Atteins le rang Diamant" },
 	{ "serie10", "Intouchable", "Mythique", "meilleure_serie_duels", 10, "Gagne des duels d'affilée" },
 	{ "maitre", "Maître d'armes", "Mythique", "record_trophees", 6, "Atteins le rang Maître" },
+	{ "createur", "A battu le créateur", "Mythique", "bat_createur", 1, "Bats le créateur du jeu en duel" },
 	{ "legende", "Légende", "Ultime", "duels_gagnes", 250, "Gagne des duels" },
 	{ "velocite", "Plus vite que son ombre", "Ultime", "record_trophees", 7, "Atteins le rang Hookshot" },
 }

@@ -218,7 +218,6 @@ local function defaitesDeSuite(j: Player): number
 	return n
 end
 
--- Un coéquipier est parti : un bot prend sa place (seulement s'il reste quelqu'un dans l'équipe)
 -- L'armure d'un bot ne doit pas se fondre dans le décor : trop proche de la couleur de l'arène, elle prend celle du contour
 local function couleurLisible(couleur: Color3, arene: string): Color3
 	local a = ArenesDuel.liste[arene]
@@ -230,6 +229,7 @@ local function couleurLisible(couleur: Color3, arene: string): Color3
 	return if math.min(ecart, 1 - ecart) < 0.17 then a.contour else couleur
 end
 
+-- Un coéquipier est parti : un bot prend sa place (seulement s'il reste quelqu'un dans l'équipe)
 local function completer(d: Duel)
 	for equipe = 1, 2 do
 		local n = 0
@@ -696,6 +696,17 @@ local function resultat(d: Duel, gagnant: number, parAbandon: boolean)
 		if visee.tirs > 0 then
 			Profil.compter(joueur, "duel_tirs", visee.tirs)
 			Profil.compter(joueur, "duel_touches", visee.touches)
+		end
+		-- il a battu le créateur du jeu : un titre, et tout le serveur l'apprend (la première fois). Si le créateur est parti, ça ne compte pas.
+		if victoire and not parAbandon then
+			for _, autre in d.membres do
+				if autre.equipe ~= m.equipe and autre.humain and autre.c:GetAttribute("Createur") == true then
+					if (stats.bat_createur or 0) == 0 then
+						Remotes.Live:FireAllClients("battu", joueur.DisplayName, (autre.c :: Player).DisplayName)
+					end
+					Profil.compter(joueur, "bat_createur")
+				end
+			end
 		end
 		local folie = if d.folie then { id = d.folie.id, eclats = if victoire then Profil.gagnerFolie(joueur) else 0 } else nil
 		local coupe = if d.coupe then suiteCoupe(joueur, d.coupe, victoire) else nil

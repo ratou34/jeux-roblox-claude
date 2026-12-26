@@ -1189,7 +1189,6 @@ return {
 	-- Le créateur du jeu sur le serveur
 	["Créateur du jeu"] = "Creador del juego",
 	["LE CRÉATEUR EST LÀ"] = "EL CREADOR ESTÁ AQUÍ",
-	["{1} : onglet JOUEURS pour le regarder ou le défier"] = "{1}: pestaña JUGADORES para verlo o desafiarlo",
 
 	-- Le mode live du créateur
 	["MODE LIVE"] = "MODO DIRECTO",
@@ -1237,4 +1236,13 @@ return {
 	-- Le bandeau des nouvelles arènes
 	["2 NOUVELLES ARÈNES"] = "2 ARENAS NUEVAS",
 	["{1} et {2} : +{3} Éclats à gagner"] = "{1} y {2}: +{3} Fragmentos por ganar",
+
+	-- battre le créateur
+	["A battu le créateur"] = "Venció al creador",
+	["Bats le créateur du jeu en duel"] = "Vence al creador del juego en un duelo",
+	["{1} : défie-le, onglet JOUEURS"] = "{1}: rétalo, pestaña JUGADORES",
+	["Onglet JOUEURS : bats-le pour gagner un titre"] = "Pestaña JUGADORES: véncelo y gana un título",
+	["LE CRÉATEUR EST BATTU"] = "EL CREADOR FUE VENCIDO",
+	["{1} a gagné contre {2}"] = "{1} ganó contra {2}",
+	["Bats le créateur : un titre exclusif à gagner"] = "Vence al creador: un título exclusivo",
 } :: { [string]: string }

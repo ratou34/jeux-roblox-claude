@@ -599,7 +599,8 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 		annonce = true -- (une seule fois par visite)
 		quandLibre(function()
 			if j.Parent then
-				Nouveautes.dire("medaille", "LE CRÉATEUR EST LÀ", `{j.DisplayName} : onglet JOUEURS pour le regarder ou le défier`, UI.JAUNE)
+				local deja = (ProfilLocal.donnees.stats.bat_createur or 0) > 0
+				Nouveautes.dire("medaille", "LE CRÉATEUR EST LÀ", if deja then `{j.DisplayName} : défie-le, onglet JOUEURS` else "Onglet JOUEURS : bats-le pour gagner un titre", UI.JAUNE)
 			end
 		end)
 	end
@@ -623,13 +624,15 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 		joueur:GetAttributeChangedSignal(a):Connect(bientotJoueurs)
 	end
 	task.defer(majLive)
-	Remotes.Live.OnClientEvent:Connect(function(quoi: any, nom: any)
+	Remotes.Live.OnClientEvent:Connect(function(quoi: any, nom: any, autre: any)
 		if quoi == "depart" then
 			message(`En route vers le serveur de {tostring(nom)}…`)
 		elseif quoi == "plein" then
 			message("Son serveur est plein. Réessaie dans un instant.")
 		elseif quoi == "fini" then
 			message("Le live est terminé.")
+		elseif quoi == "battu" then
+			Nouveautes.dire("victoire", "LE CRÉATEUR EST BATTU", `{tostring(nom)} a gagné contre {tostring(autre)}`, UI.JAUNE)
 		elseif quoi == "impossible" then
 			message("Le mode live ne marche que dans le vrai jeu, sur un serveur public.")
 		else

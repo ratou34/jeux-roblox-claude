@@ -458,7 +458,6 @@ return {
 	-- Le créateur du jeu sur le serveur
 	["Créateur du jeu"] = "Game creator",
 	["LE CRÉATEUR EST LÀ"] = "THE CREATOR IS HERE",
-	["{1} : onglet JOUEURS pour le regarder ou le défier"] = "{1}: PLAYERS tab to watch or challenge them",
 
 	-- Le mode live du créateur
 	["MODE LIVE"] = "LIVE MODE",
@@ -506,4 +505,13 @@ return {
 	-- Le bandeau des nouvelles arènes
 	["2 NOUVELLES ARÈNES"] = "2 NEW ARENAS",
 	["{1} et {2} : +{3} Éclats à gagner"] = "{1} and {2}: +{3} Shards to win",
+
+	-- battre le créateur
+	["A battu le créateur"] = "Beat the creator",
+	["Bats le créateur du jeu en duel"] = "Beat the game creator in a duel",
+	["{1} : défie-le, onglet JOUEURS"] = "{1}: challenge them, PLAYERS tab",
+	["Onglet JOUEURS : bats-le pour gagner un titre"] = "PLAYERS tab: beat them to win a title",
+	["LE CRÉATEUR EST BATTU"] = "THE CREATOR IS BEATEN",
+	["{1} a gagné contre {2}"] = "{1} won against {2}",
+	["Bats le créateur : un titre exclusif à gagner"] = "Beat the creator: an exclusive title to win",
 } :: { [string]: string }
