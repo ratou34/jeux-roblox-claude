@@ -1233,4 +1233,8 @@ return {
 
 	-- Le tour des arènes : la présentation du duel
 	["Première victoire ici : {1}"] = "Primera victoria aquí: {1}",
+
+	-- Le bandeau des nouvelles arènes
+	["2 NOUVELLES ARÈNES"] = "2 ARENAS NUEVAS",
+	["{1} et {2} : +{3} Éclats à gagner"] = "{1} y {2}: +{3} Fragmentos por ganar",
 } :: { [string]: string }

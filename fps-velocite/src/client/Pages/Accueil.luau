@@ -572,6 +572,25 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 			f()
 		end)
 	end
+	-- de nouvelles arènes sont arrivées : un joueur qui revient l'apprend une fois par visite, tant qu'il n'a gagné dans aucune
+	task.spawn(function()
+		while joueur:GetAttribute("Charge") ~= true or not ProfilLocal.recu or DuelLocal.enDuel() or not Etat.menuPrincipal do
+			task.wait(1)
+		end
+		local stats = ProfilLocal.donnees.stats
+		local noms: { string } = {}
+		for _, id in ArenesDuel.ORDRE do
+			if ArenesDuel.nouvelle(id) then
+				if (stats[ArenesDuel.stat(id)] or 0) > 0 then
+					return
+				end
+				table.insert(noms, ArenesDuel.liste[id].nom)
+			end
+		end
+		if #noms == 2 and (stats.duels or 0) >= 3 then
+			Nouveautes.dire("victoire", "2 NOUVELLES ARÈNES", `{noms[1]} et {noms[2]} : +{Economie.TOUR.ECLATS} {Economie.MONNAIE} à gagner`, UI.JAUNE)
+		end
+	end)
 	local annonce = false
 	local function annoncerCreateur(j: Player)
 		if annonce or j:GetAttribute("Createur") ~= true then

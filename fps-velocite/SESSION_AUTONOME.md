@@ -537,6 +537,9 @@ le 3e duel ; 4. ensuite, le plus utile trouvé en route.
   Sas 7 (des conteneurs passent au-dessus sur un rail), Fournaise (le marteau bouge au bout de ses chaînes), Crevasse (la neige tombe des corniches).
   Du décor seulement, sans collision, animé par l'écran de chacun. Outils : `Chantier.cascade`, `Chantier.ventilos`.
 
+- **Fait : « 2 nouvelles arènes »** : un joueur qui revient (3 duels ou plus) voit un petit bandeau au menu, une fois par visite, jusqu'à sa première
+  victoire dans l'une des deux ou au 15 janvier. Rien pour les nouveaux joueurs.
+
 ## Problèmes connus
 
 - Rien n'a été essayé dans le vrai Roblox Studio pendant cette session.

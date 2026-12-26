@@ -502,4 +502,8 @@ return {
 
 	-- Le tour des arènes : la présentation du duel
 	["Première victoire ici : {1}"] = "First win here: {1}",
+
+	-- Le bandeau des nouvelles arènes
+	["2 NOUVELLES ARÈNES"] = "2 NEW ARENAS",
+	["{1} et {2} : +{3} Éclats à gagner"] = "{1} and {2}: +{3} Shards to win",
 } :: { [string]: string }
