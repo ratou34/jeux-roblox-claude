@@ -80,6 +80,18 @@ function VilleAccueil.creer(centre: Vector3): Ville?
 		plaque(V(0.18, 0.14, 46), C * CFrame.new(x, -2.6, -40), if x < 0 then CYAN else MAGENTA, Enum.Material.Neon)
 	end
 
+	-- les néons se voient aussi sur lui : cyan d'un côté, rose de l'autre, un peu derrière
+	for x: number, teinte: Color3 in { [-6.5] = rgb(60, 210, 255), [8.5] = rgb(255, 80, 180) } :: { [number]: Color3 } do
+		local lampe = plaque(Vector3.one * 0.2, C * CFrame.new(x, 6.5, -3.5), rgb(0, 0, 0), Enum.Material.SmoothPlastic)
+		lampe.Transparency = 1
+		local lumiere = Instance.new("PointLight")
+		lumiere.Color = teinte
+		lumiere.Brightness = 2.2
+		lumiere.Range = 13
+		lumiere.Shadows = false
+		lumiere.Parent = lampe
+	end
+
 	-- les voitures : dans l'avenue, ou en travers, au loin
 	type Voiture = { parts: { MeshPart }, plan: { Modeles3D.Morceau }, chemin: (t: number) -> CFrame }
 	local voitures: { Voiture } = {}
