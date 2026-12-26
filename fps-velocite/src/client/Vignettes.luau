@@ -12,6 +12,7 @@ local VentesRobux = require(ReplicatedStorage.Shared.VentesRobux)
 local Coffres3D = require(script.Parent.Coffres3D)
 local ProfilLocal = require(script.Parent.ProfilLocal)
 local ScenesObjets = require(script.Parent.ScenesObjets)
+local Tenue = require(script.Parent.Tenue)
 local UI = require(script.Parent.UI)
 
 local Vignettes = {}
@@ -71,9 +72,25 @@ function Vignettes.buste(parent: Instance, perso: Model, versLaDroite: boolean, 
 	local vue, cam, monde = vue3D(parent, UI.BLANC)
 	vue.ZIndex = plan
 	local repere = torse.CFrame:Inverse()
+	-- la tête et les bras au repos (en jeu, ils tiennent l'arme : coupés au coude, ce serait laid)
+	local repos: { [Instance]: CFrame } = {}
+	for nom: string, joint: string in { Head = "Neck", LeftUpperArm = "LeftShoulder", RightUpperArm = "RightShoulder" } :: { [string]: string } do
+		local p, place = perso:FindFirstChild(nom), Tenue.repos(perso, joint)
+		if p and place and perso:FindFirstChild("UpperTorso") then
+			repos[p] = place
+		end
+	end
+	local function placeDe(p: BasePart): CFrame
+		return repos[p] or repere * p.CFrame
+	end
 	for _, p in perso:GetChildren() do
 		if p:IsA("BasePart") and BUSTE[p.Name] and p.Transparency < 1 then
-			local place = repere * p.CFrame
+			local soudure = p:FindFirstChildOfClass("WeldConstraint") -- (une plaque d'armure suit la pièce qui la porte)
+			local porteur = if soudure then soudure.Part0 else nil
+			if porteur and (string.find(porteur.Name, "LowerArm") or string.find(porteur.Name, "Hand")) then
+				continue
+			end
+			local place = if porteur and porteur ~= p then placeDe(porteur) * porteur.CFrame:ToObjectSpace(p.CFrame) else placeDe(p)
 			if place.Y > -1.3 then -- (les jambes ne se voient pas d'ici)
 				local c = p:Clone()
 				for _, e in c:GetChildren() do
@@ -87,7 +104,7 @@ function Vignettes.buste(parent: Instance, perso: Model, versLaDroite: boolean, 
 			end
 		end
 	end
-	local cible = Vector3.new(0, (repere * tete.CFrame).Y - 0.35, 0)
+	local cible = Vector3.new(0, placeDe(tete).Y - 0.35, 0)
 	local cote = if versLaDroite then 1 else -1
 	cam.CFrame = CFrame.lookAt(cible + Vector3.new(2 * cote, 0.35, -6.6), cible)
 	cam.FieldOfView = 25
@@ -137,8 +154,8 @@ function Vignettes.heros(parent: Instance, copie: Model, accent: Color3): boolea
 	local base = CFrame.lookAt(tete.Position, tete.Position + (if plat.Magnitude > 0.05 then plat.Unit else Vector3.new(0, 0, -1)))
 	copie.Parent = monde
 	cam.FieldOfView = 23.5
-	cam.CFrame = base * CFrame.lookAt(Vector3.new(-5.4, -0.3, -7.6), Vector3.new(0.7, -1, -0.95))
-	vue.LightDirection = base:VectorToWorldSpace(Vector3.new(0.75, -0.8, 0.55)) -- (de face, un peu au-dessus)
+	cam.CFrame = base * CFrame.lookAt(Vector3.new(7.4, 0.5, -5.6), Vector3.new(0.1, -1.05, -1.25))
+	vue.LightDirection = base:VectorToWorldSpace(Vector3.new(-0.75, -0.8, 0.55)) -- (de face, un peu au-dessus)
 	vue.Ambient = Color3.fromRGB(150, 150, 162)
 	return true
 end

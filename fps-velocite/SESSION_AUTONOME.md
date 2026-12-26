@@ -475,6 +475,11 @@ le 3e duel ; 4. ensuite, le plus utile trouvé en route.
 - **Fait : admirer son arme** (V, ou RECHARGER avec un chargeur plein, donc aussi au doigt et à la manette) : on voit ses deux côtés et son aura en entier. Tirer, viser, recharger ou changer d'arme l'arrête aussitôt. `tests/admirer.luau`. À vérifier en vrai : que l'arme ne coupe pas l'écran avec les gros skins.
 - **Fait : étincelles de glissade et de course au mur**, pour soi et pour les autres (à moins de 90 studs ; rien au téléphone ni en Basse). Avant, seuls le son et la caméra le disaient. À vérifier en vrai : que celles du joueur ne gênent pas la visée.
 - **Fait : les bras** (`client/Bras.luau`) : plaques, sangles, coque de la main, petit écran au poignet gauche ; leurs lumières prennent la couleur du skin et battent avec l'arme (avant : toujours bleues). Seulement la manche au téléphone et en Basse. Corrigé au passage : la rallonge du bras droit partait un peu de travers.
+- **Fait : l'arme tenue à deux mains** (`client/Tenue.luau`, `client/Tenues.client.luau`), joueurs et bots. Avant : la pose des objets de Roblox, un bras tendu.
+  Maintenant : corps de trois quarts, crosse à l'épaule, main gauche sous le canon, tête droite. Calcul fait une fois par arme, puis articulations
+  reposées après l'animation (`RunService.PreSimulation`, anciens corps Motor6D et nouveaux AnimationConstraint). À l'accueil, une pose de vitrine :
+  l'arme en travers de la poitrine. Écran de victoire filmé de l'autre côté (l'arme se voit). Le portrait des bots garde les bras au repos.
+  `tests/tenue.luau`. **À vérifier dans le vrai Roblox** : la pose sur un vrai personnage (un corps R6 garde l'ancienne pose).
 
 ## Problèmes connus
 

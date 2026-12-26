@@ -18,6 +18,7 @@ local EffetsSkins = require(script.Parent.EffetsSkins)
 local EffetsVisuels = require(script.Parent.EffetsVisuels)
 local Eliminations = require(script.Parent.Eliminations)
 local Reglages = require(script.Parent.Reglages)
+local Tenue = require(script.Parent.Tenue)
 
 local Vitrine = {}
 
@@ -323,6 +324,14 @@ function Vitrine.combattant(nomArme: string, skin: string, arrivee: number?)
 	local soudure = Instance.new("Weld")
 	soudure.Part0, soudure.Part1, soudure.C0 = main, racine, prise
 	soudure.Parent = racine
+	-- à deux mains, en travers de la poitrine (juste après l'animation de Roblox)
+	local tenue = Tenue.creer(m, nomArme, prise, Assembleur.point(nomArme, "MainGauche") or Vector3.new(0, 0, -1.3), true)
+	local tenir: RBXScriptConnection? = nil
+	if tenue then
+		tenir = RunService.PreSimulation:Connect(function()
+			Tenue.appliquer(tenue)
+		end)
+	end
 	local pieces: { BasePart } = {}
 	for _, p in modele:GetDescendants() do
 		if p:IsA("MeshPart") then
@@ -351,6 +360,10 @@ function Vitrine.combattant(nomArme: string, skin: string, arrivee: number?)
 			modele:Destroy()
 			for _, piste in pistes do
 				piste:Stop(0)
+			end
+			if tenir and tenue then
+				tenir:Disconnect()
+				Tenue.lacher(tenue)
 			end
 			m.Parent = nil
 		end,
