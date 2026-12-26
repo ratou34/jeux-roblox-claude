@@ -3,6 +3,7 @@
 -- et la carte complète d'un objet (vignette, nom, rareté, état).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 
 local Armes3D = require(ReplicatedStorage.Shared.Armes3D)
 local Armes = require(ReplicatedStorage.Shared.Armes)
@@ -154,7 +155,28 @@ function Vignettes.heros(parent: Instance, copie: Model, accent: Color3): boolea
 	local base = CFrame.lookAt(tete.Position, tete.Position + (if plat.Magnitude > 0.05 then plat.Unit else Vector3.new(0, 0, -1)))
 	copie.Parent = monde
 	cam.FieldOfView = 23.5
-	cam.CFrame = base * CFrame.lookAt(Vector3.new(7.4, 0.5, -5.6), Vector3.new(0.1, -1.05, -1.25))
+	local cible = Vector3.new(0.1, -0.85, -1.25) -- (assez haut pour garder les cheveux et les chapeaux)
+	-- la caméra tourne autour de lui : `tour` en degrés, `loin` : 1 à sa place
+	local function oeil(tour: number, loin: number): CFrame
+		local bras = CFrame.Angles(0, math.rad(tour), 0):VectorToWorldSpace(Vector3.new(7.3, 1.45, -4.35))
+		return base * CFrame.lookAt(cible + bras * loin, cible)
+	end
+	-- elle arrive de près, puis se balance tout doucement
+	cam.CFrame = oeil(24, 0.85)
+	local arrivee = UI.anim(cam, 1.3, { CFrame = oeil(0, 1) }, Enum.EasingStyle.Quint)
+	local balance: Tween? = nil
+	arrivee.Completed:Once(function(etat)
+		if etat == Enum.PlaybackState.Completed and vue.Parent then
+			balance = TweenService:Create(cam, TweenInfo.new(4, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { CFrame = oeil(-9, 1) });
+			(balance :: Tween):Play()
+		end
+	end)
+	vue.Destroying:Once(function()
+		arrivee:Cancel()
+		if balance then
+			balance:Cancel()
+		end
+	end)
 	vue.LightDirection = base:VectorToWorldSpace(Vector3.new(-0.75, -0.8, 0.55)) -- (de face, un peu au-dessus)
 	vue.Ambient = Color3.fromRGB(150, 150, 162)
 	return true
