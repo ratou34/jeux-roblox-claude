@@ -46,6 +46,10 @@ return {
 			k:bloc(V(9, 18, 44), CFrame.new(23.5, 9, 10), BANQUISE)
 			k:bloc(V(9.4, 0.8, 44.4), CFrame.new(23.5, 18.1, 10), NEIGE)
 			k:tapisser({ "GlacierFalaiseB", "GlacierFalaiseA" }, CFrame.new(19, 0, 10) * CFrame.Angles(0, -math.pi / 2, 0), 44, 18, Vector2.new(22, 18), { ech = V(1, 1, 0.45), ombre = false })
+			-- ses deux bouts : la même glace que le long, sinon on voit un gros cube tout lisse
+			for _, bout in { { 32, 0 }, { -12, math.pi } } do
+				k:tapisser({ "GlacierFalaiseA" }, CFrame.new(23.5, 0, bout[1]) * CFrame.Angles(0, bout[2], 0), 9, 18, Vector2.new(9, 18), { ech = V(1, 1, 0.45), ombre = false })
+			end
 			-- on y monte : le tremplin, le séracs en escalier, ou le mur
 			k:remonter(V(10.5, 0.05, 25), V(1, 0, 0), 18.5, 9)
 			Chantier.boite(k, "GlacierSeracA", CFrame.new(20.5, 0, 39) * CFrame.Angles(0, 0.3, 0), V(8, 12, 8), GLACE_2)

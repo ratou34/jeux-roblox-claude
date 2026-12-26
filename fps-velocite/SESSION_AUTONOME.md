@@ -529,6 +529,9 @@ le 3e duel ; 4. ensuite, le plus utile trouvé en route.
 - **Fait : la vie des deux nouvelles arènes** : à la Fonderie, le métal en fusion coule de la gueule des crânes dans une rigole grillagée qui traverse
   l'arène (il ne blesse pas) ; à L'Arche, un lac gelé sous l'arche (il ne fait pas glisser). Du décor seulement : aucune collision.
 
+- **Fait : Crevasse, les bouts des corniches** : deux gros cubes lisses se voyaient dès le départ ; ils ont maintenant la même falaise de glace que le
+  long. Un relevé de tous les gros blocs simples visibles dans les 12 arènes n'en trouve plus d'autre à découvert.
+
 ## Problèmes connus
 
 - Rien n'a été essayé dans le vrai Roblox Studio pendant cette session.
