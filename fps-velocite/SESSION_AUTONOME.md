@@ -547,6 +547,8 @@ le 3e duel ; 4. ensuite, le plus utile trouvé en route.
   la ville de l'accueil. Au-dessus des murs, sans bruit (pour ne pas les confondre avec une roquette), jamais sur téléphone. Ils s'arrêtent tout seuls.
 - **Fait : le code `BONNEANNEE`** : 1 000 Éclats, une fois par joueur, jusqu'au 7 janvier.
 
+- **Fait : mode téléphone encore plus léger** : fumée, vapeur et poussière d'eau seulement à moins de 45 studs, décor animé à moins de 110.
+
 ## Problèmes connus
 
 - Rien n'a été essayé dans le vrai Roblox Studio pendant cette session.

@@ -32,6 +32,11 @@ for _, arene in { "Sanctuaire", "Atrium", "Sas", "Terrasse", "Fournaise", "Fonde
 	verifier(total > 0 and (n == total or tactile and n > 0), `{arene} : {n} sur {total} bougent dans la mienne`)
 	n, total = bougent(centre(autre))
 	verifier(n == 0, `{arene} : rien ne bouge pour rien dans celle du voisin ({n} sur {total})`) -- (elle est rangée par Mondes.client.luau)
+	if tactile then -- le mode téléphone : fumée et vapeur seulement juste à côté
+		local loin, oeil = 0, WS.CurrentCamera.CFrame.Position
+		for _, e in WS.Duels:GetDescendants() do if e:IsA("ParticleEmitter") and e.Enabled and e.Parent:IsA("BasePart") and e.Parent.Name == "Particules" and (e.Parent.Position - oeil).Magnitude > 60 then loin += 1 end end
+		verifier(loin == 0, `{arene} : aucune fumée allumée au loin ({loin})`)
+	end
 	local eau, forte = 0, 0
 	for _, s in WS:GetDescendants() do if s:IsA("Sound") and s.Name == "ambiance_eau" then eau += 1 forte = math.max(forte, s.Volume) end end
 	verifier((eau > 0) == (arene == "Sanctuaire" and not tactile), `{arene} : {eau} cascade(s) qu'on entend`)

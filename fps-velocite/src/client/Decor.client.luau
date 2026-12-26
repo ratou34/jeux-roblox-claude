@@ -139,6 +139,7 @@ local LAMPES_LOIN = 140
 local LUMIERES_LOIN = { [0] = 420, 90, 45 }
 local LUMIERES_MAX = { [0] = 1000, 24, 10 } -- allumées en même temps
 local PARTICULES_LOIN = { [0] = 400, 110, 0 }
+local PARTICULES_TELEPHONE = 45 -- fumée et vapeur coûtent cher à un téléphone : seulement celles juste à côté
 -- un objet est caché quand il est plus loin que sa taille × ce nombre
 local DECOR_LOIN = { [0] = 190, 75, 45 }
 local MOBILES_LOIN = { [0] = 420, 200, 110 } -- le décor qui bouge
@@ -300,10 +301,11 @@ local function trierLumieres(oeil: Vector3)
 	for i, p in proches do
 		regler(p.l, i <= maximum)
 	end
+	local loinParticules = if Reglages.telephone() then math.min(PARTICULES_LOIN[niveau], PARTICULES_TELEPHONE) else PARTICULES_LOIN[niveau]
 	for _, e in particulesCarte do
 		local porteur = e.Parent
 		if porteur then
-			regler(e, (position(porteur, oeil) - oeil).Magnitude < PARTICULES_LOIN[niveau])
+			regler(e, (position(porteur, oeil) - oeil).Magnitude < loinParticules)
 		end
 	end
 end
@@ -330,7 +332,7 @@ end
 RunService.RenderStepped:Connect(function()
 	local t = os.clock()
 	local oeil = camera.CFrame.Position
-	local portee = MOBILES_LOIN[math.max(0, niveau)]
+	local portee = MOBILES_LOIN[if Reglages.telephone() then 2 else math.max(0, niveau)]
 	for objet, m in mobiles do
 		if not objet.Parent then
 			mobiles[objet] = nil
