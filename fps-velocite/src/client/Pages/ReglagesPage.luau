@@ -157,7 +157,7 @@ function ReglagesPage.creer(parent: Frame)
 	if UserInputService.TouchEnabled then
 		section("TÉLÉPHONE ET TABLETTE")
 		local l = ligne("Boutons à l'écran", "Mets-les où tu veux, à la taille que tu veux")
-		UI.bouton("PLACER", UDim2.fromOffset(150, 56), UDim2.new(1, 0, 0.5, -28), l, { plein = true, couleur = UI.ACCENT, taille = 17, clic = function()
+		UI.bouton("PLACER", if tel then UDim2.fromOffset(150, 56) else UDim2.fromOffset(130, 38), UDim2.new(1, 0, 0.5, if tel then -28 else -19), l, { plein = true, couleur = UI.ACCENT, taille = 17, clic = function()
 			local f = Etat.commandes.PlacerBoutons
 			if f then
 				f(true)
