@@ -59,6 +59,7 @@ return {
 			-- sur le toit : de quoi se cacher et de quoi grimper
 			Chantier.boite(k, "ToitsAbri", CFrame.new(-20, 0, 32), V(11, 11, 9), BETON, { A = n2.couleur, C = FENETRE })
 			Chantier.boite(k, "ToitsClim", CFrame.new(3, 0, 34), V(12, 6.5, 5.5), ACIER)
+			Chantier.ventilos(k, CFrame.new(3, 6.5, 34), V(12, 6.5, 5.5))
 			Chantier.boite(k, "ToitsCiterne", CFrame.new(25, 0, 40), V(9, 15, 9), ACIER)
 			Chantier.boite(k, "ToitsMuret", CFrame.new(-7, 0, 18.5), V(11, 3.8, 3), BETON)
 			Chantier.boite(k, "ToitsBloc", CFrame.new(14, 0, 22), V(5, 5.5, 5), BETON)

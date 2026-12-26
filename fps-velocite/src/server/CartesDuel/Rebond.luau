@@ -53,6 +53,7 @@ return {
 				modeles = { "ToitsFacadeA" }, cote = Vector2.new(14, ABRI), style = FACADE, neon = n1, options = { A = n1.couleur, C = FENETRE },
 			}, "ToitsSol")
 			Chantier.boite(k, "ToitsClim", CFrame.new(29.6, ABRI, 27.5) * CFrame.Angles(0, math.pi / 2, 0), V(6, 3.8, 4), ACIER)
+			Chantier.ventilos(k, CFrame.new(29.6, ABRI + 3.8, 27.5) * CFrame.Angles(0, math.pi / 2, 0), V(6, 3.8, 4))
 			-- les trampolines : sol → tour, sol → abri, sol → piste, abri → piste
 			Chantier.rebond(k, V(-13.5, 0.05, 21), V(-26, TOUR, 13))
 			Chantier.rebond(k, V(13.5, 0.05, 25), V(25, ABRI, 25))

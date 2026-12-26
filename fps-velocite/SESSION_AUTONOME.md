@@ -532,6 +532,11 @@ le 3e duel ; 4. ensuite, le plus utile trouvé en route.
 - **Fait : Crevasse, les bouts des corniches** : deux gros cubes lisses se voyaient dès le départ ; ils ont maintenant la même falaise de glace que le
   long. Un relevé de tous les gros blocs simples visibles dans les 12 arènes n'en trouve plus d'autre à découvert.
 
+- **Fait : de la vie dans les autres arènes**, chacune la sienne : Ruelle (vapeur des égouts, hologramme géant dans la ville), Sanctuaire (l'eau sort de la
+  gueule et file jusqu'à la pyramide), Dédale (une cascade), Terrasse et Rebond (les ventilateurs tournent), Atrium (la lumière monte le long du pilier),
+  Sas 7 (des conteneurs passent au-dessus sur un rail), Fournaise (le marteau bouge au bout de ses chaînes), Crevasse (la neige tombe des corniches).
+  Du décor seulement, sans collision, animé par l'écran de chacun. Outils : `Chantier.cascade`, `Chantier.ventilos`.
+
 ## Problèmes connus
 
 - Rien n'a été essayé dans le vrai Roblox Studio pendant cette session.

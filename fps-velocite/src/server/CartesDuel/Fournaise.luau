@@ -36,7 +36,10 @@ return {
 		end)
 		Chantier.boite(k, "ForgeEnclume", CFrame.new(17 * 0.13, 4.8, 0), V(17, 8, 6.4), FER)
 		k:soin(V(0, 11.6, 0))
-		k:modele("ForgeMarteau", CFrame.new(0, 34, 0), { ech = V(0.62, 0.62, 0.62) })
+		-- le marteau géant, pendu à ses chaînes, monte et descend doucement au-dessus de l'enclume
+		k:animer(k:groupe("Marteau", CFrame.new(0, 34, 0), function()
+			k:modele("ForgeMarteau", CFrame.new(0, 34, 0), { ech = V(0.62, 0.62, 0.62) })
+		end), "Flotte", { Hauteur = 0.7, Vitesse = 0.9 })
 		k:grappin(V(0, 32, 0))
 
 		Chantier.symetrique(k, function(cote: number)

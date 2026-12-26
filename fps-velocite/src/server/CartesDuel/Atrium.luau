@@ -43,6 +43,16 @@ return {
 		-- le pilier central porte la passerelle du haut
 		Chantier.boite(k, "NeonPilier", CFrame.new(0, 0, 0), V(7, E2 - 1.6, 7), METAL, { A = OR.couleur, B = TURQUOISE.couleur })
 		plancher(k, CFrame.new(0, E2, 0), 7, (Z - 9) * 2, OR, ROUGE)
+		-- de la lumière monte sans arrêt le long de ses quatre faces, comme un ascenseur
+		k:decor(function()
+			for q = 0, 3 do
+				local face = CFrame.Angles(0, q * math.pi / 2, 0)
+				for i = 1, 2 do
+					local trait = k:bloc(V(2.4, 0.35, 0.25), face * CFrame.new(0, 0.6, 3.7), if q % 2 == 0 then OR else TURQUOISE)
+					k:animer(trait, "Defile", { Vers = (k.repere * face * CFrame.new(0, E2 - 3.6, 3.7)).Position, Duree = 3 + q * 0.35 + i * 0.6 })
+				end
+			end
+		end)
 		k:soin(V(0, E2, 0))
 		k:grappin(V(0, 50, 0))
 

@@ -67,6 +67,7 @@ return {
 			k:remonter(V(-31, 0.05, 28), V(0, 0, -1), 17, 10)
 			k:grappin(V(20, 34, -22))
 			k:modele("TempleGueule", CFrame.new(0, 14, Z - 1.4) * CFrame.Angles(0, math.pi, 0), { ech = V(1, 0.95, 1), A = JADE.couleur, B = OR })
+			Chantier.cascade(k, V(0, 0, Z - 4), 19.5, Z - 7 - 16, PIERRE_3) -- l'eau sort de la gueule et file jusqu'à la pyramide
 			for i, p in { V(-33, 0, 24), V(33, 0, 45), V(20, 0, 46), V(-20, 0, 22), V(33, 11, 32) } do
 				k:modele("TempleFougere", CFrame.new(p) * CFrame.Angles(0, i, 0), { ech = Vector3.one * (0.7 + i % 3 * 0.2), B = OR, ombre = false })
 			end

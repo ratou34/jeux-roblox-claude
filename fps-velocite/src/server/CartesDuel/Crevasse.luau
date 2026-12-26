@@ -50,6 +50,12 @@ return {
 			for _, bout in { { 32, 0 }, { -12, math.pi } } do
 				k:tapisser({ "GlacierFalaiseA" }, CFrame.new(23.5, 0, bout[1]) * CFrame.Angles(0, bout[2], 0), 9, 18, Vector2.new(9, 18), { ech = V(1, 1, 0.45), ombre = false })
 			end
+			-- un peu de neige tombe du bord, comme poussée par le vent
+			k:particules(V(0.6, 0.4, 40), CFrame.new(18.6, 18, 10), {
+				Texture = "rbxasset://textures/particles/smoke_main.dds", Rate = 9, Lifetime = NumberRange.new(1.6, 2.6), Speed = NumberRange.new(0.5, 2),
+				Acceleration = V(0, -7, 0), Size = NumberSequence.new(0.7, 2.2), Transparency = NumberSequence.new(0.72, 1),
+				EmissionDirection = Enum.NormalId.Left, Color = ColorSequence.new(Color3.fromRGB(240, 247, 255)),
+			})
 			-- on y monte : le tremplin, le séracs en escalier, ou le mur
 			k:remonter(V(10.5, 0.05, 25), V(1, 0, 0), 18.5, 9)
 			Chantier.boite(k, "GlacierSeracA", CFrame.new(20.5, 0, 39) * CFrame.Angles(0, 0.3, 0), V(8, 12, 8), GLACE_2)

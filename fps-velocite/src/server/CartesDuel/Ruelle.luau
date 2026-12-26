@@ -68,6 +68,27 @@ return {
 			k:lumiere(V(-26, 12, 24), n1.couleur, 40, 1.5)
 			k:lumiere(V(4, 13, 30), n2.couleur, 44, 1.4)
 			k:lumiere(V(24, 18, 4), JAUNE.couleur, 34, 0.9)
+			-- la vapeur des grilles d'égout, dans les couloirs (légère : on voit à travers)
+			for _, p in { V(-27, 0.2, 25), V(8, 0.2, 13) } do
+				k:decor(function()
+					k:bloc(V(3.4, 0.14, 2.4), CFrame.new(p), METAL)
+					for i = -2, 2 do
+						k:bloc(V(0.35, 0.16, 2), CFrame.new(p + V(i * 0.62, 0.02, 0)), n2)
+					end
+				end)
+				k:particules(V(2.6, 0.2, 1.8), CFrame.new(p + V(0, 0.3, 0)), {
+					Texture = "rbxasset://textures/particles/smoke_main.dds", Rate = 5, Lifetime = NumberRange.new(1.6, 2.8), Speed = NumberRange.new(3, 6),
+					SpreadAngle = Vector2.new(12, 12), Size = NumberSequence.new(1, 4), Transparency = NumberSequence.new(0.82, 1), LightEmission = 0.25,
+					Color = ColorSequence.new(Color3.fromRGB(206, 196, 236)),
+				})
+			end
+			-- un hologramme géant qui tourne au-dessus du mur, dans la ville
+			k:decor(function()
+				local holo = k:groupe("Hologramme", CFrame.new(18, 60, Z + 26), function()
+					k:modele("NeonOni", CFrame.new(18, 58, Z + 26), { ech = Vector3.one * 3, A = n1.couleur, B = n2.couleur })
+				end)
+				k:animer(holo, "Tourne", { Vitesse = 0.45 })
+			end)
 			-- la ville derrière
 			k:decor(function()
 				for i, t in { { 74, 34, 1.1 }, { 64, 104, 1 }, { -8, 118, 1.25 }, { -84, 78, 1.05 } } do

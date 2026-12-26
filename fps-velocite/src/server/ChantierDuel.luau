@@ -220,6 +220,51 @@ end
 
 --------------------------------------------------------------------------------
 
+-- Les deux hélices d'un climatiseur (ToitsClim) qui tournent. `cf` : le milieu du dessus ; `taille` : celle de sa boîte.
+function Chantier.ventilos(k: Kit.Kit, cf: CFrame, taille: Vector3)
+	local ACIER = Kit.style(70, 76, 88, Enum.Material.Metal)
+	local r = taille.Z * 0.62
+	k:decor(function()
+		for _, c in { -1, 1 } do
+			local ici = cf * CFrame.new(c * taille.X * 0.245, -0.06, 0)
+			local helice = k:groupe("Helice", ici, function()
+				k:bloc(V(r, 0.08, r * 0.2), ici, ACIER)
+				k:bloc(V(r * 0.2, 0.08, r), ici, ACIER)
+			end)
+			k:animer(helice, "Tourne", { Vitesse = 7 + c })
+		end
+	end)
+end
+
+-- DE L'EAU : elle tombe de `pied + haut` dans un bassin rond, puis file vers le centre (-Z) dans une rigole à ras du sol.
+-- Du décor seulement : on marche dessus, rien ne bloque et rien ne blesse. `rigole` : sa longueur (0 : pas de rigole).
+function Chantier.cascade(k: Kit.Kit, pied: Vector3, haut: number, rigole: number, bord: Kit.Style)
+	local EAU = Kit.style(70, 176, 190, Enum.Material.Glass, 0.3, 0.2)
+	local ECUME = Kit.style(214, 242, 246, Enum.Material.SmoothPlastic, 0.3)
+	k:decor(function()
+		k:bloc(V(3.6, haut, 0.7), CFrame.new(pied + V(0, haut / 2, 1.4)), EAU)
+		for i = -1, 1 do
+			local filet = k:bloc(V(0.35, haut, 0.3), CFrame.new(pied + V(i * 1.15, haut / 2, 0.95)), ECUME)
+			k:animer(filet, "Clignote", { Periode = 1.4 + i * 0.23, Faible = 0.6 })
+		end
+		k:cylindre(4, 0.5, CFrame.new(pied + V(0, 0.25, 0)), bord)
+		k:cylindre(3.4, 0.56, CFrame.new(pied + V(0, 0.28, 0)), EAU)
+		if rigole > 0 then
+			local milieu = pied - V(0, 0, 3 + rigole / 2)
+			k:bloc(V(3.2, 0.16, rigole), CFrame.new(milieu + V(0, 0.08, 0)), bord)
+			k:bloc(V(2.3, 0.2, rigole), CFrame.new(milieu + V(0, 0.1, 0)), EAU)
+			for i = 1, 4 do -- l'écume qui avance avec le courant
+				local ecume = k:bloc(V(0.3 + i % 2 * 0.25, 0.23, 2.6), CFrame.new(pied + V((i - 2.5) * 0.5, 0.12, -4)), ECUME)
+				k:animer(ecume, "Defile", { Vers = (k.repere * CFrame.new(pied + V((i - 2.5) * 0.5, 0.12, -2 - rigole))).Position, Duree = 5 + i * 0.9 })
+			end
+		end
+	end)
+	k:particules(V(3.4, 0.6, 2), CFrame.new(pied + V(0, 0.8, 0.6)), {
+		Texture = "rbxasset://textures/particles/smoke_main.dds", Rate = 7, Lifetime = NumberRange.new(0.8, 1.5), Speed = NumberRange.new(1.5, 4),
+		SpreadAngle = Vector2.new(40, 40), Size = NumberSequence.new(1.2, 3), Transparency = NumberSequence.new(0.8, 1), Color = ColorSequence.new(Color3.fromRGB(226, 246, 250)),
+	})
+end
+
 function Chantier.plan(id: string): Plan
 	return (require :: any)(CartesDuel:FindFirstChild(id))
 end

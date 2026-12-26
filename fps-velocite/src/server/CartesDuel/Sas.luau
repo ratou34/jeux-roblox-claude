@@ -40,6 +40,21 @@ return {
 		k:soin(V(0, 16.4, 0))
 		k:grappin(V(0, 40, 0))
 
+		-- le rail du quai : des conteneurs passent au-dessus, d'un bout à l'autre, chacun dans son sens
+		k:decor(function()
+			for _, c in { -1, 1 } do
+				k:bloc(V(1.1, 1.1, 190), CFrame.new(c * 21, 58, 0), COQUE_2)
+				local charge = k:groupe("Charge", CFrame.new(c * 21, 50, -c * 92), function()
+					k:modele(if c == 1 then "OrbiteConteneurA" else "OrbiteConteneurB", CFrame.new(c * 21, 48, -c * 92), { ech = V(0.75, 0.75, 0.75) })
+					k:bloc(V(3, 1.4, 5), CFrame.new(c * 21, 57, -c * 92), COQUE)
+					k:bloc(V(0.35, 3, 0.35), CFrame.new(c * 21, 55.4, -c * 92 - 1.6), COQUE_2)
+					k:bloc(V(0.35, 3, 0.35), CFrame.new(c * 21, 55.4, -c * 92 + 1.6), COQUE_2)
+					k:bloc(V(3.2, 0.3, 0.5), CFrame.new(c * 21, 56.2, -c * 92 + 2.5), if c == 1 then ORANGE else BLEU)
+				end)
+				k:animer(charge, "Defile", { Vers = (k.repere * CFrame.new(c * 21, 50, c * 92)).Position, Duree = 24 + c * 3 })
+			end
+		end)
+
 		Chantier.symetrique(k, function(cote: number)
 			local n1 = if cote == 1 then ORANGE else BLEU
 			-- la pile du côté droit : un escalier de conteneurs

@@ -71,6 +71,7 @@ return {
 			Chantier.boite(k, "TempleSerpent", CFrame.new(16, 0, 41) * CFrame.Angles(0, 3.4, 0), V(8, 5, 5), PIERRE_3, { A = OR.couleur, B = JADE })
 			k:grappin(V(-14, 30, 20))
 			k:modele("TempleGueule", CFrame.new(4, 13, Z - 1.4) * CFrame.Angles(0, math.pi, 0), { ech = V(1, 0.85, 1), A = OR.couleur, B = JADE })
+			Chantier.cascade(k, V(4, 0, Z - 4), 17.5, 0, PIERRE)
 			for i, p in { V(-31, 0, 17), V(31, 0, 22), V(30.5, 0, 45), V(-9.5, 0, 8.5), V(-30, 16, 44), V(10.5, 0, 22) } do
 				k:modele("TempleFougere", CFrame.new(p) * CFrame.Angles(0, i, 0), { ech = Vector3.one * (0.6 + i % 3 * 0.15), B = OR.couleur, ombre = false })
 			end
