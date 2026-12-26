@@ -107,6 +107,15 @@ do
 	verifier(penche < -0.3 and (c.perso.RightHand.CFrame * c.perso.RightHand.RightGripAttachment.CFrame).LookVector.Z < -0.97, string.format("au grappin : penché vers l'avant (%.2f), l'arme droite", penche))
 	F.signalDe(RS.Remotes.GrappinAutre, "OnClientEvent"):tirer(B, nil) image(14)
 	verifier(math.abs(bassin().UpVector.Z) < 0.05, "il lâche : debout")
+	-- un dash se voit : deux traits, un court instant
+	local function traits() local n, vus = 0, 0 for _, x in c.perso.HumanoidRootPart:GetChildren() do if x.Name == "SillageDash" then n += 1 if x.Enabled then vus += 1 end end end return n, vus end
+	dit("dash") image(2)
+	local _, vus = traits()
+	verifier(vus == 2, "il fait un dash : un sillage")
+	image(10) dit("dash") image(10)
+	local n, reste = traits()
+	verifier(n == 2 and reste == 0, "il s'efface, et le suivant se sert du même")
+	dit("double_saut") image(2)
 	local mur, filtre = nil, { FilterDescendantsInstances = { WS.Arene }, FilterType = "Include" }
 	for h = -24, 40, 4 do for a = 0, 330, 30 do
 		local d = V(math.cos(math.rad(a)), 0, math.sin(math.rad(a)))

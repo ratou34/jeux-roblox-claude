@@ -321,6 +321,36 @@ local function bande(racine: BasePart, y0: number, y1: number, x: number, couleu
 	return t, { a0, a1 }
 end
 
+-- Le sillage d'un dash : deux traits fins, un court instant, pour voir où l'autre est parti
+type Sillage = { traits: { Trail }, jusqua: number }
+local sillages: { [BasePart]: Sillage } = setmetatable({}, { __mode = "k" }) :: any
+local DUREE_SILLAGE = 0.2
+function EffetsVisuels.sillage(racine: BasePart, couleur: Color3)
+	local s = sillages[racine]
+	if not s then
+		local neuf: Sillage = { traits = {}, jusqua = 0 }
+		for _, y in { 1.1, -1.3 } do
+			local t = bande(racine, y, y - 0.35, 0, ColorSequence.new(couleur), 0.28, 0.35)
+			t.Name = "SillageDash"
+			table.insert(neuf.traits, t)
+		end
+		sillages[racine] = neuf
+		s = neuf
+	end
+	s.jusqua = os.clock() + DUREE_SILLAGE
+	for _, t in s.traits do
+		t.Color = ColorSequence.new(couleur)
+		t.Enabled = true
+	end
+	task.delay(DUREE_SILLAGE + 0.02, function()
+		if os.clock() >= s.jusqua then
+			for _, t in s.traits do
+				t.Enabled = false
+			end
+		end
+	end)
+end
+
 local function sequence(...: Color3): ColorSequence
 	local c = { ... }
 	local points = {}

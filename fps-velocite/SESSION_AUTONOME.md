@@ -483,6 +483,9 @@ le 3e duel ; 4. ensuite, le plus utile trouvé en route.
   Postures des mouvements : couché en glissade (avant, un vrai joueur qui glissait restait debout en courant), penché sur un mur, tendu au bout
   du grappin. Rien à envoyer de plus : tout vient des messages qui servaient déjà aux sons et aux cordes.
   `tests/tenue.luau`. **À vérifier dans le vrai Roblox** : la pose sur un vrai personnage (un corps R6 garde l'ancienne pose).
+- **Fait : les dashs et doubles sauts des autres se voient** (avant : on les entendait seulement). Dash : deux traits fins de la couleur du
+  contour, 0,2 s. Double saut : un petit anneau sous les pieds (pas en qualité Basse). Astuce du menu : recharger à plein pour admirer son arme.
+  **À vérifier dans le vrai Roblox** : que le sillage aide à suivre l'adversaire sans gêner le tir.
 
 ## Problèmes connus
 

@@ -21,6 +21,7 @@ local Reglages = require(script.Parent.Reglages)
 local Remotes = require(ReplicatedStorage.Shared.Reseau)
 local joueur = Players.LocalPlayer
 local camera = workspace.CurrentCamera
+local ALLIE = Color3.fromRGB(80, 150, 255)
 
 -- Tirs des autres joueurs : traînées depuis le canon de leur arme.
 Remotes.EffetTir.OnClientEvent:Connect(function(tireur: Instance?, nomArme: string, origine: Vector3, fins: { Vector3 })
@@ -117,6 +118,17 @@ Remotes.MouvementAutre.OnClientEvent:Connect(function(autre: Instance?, nom: str
 	local racine = perso and perso:FindFirstChild("HumanoidRootPart")
 	if son and racine then
 		Sons.jouer(son, { parent = racine, variation = 0.06, portee = 220 })
+	end
+	-- on le voit aussi : le sillage d'un dash, un petit anneau sous un double saut
+	if autre and racine and racine:IsA("BasePart") and (racine.Position - camera.CFrame.Position).Magnitude < 160 then
+		if nom == "dash" then
+			Effets.sillage(racine, if Combattants.allies(autre, joueur) then ALLIE else Etat.couleurEnnemis or Color3.fromRGB(255, 56, 44))
+		elseif nom == "double_saut" and Reglages.niveau() < 2 then
+			local place = CFrame.new(racine.Position - Vector3.new(0, 2.8, 0)) * CFrame.Angles(math.pi / 2, 0, 0)
+			EffetsSkins.outils.anneau(function()
+				return place
+			end, Color3.fromRGB(225, 236, 255), 0.5, 2.3, 0.1, 0.26, 10)
+		end
 	end
 end)
 
