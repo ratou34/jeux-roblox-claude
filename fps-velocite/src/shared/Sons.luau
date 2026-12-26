@@ -333,7 +333,10 @@ end
 local function chargerPro(): (number, number)
 	local sons: { Instance } = {}
 	local vus: { [number]: boolean } = {}
-	for _, liste in Pro do
+	for nom, liste in Pro do
+		if string.find(nom, "^ambiance_") then
+			continue -- (2 Mo chacun : celui de l'arène se charge quand on y entre)
+		end
 		for _, v in liste do
 			if not vus[v.id] then
 				vus[v.id] = true

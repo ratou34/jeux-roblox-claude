@@ -95,7 +95,7 @@ do
 		F.dire(F.joueur, RS.Remotes.Duel, "chercher", "1V1", arene) F.avancer(8)
 		local en = fonds()
 		F.dire(F.joueur, RS.Remotes.Duel, "quitter") F.avancer(9)
-		verifier(en == attendu and fonds() == "", `{arene} : {en}, puis plus rien`)
+		verifier(en == (if process.env.TACTILE == "1" then "" else attendu) and fonds() == "", `{arene} : {en}, puis plus rien`)
 	end
 	for nom in Pro do if nom:find("^ambiance_") then verifier(#Pro[nom] == 1 and Pro[nom][1].duree > 15, `{nom} : une boucle longue`) end end
 end

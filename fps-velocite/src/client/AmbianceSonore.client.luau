@@ -1,7 +1,8 @@
 --!strict
 -- 🌆 LE FOND SONORE DES ARÈNES : la rue, la ville au loin, le vent, la jungle, la lave, la station.
 -- Pas de musique : un bruit de fond très bas, plus faible que les pas, pour ne jamais couvrir un adversaire.
--- Rien dans le menu. Suit le volume des effets.
+-- Rien dans le menu, ni sur téléphone (2 Mo à charger, pour des graves que son haut-parleur ne rend pas).
+-- Suit le volume des effets.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -10,6 +11,7 @@ local RunService = game:GetService("RunService")
 local ArenesDuel = require(ReplicatedStorage.Shared.ArenesDuel)
 local Sons = require(ReplicatedStorage.Shared.Sons)
 local Etat = require(script.Parent.Etat)
+local Reglages = require(script.Parent.Reglages)
 
 local joueur = Players.LocalPlayer
 
@@ -28,7 +30,7 @@ local fonds: { [string]: Fond } = {}
 
 local function themeActuel(): string?
 	local regarde = joueur:GetAttribute("Regarde")
-	if (Etat.menuOuvert and not regarde) or joueur:GetAttribute("Entrainement") or Sons.etat() ~= "ok" then
+	if (Etat.menuOuvert and not regarde) or joueur:GetAttribute("Entrainement") or Sons.etat() ~= "ok" or Reglages.telephone() then
 		return nil
 	end
 	local config: Instance? = Etat.duel
