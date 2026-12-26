@@ -115,7 +115,8 @@ end
 -- En « Auto », un téléphone commence en moyenne, et la qualité baisse toute seule si le jeu rame (Qualite.client.luau).
 Reglages.mobile = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 Reglages.cleQualite = if Reglages.mobile then "qualiteTactile" else "qualite"
-Reglages.niveauAuto = if Reglages.mobile then 1 else 0
+local NIVEAU_DEPART = if Reglages.mobile then 1 else 0
+Reglages.niveauAuto = NIVEAU_DEPART
 local NIVEAUX: { [string]: number } = { Haute = 0, Moyenne = 1, Basse = 2 }
 function Reglages.niveau(): number
 	local v = Reglages.valeurs
@@ -141,6 +142,17 @@ function Reglages.reduireAuto(): boolean
 		return false
 	end
 	Reglages.niveauAuto = Reglages.niveau() + 1
+	appliquer()
+	return true
+end
+
+-- un cran de plus, après une baisse automatique
+function Reglages.remonterAuto(): boolean
+	local v = Reglages.valeurs
+	if NIVEAUX[(v :: any)[Reglages.cleQualite]] or not v.qualiteAuto or Reglages.niveauAuto <= NIVEAU_DEPART then
+		return false
+	end
+	Reglages.niveauAuto -= 1
 	appliquer()
 	return true
 end

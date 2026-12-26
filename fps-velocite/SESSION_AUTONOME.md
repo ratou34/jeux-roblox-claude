@@ -501,6 +501,9 @@ le 3e duel ; 4. ensuite, le plus utile trouvé en route.
   volent ; lumières douces et ombrage à gauche pour garder les textes lisibles. Le studio neutre reste à l'arsenal, à la boutique, sur téléphone et en
   qualité Basse. `client/Modeles3D.luau` copie les modèles des grandes cartes (aussi pour `Passants.luau`).
   **À voir dans le vrai Roblox** : la force du flou et la couleur du ciel.
+- **Fait : la qualité automatique a une deuxième chance**. Avant : quelques secondes de lenteur au chargement, et l'image restait allégée toute la
+  partie. Maintenant, après 40 s bien fluides, elle remonte d'un cran, une seule fois, au menu ou à l'écran de fin. Et rien ne s'affiche en duel
+  quand elle baisse.
 
 ## Problèmes connus
 

@@ -50,6 +50,13 @@ F.avancer(16, 1 / unPeu) verifier(Reglages.niveau() == depart + 1, `à {unPeu} i
 F.avancer(12, 1 / 60)
 if Reglages.niveau() < 2 then F.avancer(7, 1 / 15) verifier(Reglages.niveau() == depart + 2, "à 15 images par seconde, elle baisse dès la première période") end
 F.avancer(20, 1 / 15) verifier(Reglages.niveau() == 2, "et elle s'arrête à Basse")
+-- une deuxième chance, au calme, une seule fois
+local Etat = F.requerirClient(F.client.Etat)
+F.avancer(50, 1 / 60) verifier(Reglages.niveau() == 2, "redevenu fluide : rien ne change en pleine action")
+Etat.menuOuvert = true F.avancer(0.2) Etat.menuOuvert = false
+verifier(Reglages.niveau() == 1, "au menu, la qualité remonte d'un cran")
+F.avancer(50, 1 / 60) Etat.menuOuvert = true F.avancer(0.2) Etat.menuOuvert = false
+verifier(Reglages.niveau() == 1, "une seule fois")
 for _, e in F.erreurs do print("  💥 " .. e) end
 verifier(#F.erreurs == 0, "aucune erreur")
 process.exit(if ratees > 0 then 1 else 0)
