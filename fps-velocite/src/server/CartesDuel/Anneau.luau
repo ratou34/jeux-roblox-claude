@@ -2,6 +2,7 @@
 -- 🌀 L'ANNEAU (duel) : une centrifugeuse à douze côtés. Le mur extérieur n'a pas de coin où s'arrêter :
 -- on peut en faire le tour sans jamais toucher le sol. Au centre, un tambour et le soin.
 
+local CollectionService = game:GetService("CollectionService")
 local Chantier = require(script.Parent.Parent.ChantierDuel)
 local Kit = require(script.Parent.Parent.Cartes.Kit)
 local M = Enum.Material
@@ -45,6 +46,7 @@ return {
 			local limite = k:bloc(V(LARGE + 4, PLAFOND - HAUT, 4), CFrame.new(0, (PLAFOND + HAUT) / 2, R + 2), S(0, 0, 0, M.SmoothPlastic, 1))
 			limite.Name = "Limite"
 			limite.CanQuery = false
+			CollectionService:AddTag(limite, "Limite")
 		end)
 		-- le tambour, et le soin dessus
 		k:habiller("OrbiteMoyeu", CFrame.new(0, DESSUS, 0), { ech = V(TAMBOUR * 2 / 51.6, DESSUS / 28.2, TAMBOUR * 2 / 51.6), A = VIOLET.couleur, B = VERT.couleur, V = VERRE }, function()

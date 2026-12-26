@@ -42,7 +42,7 @@ local function joueurNeuf(depart, regard, genre)
 	}
 	local e = table.clone(commun)
 	e.game = { GetService = function(_, n) return services[n] or place:GetService(n) end }
-	e.workspace = setmetatable({ CurrentCamera = camera, ChildAdded = Sim.signal(), Gravity = monde.gravite, Terrain = nil, Raycast = function(_, o, d) return monde:rayon(o, d) end, FindFirstChild = function(_, n) return ws:FindFirstChild(n) end }, {})
+	e.workspace = setmetatable({ CurrentCamera = camera, ChildAdded = Sim.signal(), Gravity = monde.gravite, Terrain = nil, Raycast = function(_, o, d) ctx.rayons = (ctx.rayons or 0) + 1 return monde:rayon(o, d) end, FindFirstChild = function(_, n) return ws:FindFirstChild(n) end }, {})
 	e.RaycastParams = { new = function() return {} end }
 	e.Instance = { new = function(c)
 		if c == "LinearVelocity" then local m = { Enabled = false, PlaneVelocity = Vector2.new(0, 0), VectorVelocity = V0, VelocityConstraintMode = Enum.VelocityConstraintMode.Plane } R.moteur = m return m end
@@ -57,6 +57,7 @@ local function joueurNeuf(depart, regard, genre)
 	cache.Reseau = bus
 	cache.EffetsVisuels = { corde = function() return { mou = 0, detruire = function() end } end }
 	cache.Entrees = { genre = function() return genre or "Clavier" end } -- (les touches affichées à l'écran)
+	cache.Degager = { ecart = function() return V0 end } -- (la caméra près des murs : tests/degager.luau)
 	cache.Vibrations = { choc = function() end }
 	cache.Reglages = { valeurs = { sprintAuto = true, secousses = true, balancement = true, fov = 80, sensibilite = 1, sensibiliteTactile = 1, sensibiliteVisee = 1, viragesVifs = true } }
 	local Etat = charger(client.Etat)

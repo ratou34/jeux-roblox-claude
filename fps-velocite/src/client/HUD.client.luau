@@ -180,6 +180,14 @@ local losange = UI.boite({ Size = UDim2.fromOffset(24, 24), AnchorPoint = MILIEU
 UI.contour(losange, UI.JAUNE, 0, 3)
 local coeurLosange = UI.cadre({ Size = UDim2.fromOffset(7, 7), Position = CENTRE, AnchorPoint = MILIEU, BackgroundColor3 = UI.JAUNE }, losange)
 UI.arrondi(coeurLosange, 1)
+-- Au doigt, sur le bord d'un toit : une flèche vers le haut. Un appui sur GRAPPIN, et on est debout dessus.
+local toit = UI.cadre({ Size = UDim2.fromOffset(66, 66), AnchorPoint = Vector2.new(0.5, 1), BackgroundColor3 = UI.FOND, BackgroundTransparency = 0.35, Visible = false }, racine)
+UI.arrondi(toit, 33)
+UI.contour(toit, UI.JAUNE, 0, 5)
+for _, b in { { -1, 25 }, { 1, 25 }, { -1, 40 }, { 1, 40 } } do
+	local barre = UI.cadre({ Size = UDim2.fromOffset(22, 7), Position = UDim2.fromOffset(33 + b[1] * 7, b[2]), AnchorPoint = MILIEU, Rotation = b[1] * 42, BackgroundColor3 = UI.JAUNE }, toit)
+	UI.arrondi(barre, 3)
+end
 local portee = UI.cadre({ Size = UDim2.fromOffset(14, 3), Position = UDim2.new(0.5, 0, 0.5, 28), AnchorPoint = MILIEU, BackgroundColor3 = UI.JAUNE, Visible = false }, racine)
 UI.arrondi(portee, 2)
 
@@ -993,12 +1001,15 @@ RunService.RenderStepped:Connect(function(dt: number)
 	if cible and Etat.cibleGrappinAssistee then
 		local pos, devant = camera:WorldToViewportPoint(cible)
 		local s = UI.facteur()
-		losange.Visible = devant
+		losange.Visible = devant and not Etat.cibleGrappinToit
+		toit.Visible = devant and Etat.cibleGrappinToit and vivant and not Etat.zoomFov
+		toit.Position = UDim2.fromOffset(pos.X / s, pos.Y / s - 8 + math.sin(t * 5) * 3)
 		losange.Position = UDim2.fromOffset(pos.X / s, pos.Y / s)
 		losange.Rotation = 45 + math.sin(t * 5) * 10
 		portee.Visible = false
 	else
 		losange.Visible = false
+		toit.Visible = false
 		portee.Visible = cible ~= nil and not avecLunette and vivant
 	end
 

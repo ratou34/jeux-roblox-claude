@@ -4,7 +4,6 @@
 -- Un texte absent est montré en anglais ; tests/anglais.luau donne la liste de ce qui manque.
 
 return {
-	["Regarde un mur devant toi et lance ton grappin : tu t'envoles vers lui."] = "Olhe para uma parede à sua frente e lance o gancho: você voa até ela.",
 	["Un petit appui en courant : tu vas plus vite et tu es dur à toucher."] = "Um toque rápido correndo: você vai mais rápido e fica difícil de acertar.",
 	["En 2V2, montre un ennemi à ton coéquipier avec le bouton MONTRER : même un bot t'écoute."] = "No 2V2, marque um inimigo para seu parceiro com o botão MARCAR: até um bot te escuta.",
 	["Garde le bouton de saut enfoncé pour enchaîner les sauts sans perdre ta vitesse."] = "Segure o botão de pulo para encadear pulos sem perder velocidade.",
@@ -1245,4 +1244,8 @@ return {
 	["LE CRÉATEUR EST BATTU"] = "O CRIADOR FOI VENCIDO",
 	["{1} a gagné contre {2}"] = "{1} venceu {2}",
 	["Bats le créateur : un titre exclusif à gagner"] = "Vença o criador: um título exclusivo",
+
+	-- grappin malin et escalade au doigt
+	["La flèche jaune montre un toit : lance ton grappin, tu te poses dessus."] = "A seta amarela mostra um telhado: lance o gancho e você pousa em cima.",
+	["Cours tout droit contre un mur : tu grimpes jusqu'en haut."] = "Corra direto contra uma parede: você escala até o topo.",
 } :: { [string]: string }

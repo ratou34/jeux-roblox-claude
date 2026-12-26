@@ -33,6 +33,7 @@ local AUTO: Geste = { nom = "auto", touche = "auto", texte = "Appuie sur AUTO : 
 local GESTES: { Geste } = {
 	{ nom = "grappin", touche = "grappin", texte = "Vise un mur et lance ton grappin : tu voles jusqu'à lui." },
 	AUTO,
+	{ nom = "escalade", touche = "courir", texte = "Cours tout droit contre un mur : tu grimpes jusqu'en haut.", doigt = true },
 	{ nom = "glisse", touche = "glisser", texte = "Cours puis glisse : tu vas plus vite et tu es dur à toucher." },
 	{ nom = "double_saut", touche = "saut", texte = "Appuie encore en l'air pour sauter une deuxième fois." },
 	{ nom = "dash", touche = "dash", texte = "Le dash te sort du danger, même en l'air." },
@@ -42,7 +43,7 @@ local GESTES: { Geste } = {
 local AU_DOIGT: { [string]: string } = { -- ce qui change sur téléphone et tablette
 	bouger = "Fais glisser ton pouce à gauche de l'écran pour courir.",
 	tirer = "Mets ton adversaire au centre de l'écran et garde le bouton TIR appuyé.",
-	grappin = "Regarde un mur devant toi et lance ton grappin : tu t'envoles vers lui.",
+	grappin = "La flèche jaune montre un toit : lance ton grappin, tu te poses dessus.",
 	glisse = "Un petit appui en courant : tu vas plus vite et tu es dur à toucher.",
 }
 

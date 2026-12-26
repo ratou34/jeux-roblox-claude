@@ -35,20 +35,16 @@ local ENTRAINEMENT: { [string]: { [string]: any } } = {
 	Brume = { Density = 0.22, Offset = 0.1, Color = Color3.fromRGB(150, 175, 215), Decay = Color3.fromRGB(70, 90, 130), Glare = 0, Haze = 1 },
 }
 
--- QUALITÉ HAUTE : une image plus riche que ce que le serveur demande (matières qui reflètent le ciel, soleil plus franc,
--- ombres plus profondes). L'exposition compense : la carte ne devient pas plus sombre, seulement plus contrastée.
+-- QUALITÉ HAUTE : une image un peu plus riche que ce que le serveur demande (matières qui reflètent le ciel, couleurs
+-- plus franches). Jamais plus lumineuse : le soleil garde la force de la carte (plus fort, tout était blanc sur ordinateur).
 local RICHE: { [string]: { [string]: (any) -> any } } = {
 	Lighting = {
-		Brightness = function(v) return v * 1.3 end,
-		ExposureCompensation = function(v) return v + 0.08 end,
-		Ambient = function(v) return v:Lerp(Color3.new(0, 0, 0), 0.12) end,
-		OutdoorAmbient = function(v) return v:Lerp(Color3.new(0, 0, 0), 0.08) end,
-		EnvironmentDiffuseScale = function() return 0.7 end,
-		EnvironmentSpecularScale = function() return 1 end,
+		ExposureCompensation = function(v) return v - 0.05 end,
+		EnvironmentSpecularScale = function() return 0.7 end,
 	},
-	Halo = { Intensity = function(v) return v * 1.5 end, Size = function() return 22 end },
-	Couleurs = { Contrast = function(v) return v + 0.06 end, Saturation = function(v) return v + 0.08 end },
-	Rayons = { Intensity = function() return 0.08 end },
+	Halo = { Size = function() return 18 end },
+	Couleurs = { Contrast = function(v) return v + 0.02 end, Saturation = function(v) return v + 0.06 end },
+	Rayons = { Intensity = function() return 0.05 end },
 }
 
 local dansStudio = false

@@ -93,10 +93,12 @@ type Cerveau = {
 	vuLe: number, -- la dernière fois que la cible était en vue
 	signale: Instance?, -- l'ennemi que son coéquipier lui a montré, et jusqu'à quand il y pense
 	signaleJusqua: number,
+	partiLe: number, -- en duel : le signal de départ de la manche
 }
 
 local cerveaux: { [Instance]: Cerveau } = {}
 local grandeArene: Nav.Reseau? = nil
+local DEPART = 6 -- en duel : au début d'une manche, pendant ce temps, il va droit chercher l'adversaire au lieu de traîner chez lui
 local PAS_MAX = 84 -- quand il se déplace sans but précis, il va au plus à cette distance
 local alea = Random.new()
 local numero = 0 -- chaque bot a son propre nom d'objet, même si deux duels ont chacun leur « Nova »
@@ -519,7 +521,7 @@ function Bots.ajouter(duel: PourDuel?): Instance
 	corps.Parent = bot
 	cerveaux[bot] = {
 		bot = bot, perso = nil, hum = nil, racine = nil, tete = nil, orientation = nil, pistes = {}, pisteActive = "",
-		niveau = if duel then duel.niveau else alea:NextNumber(), style = style, debut = if duel then duel.debut else nil, reseau = if duel then duel.reseau else nil, signale = nil, signaleJusqua = 0, cible = nil, vueDepuis = 0, visible = false, reaction = 0.5,
+		niveau = if duel then duel.niveau else alea:NextNumber(), style = style, debut = if duel then duel.debut else nil, reseau = if duel then duel.reseau else nil, signale = nil, signaleJusqua = 0, partiLe = -100, cible = nil, vueDepuis = 0, visible = false, reaction = 0.5,
 		route = nil, etape = 1, routeLe = 0, routeVers = Vector3.zero, urgent = false, replaceJusqua = 0, prochainReplacement = 0, prochainRaccourci = 0, graine = alea:NextNumber(0, 100),
 		elanSol = Vector3.zero, danse = Vector3.zero, pasJusqua = 0, vol = nil, corde = false, prochaineGlisse = 0, prochaineFigure = 0, enLAirDepuis = 0, hanches = nil, detour = nil, detourJusqua = 0, aRefaire = false, etapeVue = nil, etapeLimite = 0, rates = 0,
 		rafaleJusqua = 0, pauseJusqua = 0, changementArme = 0, prochainePensee = 0, esquive = 1, immobile = 0, dernierePos = Vector3.zero,
@@ -633,6 +635,32 @@ end
 local function gravite(c: Cerveau): number
 	local folie = Folies.de(c.bot)
 	return workspace.Gravity * (if folie then folie.gravite or 1 else 1)
+end
+
+-- Touche-t-il le sol ? Un personnage qu'on vient de libérer (départ d'une manche) peut mettre un moment à le dire :
+-- pendant ce temps, on regarde nous-mêmes sous ses pieds, sinon il resterait planté à attendre.
+local function poseAuSol(c: Cerveau): boolean
+	local hum, racine = c.hum :: Humanoid, c.racine :: BasePart
+	if hum.FloorMaterial ~= Enum.Material.Air then
+		return true
+	elseif os.clock() - c.partiLe > 3 or c.vol or math.abs(racine.AssemblyLinearVelocity.Y) > 12 then
+		return false
+	end
+	local jambes = if hum.RigType == Enum.HumanoidRigType.R6 then 2 else hum.HipHeight
+	return workspace:Raycast(racine.Position, Vector3.new(0, -(jambes + racine.Size.Y / 2 + 1.2), 0), decor) ~= nil
+end
+
+-- Le signal de départ d'une manche : il est libre, et il part tout de suite chercher l'adversaire
+function Bots.partir(bot: Instance)
+	local c = cerveaux[bot]
+	if not c or not c.hum then
+		return
+	end
+	local t = os.clock()
+	c.partiLe, c.prochainePensee = t, 0
+	c.enLAirDepuis, c.immobile, c.etapeVue = 0, 0, nil
+	c.vuLe = t
+	c.hum:ChangeState(Enum.HumanoidStateType.Running)
 end
 
 -- Sa vitesse de course : les meilleurs courent presque aussi vite qu'un joueur
@@ -843,7 +871,7 @@ local function choisirRoute(c: Cerveau)
 	end
 	-- l'ennemi s'est caché : on va le chercher, si possible là où on le verra sans lui foncer dessus
 	local patience = (if enDuel then (if c.style then c.style.patience else 2) else 0.5) + (1 - c.niveau) * 2
-	if racineCible and not c.visible and not blesse and consigne ~= "fuir" and perdu > patience then
+	if racineCible and not c.visible and not blesse and consigne ~= "fuir" and (perdu > patience or (os.clock() - c.partiLe < DEPART and not c.debut)) then
 		local la = racineCible.Position
 		local dest, meilleur = la, math.huge
 		local autour = Nav.autour(reseau, la, math.clamp(ideale, 16, 45))
@@ -978,7 +1006,7 @@ local function penser(c: Cerveau)
 		c.dernierePos, c.immobile = ici, 0
 		return
 	end
-	local auSol = hum.FloorMaterial ~= Enum.Material.Air
+	local auSol = poseAuSol(c)
 	if auSol then
 		c.enLAirDepuis = 0
 	elseif c.enLAirDepuis == 0 then
@@ -1252,7 +1280,7 @@ end
 local function agir(c: Cerveau, dt: number)
 	local hum, racine, tete = c.hum :: Humanoid, c.racine :: BasePart, c.tete :: BasePart
 	local t = os.clock()
-	local enLAir = hum.FloorMaterial == Enum.Material.Air
+	local enLAir = not poseAuSol(c)
 	local vol = c.vol
 	if vol then
 		local s, voulue, vitesse, nouveau = Nav.suivre(vol, t)

@@ -59,6 +59,9 @@ menu et scores, et une case par arme en bas ; le doigt posé sur n'importe quel 
   enchaîne les sauts si on le garde ; un petit appui sur GLISSE fait toute la glissade ; on court à fond avec le joystick à moitié
   poussé ; le grappin accroche le mur d'en face en hauteur, et trouve un mur même en visant le sol ou le vide ; les murs, les
   rebords et les sauts pardonnent plus.
+- **Grappin malin** : une flèche jaune montre le toit (ou la plateforme d'en face) le plus proche du regard ; un appui sur GRAPPIN et on
+  est posé debout dessus, sans lever les yeux. Pas de toit atteignable : il accroche le mur, comme avant.
+- **Escalade** : courir tout droit contre un mur le fait monter jusqu'en haut (`GRIMPE_…`) ; SAUT s'en repousse, lâcher le joystick descend.
 - **Virages rapides** : un geste vif tourne la vue plus loin (jamais en visant). Réglable.
 - Le nom des boutons est écrit dessus pendant les trois premiers duels.
 - **PLACER** : chaque bouton se déplace et change de taille, même celui du saut ; tout est sauvegardé.
@@ -67,7 +70,7 @@ menu et scores, et une case par arme en bas ; le doigt posé sur n'importe quel 
 - **Double appui** : toucher deux fois l'écran, sans lâcher la deuxième fois, tire.
 - Taille et opacité des boutons, sensibilité au doigt, force de l'aide à la visée.
 - **Qualité** (Auto, Haute, Moyenne, Basse) : Auto part de Moyenne sur téléphone (affiché « Téléphone » : lumière simple,
-  sans pluie, brume ni ombres au sol), de Haute sur ordinateur (tous les effets), et baisse d'un cran si le jeu rame. Moins de lumières, de particules et de petits décors au loin ; rien de solide
+  sans pluie ni brume), de Haute sur ordinateur (tous les effets), et baisse d'un cran si le jeu rame. Moins de lumières, de particules et de petits décors au loin ; rien de solide
   ne disparaît jamais, donc les cachettes sont les mêmes pour tout le monde.
 
 ## Les techniques de mouvement
@@ -853,7 +856,9 @@ fps-velocite/
     │   ├── Decor.client.luau        le décor animé des cartes, les soins
     │   ├── Langue.luau              affiche le jeu dans la langue du joueur (lancé par Traduction.client.luau)
     │   ├── Reglages.luau            réglages du joueur
-    │   ├── Ambiance.client.luau     ombres au pied des murs, pluie, neige, brume, poussière, ronds sous les pieds
+    │   ├── Degager.luau             la caméra s'écarte du décor quand on est collé à un mur (Reliefs.luau : où il dépasse,
+    │   │                            calculé par blender/reliefs.py ; à refaire si un décor ou une carte change)
+    │   ├── Ambiance.client.luau     pluie, neige, brume, poussière, ronds sous les pieds
     │   ├── Eclairage.luau           luminosité, halo, lumière du studio
     │   ├── Traces.luau              traces de balles sur les murs
     │   ├── Regarder.client.luau     regarder le duel d'un autre joueur
@@ -911,7 +916,10 @@ lune run tests/effets_skins.luau build/Hookshot.rbxlx     # tous les effets de t
 | `debutants.luau`          | les premiers duels : la flèche, l'escalier de difficulté, les cadeaux, le duel suivant |
 | `pass.luau`               | le pass, le changement de saison, les packs, l'essai VIP, le parrainage : rien donné deux fois |
 | `pass_ecrans.luau`        | le pass et les packs à l'écran, avec ou sans numéros de vente (`SANSID=1`)             |
-| `ambiance.luau`           | ombres au pied des murs, pluie, traces de balles, mode téléphone                          |
+| `toits_doigt.luau`        | au doigt : le grappin pose debout sur le toit montré, on grimpe les murs ; rien ne change au clavier |
+| `degager.luau`            | collé à un mur, la caméra s'écarte du décor qui dépasse (jamais à travers un mur)   |
+| `depart_bots.luau`        | les bots partent au signal, même si Roblox tarde à dire qu'ils touchent le sol      |
+| `ambiance.luau`           | pluie, traces de balles, mode téléphone, et la lumière jamais plus forte sur ordinateur    |
 | `regarder.luau`           | regarder le duel d'un autre, et les défis qui attendent leur tour                         |
 | `retour.luau`             | la forge, l'écran du lendemain, les jours ratés, et quitter un duel fini sans revoir l'arène vide |
 | `changer_tirer.luau`      | tirer juste après avoir changé d'arme, et jamais deux fois la même arme à l'écran |

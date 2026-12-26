@@ -165,9 +165,6 @@ local niveau = -1
 local lumieresCarte: { Lumiere } = {}
 local particulesCarte: { ParticleEmitter } = {}
 local petits: { Petit } = {}
--- en qualité haute et en duel, les lampes les plus fortes font de vraies ombres (les joueurs, les caisses, les piliers)
-local OMBRES_LAMPES = 5
-local lampesOmbres: { Light } = {}
 local prochainPetit = 1
 local carteRelevee: any = nil
 local releverA = 0
@@ -213,29 +210,6 @@ local function relever(arene: Instance)
 		if utiles[petits[i].part] then
 			table.remove(petits, i)
 		end
-	end
-end
-
-local function ombresDesLampes(oui: boolean)
-	for _, l in lampesOmbres do
-		l.Shadows = false
-	end
-	table.clear(lampesOmbres)
-	if not oui then
-		return
-	end
-	local fortes: { Light } = {}
-	for _, x in lumieresCarte do
-		if not x.l.Shadows and (x.l:IsA("PointLight") or x.l:IsA("SpotLight")) and (x.l :: any).Range >= 30 then
-			table.insert(fortes, x.l)
-		end
-	end
-	table.sort(fortes, function(a: Light, b: Light): boolean
-		return (a :: any).Range * a.Brightness > (b :: any).Range * b.Brightness
-	end)
-	for i = 1, math.min(OMBRES_LAMPES, #fortes) do
-		fortes[i].Shadows = true
-		table.insert(lampesOmbres, fortes[i])
 	end
 end
 
@@ -285,7 +259,6 @@ local function trierLumieres(oeil: Vector3)
 	if releverA == 0 or (carteChangee and t >= releverA) then
 		carteRelevee, carteChangee, releverA = arene, false, t + (if duels then 3 else 12)
 		relever(arene)
-		ombresDesLampes(niveau == 0 and duels ~= nil)
 	end
 	-- les plus proches d'abord : on n'en garde qu'un certain nombre
 	local proches: { { l: Light, d: number } } = {}

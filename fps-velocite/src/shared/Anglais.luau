@@ -7,7 +7,6 @@
 
 return {
 	-- Menu, accueil
-	["Regarde un mur devant toi et lance ton grappin : tu t'envoles vers lui."] = "Look at a wall in front of you and fire your grapple: you fly to it.",
 	["Un petit appui en courant : tu vas plus vite et tu es dur à toucher."] = "One quick tap while running: you go faster and you're hard to hit.",
 	["En 2V2, montre un ennemi à ton coéquipier avec le bouton MONTRER : même un bot t'écoute."] = "In 2V2, show an enemy to your teammate with the PING button: even a bot listens.",
 	["Garde le bouton de saut enfoncé pour enchaîner les sauts sans perdre ta vitesse."] = "Hold the jump button to chain jumps without losing speed.",
@@ -514,4 +513,8 @@ return {
 	["LE CRÉATEUR EST BATTU"] = "THE CREATOR IS BEATEN",
 	["{1} a gagné contre {2}"] = "{1} won against {2}",
 	["Bats le créateur : un titre exclusif à gagner"] = "Beat the creator: an exclusive title to win",
+
+	-- grappin malin et escalade au doigt
+	["La flèche jaune montre un toit : lance ton grappin, tu te poses dessus."] = "The yellow arrow shows a roof: fire your grapple and you land on it.",
+	["Cours tout droit contre un mur : tu grimpes jusqu'en haut."] = "Run straight at a wall: you climb all the way up.",
 } :: { [string]: string }

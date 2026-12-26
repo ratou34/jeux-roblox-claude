@@ -462,6 +462,7 @@ function Kit.limites(self: Kit, demi: number, bas: number, haut: number, rond: b
 		local mur = self:bloc(Vector3.new(8, haut - bas, large), CFrame.Angles(0, i / n * 2 * math.pi, 0) * CFrame.new(demi + 4, (haut + bas) / 2, 0), Kit.style(0, 0, 0, Enum.Material.SmoothPlastic, 1))
 		mur.Name = "Limite"
 		mur.CanQuery = false
+		CollectionService:AddTag(mur, "Limite") -- (le grappin du téléphone n'envoie jamais derrière)
 	end
 end
 

@@ -181,6 +181,9 @@ local function ancrer(d: Duel, oui: boolean)
 				pcall(function()
 					(racine :: any):SetNetworkOwner(if m.humain then m.c else nil)
 				end)
+				if not m.humain then
+					Bots.partir(m.c)
+				end
 			end
 		end
 	end

@@ -580,6 +580,12 @@ le 3e duel ; 4. ensuite, le plus utile trouvé en route.
 - Quand des joueurs regardent mon duel depuis le menu, un œil et leur nombre s'affichent sous le score (utile en live). Test dans `regarder.luau`.
 - `publication/memo_live.md` : ce qu'il faut faire avant, pendant et après le live.
 
+### 26 décembre (soir) — demandes du propriétaire
+- Téléphone et tablette : grappin malin (flèche sur le toit, un appui, on est debout dessus : 98 % des essais sur les 18 cartes) et escalade des murs en courant dessus.
+- Bots immobiles au début des manches : leur `FloorMaterial` arrive en retard quand on les libère. Un rayon vers le sol prend le relais, et ils partent en 0,2 s (1,7 s avant, dans le simulateur avec ce retard).
+- Vue bouchée contre les murs : la caméra s'écarte du modèle 3D (Sanctuaire : 13,9 % des contacts avant, 0,1 % après). Reste la falaise du bord du Temple (6 %).
+- Ordinateur trop lumineux et ombres ratées : retiré le soleil +30 %, les ombres peintes au pied des murs et les ombres des lampes, ajoutés le 25 au soir.
+
 ## Problèmes connus
 
 - Rien n'a été essayé dans le vrai Roblox Studio pendant cette session.

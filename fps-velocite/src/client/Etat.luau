@@ -27,6 +27,7 @@ local Etat = {
 	dashOffert = -10, -- une élimination stylée vient de rendre une charge
 	grappinPretA = 0,
 	cibleGrappin = nil :: Vector3?, -- point que le grappin accrocherait maintenant
+	cibleGrappinToit = false, -- (au doigt) true si le grappin nous pose debout en haut
 	cibleGrappinAssistee = false, -- true si c'est un point jaune (assistance)
 	dernierDash = -10,
 	dernierTrampoline = -10,

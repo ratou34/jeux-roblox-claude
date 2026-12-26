@@ -232,6 +232,7 @@ local function limites(k: Kit.Kit, plan: Plan)
 	for _, m in murs do
 		m.Name = "Limite"
 		m.CanQuery = false
+		CollectionService:AddTag(m, "Limite")
 	end
 end
 

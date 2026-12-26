@@ -1,6 +1,5 @@
 --!strict
 -- 🌧️ L'AMBIANCE DES ARÈNES (tout se passe sur l'écran du joueur : le serveur n'en sait rien)
---   * les ombres au pied des murs et des caisses : sans elles, tout a l'air posé sur le sol au lieu d'y tenir ;
 --   * la pluie, la neige, les braises, le pollen autour de la caméra, et la brume au ras du sol ;
 --   * le ciel des arènes de duel (Ciel.luau), ce qui y passe (Passants.luau), et les feux d'artifice du Nouvel An (Feux.luau) ;
 --   * la poussière quand on retombe, les étincelles quand on glisse et quand on court sur un mur ;
@@ -62,111 +61,6 @@ local function areneActuelle(): Instance?
 		return nil
 	end
 	return workspace:FindFirstChild("Arene")
-end
-
---------------------------------------------------------------------------------
--- Les ombres au pied des murs : un dégradé noir posé au sol, du mur vers le vide
---------------------------------------------------------------------------------
-
-local OMBRES_MAX = { [0] = 520, 220, 0 }
-local MORCEAU = 14 -- studs : un long mur est coupé, pour s'arrêter devant une porte ou une marche
-local DEGRADE = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.42), NumberSequenceKeypoint.new(0.35, 0.72), NumberSequenceKeypoint.new(1, 1) })
-local NOIR = ColorSequence.new(Color3.new(0, 0, 0))
-
-local supportOmbres: Part? = nil
-local tour = 0 -- change quand il faut tout refaire : l'ancienne construction s'arrête
-
-local function ombre(support: Part, pied: Vector3, dehors: Vector3, largeur: number, longueur: number, seul: boolean)
-	-- (un Beam s'étale le long de l'axe Y de ses attaches : ici il est donc couché sur le sol)
-	local cote = V(-dehors.Z, 0, dehors.X)
-	local repere = CFrame.fromMatrix(Vector3.zero, cote:Cross(-dehors), cote, -dehors)
-	local a, b = Instance.new("Attachment"), Instance.new("Attachment")
-	a.Parent, b.Parent = support, support
-	a.CFrame = support.CFrame:ToObjectSpace(repere + pied)
-	b.CFrame = support.CFrame:ToObjectSpace(repere + (pied + dehors * longueur))
-	local o = Instance.new("Beam")
-	o.Attachment0 = a
-	o.Attachment1 = b
-	o.Width0 = largeur
-	o.Width1 = largeur + (if seul then longueur * 0.6 else 0)
-	o.Segments = 4
-	o.FaceCamera = false
-	o.LightEmission = 0
-	o.LightInfluence = 1
-	o.Color = NOIR
-	o.Transparency = DEGRADE
-	o.ZOffset = 0.05
-	o.Parent = a
-end
-
-local function poserOmbres(arene: Instance, max: number)
-	tour += 1
-	local moi = tour
-	if supportOmbres then
-		supportOmbres:Destroy()
-		supportOmbres = nil
-	end
-	if max == 0 then
-		return
-	end
-	local support = invisible("Ombres", Vector3.one)
-	supportOmbres = support
-	local filtre = RaycastParams.new()
-	filtre.FilterType = Enum.RaycastFilterType.Include
-	filtre.FilterDescendantsInstances = { arene }
-	local nb, rayons = 0, 0
-	local function sol(p: Vector3): Vector3?
-		rayons += 1
-		if rayons % 60 == 0 then
-			task.wait() -- jamais d'à-coup, même sur une grande carte
-		end
-		local r = workspace:Raycast(p, V(0, -6, 0), filtre)
-		return if r and r.Normal.Y > 0.98 then r.Position else nil
-	end
-	local blocs: { Part } = {}
-	for _, d in arene:GetDescendants() do
-		if d:IsA("Part") and d.CanCollide and d.CanQuery and d.Shape == Enum.PartType.Block then
-			local t = d.Size
-			if t.Y >= 3 and math.max(t.X, t.Z) >= 3 and d.CFrame.UpVector.Y > 0.999 then
-				table.insert(blocs, d)
-			end
-		end
-	end
-	if blocs[1] then
-		support.CFrame = CFrame.new(blocs[1].Position)
-	end
-	for _, p in blocs do
-		local cf, t = p.CFrame, p.Size
-		for i = 0, 3 do
-			local surX = i < 2
-			local sens = if i % 2 == 0 then 1 else -1
-			local dehors = (if surX then cf.RightVector else cf.LookVector) * sens
-			local leLong = if surX then cf.LookVector else cf.RightVector
-			local epais, large = if surX then t.X else t.Z, if surX then t.Z else t.X
-			if large < 2 then
-				continue
-			end
-			local n = math.max(1, math.round(large / MORCEAU))
-			local l = large / n
-			for k = 1, n do
-				local face = cf.Position + dehors * (epais / 2) + leLong * ((k - 0.5) * l - large / 2) - V(0, t.Y / 2 - 2.5, 0)
-				local pres = sol(face + dehors * 0.4)
-				if moi ~= tour or not support.Parent then
-					return
-				end
-				-- le sol doit être au pied du bloc, et plat jusqu'au bout de l'ombre
-				if pres and math.abs(pres.Y - (face.Y - 2.5)) < 1.6 then
-					local bout = sol(V(face.X, face.Y, face.Z) + dehors * 3.4)
-					local plat = bout ~= nil and math.abs(bout.Y - pres.Y) < 0.2
-					ombre(support, V(face.X, pres.Y + 0.09, face.Z), dehors, l, if plat then 3.6 else 1.2, n == 1)
-					nb += 1
-					if nb >= max then
-						return
-					end
-				end
-			end
-		end
-	end
 end
 
 --------------------------------------------------------------------------------
@@ -466,18 +360,6 @@ RunService.RenderStepped:Connect(function()
 			local milieu = if arene and fiche and not Reglages.telephone() and Feux.saison(os.time()) then centreDe(arene) else nil
 			if milieu then
 				feux = Feux.arene(milieu)
-			end
-			if arene then
-				local a = arene
-				task.spawn(function()
-					poserOmbres(a, if Reglages.telephone() then 0 else OMBRES_MAX[niveau])
-				end)
-			else
-				tour += 1
-				if supportOmbres then
-					supportOmbres:Destroy()
-					supportOmbres = nil
-				end
 			end
 		end
 	end

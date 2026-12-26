@@ -144,7 +144,15 @@ function Faux.creer(chemin)
 	function proprio.TextBounds() return roblox.Vector2.new(50, 20) end
 	function proprio.TimeLength() return 72.596 end
 	function proprio.IsLoaded() return true end
-	function proprio.FloorMaterial(o) return donnees[o].sol or roblox.Enum.Material.Plastic end
+	-- F.solTard : comme dans le vrai Roblox, un bot qu'on vient de libérer met ce temps-là (secondes) à dire qu'il touche le sol
+	function proprio.FloorMaterial(o)
+		local m = o.Parent
+		local r = F.solTard and m and m:GetAttribute("Bot") and m.PrimaryPart
+		if r then
+			if r.Anchored then donnees[o].fige = F.horloge elseif donnees[o].fige and F.horloge - donnees[o].fige < F.solTard then return roblox.Enum.Material.Air end
+		end
+		return donnees[o].sol or roblox.Enum.Material.Plastic
+	end
 	function proprio.ViewportSize() return F.taille or ECRAN end
 
 	meta.__index = function(o, k)
@@ -439,6 +447,7 @@ function Faux.creer(chemin)
 		AddTag = function(_, i, t) tags[t] = tags[t] or {} if not table.find(tags[t], i) then table.insert(tags[t], i) sTag("+", t):tirer(i) end end,
 		RemoveTag = function(_, i, t) local k = tags[t] and table.find(tags[t], i) if k then table.remove(tags[t], k) sTag("-", t):tirer(i) end end,
 		HasTag = function(_, i, t) return tags[t] ~= nil and table.find(tags[t], i) ~= nil end,
+		GetTags = function(_, i) local r = {} for t, l in tags do if table.find(l, i) then table.insert(r, t) end end return r end,
 		GetTagged = function(_, t) local r = {} for _, i in tags[t] or {} do if i:IsDescendantOf(services.Workspace) then table.insert(r, i) end end return r end,
 		GetInstanceAddedSignal = function(_, t) return sTag("+", t) end,
 		GetInstanceRemovedSignal = function(_, t) return sTag("-", t) end,

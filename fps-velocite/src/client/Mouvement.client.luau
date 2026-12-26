@@ -29,6 +29,7 @@ local Sons = require(ReplicatedStorage.Shared.Sons)
 local Remotes = require(ReplicatedStorage.Shared.Reseau)
 local Style = require(ReplicatedStorage.Shared.Style)
 local EffetsVisuels = require(script.Parent.EffetsVisuels)
+local Degager = require(script.Parent.Degager)
 local Entrees = require(script.Parent.Entrees)
 local Etat = require(script.Parent.Etat)
 local Reglages = require(script.Parent.Reglages)
@@ -64,6 +65,9 @@ end)
 --------------------------------------------------------------------------------
 -- État du mouvement
 --------------------------------------------------------------------------------
+
+-- (doigt) un toit où se poser : son bord, vers où l'on va en montant dessus, et où l'on est debout
+type Rebord = { bord: Vector3, dedans: Vector3, debout: Vector3, point: Vector3 }
 
 local humanoide: Humanoid? = nil
 local racine: BasePart? = nil
@@ -112,6 +116,7 @@ local vitesseAvantDash = 0
 
 -- grappin
 local pointGrappin: Vector3? = nil
+local rebordGrappin: Rebord? = nil -- (doigt) le toit où ce grappin nous pose
 local normaleGrappin: Vector3? = nil -- la surface accrochée (nil pour un point jaune, dans le vide)
 local grappinUtilise = false -- lancé depuis la dernière fois au sol : la recharge attend le sol
 local debutGrappin = 0
@@ -125,6 +130,12 @@ local escDebut = 0
 local escCible = Vector3.zero
 local escDirection = Vector3.zAxis
 local escSortie = 0
+local grimpe = false -- (doigt) on monte un grand mur en courant dessus
+local grimpeCible = 0 -- la hauteur de son bord
+local grimpeEcart = 0 -- à quelle distance du mur on monte (0 : collé), pour passer devant un toit qui dépasse
+local grimpeAppui = -10 -- depuis quand on pousse contre un mur, au sol
+local grimpeAppuiVu = -10
+local prochaineGrimpe = 0
 
 local prochainTrampoline = 0
 
@@ -348,6 +359,166 @@ local function chercherCibleGrappin(): (Vector3?, boolean, Vector3?)
 	return nil, false, nil
 end
 
+-- AU DOIGT, LE GRAPPIN MALIN : on n'a pas à lever les yeux. Il cherche tout seul, devant nous, le bord d'un toit
+-- (ou de la plateforme d'en face) qu'on peut atteindre, et il nous pose debout dessus.
+local REGARDS: { { number } } = {} -- { de côté, vers le haut }, en radians
+for _, haut in { -12, -3, 6, 17, 30, 44 } do
+	for _, cote in { 0, 9, -9, 18, -18, C.REBORD_COTE, -C.REBORD_COTE } do
+		table.insert(REGARDS, { math.rad(cote), math.rad(haut) })
+	end
+end
+local SONDES = { 8, 18, 30, 46 } -- studs au-dessus du point touché : de là, on cherche le dessus du mur
+
+-- Derrière les murs invisibles qui bordent la carte ? On ne pourrait pas s'y poser.
+local function horsLimites(p: Vector3): boolean
+	for _, m in CollectionService:GetTagged("Limite") do
+		if m:IsA("BasePart") then
+			local l, taille = m.CFrame:PointToObjectSpace(p), m.Size / 2
+			if math.abs(l.X) < taille.X + 1.2 and math.abs(l.Y) < taille.Y + 1.2 and math.abs(l.Z) < taille.Z + 1.2 then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+-- Peut-on se tenir debout juste derrière ce bord, et y aller en ligne droite ?
+local function rebordPossible(mur: Vector3, normale: Vector3, sonde: number): Rebord?
+	local r = racine
+	if not r then
+		return nil
+	end
+	local dedans = -normale
+	local dessus = rayon(Vector3.new(mur.X, mur.Y + sonde, mur.Z) + dedans * 2.2, Y * -(sonde + 1))
+	if not dessus or dessus.Normal.Y < 0.85 then
+		return nil
+	end
+	local pieds = r.Position.Y - 3
+	local haut = dessus.Position.Y
+	local bord = Vector3.new(mur.X, haut, mur.Z)
+	local plat = horizontal(bord - r.Position)
+	if haut < pieds + C.REBORD_HAUT then
+		-- pas plus haut que nous : seulement par-dessus un vide (la plateforme d'en face)
+		if haut < pieds - 5 or plat.Magnitude < 16 or rayon(r.Position + plat / 2, Y * -11) then
+			return nil
+		end
+	end
+	-- une petite barrière au bord ? on passe par-dessus
+	local lever: number? = nil
+	for _, h in { 0, 2, 4 } do
+		local libre = true
+		for _, corps in { 0.5, 1.6, 3.4 } do -- (les pieds, le ventre, la tête)
+			libre = libre and not rayon(bord + normale * 2 + Y * (h + corps), dedans * 4.4)
+		end
+		if libre then
+			lever = h
+			break
+		end
+	end
+	if not lever then
+		return nil
+	end
+	local point = bord + normale * 1.6 + Y * (4.2 + lever)
+	local vers = point - r.Position
+	if plat.Magnitude < 4 or vers.Magnitude > C.GRAPPIN_PORTEE or vers.Magnitude < 9 then
+		return nil
+	end
+	local debout = dessus.Position + Y * (3.1 + lever)
+	local ressort = dessus.Instance:FindFirstAncestorWhichIsA("Model")
+	if ressort and CollectionService:HasTag(ressort, "Trampoline") then
+		return nil -- (on n'y resterait pas debout)
+	end
+	-- la place d'être debout (au bord et un pas plus loin), et rien sur le chemin : ni aux pieds, ni à la tête
+	if
+		rayon(dessus.Position + Y * 0.3, Y * (5.5 + lever))
+		or rayon(point, debout + Y * 1.1 - point)
+		or rayon(r.Position, vers)
+		or rayon(r.Position + Y * 1.8, vers)
+		or rayon(r.Position - Y * 1.6, vers)
+		or horsLimites(debout)
+	then
+		return nil
+	end
+	return { bord = bord, dedans = dedans, debout = debout, point = point }
+end
+
+local dernierRebord: Rebord? = nil -- celui qu'on montre : on le garde tant qu'un autre n'est pas nettement mieux
+local PARTS = 6 -- on ne regarde qu'un sixième des directions à la fois : léger, même sur un petit téléphone
+local part = 0
+local function chercherRebord(tout: boolean): Rebord?
+	local r = racine
+	if not r then
+		return nil
+	end
+	local origine, regard = camera.CFrame.Position, camera.CFrame.LookVector
+	local lacet, tangage = math.atan2(-regard.X, -regard.Z), math.asin(math.clamp(regard.Y, -1, 1))
+	-- plus c'est petit, mieux c'est : près du regard, pas trop loin
+	local function note(b: Rebord): number
+		local v = b.bord - origine
+		local plat = horizontal(v)
+		local cote = math.abs((math.atan2(-v.X, -v.Z) - lacet + math.pi) % (2 * math.pi) - math.pi)
+		local haut = math.atan2(v.Y, math.max(plat.Magnitude, 1)) - tangage
+		-- (on regarde devant soi : un toit au-dessus du regard, c'est normal ; en dessous, beaucoup moins)
+		return math.deg(cote) + (if haut > 0 then math.deg(haut) * 0.3 else -math.deg(haut) * 1.2) + plat.Magnitude * 0.16
+	end
+	local meilleur: Rebord? = nil
+	local mieux = 75
+	local avant = dernierRebord
+	if avant then
+		-- toujours là ?
+		local encore = rebordPossible(avant.bord - Y * 0.5, -avant.dedans, 3)
+		if encore and (encore.bord - avant.bord).Magnitude < 1 then
+			local n = note(encore) - 7
+			local v = horizontal(encore.bord - origine)
+			if n < mieux and v.Magnitude > 1 and v.Unit:Dot(regardPlat()) > math.cos(math.rad(C.REBORD_COTE + 6)) then
+				meilleur, mieux = encore, n
+			end
+		end
+	end
+	if tout and meilleur then
+		return meilleur -- (on lance vers le toit montré à l'écran, pas vers un autre)
+	end
+	part = (part + 1) % PARTS
+	local base = math.clamp(tangage, -0.3, 0.75)
+	for i, e in REGARDS do
+		if not tout and i % PARTS ~= part then
+			continue
+		end
+		local vers = (CFrame.Angles(0, lacet + e[1], 0) * CFrame.Angles(math.min(base + e[2], 1.35), 0, 0)).LookVector
+		local mur = rayon(origine, vers * 130)
+		if mur and math.abs(mur.Normal.Y) < 0.35 then
+			local normale = unitaire(horizontal(mur.Normal), -regard)
+			-- (de face plutôt que de travers : on se pose bien droit)
+			if horizontal(vers).Unit:Dot(-normale) > 0.3 then
+				for _, sonde in SONDES do
+					local b = rebordPossible(mur.Position, normale, sonde)
+					if b then
+						local n = note(b)
+						if n < mieux then
+							meilleur, mieux = b, n
+						end
+						break
+					end
+				end
+			end
+		end
+	end
+	dernierRebord = meilleur
+	return meilleur
+end
+
+-- Ce que le grappin fera si on le lance maintenant : le toit d'abord, au doigt ; sinon la surface visée.
+local function choisirGrappin(tout: boolean): (Vector3?, boolean, Vector3?, Rebord?)
+	if auDoigt() and not pointGrappin then
+		local b = chercherRebord(tout)
+		if b then
+			return b.point, true, nil, b
+		end
+	end
+	local point, assistee, normale = chercherCibleGrappin()
+	return point, assistee, normale, nil
+end
+
 local function grappinPret(t: number): boolean
 	return t >= Etat.grappinPretA
 end
@@ -357,13 +528,25 @@ local function lacherGrappin(avecSaut: boolean, arrive: boolean?)
 	if not pointGrappin then
 		return
 	end
-	pointGrappin = nil
+	local rebord = rebordGrappin
+	pointGrappin, rebordGrappin = nil, nil
 	retirerCorde()
 	Remotes.Grappin:FireServer(nil)
 	local t = os.clock()
 	local r = racine
 	if r then
 		local v = r.AssemblyLinearVelocity
+		if arrive and rebord then
+			-- le grappin malin : on finit debout sur le toit (comme une escalade de rebord), sans repartir plus loin
+			escDebut, escDirection, escCible = t, rebord.dedans, rebord.debout
+			escSortie = 10
+			grimpe = false
+			vh = Vector3.zero
+			doubleSautDispo = true
+			mode = "Escalade"
+			Sons.jouer("escalade", { variation = 0.06 })
+			return
+		end
 		if arrive then
 			-- l'élan qui allait dans le mur repart le long de la surface, avec un peu de hauteur :
 			-- on passe par-dessus le rebord, ou on enchaîne en course murale
@@ -393,7 +576,7 @@ end
 
 local function lancerGrappin()
 	local r = racine
-	if not r or mode == "Escalade" then
+	if not r or (mode == "Escalade" and not grimpe) then
 		return
 	end
 	local t = os.clock()
@@ -401,7 +584,7 @@ local function lancerGrappin()
 		Sons.jouer("vide", { groupe = "Interface" })
 		return
 	end
-	local point, _, normale = chercherCibleGrappin()
+	local point, _, normale, rebord = choisirGrappin(true)
 	if pointGrappin and not point then
 		lacherGrappin(false) -- on revise le même endroit : on lâche
 		return
@@ -413,11 +596,13 @@ local function lancerGrappin()
 	if mode == "Mur" then
 		mode = "Air"
 		Etat.coteMur = 0
-	elseif mode == "Dash" then
+	elseif mode == "Dash" or mode == "Escalade" then
 		mode = "Air"
+		grimpe = false
 	end
 	pointGrappin = point
 	normaleGrappin = normale
+	rebordGrappin = rebord
 	grappinUtilise = true
 	debutGrappin = t
 	cordeArrivee = t + (point - r.Position).Magnitude / C.GRAPPIN_VITESSE_CORDE
@@ -440,7 +625,7 @@ local function lancerGrappin()
 		corde = EffetsVisuels.corde(joueur:GetAttribute("Cosmetique_corde"), a0, a1)
 	end
 	Style.noter(Etat.enchainement, "grappin", os.clock())
-	Remotes.Grappin:FireServer(point)
+	Remotes.Grappin:FireServer(if rebord then rebord.bord else point)
 	if Etat.gesteFait then
 		Etat.gesteFait("grappin")
 	end
@@ -691,10 +876,133 @@ local function tenterEscalade(souhait: Vector3): boolean
 	escCible = resHaut.Position + Y * 3.2 - normale * 0.8
 	escSortie = math.max(vh.Magnitude * 0.85, C.VITESSE_SPRINT * 0.8)
 	mode = "Escalade"
+	grimpe = false
 	plongeon = false
 	Sons.jouer("escalade", { variation = 0.06 })
 	signaler("escalade")
 	return true
+end
+
+-- AU DOIGT : on court tout droit dans un grand mur, joystick vers l'avant, et on le monte jusqu'en haut.
+-- (Seulement s'il y a un dessus où se poser. De travers, c'est la course murale, comme avant.)
+local function pousseDevant(souhait: Vector3): boolean
+	return souhait.Magnitude > 0.8 and souhait.Unit:Dot(regardPlat()) > 0.75
+end
+
+local function tenterGrimpe(souhait: Vector3): boolean
+	local r = racine
+	local t = os.clock()
+	if not r or not auDoigt() or t < prochaineGrimpe or plongeon or accroupi or not pousseDevant(souhait) then
+		return false
+	end
+	local direction = souhait.Unit
+	local mur = rayon(r.Position, direction * 3)
+	if not mur or math.abs(mur.Normal.Y) > 0.2 then
+		return false
+	end
+	local normale = unitaire(horizontal(mur.Normal), -direction)
+	if direction:Dot(-normale) < 0.8 then
+		return false
+	end
+	prochaineGrimpe = t + 0.25 -- (si ce mur ne va pas, on ne recommence pas à chaque image)
+	-- jusqu'où monte-t-il ?
+	local bas = mur.Position
+	local bord: number? = nil
+	for h = 3, C.GRIMPE_MAX, 3 do
+		if not rayon(Vector3.new(r.Position.X, bas.Y + h, r.Position.Z), -normale * 4.6) then
+			local dessus = rayon(Vector3.new(bas.X, bas.Y + h, bas.Z) - normale * 1.4, Y * -3.4)
+			if not dessus or dessus.Normal.Y < 0.7 or rayon(dessus.Position + Y * 0.3, Y * 5.5) or horsLimites(dessus.Position + Y * 3.2) then
+				return false
+			end
+			bord = dessus.Position.Y
+			break
+		end
+	end
+	if not bord then
+		return false
+	end
+	-- rien au-dessus de la tête avant d'arriver en haut : si le toit dépasse, on monte un peu plus loin du mur
+	local contre = (r.Position - bas):Dot(normale)
+	local ecart: number? = nil
+	for _, plus in { 0, 1.2, 2.4 } do
+		if not rayon(r.Position + normale * plus, Y * (bord + 5 - r.Position.Y)) then
+			ecart = if plus == 0 then 0 else contre + plus + 0.4
+			break
+		end
+	end
+	if not ecart then
+		return false
+	end
+	grimpeEcart = ecart
+	escDebut, escDirection = t, -normale
+	grimpe, grimpeCible = true, bord
+	mode = "Escalade"
+	doubleSautDispo = true
+	Sons.jouer("escalade", { variation = 0.06 })
+	signaler("escalade")
+	return true
+end
+
+-- Au sol, on ne grimpe que si l'on pousse vraiment contre le mur, un petit instant
+local function grimperDuSol(souhait: Vector3): boolean
+	local r = racine
+	if not r or not auDoigt() or accroupi or not pousseDevant(souhait) then
+		return false
+	end
+	local t = os.clock()
+	local contre = false
+	for _, haut in { -1.2, 0 } do -- (un socle en pente au pied du mur ne compte pas)
+		local mur = rayon(r.Position + Y * haut, souhait.Unit * 3)
+		if mur and math.abs(mur.Normal.Y) < 0.2 and souhait.Unit:Dot(-mur.Normal) > 0.8 then
+			contre = true
+			break
+		end
+	end
+	if not contre then
+		return false
+	end
+	if t - grimpeAppuiVu > 0.1 then
+		grimpeAppui = t
+	end
+	grimpeAppuiVu = t
+	return t - grimpeAppui >= C.GRIMPE_APPUI and (tenterEscalade(souhait) or tenterGrimpe(souhait))
+end
+
+-- On lâche le mur : le joystick ne pousse plus vers lui, le mur s'arrête, ou on saute
+local function lacherMur()
+	local r = racine
+	grimpe = false
+	mode = "Air"
+	vh = Vector3.zero
+	prochaineGrimpe = os.clock() + 0.25
+	if r then
+		r.AssemblyLinearVelocity = Vector3.new(0, 4, 0)
+	end
+end
+
+local function majGrimpe(souhait: Vector3)
+	local r = racine
+	if not r then
+		return
+	end
+	if tenterEscalade(escDirection) then
+		escSortie = C.VITESSE_SPRINT * 0.5 -- le bord est là : on passe dessus
+		return
+	end
+	local loin = escDirection * (4.6 + grimpeEcart)
+	local mur = rayon(r.Position - Y * 1.2, loin) or rayon(r.Position + Y * 0.8, loin)
+	if
+		souhait.Magnitude < 0.3
+		or souhait.Unit:Dot(escDirection) < 0.3
+		or r.Position.Y > grimpeCible + 4
+		or os.clock() - escDebut > C.GRIMPE_MAX / C.GRIMPE_VITESSE + 0.5
+		or not mur
+	then
+		lacherMur()
+		return
+	end
+	local colle = if grimpeEcart > 0 and mur then math.clamp((mur.Distance - grimpeEcart) * 8, -14, 4) else 4
+	commande = Y * C.GRIMPE_VITESSE + escDirection * colle
 end
 
 local function majEscalade()
@@ -736,9 +1044,10 @@ end
 
 local function tenterDash(souhait: Vector3)
 	local r = racine
-	if not r or Etat.chargesDash < 1 or mode == "Dash" or mode == "Escalade" or Etat.menuOuvert then
+	if not r or Etat.chargesDash < 1 or mode == "Dash" or (mode == "Escalade" and not grimpe) or Etat.menuOuvert then
 		return
 	end
+	grimpe = false
 	if mode == "Mur" then
 		quitterMur(false)
 	elseif mode == "Grappin" then
@@ -855,7 +1164,15 @@ local function sauter(souhait: Vector3, auSol: boolean): boolean
 	elseif mode == "Grappin" then
 		lacherGrappin(true)
 	elseif mode == "Escalade" then
-		return false
+		if not grimpe then
+			return false
+		end
+		-- on se repousse du mur, comme après une course murale
+		grimpe = false
+		murNormale, murDirection = -escDirection, escDirection:Cross(Y)
+		vitesseMur, vyMur = -C.MUR_SAUT_BONUS, 0
+		sautMural()
+		prochaineGrimpe = t + 0.4
 	elseif mode == "Dash" then
 		finirDash(auSol)
 		if auSol then
@@ -911,7 +1228,7 @@ end
 local function verifierTrampoline()
 	local r = racine
 	local t = os.clock()
-	if not r or t < prochainTrampoline then
+	if not r or t < prochainTrampoline or rebordGrappin then -- (le grappin malin nous emmène déjà quelque part)
 		return
 	end
 	local res = rayon(r.Position, Vector3.new(0, -4.6, 0))
@@ -1133,13 +1450,20 @@ local function majGrappin(dt: number, souhait: Vector3)
 	if not cordeTendue then
 		-- la corde vient d'accrocher : on part tout de suite, sans temps mort
 		cordeTendue = true
-		Etat.pointAccroche, Etat.normaleAccroche = point, normaleGrappin
+		Etat.pointAccroche, Etat.normaleAccroche = if rebordGrappin then rebordGrappin.bord else point, normaleGrappin
 		Etat.accroches += 1
 		local vers1 = vers.Unit
 		v += vers1 * math.max(0, C.GRAPPIN_DEPART - v:Dot(vers1))
 	end
 	v += vers.Unit * C.GRAPPIN_ACCEL * dt
-	v += souhait * 50 * dt
+	if rebordGrappin then
+		-- droit au bord du toit : on efface peu à peu ce qui part de côté (sans accélérer)
+		local u = vers.Unit
+		local long = u * v:Dot(u)
+		v = long + (v - long) * math.exp(-7 * dt)
+	else
+		v += souhait * 50 * dt
+	end
 	v += Vector3.new(0, -workspace.Gravity * 0.3 * dt, 0)
 	commande = limiter(v, C.GRAPPIN_VITESSE_MAX)
 end
@@ -1264,7 +1588,9 @@ local function etape(dt: number)
 	end
 
 	if mode == "Sol" then
-		if auSol then
+		if auSol and grimperDuSol(souhait) then
+			tSol = t
+		elseif auSol then
 			tSol = t
 			majSol(dt, souhait)
 		else
@@ -1279,7 +1605,7 @@ local function etape(dt: number)
 			end
 		else
 			majAir(dt, souhait)
-			if not tenterEscalade(souhait) then
+			if not tenterEscalade(souhait) and not tenterGrimpe(souhait) then
 				tenterMur(souhait)
 			end
 		end
@@ -1296,7 +1622,11 @@ local function etape(dt: number)
 	elseif mode == "Grappin" then
 		majGrappin(dt, souhait)
 	elseif mode == "Escalade" then
-		majEscalade()
+		if grimpe then
+			majGrimpe(souhait)
+		else
+			majEscalade()
+		end
 	end
 
 	-- Applique la vitesse voulue
@@ -1480,18 +1810,23 @@ local function majCamera(dt: number)
 		bx = math.sin(phaseBalancement) * 0.06 * force
 		by = math.abs(math.cos(phaseBalancement)) * 0.1 * force
 	end
-	h.CameraOffset = Vector3.new(bx, -baisseCamera + math.clamp(ressortY * 0.45, -1.2, 0.6) - by, 0)
+	local decale = Vector3.new(bx, -baisseCamera + math.clamp(ressortY * 0.45, -1.2, 0.6) - by, 0)
+	-- collé à un mur : la caméra s'écarte du décor qui dépasse
+	local ecart = Degager.ecart(r.Position + Y * (1.5 + decale.Y), dt)
+	h.CameraOffset = decale + r.CFrame:VectorToObjectSpace(ecart)
 
 	-- point visé par le grappin (pour l'interface)
 	if grappinPret(t) then
-		if t >= prochaineCible then -- (au doigt, l'aide regarde tout autour du viseur : dix fois par seconde suffisent)
-			prochaineCible = if auDoigt() then t + 0.1 else t
-			local cible, assistee = chercherCibleGrappin()
-			Etat.cibleGrappin = cible
+		if t >= prochaineCible then -- (au doigt, l'aide regarde tout autour du viseur : vingt fois par seconde suffisent)
+			prochaineCible = if auDoigt() then t + 0.05 else t
+			local cible, assistee, _, rebord = choisirGrappin(false)
+			Etat.cibleGrappin = if rebord then rebord.bord else cible
+			Etat.cibleGrappinToit = rebord ~= nil
 			Etat.cibleGrappinAssistee = assistee
 		end
 	else
 		Etat.cibleGrappin = nil
+		Etat.cibleGrappinToit = false
 		Etat.cibleGrappinAssistee = false
 	end
 

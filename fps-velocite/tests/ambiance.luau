@@ -1,4 +1,4 @@
--- 🌧️ L'ambiance des arènes : ombres au pied des murs, pluie et neige, traces de balles, ombres rondes, et le mode téléphone.
+-- 🌧️ L'ambiance des arènes : pluie et neige, traces de balles, ombres rondes, et le mode téléphone.
 --   [TACTILE=1 ECRAN=667x375] lune run tests/ambiance.luau build/Hookshot.rbxlx [arène, 1, 2 ou -] [pieces.json ou -] [fichier.json : la vue 3D]
 local process = require("@lune/process")
 local fs, serde = require("@lune/fs"), require("@lune/serde")
@@ -26,26 +26,17 @@ for _, arene in arenes do
 	if tactile then
 		verifier(n == 0 and not jet.Enabled and compter("Part", "OmbreRonde") >= 2, `{arene}, téléphone : ni ombres de murs ni pluie, mais {compter("Part", "OmbreRonde") / 2} ronds sous les pieds`)
 	else
-		-- chaque ombre est couchée sur le sol, part du mur et s'éloigne de lui
-		local mal, pire = 0, 0
-		local filtre = { FilterDescendantsInstances = { WS.Duels }, FilterType = "Include" }
-		for _, d in WS.Ambiance:GetDescendants() do
-			if d:IsA("Beam") then
-				local a, b = d.Attachment0.WorldCFrame, d.Attachment1.WorldCFrame
-				local sens = b.Position - a.Position
-				local sol = WS:Raycast((a.Position + b.Position) / 2 + V3.new(0, 1, 0), V3.new(0, -3, 0), filtre)
-				if math.abs(sens.Y) > 0.01 or math.abs(a.UpVector.Y) > 0.01 or math.abs(a.UpVector:Dot(sens.Unit)) > 0.01 or a.LookVector:Dot(sens.Unit) < 0.99 then mal += 1 end
-				if not sol or math.abs(sol.Position.Y - a.Position.Y) > 0.3 then pire += 1 end
-			end
-		end
-		verifier(n >= 20 and n <= 520 and mal == 0 and pire <= n * 0.1, `{arene} : {n} ombres au pied des murs, couchées au sol ({pire} au-dessus du vide)`)
+		verifier(n == 0, `{arene} : aucune ombre peinte au sol (les vraies suffisent)`)
+		-- « Haute » ne rend jamais la carte plus lumineuse que ce que le serveur demande
+		local voulu = F.requerirServeur(F.service("ServerScriptService").Serveur.Cartes[F.requerirServeur(RS.Shared.ArenesDuel).liste[arene].theme]).lumiere
+		verifier(Lighting.Brightness > 0 and Lighting.Brightness <= voulu.Brightness + 0.001 and Lighting.ExposureCompensation <= voulu.ExposureCompensation + Reglages.valeurs.luminosite + 0.001, `{arene} : soleil {Lighting.Brightness}, exposition {Lighting.ExposureCompensation}`)
 		verifier(jet.Rate > 0 and compter("Part", "OmbreRonde") == 0, `{arene} : {jet.Rate} particules par seconde autour de la caméra`)
 	end
 	photo(arene)
 	if arene ~= arenes[#arenes] then F.dire(J, RS.Remotes.Duel, "quitter") F.avancer(9) end
 end
 local ombres = 0 for _, d in WS.Duels:GetDescendants() do if d:IsA("Light") and d.Shadows then ombres += 1 end end
-verifier(if tactile then ombres == 0 else ombres >= 1 and ombres <= 8, `{ombres} lampes font des ombres`)
+verifier(ombres <= 8, `{ombres} lampes font des ombres`)
 -- une balle dans un mur
 local Traces = F.requerirClient(F.client.Traces)
 local r = J.Character.HumanoidRootPart
@@ -97,12 +88,12 @@ end
 if not tactile then
 	local haute = Lighting.EnvironmentSpecularScale
 	Reglages.changer(Reglages.cleQualite, "Basse") F.avancer(2)
-	verifier(compter("Beam") == 0 and not WS.Ambiance.Temps.ParticleEmitter.Enabled and compter("Part", "OmbreRonde") >= 2 and Lighting.EnvironmentSpecularScale < haute, "en Basse : plus d'ombres de murs ni de pluie, des ronds sous les pieds")
+	verifier(not WS.Ambiance.Temps.ParticleEmitter.Enabled and compter("Part", "OmbreRonde") >= 2 and Lighting.EnvironmentSpecularScale < haute, "en Basse : plus de pluie, des ronds sous les pieds")
 	Reglages.changer(Reglages.cleQualite, "Moyenne") F.avancer(3)
-	verifier(compter("Beam") > 10, `en Moyenne : {compter("Beam")} ombres`)
+	verifier(compter("Beam") == 0, "en Moyenne : pas d'ombre peinte non plus")
 else
 	Reglages.changer(Reglages.cleQualite, "Haute") F.avancer(3)
-	verifier(compter("Beam") > 20 and compter("Part", "OmbreRonde") == 0 and not Reglages.telephone(), "Haute choisie sur un bon téléphone : la même image que sur ordinateur")
+	verifier(compter("Part", "OmbreRonde") == 0 and not Reglages.telephone(), "Haute choisie sur un bon téléphone : la même image que sur ordinateur")
 end
 F.dire(J, RS.Remotes.Duel, "quitter") F.avancer(9)
 verifier(not WS.Ambiance.Temps.ParticleEmitter.Enabled and compter("Part", "OmbreRonde") == 0, "au menu : plus rien ne tourne")
