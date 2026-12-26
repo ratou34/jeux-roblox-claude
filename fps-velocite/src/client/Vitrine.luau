@@ -148,6 +148,7 @@ end
 
 type Exposition = { maj: (t: number, dt: number) -> (), detruire: () -> (), essayer: (() -> ())? }
 local expo: Exposition? = nil
+local numeroExpo = 0 -- change à chaque nouvel objet
 local distanceVoulue, distance = 7, 7
 local viseeVoulue, visee = HAUT_ARME, HAUT_ARME
 local lacet, tangage = 0, 0 -- rotation donnée à la souris
@@ -159,6 +160,7 @@ local function remplacer(nouvelle: Exposition?, dist: number, cible: Vector3)
 		expo.detruire()
 	end
 	expo = nouvelle
+	numeroExpo += 1
 	distanceVoulue, viseeVoulue = dist, cible
 end
 
@@ -224,6 +226,135 @@ function Vitrine.arme(nomArme: string, skin: string, arrivee: number?)
 			EffetsSkins.impact(skin, nomArme, fin, -racine.CFrame.LookVector)
 		end,
 	}, if nomArme == "Comete" or nomArme == "Aiguille" then 8 else 7, HAUT_ARME)
+end
+
+--------------------------------------------------------------------------------
+-- L'accueil : le joueur lui-même, avec ses habits, l'arme et son aura en main
+--------------------------------------------------------------------------------
+
+local REPOS, TIENT = "rbxassetid://507766388", "rbxassetid://507768375" -- les poses normales de Roblox (R15) : debout, un outil en main
+local PRISE = CFrame.new(0, 0, 0.15):Inverse() -- comme en jeu (server/Combat.luau)
+local avatar: Model? = nil
+local avatarDemande = false
+local quandAvatar: (() -> ())? = nil
+
+-- Son avatar est téléchargé une seule fois ; s'il ne vient pas, l'accueil montre l'arme seule
+local function demanderAvatar()
+	if avatarDemande then
+		return
+	end
+	avatarDemande = true
+	task.spawn(function()
+		local ok, m: any = pcall(function(): any
+			local P = Players :: any
+			local desc = P:GetHumanoidDescriptionFromUserId(Players.LocalPlayer.UserId)
+			return P:CreateHumanoidModelFromDescription(desc, Enum.HumanoidRigType.R15)
+		end)
+		if not ok or not m then
+			return
+		end
+		local modele = m :: Model
+		local racine = modele:FindFirstChild("HumanoidRootPart")
+		local hum = modele:FindFirstChildOfClass("Humanoid")
+		if not racine or not racine:IsA("BasePart") or not hum or not modele:FindFirstChild("Head") or not modele:FindFirstChild("RightHand") then
+			modele:Destroy()
+			return
+		end
+		modele.Name = "Avatar"
+		hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+		hum.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
+		hum.EvaluateStateMachine = false
+		for _, d in modele:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.CanCollide, d.CanQuery, d.CanTouch = false, false, false
+			end
+		end
+		racine.Anchored = true
+		avatar = modele
+		if quandAvatar then
+			quandAvatar()
+		end
+	end)
+end
+
+function Vitrine.combattant(nomArme: string, skin: string, arrivee: number?)
+	local m = avatar
+	if not m then
+		Vitrine.arme(nomArme, skin, arrivee)
+		local numero = numeroExpo
+		quandAvatar = function() -- le voilà : il prend l'arme, si on la regarde encore
+			if numero == numeroExpo and Vitrine.active then
+				Vitrine.combattant(nomArme, skin, 0.45)
+			end
+		end
+		demanderAvatar()
+		return
+	end
+	construire()
+	remplacer(nil, 12.3, viseeVoulue) -- (l'avatar est peut-être déjà exposé : on le reprend)
+	m.Parent = scene
+	local corps, hum = m:FindFirstChild("HumanoidRootPart") :: BasePart, m:FindFirstChildOfClass("Humanoid") :: Humanoid
+	local tete, main = m:FindFirstChild("Head") :: BasePart, m:FindFirstChild("RightHand") :: BasePart
+	local attache = main:FindFirstChild("RightGripAttachment")
+	local prise = (if attache and attache:IsA("Attachment") then attache.CFrame else CFrame.new(0, -0.15, 0) * CFrame.Angles(math.rad(-90), 0, 0)) * PRISE
+	local pieds = ORIGINE + Vector3.new(1.3, 0.6 + hum.HipHeight + corps.Size.Y / 2, 0)
+	m:PivotTo(CFrame.new(pieds) * CFrame.Angles(0, math.pi - 0.46, 0)) -- (tout le corps, tout de suite)
+	local pistes: { AnimationTrack } = {}
+	pcall(function()
+		local animateur = hum:FindFirstChildOfClass("Animator") or Instance.new("Animator")
+		animateur.Parent = hum
+		for _, id in { REPOS, TIENT } do
+			local a = Instance.new("Animation")
+			a.AnimationId = id
+			local piste = (animateur :: Animator):LoadAnimation(a)
+			piste.Looped = true
+			piste.Priority = if id == TIENT then Enum.AnimationPriority.Action else Enum.AnimationPriority.Idle
+			piste:Play(0)
+			table.insert(pistes, piste)
+		end
+	end)
+
+	-- l'arme est soudée à la main : elle suit tous ses mouvements
+	local modele = Assembleur.construire(nomArme, { ancre = false, collisions = false, skin = skin })
+	local racine = modele.PrimaryPart :: BasePart
+	local boite = Auras.mesurer(modele, modele:GetPivot())
+	modele:PivotTo(main.CFrame * prise)
+	modele.Parent = scene
+	local soudure = Instance.new("Weld")
+	soudure.Part0, soudure.Part1, soudure.C0 = main, racine, prise
+	soudure.Parent = racine
+	local pieces: { BasePart } = {}
+	for _, p in modele:GetDescendants() do
+		if p:IsA("MeshPart") then
+			table.insert(pieces, p)
+		end
+	end
+	local aura: Auras.Aura? = nil
+	if Reglages.valeurs.auras and Auras.existe(skin) then
+		aura = Auras.creer(skin, boite, { reduit = Reglages.reduits(), pieces = pieces, racine = modele:GetPivot() })
+	end
+	Vitrine.couleur((EffetsSkins.couleurs(skin)))
+	local debut = os.clock()
+	local haut = tete.Position.Y + tete.Size.Y / 2
+	remplacer({
+		maj = function(t: number)
+			local q = o.sortie(math.clamp((t - debut) / (arrivee or 0.01), 0, 1))
+			corps.CFrame = CFrame.new(pieds) * CFrame.Angles(0, math.pi - 0.46 + lacet + math.sin(t * 0.4) * 0.1 + (1 - q) * 1.2, 0)
+			if aura then
+				aura:maj(racine.CFrame, q)
+			end
+		end,
+		detruire = function()
+			if aura then
+				aura:detruire()
+			end
+			modele:Destroy()
+			for _, piste in pistes do
+				piste:Stop(0)
+			end
+			m.Parent = nil
+		end,
+	}, 12.3, Vector3.new(ORIGINE.X, haut - 2.05, ORIGINE.Z))
 end
 
 --------------------------------------------------------------------------------

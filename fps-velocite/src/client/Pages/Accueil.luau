@@ -184,7 +184,7 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 	end })
 	local astuce = UI.texte({ Size = UDim2.fromOffset(430, 44), Position = UDim2.fromOffset(64, 571), Font = UI.TEXTE, TextSize = 17, TextColor3 = UI.GRIS, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top }, cadre)
 
-	-- au centre : l'arme en main, dans le studio
+	-- au centre : son personnage, l'arme en main, dans le studio
 	local armeMontree = ""
 	local nomArme = UI.ombre(UI.texte({ Size = UDim2.fromOffset(500, 30), Position = UDim2.fromOffset(570, 560), TextSize = 22, TextXAlignment = Enum.TextXAlignment.Center }, cadre))
 	local function montrerArme(force: boolean)
@@ -197,7 +197,7 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 		if cle ~= armeMontree or force then
 			armeMontree = cle
 			nomArme.Text = `{Armes.liste[arme].affichage}  –  {skin.nom}`
-			Vitrine.arme(arme, skin.id, 0.6)
+			Vitrine.combattant(arme, skin.id, 0.6)
 		end
 	end
 
@@ -780,7 +780,7 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 		astuce.Position = UDim2.fromOffset(64, if petit then 5000 else 571)
 		probleme.Position = if petit then UDim2.fromOffset(516, 390) else UDim2.fromOffset(64, 571)
 		forge.Position, forge.Size = UDim2.fromOffset(if petit then 514 else 570, y(84, 74)), UDim2.fromOffset(if petit then 414 else 500, 68)
-		nomArme.Position = UDim2.fromOffset(if petit then 540 else 570, y(560, 350))
+		nomArme.Position = if petit then UDim2.new(0, 540, 1, -312) else UDim2.fromOffset(570, 560)
 		local bas = if petit then 14 else 40
 		for id, v in vues do
 			v.Position = UDim2.new(0, 64, 1, -bas)

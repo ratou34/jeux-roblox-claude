@@ -571,7 +571,9 @@ function Faux.creer(chemin)
 		GetPlayerByUserId = function(_, id) for _, e in joueurs:GetPlayers() do if e.UserId == id then return e end end return nil end,
 		GetNameFromUserIdAsync = function(_, id) return "Joueur" .. id end,
 		GetPlayerFromCharacter = function(_, m) if m ~= nil then for _, e in donnees[joueurs].enfants do if donnees[e].classe == "Player" and donnees[e].props.Character == m then return e end end end return nil end,
-		CreateHumanoidModelFromDescription = function() error("hors ligne") end,
+		-- F.avatar : une fonction qui fabrique le corps d'un vrai joueur ; sans elle (et pour les bots), Roblox ne donne aucun avatar
+		CreateHumanoidModelFromDescription = function(_, desc) if F.avatar and type(desc) == "table" and rawget(desc, "joueur") then return F.avatar() end error("hors ligne") end,
+		GetHumanoidDescriptionFromUserId = function() if F.avatar then return { joueur = true } end error("hors ligne") end,
 		RespawnTime = 5, MaxPlayers = 12,
 	}
 
