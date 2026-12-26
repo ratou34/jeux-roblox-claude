@@ -58,6 +58,16 @@ do
 	verifier(epaule.Transform ~= unemain and devant() > 0.98, string.format("en duel : à deux mains, le canon devant lui (%.2f)", devant()))
 	local buste = c.perso.LowerTorso.CFrame:ToObjectSpace(c.perso.UpperTorso.CFrame).LookVector
 	verifier(math.abs(math.deg(math.atan2(buste.X, -buste.Z)) - 38) < 2, string.format("de trois quarts (%.0f degrés), sans tourner sur lui-même", math.deg(math.atan2(buste.X, -buste.Z))))
+	-- il tire vers le haut : son buste suit
+	local sien = nil for _, b in F.requerirServeur(RS.Shared.Combattants).bots() do if b.Personnage.Value == c.perso then sien = b end end
+	local function pente() image(8) c.suivre() return math.deg(math.asin((c.perso.RightHand.CFrame * c.perso.RightHand.RightGripAttachment.CFrame).LookVector.Y)) end
+	F.requerirServeur(F.service("ServerScriptService").Serveur.Combat) -- (déjà chargé)
+	local oeil = c.perso.Head.Position
+	F.signalDe(RS.Remotes.EffetTir, "OnClientEvent"):tirer(sien, "Pulsar", oeil, { oeil + V(0, 30, -52) })
+	local haut = pente()
+	verifier(haut > 20 and haut < 34, string.format("il tire vers le haut : son arme aussi (%.0f degrés)", haut))
+	for _ = 1, 6 do image(10) end
+	verifier(math.abs(pente()) < 8, "puis il la redresse")
 	local lui for _, b in F.requerirServeur(RS.Shared.Combattants).bots() do if b.Personnage.Value == c.perso then lui = b end end
 	local avant, autre = c.perso.ArmeVisible, if c.perso.ArmeVisible:GetAttribute("Arme") == "Comete" then "Pulsar" else "Comete"
 	F.requerirServeur(F.service("ServerScriptService").Serveur.Combat).changerArme(lui, autre) image(12) c.suivre()

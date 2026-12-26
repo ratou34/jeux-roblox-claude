@@ -8,13 +8,17 @@ local RunService = game:GetService("RunService")
 
 local Assembleur = require(ReplicatedStorage.Shared.Assembleur)
 local Combattants = require(ReplicatedStorage.Shared.Combattants)
+local Remotes = require(ReplicatedStorage.Shared.Reseau)
 local Tenue = require(script.Parent.Tenue)
 
 local joueur = Players.LocalPlayer
 local camera = workspace.CurrentCamera
 local PORTEE = 170 -- plus loin, on ne verrait pas la différence
+local PENCHE_MAX = 0.5 -- radians
+local APRES_TIR = 1.2 -- secondes : ensuite, il redresse son arme
+local RECUL: { [string]: number } = { Pulsar = 0.05, Eventail = 0.16, Comete = 0.18, Aiguille = 0.2 }
 
-type Suivi = { outil: Instance, carrure: Vector3, tenue: Tenue.Tenue?, hum: Humanoid, buste: BasePart }
+type Suivi = { outil: Instance, carrure: Vector3, tenue: Tenue.Tenue?, hum: Humanoid, buste: BasePart, vise: number, viseA: number, penche: number, recul: number }
 local suivis: { [Model]: Suivi } = {}
 
 local function recenser()
@@ -45,7 +49,7 @@ local function recenser()
 		local nom = tostring(outil:GetAttribute("Arme") or "")
 		local gauche = Assembleur.point(nom, "MainGauche")
 		local tenue = if attache and attache:IsA("Attachment") and gauche then Tenue.creer(perso, nom, attache.CFrame * outil.Grip:Inverse(), gauche) else nil
-		suivis[perso] = { outil = outil, carrure = buste.Size, tenue = tenue, hum = hum, buste = buste }
+		suivis[perso] = { outil = outil, carrure = buste.Size, tenue = tenue, hum = hum, buste = buste, vise = 0, viseA = 0, penche = 0, recul = 0 }
 	end
 	for perso, s in suivis do
 		if not vus[perso] then
@@ -57,8 +61,23 @@ local function recenser()
 	end
 end
 
+-- il tire : son buste suit son tir, et son arme recule
+Remotes.EffetTir.OnClientEvent:Connect(function(tireur: Instance?, nomArme: string, origine: Vector3, fins: { Vector3 })
+	local perso = if typeof(tireur) == "Instance" then Combattants.personnage(tireur) else nil
+	local s = perso and suivis[perso]
+	if not s then
+		return
+	end
+	local fin = if typeof(fins) == "table" then fins[1] else nil -- (rien pour une roquette : elle n'a encore rien touché)
+	if fin and (fin - origine).Magnitude > 1 then
+		s.vise = math.clamp(math.asin(math.clamp((fin - origine).Unit.Y, -1, 1)), -PENCHE_MAX, PENCHE_MAX)
+		s.viseA = os.clock()
+	end
+	s.recul = math.min(0.3, s.recul + (RECUL[nomArme] or 0.05))
+end)
+
 local prochain = 0
-RunService.PreSimulation:Connect(function()
+RunService.PreSimulation:Connect(function(dt: number)
 	local t = os.clock()
 	if t >= prochain then
 		prochain = t + 0.25
@@ -66,7 +85,9 @@ RunService.PreSimulation:Connect(function()
 	end
 	for _, s in suivis do
 		if s.tenue and s.hum.Health > 0 and s.outil.Parent then
-			Tenue.appliquer(s.tenue)
+			s.penche += ((if t - s.viseA < APRES_TIR then s.vise else 0) - s.penche) * (1 - math.exp(-14 * dt))
+			s.recul *= math.exp(-13 * dt)
+			Tenue.appliquer(s.tenue, s.penche + s.recul)
 		end
 	end
 end)

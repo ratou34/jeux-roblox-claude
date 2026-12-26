@@ -479,6 +479,7 @@ le 3e duel ; 4. ensuite, le plus utile trouvé en route.
   Maintenant : corps de trois quarts, crosse à l'épaule, main gauche sous le canon, tête droite. Calcul fait une fois par arme, puis articulations
   reposées après l'animation (`RunService.PreSimulation`, anciens corps Motor6D et nouveaux AnimationConstraint). À l'accueil, une pose de vitrine :
   l'arme en travers de la poitrine. Écran de victoire filmé de l'autre côté (l'arme se voit). Le portrait des bots garde les bras au repos.
+  Quand quelqu'un tire, son buste suit son tir (haut ou bas) et son arme recule un peu.
   `tests/tenue.luau`. **À vérifier dans le vrai Roblox** : la pose sur un vrai personnage (un corps R6 garde l'ancienne pose).
 
 ## Problèmes connus

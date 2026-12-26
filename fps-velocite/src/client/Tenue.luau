@@ -154,12 +154,13 @@ local function ajouter(t: Tenue, a: Articulation, tour: CFrame)
 	t.ecrits[o] = { base = base, ecrit = o.Transform }
 end
 
-function Tenue.appliquer(t: Tenue)
+-- penche : vers où il vise, en radians (positif : vers le haut)
+function Tenue.appliquer(t: Tenue, penche: number?)
 	for _, p in t.poses do
 		p.articulation.objet.Transform = p.valeur
 	end
 	if t.taille and t.cou and t.quart ~= 0 then
-		ajouter(t, t.taille, CFrame.Angles(0, -t.quart, 0))
+		ajouter(t, t.taille, CFrame.Angles(penche or 0, 0, 0) * CFrame.Angles(0, -t.quart, 0))
 		ajouter(t, t.cou, CFrame.Angles(0, t.quart, 0))
 	end
 end
