@@ -86,6 +86,20 @@ do
 	F.dire(F.joueur, RS.Remotes.Duel, "quitter") F.avancer(6)
 end
 
+-- 4 ter) le fond sonore de chaque arène : un seul à la fois, plus faible que les pas, rien au menu
+do
+	local RS, SS = F.service("ReplicatedStorage"), F.service("SoundService")
+	local function fonds() local l = {} for _, x in SS:GetDescendants() do if x.ClassName == "Sound" and x.Name:find("^ambiance_") and x.Volume > 0 then table.insert(l, x.Name) end end return table.concat(l, ",") end
+	verifier(fonds() == "", "au menu : aucun fond")
+	for arene, attendu in { Ruelle = "ambiance_ville", Sanctuaire = "ambiance_jungle", Crevasse = "ambiance_glace", Fournaise = "ambiance_lave", Sas = "ambiance_station", Terrasse = "ambiance_toits" } do
+		F.dire(F.joueur, RS.Remotes.Duel, "chercher", "1V1", arene) F.avancer(8)
+		local en = fonds()
+		F.dire(F.joueur, RS.Remotes.Duel, "quitter") F.avancer(9)
+		verifier(en == attendu and fonds() == "", `{arene} : {en}, puis plus rien`)
+	end
+	for nom in Pro do if nom:find("^ambiance_") then verifier(#Pro[nom] == 1 and Pro[nom][1].duree > 15, `{nom} : une boucle longue`) end end
+end
+
 -- 5) ton propre son passe avant tout ; sans la bibliothèque, l'ancien audio prend le relais
 Config.SONS.SEPARES.saut = 987654321 verifier(Sons.jouer("saut").SoundId == "rbxassetid://987654321", "SEPARES passe avant tout") Config.SONS.SEPARES.saut = nil
 Config.SONS.BIBLIOTHEQUE = false

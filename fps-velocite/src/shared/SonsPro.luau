@@ -192,6 +192,24 @@ local sons: { [string]: { Variante } } = {
 	vent = {
 		{ id = 9119462416, debut = 6.900, duree = 3.892, volume = 0.464, coupe = false },
 	},
+	ambiance_ville = {
+		{ id = 9112797864, debut = 1.000, duree = 31.977, volume = 0.573, coupe = false },
+	},
+	ambiance_toits = {
+		{ id = 9112771063, debut = 11.500, duree = 22.098, volume = 0.303, coupe = false },
+	},
+	ambiance_jungle = {
+		{ id = 9112803829, debut = 13.500, duree = 18.599, volume = 0.122, coupe = false },
+	},
+	ambiance_glace = {
+		{ id = 9113286969, debut = 4.000, duree = 28.069, volume = 1.474, coupe = false },
+	},
+	ambiance_lave = {
+		{ id = 9112823199, debut = 2.000, duree = 39.887, volume = 0.075, coupe = false },
+	},
+	ambiance_station = {
+		{ id = 9112812234, debut = 2.000, duree = 28.078, volume = 0.112, coupe = false },
+	},
 }
 
 return sons

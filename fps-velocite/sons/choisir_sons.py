@@ -80,6 +80,13 @@ CHOIX = {
     "course_murale": (-32, 0, [(9125883879, 4.7, 2.0)]),
     "grappin_traction": (-33, 0, [(9118773057, 34.9, 3.0)]),
     "vent": (-32, 0, [(9119462416, 6.9, 4.0)]),
+    # Le fond des arènes : plus bas que les pas (-34), pour ne jamais couvrir un adversaire
+    "ambiance_ville": (-42, 0, [(9112797864, 1.0, 32.0)]),  # la rue, vue d'un cinquième étage
+    "ambiance_toits": (-42, 0, [(9112771063, 11.5, 22.0)]),  # la ville au loin
+    "ambiance_jungle": (-43, 0, [(9112803829, 13.5, 18.5)]),  # oiseaux lointains
+    "ambiance_glace": (-41, 0, [(9113286969, 4.0, 28.0)]),  # vent froid
+    "ambiance_lave": (-42, 0, [(9112823199, 2.0, 40.0)]),
+    "ambiance_station": (-43, 0, [(9112812234, 2.0, 28.0)]),  # souffle d'une machine
 }
 
 
