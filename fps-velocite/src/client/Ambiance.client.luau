@@ -3,7 +3,7 @@
 --   * les ombres au pied des murs et des caisses : sans elles, tout a l'air posé sur le sol au lieu d'y tenir ;
 --   * la pluie, la neige, les braises, le pollen autour de la caméra, et la brume au ras du sol ;
 --   * le ciel des arènes de duel (Ciel.luau) ;
---   * la poussière quand on retombe ;
+--   * la poussière quand on retombe, les étincelles quand on glisse et quand on court sur un mur ;
 --   * l'ombre ronde sous les personnages quand les vraies ombres sont éteintes (téléphone, qualité moyenne ou basse).
 -- Selon la qualité (Reglages.niveau) : tout en haute, moins en moyenne ; sur un téléphone et en basse, seulement les ronds sous les pieds.
 
@@ -270,7 +270,7 @@ end
 -- Sous les personnages : l'ombre ronde, et la poussière quand on retombe
 --------------------------------------------------------------------------------
 
-type Pieds = { rond: Part?, coeur: Part?, chute: number }
+type Pieds = { rond: Part?, coeur: Part?, chute: number, frotte: Part?, etincelles: ParticleEmitter? }
 local pieds: { [Model]: Pieds } = {}
 local rayonPieds = RaycastParams.new()
 rayonPieds.FilterType = Enum.RaycastFilterType.Include
@@ -302,11 +302,77 @@ local function enlever(perso: Model, p: Pieds)
 	if p.coeur then
 		p.coeur:Destroy()
 	end
+	if p.frotte then
+		p.frotte:Destroy()
+	end
 	pieds[perso] = nil
+end
+
+-- Ce qui frotte fait des étincelles : le sol en glissade, le mur en courant dessus. Elles partent vers l'arrière.
+local VITE = 36 -- studs par seconde : au sol, plus vite que la course, il glisse
+local PORTEE_MUR = 3.4
+local function majFrottement(perso: Model, p: Pieds, racine: BasePart, permis: boolean)
+	local v = racine.AssemblyLinearVelocity
+	local plat = V(v.X, 0, v.Z)
+	local moi = perso == joueur.Character
+	local contact: Vector3? = nil
+	local hors = Vector3.yAxis -- la direction qui s'éloigne de ce qui frotte
+	if permis and plat.Magnitude > 20 then
+		local sens = plat.Unit
+		if (moi and Etat.mode == "Glissade") or (not moi and plat.Magnitude > VITE and math.abs(v.Y) < 8) then
+			local sol = workspace:Raycast(racine.Position, V(0, -4.2, 0), rayonPieds)
+			if sol then
+				-- (les nôtres sont un peu devant : à la première personne, sinon, on ne les verrait jamais)
+				contact, hors = sol.Position + sens * (if moi then 3.5 else -0.5), sol.Normal
+			end
+		elseif (moi and Etat.mode == "Mur") or (not moi and math.abs(v.Y) < 14) then
+			local cote = sens:Cross(Vector3.yAxis)
+			local libre = moi or workspace:Raycast(racine.Position, V(0, -5, 0), rayonPieds) == nil
+			local cotes: { Vector3 } = if libre then { cote, -cote } else {}
+			for _, c in cotes do
+				local mur = workspace:Raycast(racine.Position, c * PORTEE_MUR, rayonPieds)
+				if mur and math.abs(mur.Normal.Y) < 0.3 then
+					contact, hors = mur.Position + V(0, -1.8, 0) + sens * (if moi then 4 else 0), mur.Normal
+					break
+				end
+			end
+		end
+		if contact then
+			local support = p.frotte
+			if not support then
+				local neuf = invisible("Frottement", V(0.3, 0.3, 0.3))
+				local e = Instance.new("ParticleEmitter")
+				for cle, valeur in {
+					Texture = POINT, Lifetime = NumberRange.new(0.15, 0.38), Speed = NumberRange.new(10, 26), SpreadAngle = Vector2.new(22, 22), Drag = 2,
+					Acceleration = V(0, -45, 0), Size = NumberSequence.new(0.22, 0), LightEmission = 1, LightInfluence = 0, EmissionDirection = Enum.NormalId.Front,
+					Color = ColorSequence.new(rgb(255, 244, 214), rgb(255, 140, 40)), Transparency = NumberSequence.new(0, 0.6), Enabled = false,
+				} :: { [string]: any } do
+					(e :: any)[cle] = valeur
+				end
+				e.Parent = neuf
+				p.frotte, p.etincelles = neuf, e
+				support = neuf
+			end
+			local place = (contact :: Vector3) + hors * 0.15
+			local vers = -sens + hors * 0.55
+			;(support :: Part).CFrame = CFrame.lookAt(place, place + vers, if math.abs(vers.Unit.Y) > 0.95 then Vector3.xAxis else Vector3.yAxis)
+		end
+	end
+	local e = p.etincelles
+	if e then
+		local allume = contact ~= nil
+		if allume then
+			e.Rate = math.clamp(plat.Magnitude * 0.9, 24, 60)
+		end
+		if e.Enabled ~= allume then
+			e.Enabled = allume
+		end
+	end
 end
 
 local function majPieds(niveau: number, oeil: Vector3)
 	local ronds = niveau > 0 -- (en haute, les personnages ont une vraie ombre)
+	local frottements = niveau < 2 and not Reglages.telephone()
 	local vus: { [Model]: boolean } = {}
 	for _, c in Combattants.dans(Combattants.vu(joueur)) do
 		local perso = Combattants.personnage(c)
@@ -317,7 +383,7 @@ local function majPieds(niveau: number, oeil: Vector3)
 		vus[perso] = true
 		local p = pieds[perso]
 		if not p then
-			local neuf: Pieds = { rond = nil, coeur = nil, chute = 0 }
+			local neuf: Pieds = { rond = nil, coeur = nil, chute = 0, frotte = nil, etincelles = nil }
 			pieds[perso] = neuf
 			p = neuf
 		end
@@ -330,9 +396,12 @@ local function majPieds(niveau: number, oeil: Vector3)
 			poussiere:Emit(math.clamp(math.floor(-p.chute / 9), 4, if niveau == 0 then 14 else 6))
 		end
 		p.chute = vy
+		majFrottement(perso, p, r, frottements and (r.Position - oeil).Magnitude < 90)
 		if not ronds then
 			if p.rond then
-				enlever(perso, p)
+				(p.rond :: Part):Destroy();
+				(p.coeur :: Part):Destroy()
+				p.rond, p.coeur = nil, nil
 			end
 			continue
 		end

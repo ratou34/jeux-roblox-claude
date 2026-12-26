@@ -5,7 +5,7 @@ local fs, serde = require("@lune/fs"), require("@lune/serde")
 local F = require("./faux_roblox").creer(process.args[1])
 if process.args[3] and process.args[3] ~= "-" then F.pieces = serde.decode("json", fs.readFile(process.args[3])) end
 local photo, ecrire = require("./photo")(F, process.args[4] or "-")
-local V3 = require("@lune/roblox").Vector3
+local V3, CFrame = require("@lune/roblox").Vector3, require("@lune/roblox").CFrame
 local rate = 0
 local function verifier(ok, quoi) print((if ok then "  ✅ " else "  ❌ ") .. quoi) if not ok then rate += 1 end end
 F.demarrerServeur() F.connecter() F.avancer(3)
@@ -55,6 +55,34 @@ for _ = 1, 60 do Traces.poser(sol.Position, V3.new(0.2, 1, 0)) end F.avancer(0.1
 verifier(#WS.Traces:GetChildren() == (if tactile then 0 else 96), `60 balles : {#WS.Traces:GetChildren() / 2} traces au maximum`)
 Traces.poser(sol.Position + V3.new(0, 30, 0), V3.new(0, 1, 0)) F.avancer(10)
 verifier(marques() == 0, "les traces s'effacent")
+-- il glisse, puis court sur un mur : des étincelles (jamais au téléphone)
+do
+	local Etat = F.requerirClient(F.client.Etat)
+	local filtre = { FilterDescendantsInstances = { WS.Duels }, FilterType = "Include" }
+	local function essai(mode, place, vitesse)
+		-- (le personnage est posé à la main : on fige l'état du mouvement le temps d'une image)
+		local vu, bout = 0, nil
+		for _ = 1, 6 do
+			r.CFrame = CFrame.new(place) r.AssemblyLinearVelocity = vitesse Etat.mode = mode
+			F.signalDe(F.service("RunService"), "RenderStepped"):tirer(1 / 60)
+			for _, d in WS.Ambiance:GetChildren() do if d.Name == "Frottement" and d.ParticleEmitter.Enabled and (d.Position - place).Magnitude < 8 then vu += 1 bout = d end end
+		end
+		return vu, bout
+	end
+	local pied = sol.Position + V3.new(0, 3, 0)
+	local vu, bout = essai("Glissade", pied, V3.new(45, 0, 0))
+	verifier(if tactile then vu == 0 else vu > 0 and bout.Position.Y - sol.Position.Y < 0.5 and bout.CFrame.LookVector.X < 0 and bout.CFrame.LookVector.Y > 0, `il glisse : {vu > 0 and "des étincelles, vers l'arrière" or "rien (téléphone)"}`)
+	vu = essai("Sol", pied, V3.new(30, 0, 0))
+	verifier(vu == 0, "il court : rien")
+	local mur = nil
+	for _, d in { V3.new(1, 0, 0), V3.new(-1, 0, 0), V3.new(0, 0, 1), V3.new(0, 0, -1) } do local t = WS:Raycast(pied, d * 200, filtre) if t and math.abs(t.Normal.Y) < 0.1 then mur = t break end end
+	if mur then
+		local n = mur.Normal
+		local v, b = essai("Mur", mur.Position + n * 2, n:Cross(V3.new(0, 1, 0)) * 36)
+		verifier(if tactile then v == 0 else v > 0 and b.CFrame.LookVector:Dot(n) > 0.2, `course au mur : {v > 0 and "des étincelles contre le mur" or "rien (téléphone)"}`)
+	else verifier(false, "pas de mur trouvé") end
+	essai("Sol", pied, V3.new(0, 0, 0)) F.avancer(0.5)
+end
 -- la qualité
 if not tactile then
 	local haute = Lighting.EnvironmentSpecularScale

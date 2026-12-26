@@ -473,6 +473,7 @@ le 3e duel ; 4. ensuite, le plus utile trouvé en route.
   charge pas, l'arme seule comme avant. Test `avatar.luau`. **À voir dans le vrai Roblox** : sa pose, et l'arme bien dans la main.
 - **Fait : toucher quelqu'un** : son contour (seulement le contour) flashe en blanc un court instant.
 - **Fait : admirer son arme** (V, ou RECHARGER avec un chargeur plein, donc aussi au doigt et à la manette) : on voit ses deux côtés et son aura en entier. Tirer, viser, recharger ou changer d'arme l'arrête aussitôt. `tests/admirer.luau`. À vérifier en vrai : que l'arme ne coupe pas l'écran avec les gros skins.
+- **Fait : étincelles de glissade et de course au mur**, pour soi et pour les autres (à moins de 90 studs ; rien au téléphone ni en Basse). Avant, seuls le son et la caméra le disaient. À vérifier en vrai : que celles du joueur ne gênent pas la visée.
 
 ## Problèmes connus
 
