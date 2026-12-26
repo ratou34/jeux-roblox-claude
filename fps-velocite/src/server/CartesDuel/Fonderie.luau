@@ -8,11 +8,12 @@ local M = Enum.Material
 local S = Kit.style
 local V = Vector3.new
 
-local BASALTE = S(118, 104, 100, M.Basalt)
+local BASALTE = S(134, 120, 114, M.Basalt)
 local PIERRE = S(150, 128, 114, M.Slate)
 local FER = S(96, 88, 88, M.CorrodedMetal)
 local LAVE = S(255, 110, 16, M.Neon)
 local OR = S(255, 190, 64, M.Neon)
+local JOUR = Color3.fromRGB(255, 222, 184)
 
 local X, Z = 38, 50
 local GALERIE = 12 -- le dessus des galeries et du pont
@@ -73,7 +74,9 @@ return {
 			k:lumiere(p + V(0, 8, 0), OR.couleur, 32, 1.6)
 			k:lumiere(V(X - 8, 8, 40), LAVE.couleur, 32, 1.5)
 			k:lumiere(V(8, 7, 14), OR.couleur, 32, 1.2) -- sous le pont : on y voit clair
-			k:lumiere(V(-22, 18, 12), LAVE.couleur, 40, 1.3)
+			k:lumiere(V(-24, 18, 10), JOUR, 46, 1.3)
+			k:lumiere(V(0, 16, 40), JOUR, 46, 1.5) -- les départs et les couloirs : jamais dans le noir
+			k:lumiere(V(30, 15, 16), JOUR, 40, 1.3)
 			k:decor(function()
 				for i, t in { { 66, 24, -1.57 }, { 60, 76, -2.3 }, { 12, 84, math.pi }, { -40, 84, math.pi }, { -68, 50, 1.9 } } do
 					k:habiller("ForgeFalaise", CFrame.new(t[1], -20, t[2]) * CFrame.Angles(0, t[3], 0), { ech = V(1.7, 0.95 + i % 2 * 0.2, 1), ombre = false }, function()
