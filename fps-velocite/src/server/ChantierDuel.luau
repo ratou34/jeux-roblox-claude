@@ -128,6 +128,22 @@ function Chantier.rampe(k: Kit.Kit, modele: string, cf: CFrame, taille: Vector3,
 	k:habiller(modele, centre, o, function()
 		k:coin(taille, centre, style)
 	end)
+	-- les flancs de la rampe néon sont tout lisses : trois chevrons lumineux de chaque côté, qui montrent par où ça monte
+	if modele == "NeonRampe" and o.B then
+		local neon = Kit.style(o.B.R * 255, o.B.G * 255, o.B.B * 255, Enum.Material.Neon)
+		local pente = math.atan2(taille.Y, taille.Z)
+		k:decor(function()
+			for _, cote in { -1, 1 } do
+				for _, f in { 0.44, 0.67, 0.9 } do
+					local long = 0.34 * f * taille.Y
+					local pointe = cf * CFrame.new(cote * (taille.X / 2 + 0.12), 0.62 * f * taille.Y, (f - 0.5) * taille.Z) * CFrame.Angles(-pente, 0, 0)
+					for _, sens in { -1, 1 } do
+						k:bloc(V(0.16, 0.42, long), pointe * CFrame.Angles(sens * math.pi / 4, 0, 0) * CFrame.new(0, 0, 0.21 - long / 2), neon)
+					end
+				end
+			end
+		end)
+	end
 end
 
 -- Un trampoline qui fait atterrir pile sur `cible`, en passant bien au-dessus (`marge`, en studs)

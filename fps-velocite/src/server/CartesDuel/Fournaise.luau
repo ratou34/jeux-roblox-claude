@@ -57,7 +57,7 @@ return {
 			-- la corniche : contre le mur, en hauteur
 			Chantier.immeuble(k, CFrame.new(-31, 0, 26), V(14, 13, 24), {
 				modeles = { "ForgeMur" }, cote = Vector2.new(20, 13), style = PIERRE, neon = LAVE, options = { A = LAVE.couleur, B = LAVE_CLAIRE.couleur },
-			}, "ForgePaveSol")
+			}, "ForgeSol")
 			Chantier.rampe(k, "ForgeRampe", CFrame.new(-31, 0, 2.5), V(12, 13, 23), PIERRE)
 			Chantier.boite(k, "ForgeMuret", CFrame.new(-26.5, 13, 32), V(4, 3.4, 9), PIERRE)
 			-- à couvert au départ

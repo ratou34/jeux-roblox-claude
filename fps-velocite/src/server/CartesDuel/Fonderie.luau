@@ -41,7 +41,7 @@ return {
 		Chantier.symetrique(k, function(_cote: number)
 			-- la galerie : deux gros piliers, et un passage dessous
 			for _, sx in { -1, 1 } do
-				Chantier.immeuble(k, CFrame.new(sx * 12.5, 0, 24), V(13, GALERIE, 11), MUR, "ForgePaveSol")
+				Chantier.immeuble(k, CFrame.new(sx * 12.5, 0, 24), V(13, GALERIE, 11), MUR, "ForgeSol")
 			end
 			k:habiller("ForgePont", CFrame.new(0, GALERIE, 24), { ech = V(12.4 / 28, 1, 11 / 9.8) }, function()
 				k:bloc(V(12, 1.6, 11), CFrame.new(0, GALERIE - 0.8, 24), PIERRE)

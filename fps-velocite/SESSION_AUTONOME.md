@@ -559,6 +559,9 @@ le 3e duel ; 4. ensuite, le plus utile trouvé en route.
 - Mesuré tous les boutons du menu sur un petit écran : certains n'avaient que 13 points de haut (Réglages, Profil, Coffres). Au téléphone, lignes et boutons des Réglages plus hauts (toute la ligne répond), OUVRIR/ACHETER des coffres sur deux rangées, onglets du Profil, de l'accueil, code cadeau et fiches d'objet agrandis. Rien ne change sur ordinateur.
 - `tests/boutons_doigt.luau` mesure chaque bouton de chaque page (l'ancienne version échoue : 9 trop petits).
 
+### 26 décembre — les coins moches des arènes
+- 72 photos à hauteur d'yeux, à des endroits au hasard dans les 12 arènes. Corrigé : les trous noirs du dallage (Fournaise, Fonderie, La Forge) et les flancs tout nus des rampes néon (Atrium, Ruelle), qui ont maintenant trois chevrons lumineux montrant par où ça monte. Aucun modèle à réimporter.
+
 ## Problèmes connus
 
 - Rien n'a été essayé dans le vrai Roblox Studio pendant cette session.
