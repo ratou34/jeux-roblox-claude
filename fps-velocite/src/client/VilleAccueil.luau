@@ -3,6 +3,7 @@
 -- Une avenue de nuit en miniature, faite avec les immeubles de la carte néon, floue comme sur une photo ; des voitures y volent.
 -- Pas sur téléphone ni en qualité Basse : le studio reste.
 
+local Feux = require(script.Parent.Feux)
 local Modeles3D = require(script.Parent.Modeles3D)
 
 local V = Vector3.new
@@ -120,9 +121,17 @@ function VilleAccueil.creer(centre: Vector3): Ville?
 			return C * CFrame.new(sens * (q * 110 - 55), haut, -50 + i * 3) * CFrame.Angles(0, -sens * math.pi / 2, 0)
 		end)
 	end
+	-- au Nouvel An : des feux d'artifice entre les immeubles du fond et le ciel
+	local feux = if Feux.saison(os.time()) then Feux.creer(d, 3, 0.17, function(): (Vector3, Vector3)
+		local x = (if math.random() < 0.5 then -1 else 1) * (4 + math.random() * 20)
+		return (C * CFrame.new(x, 8, -61.4)).Position, (C * CFrame.new(x + math.random() * 2 - 1, 25 + math.random() * 10, -61.4)).Position
+	end) else nil
 	return {
 		dossier = d,
 		maj = function(t: number)
+			if feux then
+				feux.avancer(t)
+			end
 			for _, v in voitures do
 				local cf = v.chemin(t)
 				for k, m in v.plan do

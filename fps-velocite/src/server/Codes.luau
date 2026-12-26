@@ -13,6 +13,7 @@ type Code = { eclats: number, coffre: string?, jusqua: { year: number, month: nu
 Codes.liste = {
 	HOOKSHOT = { eclats = 500 },
 	GRAPPIN = { eclats = 0, coffre = "Arene" },
+	BONNEANNEE = { eclats = 1000, jusqua = { year = 2027, month = 1, day = 7 } }, -- à donner en live ou en vidéo pour le Nouvel An
 } :: { [string]: Code }
 
 local ATTENTE = 1 -- secondes entre deux essais, pour qu'on ne puisse pas tous les deviner

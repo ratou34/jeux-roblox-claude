@@ -264,7 +264,7 @@ function Decors.poser(nom: string, cf: CFrame, options: Options, parent: Instanc
 				p.Material = Enum.Material.Neon
 				p.Color = (if zone == "NeonA" then options.A elseif zone == "NeonB" then options.B else options.C) or BLANC
 				if zone == "NeonC" and (string.find(nom, "Facade") or string.find(nom, "Tour") or string.find(nom, "Immeuble")) then
-					p.Color = fenetre(p.Color, p.Position)
+					p.Color = fenetre(p.Color, p.CFrame.Position)
 				end
 			end
 		end

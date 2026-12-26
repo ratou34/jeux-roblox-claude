@@ -2,7 +2,7 @@
 -- 🌧️ L'AMBIANCE DES ARÈNES (tout se passe sur l'écran du joueur : le serveur n'en sait rien)
 --   * les ombres au pied des murs et des caisses : sans elles, tout a l'air posé sur le sol au lieu d'y tenir ;
 --   * la pluie, la neige, les braises, le pollen autour de la caméra, et la brume au ras du sol ;
---   * le ciel des arènes de duel (Ciel.luau), et ce qui y passe (Passants.luau) ;
+--   * le ciel des arènes de duel (Ciel.luau), ce qui y passe (Passants.luau), et les feux d'artifice du Nouvel An (Feux.luau) ;
 --   * la poussière quand on retombe, les étincelles quand on glisse et quand on court sur un mur ;
 --   * l'ombre ronde sous les personnages quand les vraies ombres sont éteintes (téléphone, qualité moyenne ou basse).
 -- Selon la qualité (Reglages.niveau) : tout en haute, moins en moyenne ; sur un téléphone et en basse, seulement les ronds sous les pieds.
@@ -14,6 +14,7 @@ local RunService = game:GetService("RunService")
 local ArenesDuel = require(ReplicatedStorage.Shared.ArenesDuel)
 local Combattants = require(ReplicatedStorage.Shared.Combattants)
 local Ciel = require(script.Parent.Ciel)
+local Feux = require(script.Parent.Feux)
 local Passants = require(script.Parent.Passants)
 local Etat = require(script.Parent.Etat)
 local Reglages = require(script.Parent.Reglages)
@@ -439,6 +440,7 @@ end
 local derniere: Instance? = nil
 local dernierNiveau = -1
 local prochainTour, prochainToit = 0, 0
+local feux: Feux.Ciel? = nil -- (au Nouvel An)
 
 RunService.RenderStepped:Connect(function()
 	local t = os.clock()
@@ -457,6 +459,14 @@ RunService.RenderStepped:Connect(function()
 			Ciel.changer(if fiche then fiche.theme else nil, if arene and fiche then centreDe(arene) else nil)
 			-- (les grandes cartes ont déjà leurs voitures, leurs navettes et leurs dirigeables)
 			Passants.changer(if fiche and not Reglages.telephone() then fiche.theme else nil, if arene and fiche then centreDe(arene) else nil)
+			if feux then
+				feux.detruire()
+				feux = nil
+			end
+			local milieu = if arene and fiche and not Reglages.telephone() and Feux.saison(os.time()) then centreDe(arene) else nil
+			if milieu then
+				feux = Feux.arene(milieu)
+			end
 			if arene then
 				local a = arene
 				task.spawn(function()
@@ -472,6 +482,9 @@ RunService.RenderStepped:Connect(function()
 		end
 	end
 	Ciel.avancer(t)
+	if feux then
+		feux.avancer(t)
+	end
 	if not Etat.menuOuvert or joueur:GetAttribute("Regarde") then
 		Passants.avancer(t)
 	end

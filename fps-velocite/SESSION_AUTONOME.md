@@ -543,6 +543,10 @@ le 3e duel ; 4. ensuite, le plus utile trouvé en route.
 - **Fait : le bruit des cascades** (`ambiance_eau`, bibliothèque Roblox) : posé dans le bassin, on ne l'entend que de près, plus bas que les pas. Rien
   sur téléphone.
 
+- **Fait : les feux d'artifice du Nouvel An** (`client/Feux.luau`) : du 27 décembre au 3 janvier, dans le ciel des arènes de duel (qualité Haute) et derrière
+  la ville de l'accueil. Au-dessus des murs, sans bruit (pour ne pas les confondre avec une roquette), jamais sur téléphone. Ils s'arrêtent tout seuls.
+- **Fait : le code `BONNEANNEE`** : 1 000 Éclats, une fois par joueur, jusqu'au 7 janvier.
+
 ## Problèmes connus
 
 - Rien n'a été essayé dans le vrai Roblox Studio pendant cette session.
