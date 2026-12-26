@@ -510,6 +510,7 @@ le 3e duel ; 4. ensuite, le plus utile trouvé en route.
   Si l'un n'est pas prêt à temps : la carte simple d'avant, qui reste aussi sur téléphone et en 2V2. **À voir dans le vrai Roblox** : le cadrage.
 - **Corrigé : le regard au début d'une manche** : la caméra de Roblox repart penchée de 15° vers le sol à chaque nouveau corps, et de travers si le
   corps arrive avant sa place. On regarde maintenant droit devant, une seule fois, dès que le serveur l'a posé. Test `regard_manche.luau`.
+- **Fait : annonces lisibles** (« MANCHE 2 », « MANCHE PERDUE »…) : un voile doux derrière, qui s'efface sur les côtés et part avec le texte.
 
 ## Problèmes connus
 

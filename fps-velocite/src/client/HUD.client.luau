@@ -407,6 +407,9 @@ end
 -- Messages au centre
 --------------------------------------------------------------------------------
 
+-- un voile derrière, qui s'efface sur les côtés : on lit aussi sur un mur clair ou un ciel de jour
+local voileMessage = UI.cadre({ Name = "VoileMessage", Size = UDim2.fromOffset(900, 64), Position = UDim2.new(0.5, 0, 0.27, -34), AnchorPoint = Vector2.new(0.5, 0), BackgroundColor3 = UI.FOND, BackgroundTransparency = 1 }, racine)
+UI.creer("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0.1), NumberSequenceKeypoint.new(0.7, 0.1), NumberSequenceKeypoint.new(1, 1) }) }, voileMessage)
 local message = UI.texte({ Size = UDim2.fromOffset(1200, 60), Position = UDim2.fromScale(0.5, 0.27), AnchorPoint = MILIEU, Font = UI.TITRE, TextSize = 54, TextXAlignment = AUCUN, TextTransparency = 1 }, racine)
 local sousMessage = UI.texte({ Size = UDim2.fromOffset(820, 48), Position = UDim2.new(0.5, 0, 0.27, 50), AnchorPoint = MILIEU, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, TextSize = 22, Font = UI.TEXTE, TextXAlignment = AUCUN, TextTransparency = 1 }, racine)
 local jetonMessage = 0
@@ -418,10 +421,14 @@ local function annoncer(titre: string, sous: string?, couleur: Color3?, duree: n
 	message.Text, message.TextColor3, message.TextTransparency, message.TextSize = titre, c, 0, 62
 	sousMessage.Text, sousMessage.TextTransparency = sous or "", 0
 	UI.anim(message, 0.18, { TextSize = 54 })
+	local long = utf8.len(sousMessage.Text) or 0
+	voileMessage.Size = UDim2.fromOffset(900, if long == 0 then 68 elseif long <= 70 then 98 else 122)
+	UI.anim(voileMessage, 0.15, { BackgroundTransparency = 0.45 })
 	task.delay(duree or 2.5, function()
 		if jeton == jetonMessage then
 			UI.anim(message, 0.35, { TextTransparency = 1 })
 			UI.anim(sousMessage, 0.35, { TextTransparency = 1 })
+			UI.anim(voileMessage, 0.35, { BackgroundTransparency = 1 })
 		end
 	end)
 end
@@ -490,7 +497,7 @@ Remotes.Gain.OnClientEvent:Connect(function(genre: any, t: any, valeur: any)
 end)
 
 -- Grand compte à rebours
-local compteGrand = UI.texte({ Size = UDim2.fromOffset(700, 200), Position = UDim2.fromScale(0.5, 0.42), AnchorPoint = MILIEU, Font = UI.TITRE, TextSize = 150, TextXAlignment = AUCUN, TextTransparency = 1 }, racine)
+local compteGrand = UI.ombre(UI.texte({ Size = UDim2.fromOffset(700, 200), Position = UDim2.fromScale(0.5, 0.42), AnchorPoint = MILIEU, Font = UI.TITRE, TextSize = 150, TextXAlignment = AUCUN, TextTransparency = 1 }, racine))
 local function grand(t: string, couleur: Color3)
 	compteGrand.Text, compteGrand.TextColor3, compteGrand.TextTransparency, compteGrand.TextSize = t, couleur, 0, 170
 	UI.anim(compteGrand, 0.85, { TextSize = 90, TextTransparency = 1 })
