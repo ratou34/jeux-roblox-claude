@@ -20,6 +20,21 @@ function ArenesDuel.nouvelle(id: string): boolean
 	return ArenesDuel.NOUVELLES[id] == true and os.time() < ArenesDuel.FIN_NOUVELLES
 end
 
+-- 🗺️ Le tour des arènes : la statistique qui retient qu'on a déjà gagné dans une arène, et combien le sont
+function ArenesDuel.stat(id: string): string
+	return "arene_" .. id
+end
+
+function ArenesDuel.gagnees(stats: { [string]: number }): number
+	local n = 0
+	for _, id in ArenesDuel.ORDRE do
+		if (stats[ArenesDuel.stat(id)] or 0) > 0 then
+			n += 1
+		end
+	end
+	return n
+end
+
 ArenesDuel.liste = {
 	Ruelle = { id = "Ruelle", nom = "Ruelle néon", theme = "Neon", accent = rgb(0, 225, 255), contour = rgb(255, 236, 40), description = "Deux immeubles, une passerelle, des murs partout. Celui qui court le plus haut gagne." },
 	Terrasse = { id = "Terrasse", nom = "Terrasse", theme = "Toits", accent = rgb(255, 132, 60), contour = rgb(120, 255, 40), description = "Deux toits face à face, une rue entre les deux. Traverse par le mur ou par en bas." },

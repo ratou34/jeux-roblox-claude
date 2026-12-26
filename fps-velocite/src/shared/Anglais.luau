@@ -489,4 +489,11 @@ return {
 	["L'Arche"] = "The Arch",
 	["Un pont entre deux galeries, le soin au milieu. Passe dessus, ou à couvert dessous."] = "A bridge between two galleries, the health pack in the middle. Go over it, or sneak under it.",
 	["Une arche de glace géante. Glisse dessous, ou monte dessus pour tout voir."] = "A giant ice arch. Slide under it, or climb on top to see everything.",
+
+	-- Le tour des arènes
+	["Tour des arènes"] = "Arena Tour",
+	["Tour des arènes {1} : {2}"] = "Arena Tour {1}: {2}",
+	["Globe-trotteur"] = "Globetrotter",
+	["Gagne dans chaque arène de duel"] = "Win in every duel arena",
+	["{1} Première victoire ici : {2}."] = "{1} First win here: {2}.",
 } :: { [string]: string }

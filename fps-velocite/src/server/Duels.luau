@@ -699,6 +699,7 @@ local function resultat(d: Duel, gagnant: number, parAbandon: boolean)
 		end
 		local folie = if d.folie then { id = d.folie.id, eclats = if victoire then Profil.gagnerFolie(joueur) else 0 } else nil
 		local coupe = if d.coupe then suiteCoupe(joueur, d.coupe, victoire) else nil
+		local tour = if victoire then Profil.gagnerArene(joueur, d.carte) else nil
 		local nouveauxRangs = Profil.recompenserRangs(joueur)
 		Profil.envoyer(joueur)
 		Remotes.Duel:FireClient(joueur, "resultat", {
@@ -720,6 +721,7 @@ local function resultat(d: Duel, gagnant: number, parAbandon: boolean)
 			rangs = nouveauxRangs,
 			coupe = coupe,
 			folie = folie,
+			tour = tour, -- première victoire dans cette arène
 			plusFacile = not victoire and (d.marche or 1) > 1, -- perdu dans l'escalier : le prochain bot descend d'une marche
 			pass = { avant = passAvant, apres = Profil.pointsPass(joueur) }, -- le pass de saison
 			debut = cadeauDebut, -- ses trois premiers duels : le cadeau qu'il vient de recevoir (Economie.DEBUTS)

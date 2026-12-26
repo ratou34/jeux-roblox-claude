@@ -522,6 +522,9 @@ le 3e duel ; 4. ensuite, le plus utile trouvé en route.
   des grandes cartes. Étiquette « NOUVEAU » au menu jusqu'au 15 janvier 2027 (`ArenesDuel.NOUVELLES`).
 - **Fait : « Au hasard » change vraiment d'arène** : les 5 dernières jouées ne reviennent pas tout de suite. Le choix d'un joueur passe toujours avant.
   Test `arenes_hasard.luau`.
+- **Fait : le tour des arènes** : la première victoire dans chaque arène de duel rapporte 75 Éclats (une seule fois) et une coche verte au menu ;
+  les 12 gagnées : un coffre de la forge et le titre « Globe-trotteur ». Gardé dans les statistiques (`arene_<Id>`) : les vieilles sauvegardes marchent
+  telles quelles. Montants dans `Economie.TOUR`. Test `tour_arenes.luau`.
 
 ## Problèmes connus
 

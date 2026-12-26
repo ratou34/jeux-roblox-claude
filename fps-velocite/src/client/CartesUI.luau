@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ArenesDuel = require(ReplicatedStorage.Shared.ArenesDuel)
 local Plans = require(ReplicatedStorage.Shared.PlansCartes)
+local Icones = require(script.Parent.Icones)
 local UI = require(script.Parent.UI)
 
 local CartesUI = {}
@@ -13,7 +14,7 @@ local CartesUI = {}
 CartesUI.DEMI = 262 -- le plan montre la carte de -262 à +262 studs
 CartesUI.DEMI_DUEL = 60 -- pareil pour une arène de duel
 
-export type Tuile = { cadre: Frame, marquer: (self: Tuile, active: boolean, texte: string) -> () }
+export type Tuile = { cadre: Frame, marquer: (self: Tuile, active: boolean, texte: string) -> (), gagner: ((oui: boolean) -> ())? }
 
 local milieu = Vector2.new(0.5, 0.5)
 
@@ -93,11 +94,17 @@ function CartesUI.tuileCouchee(parent: Instance, id: string, taille: Vector2, po
 	plan.Position = UDim2.fromOffset(taille.X - cote + 6, 3)
 	local nom = UI.texte({ Size = UDim2.new(1, -20, 0, 24), Position = UDim2.new(0, 12, 1, -32), Text = CartesUI.nom(id), TextSize = 18, ZIndex = 3 }, c)
 	UI.ombre(nom)
+	-- en haut à gauche : « NOUVEAU », puis une coche verte une fois qu'on y a gagné (le tour des arènes)
+	local badge: Frame? = nil
 	if ArenesDuel.nouvelle(id) then
-		local badge = UI.cadre({ Name = "Nouveau", Size = UDim2.fromOffset(76, 22), Position = UDim2.fromOffset(10, 10), BackgroundColor3 = UI.JAUNE, ZIndex = 3 }, c)
-		UI.arrondi(badge)
-		UI.texte({ Size = UDim2.fromScale(1, 1), Text = "NOUVEAU", TextSize = 15, TextColor3 = UI.FOND, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 4 }, badge)
+		local b = UI.cadre({ Name = "Nouveau", Size = UDim2.fromOffset(76, 22), Position = UDim2.fromOffset(10, 10), BackgroundColor3 = UI.JAUNE, ZIndex = 3 }, c)
+		UI.arrondi(b)
+		UI.texte({ Size = UDim2.fromScale(1, 1), Text = "NOUVEAU", TextSize = 15, TextColor3 = UI.FOND, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 4 }, b)
+		badge = b
 	end
+	local coche = UI.cadre({ Name = "Gagnee", Size = UDim2.fromOffset(24, 24), Position = UDim2.fromOffset(10, 10), BackgroundColor3 = UI.VERT, ZIndex = 3, Visible = false }, c)
+	UI.arrondi(coche)
+	Icones.carre(coche, "coche", 18, UI.FOND, UDim2.fromScale(0.5, 0.5), milieu)
 	local active = false
 	local function peindre(survol: boolean)
 		c.BackgroundColor3 = if active then UI.ACCENT elseif survol then UI.CLAIR else UI.PANNEAU
@@ -109,6 +116,12 @@ function CartesUI.tuileCouchee(parent: Instance, id: string, taille: Vector2, po
 		marquer = function(_: Tuile, oui: boolean, _texte: string)
 			active = oui
 			peindre(false)
+		end,
+		gagner = function(oui: boolean)
+			coche.Visible = oui
+			if badge then
+				badge.Visible = not oui
+			end
 		end,
 	}
 end

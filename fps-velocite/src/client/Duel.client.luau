@@ -452,7 +452,7 @@ local finPassJauge = UI.jauge(UDim2.new(1, 0, 0, 6), UDim2.fromOffset(0, 32), fi
 local finPassSuite = UI.texte({ Size = UDim2.new(1, 0, 0, 24), Position = UDim2.fromOffset(0, 44), Font = UI.TEXTE, TextSize = 17, TextColor3 = UI.GRIS, TextTruncate = Enum.TextTruncate.AtEnd }, finPass)
 local finSerie = UI.texte({ Size = UDim2.new(1, -48, 0, 26), Position = UDim2.fromOffset(24, 282), Font = UI.TEXTE, TextSize = 20, TextColor3 = UI.GRIS }, blocRang)
 local finCadeaux: { UI.Riche } = {} -- un cadeau par ligne
-for i = 1, 2 do
+for i = 1, 3 do
 	finCadeaux[i] = UI.riche({ Size = UDim2.new(1, -48, 0, 30), Position = UDim2.fromOffset(24, 318 + (i - 1) * 36), TextSize = 24, TextColor3 = UI.JAUNE }, blocRang)
 end
 
@@ -912,6 +912,11 @@ local function montrerFin(r: any)
 	end
 	if folie and (tonumber(r.folie.eclats) or 0) > 0 then
 		table.insert(cadeaux, `Première Folie du jour : +{r.folie.eclats} {Economie.SYMBOLE}`)
+	end
+	local tour = r.tour
+	if tour then
+		local coffre = Economie.coffre(tour.coffre)
+		table.insert(cadeaux, `Tour des arènes {tour.fait}/{tour.total} : +{tour.eclats} {Economie.SYMBOLE}` .. (if coffre then ` + {coffre.nom}` else ""))
 	end
 	blocRang.Size = UDim2.new(0.42, -80, 0, 330 + (if #cadeaux > 0 then 2 + 36 * #cadeaux else 0))
 	for i, l in finCadeaux do

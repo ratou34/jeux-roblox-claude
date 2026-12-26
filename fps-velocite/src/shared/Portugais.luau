@@ -1220,4 +1220,11 @@ return {
 	["L'Arche"] = "O Arco",
 	["Un pont entre deux galeries, le soin au milieu. Passe dessus, ou à couvert dessous."] = "Uma ponte entre duas galerias, com a cura no meio. Passe por cima ou escondido por baixo.",
 	["Une arche de glace géante. Glisse dessous, ou monte dessus pour tout voir."] = "Um arco de gelo gigante. Deslize por baixo ou suba para ver tudo.",
+
+	-- Le tour des arènes
+	["Tour des arènes"] = "Volta das arenas",
+	["Tour des arènes {1} : {2}"] = "Volta das arenas {1}: {2}",
+	["Globe-trotteur"] = "Viajante",
+	["Gagne dans chaque arène de duel"] = "Vença em cada arena de duelo",
+	["{1} Première victoire ici : {2}."] = "{1} Primeira vitória aqui: {2}.",
 } :: { [string]: string }

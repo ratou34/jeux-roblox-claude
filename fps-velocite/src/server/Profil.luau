@@ -9,6 +9,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local ArenesDuel = require(ReplicatedStorage.Shared.ArenesDuel)
 local Armes = require(ReplicatedStorage.Shared.Armes)
 local Assembleur = require(ReplicatedStorage.Shared.Assembleur)
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -750,6 +751,26 @@ function Profil.gagnerFolie(joueur: Player): number
 	end
 	d.stats.folie_jour = jour()
 	return Profil.gagner(joueur, Economie.FOLIE, "Folie du jour gagnée !")
+end
+
+-- 🗺️ Le tour des arènes : la première victoire dans une arène. Renvoie où il en est et ce qu'il gagne (rien : déjà gagnée).
+export type Tour = { fait: number, total: number, eclats: number, coffre: string? }
+function Profil.gagnerArene(joueur: Player, carte: string): Tour?
+	local d = profils[joueur]
+	local mesure = ArenesDuel.stat(carte)
+	if not d or not ArenesDuel.liste[carte] or (d.stats[mesure] or 0) > 0 then
+		return nil
+	end
+	d.stats[mesure] = 1 -- (d'abord : jamais deux fois)
+	local fait, total = ArenesDuel.gagnees(d.stats), #ArenesDuel.ORDRE
+	local coffre: string? = nil
+	if fait >= total then
+		coffre = Economie.TOUR.COFFRE
+		d.coffres[coffre :: string] = (d.coffres[coffre :: string] or 0) + 1
+	end
+	local eclats = Profil.gagner(joueur, Economie.TOUR.ECLATS, "Tour des arènes", 0)
+	Profil.record(joueur, "arenes_gagnees", fait)
+	return { fait = fait, total = total, eclats = eclats, coffre = coffre }
 end
 
 function Profil.envoyer(joueur: Player)

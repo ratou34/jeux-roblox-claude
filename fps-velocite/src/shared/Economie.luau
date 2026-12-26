@@ -438,6 +438,8 @@ Economie.PARRAIN = { eclats = 500, coffre = "Arene", maximum = 20 }
 
 -- Gagner la Coupe : la première du jour offre un coffre en plus
 Economie.FOLIE = 150 -- la première Folie du jour gagnée, chaque jour
+-- 🗺️ LE TOUR DES ARÈNES : la première victoire dans chaque arène de duel rapporte des Éclats ; toutes gagnées : un coffre et un titre
+Economie.TOUR = { ECLATS = 75, COFFRE = "Forge" }
 Economie.COUPE = { PREMIERE = 250, COFFRE = "Arene", SUIVANTES = 120 }
 
 -- Expérience nécessaire pour passer du niveau n au suivant

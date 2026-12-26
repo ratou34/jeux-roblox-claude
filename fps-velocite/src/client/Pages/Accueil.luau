@@ -355,17 +355,20 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 	local tuilesDuel: { [string]: Cartes.Tuile } = {}
 	local hasard = UI.cadre({ Size = UDim2.fromOffset(HASARD, 204), BackgroundColor3 = UI.PANNEAU, ClipsDescendants = true }, listeDuels)
 	UI.arrondi(hasard)
-	UI.texte({ Size = UDim2.new(1, 0, 1, -40), Text = "?", Font = UI.TITRE, TextSize = 110, TextColor3 = UI.BLEU, TextXAlignment = Enum.TextXAlignment.Center }, hasard)
+	UI.texte({ Size = UDim2.new(1, 0, 1, -62), Text = "?", Font = UI.TITRE, TextSize = 100, TextColor3 = UI.BLEU, TextXAlignment = Enum.TextXAlignment.Center }, hasard)
 	local hasardBas = UI.cadre({ Size = UDim2.new(1, 0, 0, 40), Position = UDim2.fromScale(0, 1), AnchorPoint = Vector2.new(0, 1) }, hasard)
 	UI.texte({ Size = UDim2.new(1, -16, 1, 0), Position = UDim2.fromOffset(10, 0), Text = "Au hasard", TextSize = 17 }, hasardBas)
 	UI.zone(hasard, function()
 		DuelLocal.choisirArene(nil)
 	end)
+	-- le tour des arènes : combien on en a gagné
+	local tourTexte = UI.texte({ Name = "Tour", Size = UDim2.new(1, 0, 0, 24), Position = UDim2.new(0, 0, 1, -66), TextSize = 17, TextColor3 = UI.VERT, TextXAlignment = Enum.TextXAlignment.Center }, hasard)
 	for i, id in ArenesDuel.ORDRE do
 		local colonne, ligne = (i - 1) % COLONNES, (i - 1) // COLONNES
 		tuilesDuel[id] = Cartes.tuileCouchee(listeDuels, id, Vector2.new(LARGE, 98), UDim2.fromOffset(HASARD + ECART + colonne * (LARGE + ECART), ligne * 106), function()
 			DuelLocal.choisirArene(id)
-			message(`{ArenesDuel.liste[id].nom} : {ArenesDuel.liste[id].description}`)
+			local gagnee = (ProfilLocal.donnees.stats[ArenesDuel.stat(id)] or 0) > 0
+			message(`{ArenesDuel.liste[id].nom} : {ArenesDuel.liste[id].description}` .. (if gagnee then "" else ` Première victoire ici : +{Economie.TOUR.ECLATS} {Economie.MONNAIE}.`))
 		end)
 	end
 	-- au-dessus, à droite : une arme imposée à tout le monde, une surprise à chaque manche, ou toutes les armes
@@ -394,9 +397,14 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 			c.fond.BackgroundColor3 = if c.nom == DuelLocal.arme then UI.ACCENT else UI.CLAIR
 		end
 		hasardBas.BackgroundColor3 = if DuelLocal.arene == nil then UI.ACCENT else UI.CLAIR
+		local stats = ProfilLocal.donnees.stats
 		for id, t in tuilesDuel do
 			t:marquer(id == DuelLocal.arene, "")
+			if t.gagner then
+				t.gagner((stats[ArenesDuel.stat(id)] or 0) > 0)
+			end
 		end
+		tourTexte.Text = `{ArenesDuel.gagnees(stats)} / {#ArenesDuel.ORDRE}`
 	end
 
 	-- 2. les grandes arènes, et leur mode (quand on est seul, on les choisit ; sinon, c'est au vote)
@@ -848,6 +856,7 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 		end
 		majForge()
 		majPass()
+		majArenesDuel()
 		local folie = Folies.duJour(os.time())
 		if folie.id ~= folieMontree then
 			folieMontree = folie.id
