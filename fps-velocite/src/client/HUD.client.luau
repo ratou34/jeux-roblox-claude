@@ -735,7 +735,7 @@ Remotes.Elimination.OnClientEvent:Connect(function(info: any)
 			mortNom.Text = tostring(info.nomTueur)
 			local skin = Assembleur.skin(info.skin)
 			mortArme.Text = `{NOMS_ARMES[info.arme] or ""}  –  {skin.nom}` .. (if info.tete then ", dans la tête" else "")
-			mortArme.TextColor3 = skin.couleurRarete
+			mortArme.TextColor3 = skin.couleurRarete:Lerp(UI.BLANC, 0.4)
 			local reste = tonumber(info.reste) or 0
 			mortVie.Text = if reste > 0 then `Vie restante : {reste}` else "Vous tombez en même temps"
 			mortVie.TextColor3 = if reste > 0 and reste <= 30 then UI.JAUNE else UI.BLANC -- (tout près !)

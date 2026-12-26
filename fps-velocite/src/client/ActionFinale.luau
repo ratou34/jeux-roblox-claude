@@ -287,7 +287,7 @@ function ActionFinale.jouer()
 	local skin = Assembleur.skin(e.skin)
 	local arme = Armes.liste[e.arme]
 	armeTexte.Text = if arme then `{arme.affichage}  –  {skin.nom}` else skin.nom
-	armeTexte.TextColor3 = skin.couleurRarete
+	armeTexte.TextColor3 = skin.couleurRarete:Lerp(UI.BLANC, 0.4)
 	suite.Text = if Entrees.genre() == "Tactile" then "Touche l'écran pour passer" elseif Entrees.genre() == "Manette" then "A pour passer" else "Clic pour passer"
 	bandeHaut.Position, bandeBas.Position = UDim2.fromOffset(0, -96), UDim2.new(0, 0, 1, 96)
 	UI.anim(bandeHaut, 0.3, { Position = UDim2.new() })
