@@ -1713,7 +1713,29 @@ local function surPersonnage(perso: Model)
 	end)
 end
 
+-- Au début d'une manche, la caméra de Roblox repart penchée vers le sol, et de travers si le corps arrive avant sa place.
+-- Dès que le serveur l'a posé (il le tient immobile pendant le compte à rebours), on regarde droit devant, une seule fois.
+local function regarderDevant(perso: Model)
+	local r = perso:WaitForChild("HumanoidRootPart", 10) :: BasePart?
+	local limite = os.clock() + 2
+	while r and not r.Anchored and os.clock() < limite and perso.Parent do
+		RunService.RenderStepped:Wait()
+	end
+	RunService.RenderStepped:Wait() -- (la caméra de Roblox a fait sa remise à zéro)
+	if not r or not r.Anchored or joueur.Character ~= perso or not joueur:GetAttribute("Duel") or camera.CameraType == Enum.CameraType.Scriptable then
+		return
+	end
+	local devant = r.CFrame.LookVector
+	local plat = Vector3.new(devant.X, 0, devant.Z)
+	if plat.Magnitude > 0.05 then
+		local p = camera.CFrame.Position
+		camera.CFrame = CFrame.lookAt(p, p + plat)
+		cameraVraie, cameraRendue = nil, nil
+	end
+end
+
 joueur.CharacterAdded:Connect(surPersonnage)
+joueur.CharacterAdded:Connect(regarderDevant)
 if joueur.Character then
 	task.spawn(surPersonnage, joueur.Character)
 end

@@ -508,6 +508,8 @@ le 3e duel ; 4. ensuite, le plus utile trouvé en route.
   ou du rouge (défaite) au lieu du noir uni ; les bandeaux de nouvelles ne cachent plus le visage. Test `fin_duel.luau`.
 - **Fait : la présentation d'un 1V1** (ordinateur) : les deux combattants en grand, en 3D, arme en main et face à face ; ils dépassent des bandeaux.
   Si l'un n'est pas prêt à temps : la carte simple d'avant, qui reste aussi sur téléphone et en 2V2. **À voir dans le vrai Roblox** : le cadrage.
+- **Corrigé : le regard au début d'une manche** : la caméra de Roblox repart penchée de 15° vers le sol à chaque nouveau corps, et de travers si le
+  corps arrive avant sa place. On regarde maintenant droit devant, une seule fois, dès que le serveur l'a posé. Test `regard_manche.luau`.
 
 ## Problèmes connus
 
