@@ -26,7 +26,8 @@ local racine = J.PlayerGui.MenuHookshot.Racine
 photo("menu_debut")
 verifier(vu("Pass de saison, niveau 0") and racine:FindFirstChild("Heure", true).Text:find("×2", 1, true) ~= nil, "l'accueil montre le pass et la prochaine heure dorée")
 
--- un duel, puis l'écran de fin
+-- son deuxième duel (après le tout premier, l'écran de fin est court : tests/debutants.luau), puis l'écran de fin
+P.donnees(J).stats.duels, P.donnees(J).stats.debuts = 1, 1 P.envoyer(J) F.avancer(0.5)
 local function config() local id = J:GetAttribute("Duel") return id and RS.Duels:FindFirstChild(id) end
 local function attendre(f, s) local t = F.horloge while not f() and F.horloge - t < s do F.avancer(0.1) end end
 F.dire(J, RS.Remotes.Duel, "chercher", "1V1") attendre(config, 20)

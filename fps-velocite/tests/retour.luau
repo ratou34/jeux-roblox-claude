@@ -60,7 +60,11 @@ verifier(not a.demander("forger", "skin:Pulsar:Carbone").ok, "le serveur refuse 
 verifier(not a.ecran.Enabled, "l'écran du retour ne dérange pas un nouveau joueur")
 a.duel()
 local fin = a.J.PlayerGui.ResultatDuel.Racine.Forge
-verifier(fin.Visible, "à la fin de son premier duel : la forge")
+verifier(not fin.Visible, "à la fin de son premier duel : l'écran court, sans la forge")
+a.F.cliquer("MENU") a.F.avancer(1)
+verifier(a.J.PlayerGui.MenuHookshot.Racine:FindFirstChild("Forge", true).Visible, "… mais elle l'attend au menu")
+a.duel()
+verifier(fin.Visible, "à la fin du deuxième : la forge")
 a.photo("fin_choix")
 local choix = a.E.choixForge(a.d().stats, a.d().objets)
 verifier(#choix >= 3 and choix[1].rarete == "Rare" and choix[1].arme == "Pulsar", `il choisit parmi {choix[1].nom}, {choix[2].nom}, {choix[3].nom}`)
