@@ -1720,9 +1720,9 @@ local function regarderDevant(perso: Model)
 	local limite = os.clock() + 3
 	-- (le menu ou le ralenti de fin peuvent tenir encore la caméra : elle ne se remet à zéro qu'une fois rendue)
 	while r and (not r.Anchored or camera.CameraType == Enum.CameraType.Scriptable) and os.clock() < limite and perso.Parent do
-		RunService.RenderStepped:Wait()
+		task.wait()
 	end
-	RunService.RenderStepped:Wait() -- (la caméra de Roblox a fait sa remise à zéro)
+	task.wait(0.05) -- (une image ou deux : la caméra de Roblox a fait sa remise à zéro)
 	if not r or not r.Anchored or joueur.Character ~= perso or not joueur:GetAttribute("Duel") or camera.CameraType == Enum.CameraType.Scriptable then
 		return
 	end
