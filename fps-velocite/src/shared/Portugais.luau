@@ -1248,4 +1248,10 @@ return {
 	-- grappin malin et escalade au doigt
 	["La flèche jaune montre un toit : lance ton grappin, tu te poses dessus."] = "A seta amarela mostra um telhado: lance o gancho e você pousa em cima.",
 	["Cours tout droit contre un mur : tu grimpes jusqu'en haut."] = "Corra direto contra uma parede: você escala até o topo.",
+
+	-- l'écran court après le tout premier duel
+	["Ton cadeau est à toi quand même"] = "O presente é seu mesmo assim",
+	["Cadeau reçu"] = "Presente recebido",
+	["Offert, gagné ou perdu"] = "Grátis, ganhando ou perdendo",
+	["Un coffre à gagner"] = "Um baú para ganhar",
 } :: { [string]: string }

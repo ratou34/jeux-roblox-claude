@@ -738,6 +738,7 @@ local function resultat(d: Duel, gagnant: number, parAbandon: boolean)
 			tour = tour, -- première victoire dans cette arène
 			plusFacile = not victoire and (d.marche or 1) > 1, -- perdu dans l'escalier : le prochain bot descend d'une marche
 			pass = { avant = passAvant, apres = Profil.pointsPass(joueur) }, -- le pass de saison
+			bouge = d.bouge, -- (premiers duels) il a couru : il est bien là
 			debut = cadeauDebut, -- ses trois premiers duels : le cadeau qu'il vient de recevoir (Economie.DEBUTS)
 		})
 	end
@@ -1411,6 +1412,8 @@ function Duels.demarrer(p: Partie)
 			Profil.envoyer(joueur)
 		elseif quoi == "sortir" then
 			quitterFin(joueur)
+		elseif quoi == "menu" then
+			Mesures.menu(joueur)
 		end
 	end)
 	-- (Profil nous appelle juste avant de sauvegarder : l'ordre des écouteurs de PlayerRemoving n'est pas garanti)

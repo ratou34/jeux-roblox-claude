@@ -586,6 +586,15 @@ le 3e duel ; 4. ensuite, le plus utile trouvé en route.
 - Vue bouchée contre les murs : la caméra s'écarte du modèle 3D (Sanctuaire : 13,9 % des contacts avant, 0,1 % après). Reste la falaise du bord du Temple (6 %).
 - Ordinateur trop lumineux et ombres ratées : retiré le soleil +30 %, les ombres peintes au pied des murs et les ombres des lampes, ajoutés le 25 au soir.
 
+### 26 décembre, 23 h 30 — plus de deuxièmes duels (demande du propriétaire)
+**Il a publié la version du soir vers 22:27 UTC le 26** (grappin malin, escalade, bots, lumière). Entonnoir juste avant (21:00 affiché) :
+366, 350, 327, 305, 221, 152, 88 (24,04 %). Entre le premier duel fini et le deuxième commencé : 65 à 70 % depuis le 25, sans bouger malgré les changements de la nuit.
+- **Défaut trouvé** : toucher l'écran de fin remettait le compte à rebours à zéro. En tapotant toutes les 2 s, le deuxième duel n'était toujours pas parti après 77 s.
+- Chronométré (simulateur) du dernier coup au « GO » du deuxième duel : 17,4 s avant, 14,4 s maintenant, tapoter ou pas.
+- L'écran de fin montrait une dizaine de choses à un débutant. Après le premier duel : les trois cadeaux en grand et un gros bouton.
+- Un joueur qui avait couru sans tirer restait sur l'écran de fin : il part aussi maintenant. Au menu, la case 1V1 annonce « Un coffre à gagner ».
+- Nouveaux chiffres dans `Mesures.luau` : où s'arrêtent ceux qui partent après un duel (écran de fin ou menu). Effet réel inconnu avant publication.
+
 ## Problèmes connus
 
 - Rien n'a été essayé dans le vrai Roblox Studio pendant cette session.

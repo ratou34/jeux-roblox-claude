@@ -614,6 +614,7 @@ local retourMenu = UI.bouton("MENU", UDim2.fromOffset(220, 80), UDim2.new(0, 436
 		revancheOfferte = false
 		Remotes.Duel:FireServer("revanche", false)
 	end
+	Remotes.Duel:FireServer("menu") -- (pour savoir où les nouveaux s'arrêtent : server/Mesures.luau)
 	quitterFin()
 end })
 
@@ -756,15 +757,64 @@ local function montrerDebuts(n: number?)
 	end
 end
 
--- Pendant ces premiers duels, le suivant part tout seul au bout de quelques secondes ; toucher à quelque chose
--- redonne tout le temps (il regarde l'écran, ou il tapait encore pour tirer), et un bouton qui mène ailleurs l'arrête
-local ENCHAINER, ENCHAINER_COFFRE = 7, 10 -- (plus long quand un coffre attend d'être ouvert)
+-- Après son tout premier duel, un écran à part : ses trois cadeaux en grand, un gros bouton, et rien d'autre à lire.
+-- (3 joueurs sur 10 s'arrêtaient là : l'écran complet montre dix choses d'un coup ; il le voit dès le deuxième duel)
+local blocSuite = UI.boite({ Name = "Suite", Size = UDim2.new(1, -160, 0, 330), Position = UDim2.fromOffset(80, 300), Visible = false }, racineFin)
+local function montrerSuite(oui: boolean, victoire: boolean)
+	blocSuite.Visible = oui
+	UI.vider(blocSuite)
+	blocRang.Visible, tableau.Visible = not oui, not oui
+	for _, b in boutonsPhrases do
+		b.objet.Visible = not oui
+	end
+	if not oui then
+		return
+	end
+	blocVisee.Visible, blocForge.Visible, blocDebuts.Visible = false, false, false
+	inviter.objet.Visible, ouvrirCoffre.objet.Visible = false, false
+	local petit = UI.telephone()
+	blocSuite.Position = UDim2.fromOffset(80, if petit then 212 else 300)
+	blocSuite.Size = UDim2.new(1, -160, 0, if petit then 400 else 350)
+	if not victoire then
+		finSous.Text = "Ton cadeau est à toi quand même"
+	end
+	for i, cadeau in Economie.DEBUTS do
+		local prochain = i == 2
+		local fond = UI.cadre({ Size = UDim2.new(1 / 3, -16, 1, 0), Position = UDim2.new((i - 1) / 3, (i - 1) * 8, 0, 0), BackgroundColor3 = if prochain then UI.CLAIR else UI.PANNEAU, BackgroundTransparency = if prochain then 0 else 0.25 }, blocSuite)
+		UI.arrondi(fond)
+		if prochain then
+			UI.contour(fond, UI.JAUNE, 0, 3)
+			UI.fondu(UI.cadre({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = UI.JAUNE, ZIndex = 0 }, fond), 1, 0.8, 90)
+		end
+		UI.texte({ Size = UDim2.new(1, -40, 0, 36), Position = UDim2.fromOffset(20, 16), Text = `Duel {i}`, TextSize = 30, TextColor3 = if prochain then UI.BLANC else UI.GRIS }, fond)
+		Icones.creer(fond, if i == 1 then "coche" else "cadeau", 34, if i == 1 then UI.VERT elseif prochain then UI.JAUNE else UI.GRIS, { Position = UDim2.new(1, -20, 0, 18), AnchorPoint = Vector2.new(1, 0) })
+		local coffre = Economie.coffre(cadeau.coffre or "")
+		local image = UI.boite({ Size = UDim2.new(1, -40, 1, -164), Position = UDim2.fromOffset(20, 58) }, fond)
+		if coffre then
+			Vignettes.coffre(image, coffre.id)
+		else
+			UI.riche({ Size = UDim2.fromScale(1, 1), Text = `+{cadeau.eclats} {Economie.SYMBOLE}`, TextSize = 64, TextColor3 = UI.JAUNE, TextXAlignment = CENTRE }, image)
+		end
+		UI.texte({ Size = UDim2.new(1, -24, 0, 36), Position = UDim2.new(0, 12, 1, -94), Text = if coffre then coffre.nom else "Cadeau reçu", TextSize = 30, TextColor3 = if prochain then UI.JAUNE else UI.BLANC, TextXAlignment = CENTRE }, fond)
+		UI.texte({ Size = UDim2.new(1, -24, 0, 28), Position = UDim2.new(0, 12, 1, -52), Text = if i == 1 then "" else "Offert, gagné ou perdu", Font = UI.TEXTE, TextSize = 22, TextColor3 = UI.GRIS, TextXAlignment = CENTRE }, fond)
+	end
+	-- un seul gros bouton ; MENU est au milieu, loin des pouces
+	local haut = rejouer.objet.Size.Y.Offset + 16
+	rejouer.objet.Size, retourMenu.objet.Size = UDim2.fromOffset(620, haut), UDim2.fromOffset(220, haut)
+	local bas = rejouer.objet.Position.Y.Offset - (if petit then 24 else 0)
+	rejouer.objet.Position, retourMenu.objet.Position = UDim2.new(0, 80, 1, bas), UDim2.new(0, 80 + 620 + 16, 1, bas)
+end
+
+-- Pendant ces premiers duels, le suivant part tout seul au bout de quelques secondes. Après le tout premier, toucher l'écran n'y
+-- change rien (celui qui tapotait sans arrêt attendait pour toujours). Après le deuxième, toucher redonne du temps pour lire,
+-- mais pas plus de ENCHAINER_MAX en tout. Un bouton qui mène ailleurs l'arrête.
+local ENCHAINER_PREMIER, ENCHAINER, ENCHAINER_COFFRE, ENCHAINER_MAX = 4, 7, 10, 14 -- (plus long quand un coffre attend d'être ouvert)
 local function arreterEnchainement()
 	enchaine += 1
 end
 UserInputService.InputBegan:Connect(function(e: InputObject)
 	-- (la première seconde ne compte pas : il était encore en train de tirer)
-	if ecranFin.Enabled and e.UserInputType ~= Enum.UserInputType.Focus and os.clock() - enchaineA > 1 then
+	if ecranFin.Enabled and not blocSuite.Visible and e.UserInputType ~= Enum.UserInputType.Focus and os.clock() - enchaineA > 1 then
 		enchaineA = os.clock()
 	end
 end)
@@ -772,9 +822,10 @@ local function enchainer()
 	enchaine += 1
 	local mienne = enchaine
 	enchaineA = os.clock()
-	local duree = if ouvrirCoffre.objet.Visible then ENCHAINER_COFFRE else ENCHAINER
+	local debut = enchaineA
+	local duree = if blocSuite.Visible then ENCHAINER_PREMIER elseif ouvrirCoffre.objet.Visible then ENCHAINER_COFFRE else ENCHAINER
 	while mienne == enchaine and ecranFin.Enabled do
-		local reste = duree - (os.clock() - enchaineA)
+		local reste = math.min(duree - (os.clock() - enchaineA), ENCHAINER_MAX - (os.clock() - debut))
 		if reste <= 0 then
 			quitterFin(function()
 				DuelLocal.chercher("1V1")
@@ -953,11 +1004,13 @@ local function montrerFin(r: any)
 	for i, l in finCadeaux do
 		l:texte(cadeaux[i] or "")
 	end
+	-- son tout premier duel, contre un bot : l'écran court
+	montrerSuite(debut == 1 and r.mode == "1V1" and r.revanche ~= true, victoire)
 	Etat.resultatOuvert, Etat.menuOuvert = true, true
 	ecranFin.Enabled = true
 	Sons.jouer(if victoire then "partie_fin" else "vide", { groupe = "Interface" })
-	-- (il n'a pas tiré une seule fois : il n'est peut-être plus là, on ne l'emmène pas dans un autre duel)
-	if debut and debut < #Economie.DEBUTS and r.mode == "1V1" and not r.revanche and (tonumber(r.visee and r.visee.tirs) or 0) > 0 then
+	-- (il n'a ni tiré ni bougé : il n'est peut-être plus là, on ne l'emmène pas dans un autre duel)
+	if debut and debut < #Economie.DEBUTS and r.mode == "1V1" and not r.revanche and (r.bouge == true or (tonumber(r.visee and r.visee.tirs) or 0) > 0) then
 		task.spawn(enchainer)
 	else
 		arreterEnchainement()

@@ -517,4 +517,10 @@ return {
 	-- grappin malin et escalade au doigt
 	["La flèche jaune montre un toit : lance ton grappin, tu te poses dessus."] = "The yellow arrow shows a roof: fire your grapple and you land on it.",
 	["Cours tout droit contre un mur : tu grimpes jusqu'en haut."] = "Run straight at a wall: you climb all the way up.",
+
+	-- l'écran court après le tout premier duel
+	["Ton cadeau est à toi quand même"] = "Your gift is yours anyway",
+	["Cadeau reçu"] = "Gift received",
+	["Offert, gagné ou perdu"] = "Free, win or lose",
+	["Un coffre à gagner"] = "A chest to win",
 } :: { [string]: string }

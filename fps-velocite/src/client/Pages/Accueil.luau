@@ -840,12 +840,13 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 				majDroite()
 			end
 		end
+		local cadeauDuel = ProfilLocal.cadeauDebut() -- (ses trois premiers duels)
 		for i, id in Modes.DUELS do
 			local t = duels[id]
 			local cherche = DuelLocal.recherche == id
 			t.titre.Text = if enDuel then (if i == 1 then "JOUER" else "QUITTER") else id
 			t.titre.TextSize = if enDuel then 50 else 92
-			t.sous.Text = if enDuel then (if i == 1 then "Retour au duel" elseif ProfilLocal.cadeauDebut() then "Ton cadeau t'attend à la fin" else "Le duel est perdu") elseif cherche then (if DuelLocal.enRoute() then "On y va !" else "Annuler") elseif i == 1 then "Face à face" else "Avec un coéquipier"
+			t.sous.Text = if enDuel then (if i == 1 then "Retour au duel" elseif cadeauDuel then "Ton cadeau t'attend à la fin" else "Le duel est perdu") elseif cherche then (if DuelLocal.enRoute() then "On y va !" else "Annuler") elseif i == 1 then (if cadeauDuel and not string.find(cadeauDuel, Economie.SYMBOLE, 1, true) then "Un coffre à gagner" else "Face à face") else "Avec un coéquipier"
 			t.fond.BackgroundColor3 = teinte(i)
 		end
 		if ProfilLocal.recu and (d.stats.duels_gagnes or 0) < 3 then

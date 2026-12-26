@@ -93,5 +93,24 @@ for _, enDuel in { true, false } do
 	local parti = #comptes(F, if enDuel then "Quitte son premier duel" else "Part pendant le chargement")
 	verifier(parti == 1 and #F.analyses == avant + 1, if enDuel then "il ferme le jeu pendant son premier duel : on le sait" else "il part pendant le chargement : on le sait") erreurs(F)
 end
+-- il s'arrête après son premier duel : devant l'écran de fin, ou après avoir choisi MENU ?
+for _, menu in { false, true } do
+	F = lancer()
+	local RS, J = F.service("ReplicatedStorage"), F.joueur
+	local serveur = F.service("ServerScriptService").Serveur
+	local Combat, Combattants = F.requerirServeur(serveur.Combat), F.requerirServeur(RS.Shared.Combattants)
+	F.dire(J, RS.Remotes.Duel, "premier") F.avancer(1)
+	local c = RS.Duels:FindFirstChild(J:GetAttribute("Duel"))
+	local t = F.horloge
+	while c:GetAttribute("Etat") ~= "Fin" and F.horloge - t < 60 do
+		F.avancer(0.2)
+		if c:GetAttribute("Etat") == "EnCours" then for _, b in Combattants.bots() do if b:GetAttribute("Duel") == c.Name then Combat.infliger(b, 500, J, "Pulsar") end end end
+	end
+	F.avancer(6.5)
+	if menu then F.cliquer("MENU") F.avancer(1) end
+	F.retirerJoueur(J) F.avancer(0.5)
+	local ecran, auMenu, choisi = comptes(F, "Part après un duel : écran de fin"), comptes(F, "Part après un duel : menu"), comptes(F, "Après le premier duel : MENU")
+	verifier(#ecran == (if menu then 0 else 1) and #auMenu == (if menu then 1 else 0) and #choisi == #auMenu, `il part après un duel, {if menu then "depuis le menu" else "devant l'écran de fin"} : on le sait ({(ecran[1] or auMenu[1])} s après)`) erreurs(F)
+end
 print(if rate == 0 then "OK" else `{rate} problèmes`)
 if rate > 0 then process.exit(1) end

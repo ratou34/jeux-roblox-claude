@@ -14,6 +14,8 @@ Mesures.ETAPES = { "Arrive", "Voit le menu", "Choisit un mode", "Joue sa premiè
 local avancement: { [Player]: number } = {} -- seulement ceux dont c'est la première visite
 local duels: { [Player]: number } = {}
 local arrive: { [Player]: number } = {} -- quand (os.clock) ; effacé dès que son écran de chargement est parti
+local fini: { [Player]: number } = {} -- quand il a fini son premier duel (effacé quand le deuxième commence)
+local auMenu: { [Player]: boolean } = {} -- … et il a choisi MENU ensuite
 local manches: { [Player]: number } = {} -- commencées dans le duel en cours (nil : pas en duel)
 
 local function envoyer(f: () -> ())
@@ -88,6 +90,7 @@ end
 
 function Mesures.manche(joueur: Player)
 	manches[joueur] = (manches[joueur] or 0) + 1
+	fini[joueur] = nil
 	Mesures.etape(joueur, if (duels[joueur] or 0) >= 1 then 6 else 4)
 end
 
@@ -95,10 +98,21 @@ function Mesures.duelFini(joueur: Player, mode: string, victoire: boolean)
 	local n = (duels[joueur] or 0) + 1
 	duels[joueur] = n
 	manches[joueur] = nil
+	if n == 1 then
+		fini[joueur] = os.clock()
+	end
 	Mesures.etape(joueur, if n >= 3 then 7 else 5)
 	envoyer(function()
 		AnalyticsService:LogCustomEvent(joueur, `Duel fini {mode}`, if victoire then 1 else 0)
 	end)
+end
+
+-- Après son premier duel, il a choisi MENU au lieu du duel suivant
+function Mesures.menu(joueur: Player)
+	if fini[joueur] and not auMenu[joueur] then
+		auMenu[joueur] = true
+		noter(joueur, "Après le premier duel : MENU", 1)
+	end
 end
 
 -- Il quitte un duel avant la fin (par le menu, ou en fermant le jeu) : à quelle manche ?
@@ -123,6 +137,12 @@ Players.PlayerRemoving:Connect(function(joueur: Player)
 		noter(joueur, "Part pendant le chargement", math.floor(os.clock() - debut + 0.5))
 	end
 	Mesures.abandon(joueur)
+	local depuis = fini[joueur]
+	if depuis then
+		-- (la valeur : combien de secondes après la fin de son premier duel)
+		noter(joueur, if auMenu[joueur] then "Part après un duel : menu" else "Part après un duel : écran de fin", math.floor(os.clock() - depuis + 0.5))
+	end
+	fini[joueur], auMenu[joueur] = nil, nil
 	avancement[joueur], duels[joueur], arrive[joueur], manches[joueur], choisi[joueur] = nil, nil, nil, nil, nil
 end)
 

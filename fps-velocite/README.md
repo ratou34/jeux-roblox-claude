@@ -382,6 +382,7 @@ Pour les voir : create.roblox.com > Hookshot > **Analyses** > **Entonnoirs** (Fu
 Seulement dans le jeu publié, jamais dans Studio. « Voit le menu » compte à partir de la fin de l'écran de chargement.
 D'autres chiffres sur les nouveaux joueurs, dans les événements personnalisés (Custom events) : `Chargement en secondes`,
 `Part pendant le chargement` (après combien de secondes), `Quitte son premier duel` et `Quitte un duel suivant` (à quelle manche),
+`Après le premier duel : MENU`, `Part après un duel : écran de fin` ou `menu` (combien de secondes après la fin de son premier duel),
 `Premier choix : …` (1V1, grande arène, entraînement…) et `Premier duel : bouge / tire / touche` (1 ou 0).
 
 ## Les premiers duels d'un nouveau joueur
@@ -395,7 +396,10 @@ un bot presque normal. Après la dernière marche (ou 20 duels), ce sont les due
 - **La visée** est plus aidée, seulement contre des bots, et de moins en moins.
 - **Les conseils** commencent par l'essentiel (courir, regarder, tirer) ; au doigt, le bouton dont on parle s'allume.
 - **Trois cadeaux** (`Economie.DEBUTS`) : 200 Éclats, un coffre d'arène, un coffre de la forge, même en cas de défaite.
-- **Le duel suivant** part tout seul après 10 secondes, sauf si on touche à quelque chose (ou si on n'a pas joué).
+- **Après le tout premier duel**, un écran court : les trois cadeaux en grand, DUEL SUIVANT, MENU, et rien d'autre. Le duel suivant part
+  tout seul en 4 secondes, même si on tapote l'écran. L'écran complet (rang, pass, précision, forge) arrive au deuxième duel.
+- **Après le deuxième** : 7 secondes (10 avec un coffre à ouvrir) ; toucher l'écran en redonne, 14 au plus.
+- Rien ne part tout seul pour qui n'a ni couru ni tiré : il n'est peut-être plus là.
 
 ## Faire revenir les joueurs le lendemain
 

@@ -1248,4 +1248,10 @@ return {
 	-- grappin malin et escalade au doigt
 	["La flèche jaune montre un toit : lance ton grappin, tu te poses dessus."] = "La flecha amarilla muestra un tejado: lanza tu gancho y aterrizas encima.",
 	["Cours tout droit contre un mur : tu grimpes jusqu'en haut."] = "Corre recto contra un muro: trepas hasta arriba.",
+
+	-- l'écran court après le tout premier duel
+	["Ton cadeau est à toi quand même"] = "Tu regalo es tuyo de todos modos",
+	["Cadeau reçu"] = "Regalo recibido",
+	["Offert, gagné ou perdu"] = "Gratis, ganes o pierdas",
+	["Un coffre à gagner"] = "Un cofre por ganar",
 } :: { [string]: string }

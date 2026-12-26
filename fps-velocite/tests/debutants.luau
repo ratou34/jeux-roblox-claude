@@ -110,14 +110,17 @@ do
 	x.attendre(function() return J.PlayerGui.ResultatDuel.Enabled end, 15) F.avancer(1) photo("fin1")
 	local t = table.concat(F.textes(), "|")
 	verifier(t:find("Duel 1", 1, true) and t:find("Coffre d'arène", 1, true) and t:find("Coffre de la forge", 1, true), "l'écran de fin montre les trois cadeaux")
+	verifier(not t:find("Précision", 1, true) and not t:find("Bien joué !", 1, true) and not t:find("INVITER UN AMI", 1, true) and not t:find("CHOISIS TON SKIN", 1, true) and t:find("Offert, gagné ou perdu", 1, true), "… et rien d'autre : ni tableau, ni forge, ni phrases")
 	verifier(t:find("DUEL SUIVANT", 1, true) and not t:find("DUEL SUIVANT  ", 1, true), "il n'a pas tiré : le duel suivant ne part pas tout seul")
 	F.avancer(14) verifier(J:GetAttribute("Duel") == nil, "… et 14 s après, il est toujours là")
 	F.cliquer("MENU") F.avancer(1)
+	verifier(table.concat(F.textes(), "|"):find("Un coffre à gagner", 1, true) ~= nil, "au menu, la case 1V1 annonce le coffre du deuxième duel")
 	x.duel()
 	verifier(x.config():GetAttribute("Debut") == 2, "deuxième duel : une marche plus haut")
 	x.finir(false)
 	verifier(stats().marche == 1 and stats().debuts == 2 and (x.P.donnees(J).coffres.Arene or 0) == arene + 1, "perdu : une marche de moins, et le coffre d'arène quand même")
 	x.attendre(function() return J.PlayerGui.ResultatDuel.Enabled end, 15) F.avancer(8)
+	verifier(table.concat(F.textes(), "|"):find("Bien joué !", 1, true) ~= nil and table.concat(F.textes(), "|"):find("Offert, gagné ou perdu", 1, true) == nil, "après le deuxième : l'écran complet")
 	F.cliquer("OUVRIR MON COFFRE") F.avancer(12) photo("coffre")
 	F.cliquer("ÉQUIPER") F.avancer(0.5) photo("coffre_equipe")
 	verifier((x.P.donnees(J).coffres.Arene or 0) == arene, "« OUVRIR MON COFFRE » l'ouvre tout de suite")
@@ -162,11 +165,29 @@ do
 	x.attendre(function() return J.PlayerGui.ResultatDuel.Enabled end, 15) F.avancer(1)
 	verifier(table.concat(F.textes(), "|"):find("DUEL SUIVANT", 1, true) ~= nil, "il a joué : « DUEL SUIVANT » avec un compte à rebours")
 	local id = J:GetAttribute("Duel")
-	F.avancer(4) F.touche("Unknown") F.avancer(5)
-	verifier(J.PlayerGui.ResultatDuel.Enabled, "toucher l'écran redonne tout le temps")
-	verifier(x.attendre(function() local n = J:GetAttribute("Duel") return n ~= nil and n ~= id end, 25), "le duel suivant part tout seul")
+	-- il tapote l'écran sans arrêt : ça part quand même
+	local t0 = F.horloge
+	local function tapoter(n) while (J:GetAttribute("Duel") == nil or J:GetAttribute("Duel") == id) and F.horloge - t0 < n do F.avancer(0.5) F.touche("Unknown") end return F.horloge - t0 end
+	local s1 = tapoter(20)
+	verifier(s1 < 6, string.format("il tapote l'écran : le duel suivant part quand même (%.1f s)", s1))
+	-- le deuxième : toucher donne du temps pour lire, mais pas sans fin
+	x.attendre(function() return x.config() and x.config():GetAttribute("Etat") == "EnCours" end, 15) F.avancer(0.5)
+	v = x.Combat.visee(J) v.tirs, v.touches = 12, 4 x.finir(true)
+	x.attendre(function() return J.PlayerGui.ResultatDuel.Enabled end, 15) id, t0 = J:GetAttribute("Duel"), F.horloge
+	local s2 = tapoter(40)
+	verifier(s2 > 10 and s2 < 17, string.format("après le deuxième, toucher l'écran donne plus de temps, mais pas sans fin (%.1f s)", s2))
 	F.dire(J, x.RS.Remotes.Duel, "quitter") F.avancer(1)
-	verifier(x.stats().duels == 2 and x.stats().debuts == 1 and x.stats().marche == 1, `il quitte : une marche de moins, le cadeau l'attend encore (duels {x.stats().duels}, cadeaux {x.stats().debuts}, marche {x.stats().marche})`)
+	verifier(x.stats().duels == 3 and x.stats().debuts == 2 and x.stats().marche == 2, `il quitte : une marche de moins, le cadeau l'attend encore (duels {x.stats().duels}, cadeaux {x.stats().debuts}, marche {x.stats().marche})`)
+	erreurs(F)
+end
+do
+	-- il a couru sans jamais tirer : il est là, on l'emmène aussi
+	local x = lancer() local F, J = x.F, x.J
+	x.duel() x.attendre(function() return x.config():GetAttribute("Etat") == "EnCours" end, 15) F.avancer(0.5)
+	J.Character:PivotTo(J.Character:GetPivot() + V.new(9, 0, 0)) F.avancer(0.5)
+	x.finir(true)
+	local id = J:GetAttribute("Duel")
+	verifier(x.Combat.visee(J).tirs == 0 and x.attendre(function() local n = J:GetAttribute("Duel") return n ~= nil and n ~= id end, 15), "il a couru sans tirer : le duel suivant part aussi")
 	erreurs(F)
 end
 
