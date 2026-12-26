@@ -1717,8 +1717,9 @@ end
 -- Dès que le serveur l'a posé (il le tient immobile pendant le compte à rebours), on regarde droit devant, une seule fois.
 local function regarderDevant(perso: Model)
 	local r = perso:WaitForChild("HumanoidRootPart", 10) :: BasePart?
-	local limite = os.clock() + 2
-	while r and not r.Anchored and os.clock() < limite and perso.Parent do
+	local limite = os.clock() + 3
+	-- (le menu ou le ralenti de fin peuvent tenir encore la caméra : elle ne se remet à zéro qu'une fois rendue)
+	while r and (not r.Anchored or camera.CameraType == Enum.CameraType.Scriptable) and os.clock() < limite and perso.Parent do
 		RunService.RenderStepped:Wait()
 	end
 	RunService.RenderStepped:Wait() -- (la caméra de Roblox a fait sa remise à zéro)
