@@ -480,6 +480,8 @@ le 3e duel ; 4. ensuite, le plus utile trouvé en route.
   reposées après l'animation (`RunService.PreSimulation`, anciens corps Motor6D et nouveaux AnimationConstraint). À l'accueil, une pose de vitrine :
   l'arme en travers de la poitrine. Écran de victoire filmé de l'autre côté (l'arme se voit). Le portrait des bots garde les bras au repos.
   Quand quelqu'un tire, son buste suit son tir (haut ou bas) et son arme recule un peu.
+  Postures des mouvements : couché en glissade (avant, un vrai joueur qui glissait restait debout en courant), penché sur un mur, tendu au bout
+  du grappin. Rien à envoyer de plus : tout vient des messages qui servaient déjà aux sons et aux cordes.
   `tests/tenue.luau`. **À vérifier dans le vrai Roblox** : la pose sur un vrai personnage (un corps R6 garde l'ancienne pose).
 
 ## Problèmes connus

@@ -76,6 +76,53 @@ do
 	F.dire(J, RS.Remotes.Duel, "quitter") F.avancer(6)
 	verifier(J:GetAttribute("Duel") == nil, "il tombe, le duel se quitte sans erreur")
 end
+-- un autre vrai joueur, dans la grande arène : il glisse, court sur un mur, vole au bout de son grappin
+do
+	local RS, J, WS = F.service("ReplicatedStorage"), F.joueur, F.service("Workspace")
+	local Combat = F.requerirServeur(F.service("ServerScriptService").Serveur.Combat)
+	F.cliquer("GRANDE ARÈNE") F.avancer(9)
+	local B = F.ajouterJoueur("Nova") F.dire(B, RS.Remotes.Rejoindre) F.avancer(6)
+	local ancien = B.Character
+	local c = corpsR15.creer("AnimationConstraint", 1)
+	c.perso.Name = "Nova" c.perso.Humanoid.MaxHealth, c.perso.Humanoid.Health = 1e6, 1e6
+	B.Character = c.perso c.perso.Parent = WS ancien:Destroy()
+	Combat.changerArme(B, "Aiguille")
+	-- on le pose dans un coin vide du ciel, à côté du joueur, pour qu'aucun mur ne gêne ; puis contre un vrai mur
+	local cam = WS.CurrentCamera
+	local place, vitesse = CF.new(cam.CFrame.Position + V(0, 40, -20)), V(0, 0, -45)
+	local function image(n) for _ = 1, n do c.perso.HumanoidRootPart.CFrame = place c.perso.HumanoidRootPart.AssemblyLinearVelocity = vitesse F.avancer(1 / 30) end c.suivre(place) end
+	local function dit(nom) F.signalDe(RS.Remotes.MouvementAutre, "OnClientEvent"):tirer(B, nom) end
+	local function bassin() return place:ToObjectSpace(c.perso.LowerTorso.CFrame) end
+	image(12)
+	verifier(math.abs(bassin().Y + 0.8) < 0.05 and math.abs(bassin().LookVector.Z + 1) < 0.01, "un autre joueur : debout")
+	dit("glisse") image(14)
+	local pied = place:ToObjectSpace(c.perso.RightFoot.CFrame)
+	verifier(bassin().Y < -1.7 and pied.Z < -1.3 and c.perso.HumanoidRootPart.Position.Y - c.perso.Head.Position.Y < 0.5, string.format("il glisse : le bassin %.1f plus bas, le pied %.1f devant", -0.8 - bassin().Y, -pied.Z))
+	vitesse = V(0, 0, -8) image(14)
+	verifier(math.abs(bassin().Y + 0.8) < 0.1, "il ralentit : il se relève")
+	vitesse = V(0, 0, -45) image(14)
+	verifier(math.abs(bassin().Y + 0.8) < 0.1, "il reprend de la vitesse : il reste debout")
+	F.signalDe(RS.Remotes.GrappinAutre, "OnClientEvent"):tirer(B, place.Position + V(0, 20, -40)) image(14)
+	local penche = bassin().UpVector.Z
+	verifier(penche < -0.3 and (c.perso.RightHand.CFrame * c.perso.RightHand.RightGripAttachment.CFrame).LookVector.Z < -0.97, string.format("au grappin : penché vers l'avant (%.2f), l'arme droite", penche))
+	F.signalDe(RS.Remotes.GrappinAutre, "OnClientEvent"):tirer(B, nil) image(14)
+	verifier(math.abs(bassin().UpVector.Z) < 0.05, "il lâche : debout")
+	local mur, filtre = nil, { FilterDescendantsInstances = { WS.Arene }, FilterType = "Include" }
+	for h = -24, 40, 4 do for a = 0, 330, 30 do
+		local d = V(math.cos(math.rad(a)), 0, math.sin(math.rad(a)))
+		local t = WS:Raycast(cam.CFrame.Position + V(0, h, 0), d * 400, filtre)
+		if t and not mur and math.abs(t.Normal.Y) < 0.05 then mur = t end
+	end end
+	if mur then
+		local le_long = mur.Normal:Cross(V(0, 1, 0))
+		place = CF.lookAt(mur.Position + mur.Normal * 2, mur.Position + mur.Normal * 2 + le_long)
+		vitesse = le_long * 34 dit("mur") image(14)
+		local haut = c.perso.LowerTorso.CFrame.UpVector:Dot(mur.Normal)
+		verifier(haut > 0.2, string.format("sur un mur : la tête s'en écarte (%.2f)", haut))
+		dit("saut_mural") image(14)
+		verifier(math.abs(c.perso.LowerTorso.CFrame.UpVector:Dot(mur.Normal)) < 0.05, "il saute : droit")
+	else verifier(false, "pas de mur trouvé") end
+end
 for i, e in F.erreurs do if type(i) == "number" then print("💥", e) rate += 1 end end
 print(if rate == 0 then "OK" else `{rate} problèmes`)
 if rate > 0 then process.exit(1) end

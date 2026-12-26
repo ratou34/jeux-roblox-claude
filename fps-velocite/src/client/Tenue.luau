@@ -17,8 +17,13 @@ export type Tenue = {
 	taille: Articulation?, -- le buste et la tête : ajoutés au mouvement de l'animation
 	cou: Articulation?,
 	quart: number, -- de combien le buste tourne
+	bassin: Articulation?,
+	jambes: { Pose }, -- en glissade
 	ecrits: { [any]: { base: CFrame, ecrit: CFrame } },
 }
+
+-- Les postures des mouvements, de 0 (rien) à 1. mur : de -1 (le mur est à sa gauche) à 1 (à sa droite)
+export type Posture = { glisse: number, mur: number, vol: number }
 
 local QUART = math.rad(38) -- le buste tourne d'autant
 -- où est la poignée, devant le corps (avant de tourner le buste), en longueurs de bras à partir du milieu des épaules
@@ -32,6 +37,10 @@ local PLACES: { [string]: Vector3 } = {
 -- La pose de vitrine (accueil) : l'arme en travers de la poitrine, on la voit de côté en entier
 local VITRINE = V(0.26, -0.62, -0.72)
 local TRAVERS = CFrame.lookAt(Vector3.zero, V(-0.88, 0.42, -0.2))
+
+-- En glissade : assis en arrière, une jambe tendue devant, l'autre repliée
+local GLISSE = CFrame.new(0, -1.3, 0) * CFrame.Angles(math.rad(24), 0, 0)
+local GLISSE_JAMBES: { [string]: number } = { RightHip = 56, RightKnee = -6, LeftHip = 84, LeftKnee = -98 }
 
 -- Les anciens corps ont des Motor6D, les nouveaux des AnimationConstraint : même calcul.
 local function articulation(perso: Model, nom: string): Articulation?
@@ -141,26 +150,50 @@ function Tenue.creer(perso: Model, nomArme: string, prise: CFrame, gauche: Vecto
 	end
 	plier(gaucher, cible - (cible - epaule).Unit * paume, if vitrine then V(-0.12, -1, 0.3) else V(-0.35, -1, 0.1), poses)
 	table.insert(poses, { articulation = gaucher.poignet, valeur = CFrame.identity })
-	return { poses = poses, taille = taille, cou = cou, quart = quart, ecrits = {} }
+	local jambes: { Pose } = {}
+	for nom: string, degres: number in GLISSE_JAMBES :: { [string]: number } do
+		local a = articulation(perso, nom)
+		if a then
+			table.insert(jambes, { articulation = a, valeur = CFrame.Angles(math.rad(degres), 0, 0) })
+		end
+	end
+	return { bassin = articulation(perso, "Root"), jambes = jambes, poses = poses, taille = taille, cou = cou, quart = quart, ecrits = {} }
 end
 
--- Ajoute une rotation à ce que l'animation vient d'écrire (une seule fois : si l'animation n'a rien écrit, on repart de la même base)
+-- Change ce que l'animation vient d'écrire (une seule fois : si l'animation n'a rien écrit, on repart de la même base)
+local function base(t: Tenue, a: Articulation): CFrame
+	local actuel: CFrame = a.objet.Transform
+	local connu = t.ecrits[a.objet]
+	return if connu and connu.ecrit == actuel then connu.base else actuel
+end
+local function ecrire(t: Tenue, a: Articulation, avant: CFrame, valeur: CFrame)
+	a.objet.Transform = valeur
+	t.ecrits[a.objet] = { base = avant, ecrit = a.objet.Transform }
+end
 local function ajouter(t: Tenue, a: Articulation, tour: CFrame)
-	local o = a.objet
-	local actuel: CFrame = o.Transform
-	local connu = t.ecrits[o]
-	local base = if connu and connu.ecrit == actuel then connu.base else actuel
-	o.Transform = tour * base
-	t.ecrits[o] = { base = base, ecrit = o.Transform }
+	local avant = base(t, a)
+	ecrire(t, a, avant, tour * avant)
 end
 
 -- penche : vers où il vise, en radians (positif : vers le haut)
-function Tenue.appliquer(t: Tenue, penche: number?)
+function Tenue.appliquer(t: Tenue, penche: number?, posture: Posture?)
 	for _, p in t.poses do
 		p.articulation.objet.Transform = p.valeur
 	end
-	if t.taille and t.cou and t.quart ~= 0 then
-		ajouter(t, t.taille, CFrame.Angles(penche or 0, 0, 0) * CFrame.Angles(0, -t.quart, 0))
+	local incline = penche or 0
+	local bassin = t.bassin
+	if posture and bassin then
+		local g = posture.glisse
+		-- le mur : les pieds vers lui, la tête à l'écart ; en vol : le corps penché vers l'avant
+		ajouter(t, bassin, CFrame.identity:Lerp(GLISSE, g) * CFrame.Angles(-0.42 * posture.vol, 0, 0.32 * posture.mur))
+		for _, p in t.jambes do
+			local avant = base(t, p.articulation)
+			ecrire(t, p.articulation, avant, avant:Lerp(p.valeur, g))
+		end
+		incline += -math.rad(24) * g + 0.42 * posture.vol -- (l'arme reste droite)
+	end
+	if t.taille and t.cou and (t.quart ~= 0 or incline ~= 0) then
+		ajouter(t, t.taille, CFrame.Angles(incline, 0, 0) * CFrame.Angles(0, -t.quart, 0))
 		ajouter(t, t.cou, CFrame.Angles(0, t.quart, 0))
 	end
 end
