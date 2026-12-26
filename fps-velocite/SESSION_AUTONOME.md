@@ -467,6 +467,8 @@ le 3e duel ; 4. ensuite, le plus utile trouvé en route.
   les joueurs des autres serveurs voient alors « REJOINDRE » et arrivent sur le sien s'il reste de la place. Tests `live.luau`, `proprietaire.luau`.
   **À vérifier dans le vrai jeu publié** : la téléportation (elle ne marche jamais dans Studio) ; il faut deux serveurs ouverts.
 - **Fait : action finale** : l'armure des bots suit leur corps sans être enregistrée 30 fois par seconde.
+- **Fait : écran de victoire** : ton personnage en 3D avec ses habits et son arme, entre « VICTOIRE » et le score, sur la couleur de l'arène
+  (`Vignettes.figer`, `Vignettes.heros`). Pas sur téléphone, ni en Coupe (la place est prise). **À voir dans le vrai Roblox** : sa pose et ses habits.
 
 ## Problèmes connus
 

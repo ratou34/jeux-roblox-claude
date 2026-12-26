@@ -559,6 +559,27 @@ local function montrerPass(p: any)
 		else ""
 end
 
+-- en haut, au milieu : le vainqueur, c'est toi, en 3D avec ton arme (pas sur téléphone, où la place manque)
+local blocHeros = UI.boite({ Name = "Heros", Size = UDim2.fromOffset(680, 290), Position = UDim2.new(0.5, 90, 0, 0), AnchorPoint = Vector2.new(0.5, 0), Visible = false }, racineFin)
+local heros: Model? = nil
+local herosCouleur = UI.ACCENT -- celle de l'arène où il a gagné
+local function montrerHeros(oui: boolean)
+	UI.vider(blocHeros)
+	local copie = heros
+	heros = nil
+	blocHeros.Visible = false
+	if not copie then
+		return
+	elseif not oui then
+		copie:Destroy()
+		return
+	end
+	local halo = UI.cadre({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = herosCouleur }, blocHeros)
+	UI.creer("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.72), NumberSequenceKeypoint.new(1, 1) }) }, halo)
+	blocHeros.Visible = Vignettes.heros(blocHeros, copie, herosCouleur)
+	UI.fondu(UI.cadre({ Size = UDim2.new(1, 0, 0, 90), Position = UDim2.new(0, 0, 1, 1), AnchorPoint = Vector2.new(0, 1), BackgroundColor3 = UI.FOND, ZIndex = 3 }, blocHeros), 1, 0, 90) -- il se fond dans l'écran, en bas
+end
+
 local coffreGagne: string? = nil
 local ouvrirCoffre = UI.bouton("OUVRIR MON COFFRE", UDim2.fromOffset(300, 80), UDim2.new(0, 672, 1, -150), racineFin, { taille = 24, icone = "coffres", clic = function()
 	quitterFin(function()
@@ -734,6 +755,7 @@ local function montrerFin(r: any)
 	local coupe = r.coupe
 	finCoupe = coupe ~= nil
 	montrerCoupe(coupe)
+	montrerHeros(victoire and coupe == nil)
 	if coupe then
 		finSous.Text = `La Coupe {mode.nom}, {string.lower(Modes.COUPE.TOURS[coupe.tour].nom)}, {CartesUI.nom(tostring(r.carte))}`
 		rejouer:texte(if coupe.suivant then Modes.COUPE.TOURS[coupe.suivant].court else "NOUVELLE COUPE")
@@ -955,6 +977,10 @@ Remotes.Duel.OnClientEvent:Connect(function(quoi: any, a: any, b: any, c: any, e
 		montrerPhrase(a, b)
 	elseif quoi == "resultat" and typeof(a) == "table" then
 		DuelLocal.dernier = tostring(a.mode)
+		-- (tout de suite : le serveur va bientôt retirer les personnages)
+		local perso = joueur.Character
+		heros = if a.victoire == true and perso and not UI.telephone() and not UI.etroit() then Vignettes.figer(perso) else nil
+		herosCouleur = Etat.accentArene
 		task.spawn(function()
 			-- la dernière action : en vrai, puis au ralenti
 			task.wait(1.1)

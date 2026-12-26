@@ -103,6 +103,11 @@ verifier(#ws.ActionFinale.Tueur:GetChildren() > 5 and #ws.ActionFinale.Victime:G
 F.avancer(1) photo("action_finale_2") F.avancer(0.9) photo("action_finale_3") F.avancer(1.6) photo("resultat_debut") verifier(not Etat.ralenti and ws:FindFirstChild("ActionFinale") == nil, "elle se termine") F.avancer(1.2) photo("resultat")
 local s = Profil.donnees(J).stats
 verifier(vu("VICTOIRE") and vu("REJOUER") and vu("Bronze") or vu("BRONZE"), "l'écran de fin s'affiche")
+do -- le vainqueur en 3D, sur ordinateur seulement
+	local bloc = J.PlayerGui.ResultatDuel:FindFirstChild("Heros", true)
+	local la = bloc.Visible and bloc:FindFirstChild("Head", true) ~= nil
+	verifier(la == not process.env.TACTILE, `le vainqueur est montré en 3D ({if la then "oui" else "non"})`)
+end
 verifier(s.serie_duels == 4 and vu("4 victoires d'affilée : ton record !"), "la série continue, et c'est un record")
 verifier(vu("Précision") and vu("29 %") and vu("17 %") and vu("33 %") and s.duel_tirs == 121 and s.duel_touches == 39, `la visée du duel est affichée, et comparée à d'habitude ({s.duel_touches} sur {s.duel_tirs} en tout)`)
 verifier(s.duels == 11 and s.duels_gagnes == 1 and s.gagnes_1V1 == 1 and (s.trophees or 0) > 0 and s.manches == 5, `trophées : {s.trophees}, manches : {s.manches}`)

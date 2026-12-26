@@ -94,6 +94,55 @@ function Vignettes.buste(parent: Instance, perso: Model, versLaDroite: boolean, 
 	return true
 end
 
+-- Une copie immobile d'un personnage, dans la pose qu'il a maintenant, avec ses habits et son arme.
+-- Rien s'il est éliminé (son corps est caché).
+function Vignettes.figer(perso: Model): Model?
+	local tete = perso:FindFirstChild("Head")
+	if not tete or not tete:IsA("BasePart") or tete.Transparency >= 1 then
+		return nil
+	end
+	local avant = perso.Archivable
+	perso.Archivable = true -- (Roblox refuse de copier un personnage sans ça)
+	local copie = perso:Clone()
+	perso.Archivable = avant
+	local h = copie:FindFirstChildOfClass("Humanoid") -- gardé : sans lui, Roblox n'affiche pas les vêtements
+	if h then
+		h.RequiresNeck = false
+		h.BreakJointsOnDeath = false
+		h.EvaluateStateMachine = false
+		h.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+		h.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
+	end
+	for _, d in copie:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.Anchored = true
+			d.LocalTransparencyModifier = 0 -- (en vue à la première personne, notre corps est caché)
+		elseif d:IsA("LuaSourceContainer") or d:IsA("JointInstance") or d:IsA("WeldConstraint") or d:IsA("Constraint") or d:IsA("Highlight") or d:IsA("BillboardGui") or d:IsA("Light") or d:IsA("ParticleEmitter") or d:IsA("Trail") or d:IsA("Beam") or d:IsA("Sound") then
+			d:Destroy()
+		end
+	end
+	return copie
+end
+
+-- Le vainqueur : cette copie, de trois quarts, son arme bien visible. La largeur doit faire environ deux fois la hauteur.
+function Vignettes.heros(parent: Instance, copie: Model, accent: Color3): boolean
+	local tete = copie:FindFirstChild("Head")
+	local racine = copie:FindFirstChild("HumanoidRootPart")
+	if not tete or not racine or not tete:IsA("BasePart") or not racine:IsA("BasePart") then
+		return false
+	end
+	local vue, cam, monde = vue3D(parent, accent)
+	local devant = racine.CFrame.LookVector
+	local plat = Vector3.new(devant.X, 0, devant.Z)
+	local base = CFrame.lookAt(tete.Position, tete.Position + (if plat.Magnitude > 0.05 then plat.Unit else Vector3.new(0, 0, -1)))
+	copie.Parent = monde
+	cam.FieldOfView = 23.5
+	cam.CFrame = base * CFrame.lookAt(Vector3.new(-5.4, -0.3, -7.6), Vector3.new(0.7, -1, -0.95))
+	vue.LightDirection = base:VectorToWorldSpace(Vector3.new(0.75, -0.8, 0.55)) -- (de face, un peu au-dessus)
+	vue.Ambient = Color3.fromRGB(150, 150, 162)
+	return true
+end
+
 -- `versLaDroite` : dans quel sens elle est tournée (vers la gauche d'habitude)
 function Vignettes.arme(parent: Instance, nomArme: string, skin: string, accent: Color3, versLaDroite: boolean?)
 	local vue, cam, monde = vue3D(parent, accent)
