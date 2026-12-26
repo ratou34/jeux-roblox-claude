@@ -61,24 +61,27 @@ do
 	F.dire(F.joueur, RS.Remotes.Duel, "chercher", "1V1", "Terrasse") F.avancer(12)
 	F.joueur.Character.Humanoid.MaxHealth, F.joueur.Character.Humanoid.Health = 1e6, 1e6
 	local bot = F.requerirServeur(RS.Shared.Combattants).bots()[1]
-	local oeil = WS.CurrentCamera.CFrame.Position
-	local V = require("@lune/roblox").Vector3
-	local original, entendus = Sons.jouer, {}
+	local roblox = require("@lune/roblox")
+	local V, original, entendus = roblox.Vector3, Sons.jouer, {}
+	local cote, oeil = V.new(1, 0, 0), nil
 	Sons.jouer = function(nom, o) if nom == "sifflement" then table.insert(entendus, o) end return original(nom, o) end
-	local function balle(...) F.avancer(0.2) table.clear(entendus) F.signalDe(RS.Remotes.EffetTir, "OnClientEvent"):tirer(bot, "Pulsar", bot.Personnage.Value.Head.Position, { ... }) return entendus[1] end
-	local arme = bot.Personnage.Value.ArmeVisible.Handle.Position
-	local vers = (oeil - arme).Unit
-	local cote = vers:Cross(V.new(0, 1, 0)).Unit
-	local loin = (oeil - arme).Magnitude
-	verifier(loin > 14, string.format("le bot est à %.0f studs", loin))
-	local s = balle(oeil + cote * 6 + vers * loin)
+	-- le bot tire vers -Z, l'œil est 30 studs devant son arme ; la balle finit à `fin` de l'œil
+	local function balle(fin)
+		F.avancer(0.2) table.clear(entendus)
+		local arme = bot.Personnage.Value.ArmeVisible.Handle.Position
+		oeil = arme + V.new(0, 0, -30)
+		WS.CurrentCamera.CFrame = roblox.CFrame.new(oeil)
+		F.signalDe(RS.Remotes.EffetTir, "OnClientEvent"):tirer(bot, "Pulsar", arme, { oeil + fin })
+		return entendus[1]
+	end
+	local s = balle(V.new(6, 0, -30))
 	verifier(s ~= nil and (s.position - oeil):Dot(cote) > 1, "elle passe à droite : un sifflement à droite")
-	s = balle(oeil - cote * 6 + vers * loin)
+	s = balle(V.new(-6, 0, -30))
 	verifier(s ~= nil and (s.position - oeil):Dot(cote) < -1, "à gauche : à gauche")
-	verifier(balle(oeil + cote * 40 + vers * loin) == nil, "loin de moi : rien")
-	verifier(balle(oeil) == nil and balle(oeil - vers * 8) == nil, "elle me touche, ou s'arrête avant : rien")
+	verifier(balle(V.new(40, 0, -30)) == nil, "loin de moi : rien")
+	verifier(balle(V.new(0, 0, 0)) == nil and balle(V.new(0, 0, 8)) == nil, "elle me touche, ou s'arrête avant : rien")
 	F.joueur.Character.Humanoid.Health = 0
-	verifier(balle(oeil + cote * 6 + vers * loin) == nil, "éliminé : rien")
+	verifier(balle(V.new(6, 0, -30)) == nil, "éliminé : rien")
 	Sons.jouer = original
 	F.dire(F.joueur, RS.Remotes.Duel, "quitter") F.avancer(6)
 end
