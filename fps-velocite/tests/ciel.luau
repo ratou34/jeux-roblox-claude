@@ -21,6 +21,7 @@ local function faisceaux() local d, l = WS:FindFirstChild("Ciel"), {} for _, b i
 local function etat() local l = {} for _, c in terrain:GetChildren() do if c:IsA("Clouds") then table.insert(l, `{c.Name} {c.Cover} {c.Density} {c.Color}`) end end return table.concat(l, "|") end
 local avant = etat()
 local ATTENDU = { Ruelle = { 13, 1 }, Terrasse = { 24, 1 }, Fournaise = { 36, 1 }, Sas = { 55, 0 }, Sanctuaire = { 24, 1 }, Crevasse = { 0, 1 } }
+local PASSANTS = { Ruelle = true, Terrasse = true, Fournaise = false, Sas = true, Sanctuaire = true, Crevasse = true }
 local arenes = if process.args[2] and process.args[2] ~= "-" then process.args[2]:split(",") else { "Ruelle", "Terrasse", "Fournaise", "Sas", "Sanctuaire", "Crevasse" }
 for i, arene in arenes do
 	F.dire(J, RS.Remotes.Duel, "chercher", "1V1", arene) F.avancer(7)
@@ -40,6 +41,23 @@ for i, arene in arenes do
 		local a = {} for _, b in faisceaux() do table.insert(a, tostring(b.Transparency.Keypoints[2].Value) .. tostring(b.Attachment1.Position)) end F.avancer(1)
 		local bouge = 0 for k, b in faisceaux() do if a[k] ~= tostring(b.Transparency.Keypoints[2].Value) .. tostring(b.Attachment1.Position) then bouge += 1 end end
 		if n > 0 then verifier(bouge >= n - 1, `{arene} : ça bouge ({bouge} sur {n})`) end
+		-- ce qui passe : haut, en mouvement, l'avant devant
+		local function passants() local d, l = WS:FindFirstChild("Ciel"), {} for _, x in (if d then d:GetChildren() else {}) do if x.Name == "Passant" then table.insert(l, x) end end return l end
+		local l = passants()
+		verifier((#l > 0) == PASSANTS[arene], `{arene} : {#l} morceaux d'engins ou d'oiseaux`)
+		if #l > 0 then
+			local bas, de = math.huge, {}
+			for k, x in l do bas = math.min(bas, x.Position.Y - x.Size.Magnitude / 2 - centre.Y) de[k] = x.Position end
+			F.avancer(0.2)
+			local lent, sens = 0, 1
+			for k, x in l do
+				local v = (x.Position - de[k]) * V3.new(1, 0, 1)
+				if v.Magnitude < 0.8 then lent += 1 end
+				if k == 1 then sens = v.Unit:Dot(x.CFrame.LookVector) end
+			end
+			verifier(bas > 60 and lent == 0, string.format("%s : le plus bas est à %.0f studs, tout avance", arene, bas))
+			if arene ~= "Terrasse" then verifier(sens > 0.95, string.format("%s : l'avant devant (%.2f)", arene, sens)) end -- (le ballon du dirigeable est fait de cylindres couchés)
+		end
 		if arene == "Ruelle" then
 			local vue = false for _ = 1, 170 do F.avancer(0.1) for _, b in faisceaux() do if b.Width0 < 1 and b.Enabled then vue = true end end end
 			verifier(vue, "une étoile filante passe")
