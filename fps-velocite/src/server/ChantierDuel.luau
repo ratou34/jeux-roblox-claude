@@ -3,6 +3,7 @@
 -- Chaque duel a sa propre copie, posée loin de la grande arène. Les plans sont dans CartesDuel/ :
 -- on dessine une moitié, l'autre est la même tournée d'un demi-tour (personne n'est avantagé).
 
+local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ArenesDuel = require(ReplicatedStorage.Shared.ArenesDuel)
@@ -252,7 +253,7 @@ function Chantier.cascade(k: Kit.Kit, pied: Vector3, haut: number, rigole: numbe
 			k:animer(filet, "Defile", { Vers = (k.repere * CFrame.new(pied + V(x * 1.2, long / 2 - 0.4, 0.9))).Position, Duree = 1 + i * 0.09 })
 		end
 		k:cylindre(r, 0.5, CFrame.new(pied + V(0, 0.25, 0)), bord)
-		k:cylindre(r - 0.6, 0.56, CFrame.new(pied + V(0, 0.28, 0)), EAU)
+		CollectionService:AddTag(k:cylindre(r - 0.6, 0.56, CFrame.new(pied + V(0, 0.28, 0)), EAU), "SonEau") -- (client/AmbianceSonore)
 		if rigole > 0 then
 			local milieu = pied - V(0, 0, 3 + rigole / 2)
 			k:bloc(V(3.2, 0.16, rigole), CFrame.new(milieu + V(0, 0.08, 0)), bord)

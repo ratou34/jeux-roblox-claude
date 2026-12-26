@@ -32,7 +32,16 @@ for _, arene in { "Sanctuaire", "Atrium", "Sas", "Terrasse", "Fournaise", "Fonde
 	verifier(total > 0 and (n == total or tactile and n > 0), `{arene} : {n} sur {total} bougent dans la mienne`)
 	n, total = bougent(centre(autre))
 	verifier(n == 0, `{arene} : rien ne bouge pour rien dans celle du voisin ({n} sur {total})`) -- (elle est rangée par Mondes.client.luau)
+	local eau, forte = 0, 0
+	for _, s in WS:GetDescendants() do if s:IsA("Sound") and s.Name == "ambiance_eau" then eau += 1 forte = math.max(forte, s.Volume) end end
+	verifier((eau > 0) == (arene == "Sanctuaire" and not tactile), `{arene} : {eau} cascade(s) qu'on entend`)
+	if eau > 0 then verifier(eau == 1 and forte > 0 and forte < 1, `seulement la plus proche, doucement ({string.format("%.2f", forte)})`) end
 	F.dire(J, RS.Remotes.Duel, "quitter") F.dire(autre, RS.Remotes.Duel, "quitter") F.avancer(3)
+end
+do
+	local reste = 0
+	for _, s in WS:GetDescendants() do if s:IsA("Sound") and s.Name == "ambiance_eau" then reste += 1 end end
+	verifier(reste == 0, "au menu : plus aucun bruit d'eau")
 end
 for i, e in F.erreurs do if type(i) == "number" then print("💥", e) rate += 1 end end
 print(if rate == 0 then "OK" else `{rate} problème(s)`)

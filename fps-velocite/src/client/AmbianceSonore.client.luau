@@ -4,6 +4,7 @@
 -- Rien dans le menu, ni sur téléphone (2 Mo à charger, pour des graves que son haut-parleur ne rend pas).
 -- Suit le volume des effets.
 
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -45,6 +46,30 @@ local function themeActuel(): string?
 	return if joueur.Character then tostring(ReplicatedStorage:GetAttribute("Carte") or "") else nil
 end
 
+-- L'eau des cascades : un son posé dans le bassin, qu'on n'entend que de près
+local EAU_LOIN = 60
+local eaux: { [Instance]: Sons.Boucle } = {}
+local function majEaux(actif: boolean)
+	for bassin, b in eaux do
+		if not actif or not bassin:IsDescendantOf(workspace) then
+			b:arreter()
+			eaux[bassin] = nil
+		end
+	end
+	if actif then
+		for _, bassin in CollectionService:GetTagged("SonEau") do
+			local pres = bassin:IsA("BasePart") and bassin:IsDescendantOf(workspace) and (bassin.Position - workspace.CurrentCamera.CFrame.Position).Magnitude < EAU_LOIN
+			if pres and not eaux[bassin] then
+				eaux[bassin] = Sons.boucle("ambiance_eau", bassin, { portee = EAU_LOIN })
+			end
+			local b = eaux[bassin]
+			if b then
+				b:volume(if pres then 1 else 0)
+			end
+		end
+	end
+end
+
 local theme: string? = nil
 local prochain = 0
 RunService.Heartbeat:Connect(function(dt: number)
@@ -52,6 +77,7 @@ RunService.Heartbeat:Connect(function(dt: number)
 	if t >= prochain then
 		prochain = t + 0.4
 		theme = themeActuel()
+		majEaux(theme == "Temple")
 		if theme and FONDS[theme] and not fonds[theme] then
 			fonds[theme] = { boucle = Sons.boucle(FONDS[theme].son), volume = 0 }
 		end

@@ -540,6 +540,9 @@ le 3e duel ; 4. ensuite, le plus utile trouvé en route.
 - **Fait : « 2 nouvelles arènes »** : un joueur qui revient (3 duels ou plus) voit un petit bandeau au menu, une fois par visite, jusqu'à sa première
   victoire dans l'une des deux ou au 15 janvier. Rien pour les nouveaux joueurs.
 
+- **Fait : le bruit des cascades** (`ambiance_eau`, bibliothèque Roblox) : posé dans le bassin, on ne l'entend que de près, plus bas que les pas. Rien
+  sur téléphone.
+
 ## Problèmes connus
 
 - Rien n'a été essayé dans le vrai Roblox Studio pendant cette session.

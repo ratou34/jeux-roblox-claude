@@ -210,6 +210,9 @@ local sons: { [string]: { Variante } } = {
 	ambiance_station = {
 		{ id = 9112812234, debut = 2.000, duree = 28.078, volume = 0.112, coupe = false },
 	},
+	ambiance_eau = {
+		{ id = 9120552418, debut = 2.000, duree = 21.957, volume = 0.792, coupe = false },
+	},
 }
 
 return sons

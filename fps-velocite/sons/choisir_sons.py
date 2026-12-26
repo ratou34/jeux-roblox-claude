@@ -87,6 +87,7 @@ CHOIX = {
     "ambiance_glace": (-41, 0, [(9113286969, 4.0, 28.0)]),  # vent froid
     "ambiance_lave": (-42, 0, [(9112823199, 2.0, 40.0)]),
     "ambiance_station": (-43, 0, [(9112812234, 2.0, 28.0)]),  # souffle d'une machine
+    "ambiance_eau": (-37, 0, [(9120552418, 2.0, 22.0)]),  # les cascades du temple (de près seulement)
 }
 
 
