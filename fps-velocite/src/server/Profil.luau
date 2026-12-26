@@ -924,13 +924,13 @@ function ACTIONS.cadeau(joueur, d)
 	end
 	d.cadeauSerie = serieCadeau(d) % #Economie.CADEAUX + 1
 	d.cadeauJour = j
-	local cadeau = Economie.CADEAUX[d.cadeauSerie]
+	local cadeau = Economie.cadeauJour(d.cadeauSerie, VentesRobux.hasard(joueur))
 	if cadeau.coffre then
 		d.coffres[cadeau.coffre] = (d.coffres[cadeau.coffre] or 0) + 1
 	end
 	Profil.gagner(joueur, cadeau.eclats, `Cadeau du jour {d.cadeauSerie}`, 0)
 	envoyer(joueur)
-	return { ok = true }
+	return { ok = true, objet = cadeau.coffre }
 end
 
 -- 🔨 Il choisit le skin que la forge va préparer

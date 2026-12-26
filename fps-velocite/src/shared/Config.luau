@@ -284,6 +284,13 @@ Config.DECORS_3D = {
 	ATTENTE = 15, -- secondes d'attente au maximum avant de construire la première carte sans eux
 }
 
+Config.PHOTOS_CARTES = {
+	-- Les photos des maps dans les menus (publication/photos_maps) : envoyer les deux images sur Roblox, et coller leurs ID ici.
+	-- 0 = pas encore envoyée : le menu montre alors le plan dessiné.
+	DUELS = 0, -- photos_duels.png
+	GRANDES = 0, -- photos_grandes.png
+} :: { [string]: number }
+
 -- Réglages du joueur par défaut (modifiables dans le menu RÉGLAGES du jeu)
 Config.REGLAGES = {
 	SENSIBILITE = 1,

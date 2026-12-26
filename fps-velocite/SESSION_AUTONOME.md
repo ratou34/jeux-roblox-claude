@@ -595,6 +595,10 @@ le 3e duel ; 4. ensuite, le plus utile trouvé en route.
 - Un joueur qui avait couru sans tirer restait sur l'écran de fin : il part aussi maintenant. Au menu, la case 1V1 annonce « Un coffre à gagner ».
 - Nouveaux chiffres dans `Mesures.luau` : où s'arrêtent ceux qui partent après un duel (écran de fin ou menu). Effet réel inconnu avant publication.
 
+### 27 décembre — cadeau du jour et photos des maps (demandes du propriétaire)
+- Cadeau du jour : coffre prisme le jour 2, coffre astral le jour 7, contour qui brille, plus aucun autre coffre ; les sept jours en grand.
+- Photos des maps dans les menus : deux images à envoyer sur Roblox, ID dans `Config.PHOTOS_CARTES`.
+
 ## Problèmes connus
 
 - Rien n'a été essayé dans le vrai Roblox Studio pendant cette session.

@@ -2,9 +2,11 @@
 -- 🔨 LA FORGE, CÔTÉ JOUEUR : où en est le skin qu'elle prépare, ce qu'on peut lui demander, et ce qui attend le joueur demain.
 -- (les règles sont dans shared/Economie.luau, le serveur décide dans server/Profil.luau)
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Economie = require(ReplicatedStorage.Shared.Economie)
+local VentesRobux = require(ReplicatedStorage.Shared.VentesRobux)
 local ProfilLocal = require(script.Parent.ProfilLocal)
 
 local ForgeLocal = {}
@@ -13,6 +15,7 @@ export type Etape = "rien" | "libre" | "travaille" | "prete"
 
 ForgeLocal.CHOIX = 3 -- skins proposés à la fois
 ForgeLocal.ouvrir = function() end -- l'écran de la forge (Retour.client.luau)
+ForgeLocal.semaine = function(_pris: boolean?, _coffre: string?, _ensuite: (() -> ())?) end -- les sept cadeaux en grand (Retour.client.luau)
 
 local function reste(): number?
 	local r = ProfilLocal.donnees.commande.reste
@@ -56,11 +59,24 @@ function ForgeLocal.regle(): string
 end
 
 -- Le cadeau de demain (celui d'aujourd'hui, s'il attend encore, passe d'abord)
-function ForgeLocal.cadeau(decalage: number): (number, { eclats: number, coffre: string? })
-	local i = (ProfilLocal.donnees.cadeauSerie + decalage) % #Economie.CADEAUX + 1
-	return i, Economie.CADEAUX[i]
+function ForgeLocal.cadeauNumero(i: number): Economie.CadeauJour
+	return Economie.cadeauJour(i, VentesRobux.hasard(Players.LocalPlayer))
 end
-function ForgeLocal.texteCadeau(cadeau: { eclats: number, coffre: string? }): string
+function ForgeLocal.cadeau(decalage: number): (number, Economie.CadeauJour)
+	local i = (ProfilLocal.donnees.cadeauSerie + decalage) % #Economie.CADEAUX + 1
+	return i, ForgeLocal.cadeauNumero(i)
+end
+-- Où en est chaque jour de la semaine : "pris", "maintenant" (à prendre tout de suite), "demain" ou "plus tard"
+function ForgeLocal.etatCadeau(i: number): string
+	local d = ProfilLocal.donnees
+	local total = #Economie.CADEAUX
+	if d.cadeauDispo then
+		local prochain = d.cadeauSerie % total + 1
+		return if i < prochain then "pris" elseif i == prochain then "maintenant" else "plus tard"
+	end
+	return if i <= d.cadeauSerie then "pris" elseif i == d.cadeauSerie + 1 then "demain" else "plus tard"
+end
+function ForgeLocal.texteCadeau(cadeau: Economie.CadeauJour): string
 	local coffre = Economie.coffre(cadeau.coffre)
 	return `{cadeau.eclats} {Economie.SYMBOLE}` .. (if coffre then ` + {coffre.nom}` else "")
 end

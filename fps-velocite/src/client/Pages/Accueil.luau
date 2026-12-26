@@ -733,17 +733,29 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 	end
 
 	local titreCadeau = UI.section("Cadeau du jour", UDim2.new(0, 24, 1, -310), droite)
-	local cases: { { fond: Frame, jour: TextLabel, gain: UI.Riche } } = {}
-	for i, cadeau in Economie.CADEAUX do
-		local dernier = i == #Economie.CADEAUX
-		local c = UI.cadre({ Size = UDim2.fromOffset(if dernier then 168 else 80, 72), Position = UDim2.new(0, 24 + ((i - 1) % 4) * 88, 1, -268 + ((i - 1) // 4) * 80), BackgroundColor3 = UI.CLAIR }, droite)
+	-- trois rangées : 1, 2 (coffre), 3 ; puis 4, 5, 6 ; puis le septième sur toute la largeur. Un clic les montre en grand.
+	type CaseCadeau = { fond: Frame, jour: TextLabel, gain: UI.Riche, image: Frame?, nom: TextLabel?, coffre: string?, briller: ((oui: boolean) -> ())? }
+	local cases: { CaseCadeau } = {}
+	local PLACES = { { 0, 80, 1 }, { 88, 168, 1 }, { 264, 80, 1 }, { 0, 109, 2 }, { 117, 110, 2 }, { 235, 109, 2 }, { 0, 344, 3 } } -- x, largeur, rangée
+	for i, place in PLACES do
+		local def = Economie.coffre(Economie.CADEAUX[i].coffre)
+		local grand = i == #PLACES
+		local c = UI.cadre({ Name = "Cadeau" .. i, Size = UDim2.fromOffset(place[2], 52), BackgroundColor3 = UI.CLAIR }, droite)
 		UI.arrondi(c)
-		local j = UI.texte({ Size = UDim2.new(1, -16, 0, 18), Position = UDim2.fromOffset(9, 9), TextSize = 15, Font = UI.TEXTE, TextColor3 = UI.GRIS }, c)
-		local g = UI.riche({ Size = UDim2.new(1, -16, 0, 26), Position = UDim2.fromOffset(9, 32), Text = `{cadeau.eclats} {Economie.SYMBOLE}`, TextSize = 21 }, c)
-		if cadeau.coffre then
-			Icones.creer(c, "coffres", if dernier then 34 else 20, UI.JAUNE, { Position = UDim2.new(1, -8, 0, if dernier then 19 else 7), AnchorPoint = Vector2.new(1, 0) })
+		if def then
+			UI.fondu(UI.cadre({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = def.couleur }, c), 1, 0.65)
 		end
-		cases[i] = { fond = c, jour = j, gain = g }
+		cases[i] = {
+			fond = c,
+			jour = UI.texte({ Size = UDim2.fromOffset(74, 18), Position = UDim2.fromOffset(9, 5), TextSize = 15, Font = UI.TEXTE, TextColor3 = UI.GRIS }, c),
+			gain = UI.riche({ Size = UDim2.fromOffset(74, 24), Position = UDim2.new(0, 9, 1, -29), Text = `{Economie.CADEAUX[i].eclats} {Economie.SYMBOLE}`, TextSize = 20 }, c),
+			image = if def then UI.boite({ Size = UDim2.new(0, if grand then 116 else 76, 1, -4), Position = UDim2.new(1, -4, 0, 2), AnchorPoint = Vector2.new(1, 0) }, c) else nil,
+			nom = if grand then UI.texte({ Size = UDim2.new(1, -214, 1, 0), Position = UDim2.fromOffset(98, 0), TextSize = 22, TextColor3 = if def then def.couleur:Lerp(UI.BLANC, 0.45) else UI.BLANC }, c) else nil,
+			briller = if def then UI.briller(c, def.couleur) else nil,
+		}
+		UI.zone(c, function()
+			ForgeLocal.semaine()
+		end)
 	end
 	local boutonCadeau: UI.Bouton
 	boutonCadeau = UI.bouton("", UDim2.new(1, -48, 0, 56), UDim2.new(0, 24, 1, -80), droite, { plein = true, couleur = UI.JAUNE, taille = 21, icone = "cadeau", clic = function()
@@ -751,7 +763,7 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 		local r = ProfilLocal.demander("cadeau")
 		if r.ok then
 			Sons.jouer("serie", { groupe = "Interface" })
-			message("Cadeau récupéré ! Reviens demain pour le suivant.")
+			ForgeLocal.semaine(true, r.objet)
 		else
 			message(r.message or "Pas de cadeau pour l'instant.", UI.ROUGE)
 		end
@@ -773,8 +785,12 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 			l.Position = UDim2.fromOffset(24, if petit then 72 + (i - 1) * 75 else 62 + (i - 1) * 96)
 			l.Visible = not petit or vueDroite == 1
 		end
-		for _, c in cases do
+		for i, c in cases do
+			local rangee = PLACES[i][3]
+			local haut = if petit then (if rangee == 3 then 72 else 60) else (if rangee == 3 then 64 else 52)
 			c.fond.Visible = not petit or vueDroite == 2
+			c.fond.Size = UDim2.fromOffset(PLACES[i][2], haut)
+			c.fond.Position = if petit then UDim2.fromOffset(24 + PLACES[i][1], 76 + (rangee - 1) * 68) else UDim2.new(0, 24 + PLACES[i][1], 1, -276 + (rangee - 1) * 58)
 		end
 		boutonCadeau.objet.Visible = not petit or vueDroite == 2
 	end
@@ -901,14 +917,27 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 		-- un nouveau joueur : on lui propose le tutoriel, et ce qu'il rapporte
 		local nouveau = (d.stats.medaille_Decouverte or 0) == 0
 		boutonEntrainement:texte(if Etat.entrainement then "QUITTER" elseif nouveau then `TUTORIEL  +{Parcours.liste[1].gains[3]} {Economie.SYMBOLE}` else "ENTRAÎNEMENT")
-		local prochain = if d.cadeauDispo then d.cadeauSerie % #Economie.CADEAUX + 1 else d.cadeauSerie
 		for i, c in cases do
-			local pris = if d.cadeauDispo then i < prochain else i <= prochain
-			local maintenant = i == prochain and d.cadeauDispo
-			c.fond.BackgroundColor3 = if maintenant then UI.LIGNE else UI.CLAIR
+			local etat = ForgeLocal.etatCadeau(i)
+			local pris = etat == "pris"
+			c.fond.BackgroundColor3 = if etat == "maintenant" then UI.ACCENT else UI.CLAIR
 			c.fond.BackgroundTransparency = if pris then 0.6 else 0
-			c.jour.Text = if pris then "Pris" elseif maintenant then "Ce jour" elseif i == prochain + 1 and not d.cadeauDispo then "Demain" else `Jour {i}`
+			c.jour.Text = if pris then "Pris" elseif etat == "maintenant" then "Ce jour" elseif etat == "demain" then "Demain" else `Jour {i}`
+			c.jour.TextColor3 = if etat == "maintenant" then UI.BLANC else UI.GRIS
 			c.gain:couleur(if pris then UI.GRIS else UI.BLANC)
+			local coffre = ForgeLocal.cadeauNumero(i).coffre
+			if c.image and coffre and coffre ~= c.coffre then
+				c.coffre = coffre
+				UI.vider(c.image)
+				Vignettes.coffre(c.image, coffre)
+				local def = Economie.coffre(coffre)
+				if c.nom and def then
+					c.nom.Text = def.nom
+				end
+			end
+			if c.briller then
+				c.briller(not pris)
+			end
 		end
 		boutonCadeau:actif(d.cadeauDispo)
 		boutonCadeau:texte(if d.cadeauDispo then "RÉCUPÉRER MON CADEAU" elseif ProfilLocal.recu then "REVIENS DEMAIN !" else "…")

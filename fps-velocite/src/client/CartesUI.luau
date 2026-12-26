@@ -1,10 +1,12 @@
 --!strict
--- 🗺️ LES CARTES DANS L'INTERFACE : leur plan vu du dessus, dessiné à partir de la vraie carte.
--- Utilisé pour choisir une carte, pour le vote et pour la mini-carte en jeu.
+-- 🗺️ LES CARTES DANS L'INTERFACE : leur photo pour choisir une carte et pour le vote, et leur plan vu du dessus pour la mini-carte
+-- (et à la place de la photo, tant que Roblox ne l'a pas chargée).
 
+local ContentProvider = game:GetService("ContentProvider")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ArenesDuel = require(ReplicatedStorage.Shared.ArenesDuel)
+local PhotosCartes = require(ReplicatedStorage.Shared.PhotosCartes)
 local Plans = require(ReplicatedStorage.Shared.PlansCartes)
 local Icones = require(script.Parent.Icones)
 local UI = require(script.Parent.UI)
@@ -56,6 +58,43 @@ function CartesUI.plan(parent: Instance, id: string, cote: number, bas: Color3, 
 	return toile
 end
 
+-- La photo de la carte, sur toute la tuile. Elle remplace ce qui est dessiné dessous dès qu'elle est chargée.
+local function photographier(tuile: Frame, id: string, hauteur: UDim2, dessous: { GuiObject })
+	local image = UI.creer("ImageLabel", { Name = "Photo", Image = "", Size = hauteur, BackgroundTransparency = 1, BorderSizePixel = 0, ScaleType = Enum.ScaleType.Crop, Visible = false }, tuile) :: ImageLabel
+	UI.arrondi(image)
+	local function montrer()
+		if image.Visible or not image.Parent then
+			return
+		end
+		image.Visible = true
+		for _, d in dessous do
+			d:Destroy()
+		end
+	end
+	local feuille = if ArenesDuel.liste[id] then "DUELS" else "GRANDES"
+	local function charger()
+		local adresse, coin, taille = PhotosCartes.trouver(id)
+		if not adresse or image.Image ~= "" then
+			return
+		end
+		image.ImageRectOffset, image.ImageRectSize = coin, taille
+		image.Image = adresse
+		task.spawn(function()
+			ContentProvider:PreloadAsync({ image })
+			if image.IsLoaded then
+				montrer()
+			else
+				image:GetPropertyChangedSignal("IsLoaded"):Once(montrer)
+			end
+		end)
+	end
+	local lien = ReplicatedStorage:GetAttributeChangedSignal(PhotosCartes.attribut(feuille)):Connect(charger)
+	image.Destroying:Once(function()
+		lien:Disconnect()
+	end)
+	charger()
+end
+
 -- Une teinte douce, de la couleur de l'arène, sur une tuile
 local function teinter(tuile: Frame, accent: Color3, angle: number): Frame
 	local teinte = UI.cadre({ Name = "Teinte", Size = UDim2.fromScale(1, 1), BackgroundColor3 = accent }, tuile)
@@ -68,10 +107,11 @@ function CartesUI.tuile(parent: Instance, id: string, taille: UDim2, ordre: numb
 	local accent = CartesUI.couleur(id)
 	local c = UI.cadre({ Size = taille, LayoutOrder = ordre, ClipsDescendants = true }, parent)
 	UI.arrondi(c)
-	teinter(c, accent, 115)
+	local teinte = teinter(c, accent, 115)
 	local cote = taille.X.Offset - 16
 	local plan = CartesUI.plan(c, id, cote, UI.CLAIR, accent:Lerp(UI.BLANC, 0.35))
 	plan.Position = UDim2.fromOffset(8, math.max(8, (taille.Y.Offset - 40 - cote) // 2))
+	photographier(c, id, UDim2.new(1, 0, 1, -40), { teinte, plan })
 	local bas = UI.cadre({ Size = UDim2.new(1, 0, 0, 40), Position = UDim2.fromScale(0, 1), AnchorPoint = Vector2.new(0, 1), BackgroundColor3 = UI.PANNEAU, ZIndex = 2 }, c)
 	local nom = UI.texte({ Size = UDim2.new(1, -16, 1, 0), Position = UDim2.fromOffset(10, 0), Text = CartesUI.nom(id), TextSize = if taille.X.Offset < 160 then 17 else 19, ZIndex = 3 }, bas)
 	local etiquette = UI.texte({ Size = UDim2.fromOffset(104, 28), TextSize = 17, TextColor3 = UI.BLANC, BackgroundColor3 = UI.ACCENT, TextXAlignment = Enum.TextXAlignment.Center, Visible = false, ZIndex = 4 }, c)
@@ -93,7 +133,7 @@ function CartesUI.tuile(parent: Instance, id: string, taille: UDim2, ordre: numb
 	}
 end
 
--- Une tuile couchée : le nom à gauche, le plan à droite (pour les listes sur deux rangées)
+-- Une tuile couchée : la photo, le nom en bas (pour les listes sur deux rangées)
 function CartesUI.tuileCouchee(parent: Instance, id: string, taille: Vector2, position: UDim2, clic: () -> ()): Tuile
 	local accent = CartesUI.couleur(id)
 	local c = UI.cadre({ Size = UDim2.fromOffset(taille.X, taille.Y), Position = position, ClipsDescendants = true }, parent)
@@ -102,6 +142,12 @@ function CartesUI.tuileCouchee(parent: Instance, id: string, taille: Vector2, po
 	local cote = taille.Y - 6
 	local plan = CartesUI.plan(c, id, cote, UI.CLAIR, accent:Lerp(UI.BLANC, 0.35))
 	plan.Position = UDim2.fromOffset(taille.X - cote + 6, 3)
+	photographier(c, id, UDim2.fromScale(1, 1), { teinte, plan })
+	-- le nom reste lisible sur la photo ; l'arène choisie a un cadre et un bandeau bleus
+	local voile = UI.cadre({ Name = "Voile", Size = UDim2.new(1, 0, 0, 58), Position = UDim2.fromScale(0, 1), AnchorPoint = Vector2.new(0, 1), BackgroundColor3 = Color3.new(), ZIndex = 2 }, c)
+	UI.fondu(voile, 1, 0.12, 90)
+	local bandeau = UI.cadre({ Name = "Choisie", Size = UDim2.new(1, 0, 0, 36), Position = UDim2.fromScale(0, 1), AnchorPoint = Vector2.new(0, 1), BackgroundColor3 = UI.ACCENT, ZIndex = 2, Visible = false }, c)
+	local bord = UI.contour(c, UI.ACCENT, 0, 3)
 	local nom = UI.texte({ Size = UDim2.new(1, -20, 0, 24), Position = UDim2.new(0, 12, 1, -32), Text = CartesUI.nom(id), TextSize = 18, ZIndex = 3 }, c)
 	UI.ombre(nom)
 	-- en haut à gauche : « NOUVEAU », puis une coche verte une fois qu'on y a gagné (le tour des arènes)
@@ -117,8 +163,10 @@ function CartesUI.tuileCouchee(parent: Instance, id: string, taille: Vector2, po
 	Icones.carre(coche, "coche", 18, UI.FOND, UDim2.fromScale(0.5, 0.5), milieu)
 	local active = false
 	local function peindre(survol: boolean)
-		c.BackgroundColor3 = if active then UI.ACCENT elseif survol then UI.CLAIR else UI.PANNEAU
-		teinte.Visible = not active
+		c.BackgroundColor3 = if survol then UI.CLAIR else UI.PANNEAU
+		bandeau.Visible = active
+		bord.Enabled = active or survol
+		bord.Color = if active then UI.ACCENT else UI.BLANC
 	end
 	UI.zone(c, clic, peindre)
 	peindre(false)

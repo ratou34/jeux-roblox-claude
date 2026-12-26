@@ -58,7 +58,7 @@ for nom in noms:
     if cam.name not in sc.objects: sc.collection.objects.link(cam)
     sc.camera = cam; C = cadre(d['cam']['cf']); cam.matrix_world = P @ C; cam.data.angle_y = math.radians(d['cam']['fov']); cam.data.angle = math.radians(d['cam']['fov'])
     # les lumières les plus proches seulement : une carte en a 200, le rendu prendrait dix minutes
-    lums = sorted((q for q in d['parts'] or [] if q['t'] == 'L'), key=lambda q: sum((q['c'][i] - d['cam']['cf'][i]) ** 2 for i in range(3)))[12:]
+    lums = sorted((q for q in d['parts'] or [] if q['t'] == 'L'), key=lambda q: sum((q['c'][i] - d['cam']['cf'][i]) ** 2 for i in range(3)))[int(os.environ.get('RENDU_LUMIERES', 12)):]
     loin = {id(q) for q in lums}
     for q in d['parts'] or []:
         if id(q) in loin: continue
@@ -99,11 +99,12 @@ for nom in noms:
             if k not in par: x = b.copy(); x.materials.clear(); x.materials.append(m); par[k] = x
             o = bpy.data.objects.new('p', par[k]); o.matrix_world = P @ M @ Matrix.Diagonal((*q['s'], 1))
         sc.collection.objects.link(o)
-    fond.inputs[0].default_value = (.5, .55, .7, 1) if vig else (.05, .06, .11, 1); fond.inputs[1].default_value = .9
-    l = bpy.data.lights.new('soleil', 'SUN'); l.energy = 2.5 if vig else 1.2; o = bpy.data.objects.new('soleil', l); sc.collection.objects.link(o)
+    fond.inputs[0].default_value = (.5, .55, .7, 1) if vig else (.05, .06, .11, 1); fond.inputs[1].default_value = .9 * float(os.environ.get('RENDU_CIEL', 1))
+    l = bpy.data.lights.new('soleil', 'SUN'); l.energy = 2.5 if vig else 1.2 * float(os.environ.get('RENDU_SOLEIL', 1)); o = bpy.data.objects.new('soleil', l); sc.collection.objects.link(o)
     o.matrix_world = cam.matrix_world @ Matrix.Rotation(math.radians(-35), 4, 'X') @ Matrix.Rotation(math.radians(25), 4, 'Y')
     sc.render.film_transparent = vig
     sc.render.resolution_x, sc.render.resolution_y = ((300, 150) if nom.startswith('Icone') else (680, 290) if nom.startswith(('Heros', 'Testeur')) else (900, 570) if os.environ.get('RENDU_GRAND') else (300, 190)) if vig else ((640, 360) if os.environ.get('RENDU_PETIT') else (1200, 675))
     if vig: cam.data.angle = 2 * math.atan(math.tan(math.radians(d['cam']['fov']) / 2))
+    if os.environ.get('RENDU_TAILLE'): sc.render.resolution_x, sc.render.resolution_y = map(int, os.environ['RENDU_TAILLE'].split('x')) # « 1000x640 »
     sc.render.filepath = f"{sortie}/{'v' if vig else 's'}_{nom}.png"; bpy.ops.render.render(write_still=True)
 print('OK', len(noms))

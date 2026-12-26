@@ -44,6 +44,10 @@ function dessiner(ecrans, W, H, polices, images, fond, telephone) {
       sp.appendChild(inn); d.appendChild(sp);
       d.dataset.texte = o.Text; d.dataset.coupe = o.TextTruncate && o.TextTruncate !== 'None' ? 1 : '';
     }
+    if (o.c === 'ImageLabel' && images[o.Image] && o.ImageRectSize) { // un morceau d'une grande image, recadré comme ScaleType.Crop
+      const [ox, oy] = o.ImageRectOffset, [lw, lh] = o.ImageRectSize, k = Math.max(w / lw, h / lh);
+      d.style.background = `url(${images[o.Image]}) ${-(ox + lw / 2) * k + w / 2}px ${-(oy + lh / 2) * k + h / 2}px / ${1024 * k}px ${1024 * k}px no-repeat`;
+    }
     if (o.c === 'ViewportFrame' && images[o.image]) { d.style.background = `url(${images[o.image]}) center/contain no-repeat`; }
     else if (o.c === 'ViewportFrame') { d.style.outline = '1px dashed rgba(255,255,255,.25)'; d.style.color = 'rgba(255,255,255,.6)'; d.style.font = '11px sans-serif'; d.style.display = 'flex'; d.style.alignItems = d.style.justifyContent = 'center'; d.textContent = '3D ' + (o.modele || '') + ' ' + (o.skin || ''); }
     parent.appendChild(d);
@@ -112,6 +116,7 @@ function dessiner(ecrans, W, H, polices, images, fond, telephone) {
   const lu = JSON.parse(fs.readFileSync(source, 'utf8')), ecrans = lu.ecrans;
   const image64 = f => fs.existsSync(f) ? 'data:image/png;base64,' + fs.readFileSync(f).toString('base64') : null; // dessinées par rendu_scene.py
   const images = {}; for (const k in lu.vignettes) images[k] = image64(`${dossier}/3d/v_${k}.png`); fs.mkdirSync(dossier, { recursive: true });
+  if (process.env.PHOTOS) for (const x of process.env.PHOTOS.split(',')) { const [id, f] = x.split('='); images[`rbxassetid://${id}`] = image64(f); } // PHOTOS=111=a.png,222=b.png
   const nav = await chromium.launch(), page = await nav.newPage({ viewport: { width: +W, height: +H } });
   const polices = process.env.POLICES || '';
   await page.setContent(`<style>${polices ? fs.readFileSync(polices, 'utf8') : ''} body{margin:0;overflow:hidden;background:linear-gradient(#33507a,#6a6f8a 55%,#3a3f4c)}</style><body></body>`);

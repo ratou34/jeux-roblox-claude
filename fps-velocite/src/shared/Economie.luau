@@ -510,13 +510,22 @@ Economie.HISTORIQUE = 8 -- duels gardés dans le profil
 
 Economie.CADEAUX = {
 	{ eclats = 150 },
-	{ eclats = 200, coffre = "Arene" }, -- (le lendemain : c'est là qu'on perd le plus de monde)
+	{ eclats = 200, coffre = "Prisme", sinon = "Arene" }, -- (le lendemain : c'est là qu'on perd le plus de monde)
 	{ eclats = 250 },
-	{ eclats = 300, coffre = "Arene" },
+	{ eclats = 300 },
 	{ eclats = 350 },
 	{ eclats = 450 },
-	{ eclats = 600, coffre = "Forge" },
-} :: { { eclats: number, coffre: string? } }
+	{ eclats = 600, coffre = "Astral", sinon = "Rituel" },
+} :: { { eclats: number, coffre: string?, sinon: string? } }
+
+export type CadeauJour = { eclats: number, coffre: string? }
+-- Le cadeau n° `i` pour ce joueur. `hasard` : a-t-il droit aux coffres vendus en Robux ? (VentesRobux.hasard ; dans certains pays et
+-- à certains âges, il ne pourrait pas les ouvrir : il reçoit alors le coffre `sinon`)
+function Economie.cadeauJour(i: number, hasard: boolean): CadeauJour
+	local c = Economie.CADEAUX[i]
+	local coffre = Economie.coffre(c.coffre)
+	return { eclats = c.eclats, coffre = if coffre and coffre.robux and not hasard then c.sinon else c.coffre }
+end
 
 -- (tous peuvent se faire en duel comme dans la grande arène)
 local DEFIS: { Defi } = {

@@ -98,11 +98,11 @@ b.pret()
 verifier(b.ecran.Enabled and b.vu("TE REVOILÀ !"), "l'écran du retour s'ouvre tout seul")
 b.photo("retour")
 verifier(b.vu("Cadeau du jour 2"), "le cadeau du deuxième jour, même s'il n'a pas pris le premier")
-local avant, coffres = b.d().eclats, b.d().coffres.Arene or 0
+local avant, coffres = b.d().eclats, b.d().coffres.Prisme or 0
 b.F.cliquer("TOUT PRENDRE") b.F.avancer(1.5)
 verifier(b.d().objets[choix[2].id] == true and b.d().equipe.Pulsar == choix[2].cle, "le skin est à lui, et déjà sur son arme")
-verifier(b.d().eclats == avant + 200 and b.d().coffres.Arene == coffres + 1, "et le cadeau : 200 Éclats et un coffre")
-verifier(b.vu("IL EST À TOI !"), "on le lui montre")
+verifier(b.d().eclats == avant + 200 and b.d().coffres.Prisme == coffres + 1, "et le cadeau : 200 Éclats et un coffre prisme")
+verifier(b.vu("IL EST À TOI !") and b.vu("OUVRIR MON COFFRE"), "on le lui montre, et il peut ouvrir son coffre")
 b.photo("pris")
 verifier(not b.demander("prendreForge").ok and not b.demander("cadeau").ok, "rien ne se prend deux fois")
 b.F.cliquer("CONTINUER") b.F.avancer(1)
@@ -127,6 +127,34 @@ local revient = 0
 for _, e in b.F.analyses do if e[1] == "compte" and e[2] == "Revient, jours après" then revient += 1 end end
 verifier(revient == 1, "les Analyses savent qu'il est revenu")
 b.partir()
+end
+
+if partie("lendemain") then
+print("Les sept cadeaux")
+for _, droit in { true, false } do -- a-t-il droit aux coffres vendus en Robux ?
+	local a = arriver({}, 0)
+	local d = a.d()
+	d.stats.duels, d.stats.debuts, d.stats.elims, d.stats.premier_jour, d.cadeauSerie = 6, 3, 60, 1, 7 a.P.envoyer(a.J) -- (sa semaine est finie : il repart au premier cadeau)
+	a.pret() a.F.avancer(3)
+	a.J:SetAttribute("HasardPaye", droit) a.F.avancer(0.2)
+	verifier(a.F.requerirServeur(a.RS.Shared.VentesRobux).hasard(a.J) == droit, if droit then "un joueur qui a droit aux coffres payants" else "un joueur protégé (son pays ou son âge)")
+	local recus = {}
+	for i = 1, 7 do
+		d.cadeauJour = 0
+		local avant = table.clone(d.coffres)
+		local r = a.demander("cadeau") a.F.avancer(0.5)
+		if not r.ok then verifier(false, `cadeau {i} : {r.message}`) end
+		local recu = "-"
+		for nom, n in d.coffres do if n > (avant[nom] or 0) then recu = nom end end
+		if r.objet ~= (if recu == "-" then nil else recu) then verifier(false, `cadeau {i} : le serveur annonce {r.objet}`) end
+		table.insert(recus, recu)
+	end
+	local lu = table.concat(recus, " ")
+	verifier(lu == (if droit then "- Prisme - - - - Astral" else "- Arene - - - - Rituel"), "ses coffres, du jour 1 au jour 7 : " .. lu)
+	local ouvre = a.demander("ouvrir", recus[7]) a.F.avancer(0.5)
+	verifier(ouvre.ok == true, "il peut ouvrir celui du septième jour")
+	a.partir()
+end
 end
 
 if partie("habitue") then

@@ -408,7 +408,10 @@ un bot presque normal. Après la dernière marche (ou 20 duels), ce sont les due
   Tout se règle dans `Economie.FORGE` ; le serveur vérifie tout (`Profil.luau`).
 - **L'écran « Te revoilà »** (`Retour.client.luau`) s'ouvre une fois par jour dans le menu : le skin prêt, le cadeau du jour, et ce qui
   l'attend demain. Jamais le tout premier jour.
-- **Le cadeau du jour** : le deuxième donne maintenant un coffre d'arène, le septième un coffre de la forge. Rater un jour ne remet plus à zéro.
+- **Le cadeau du jour** : sept cases, montrées en grand quand le joueur revient. Le deuxième jour donne un coffre prisme, le septième un coffre
+  astral, tous deux entourés d'un contour qui brille (`UI.briller`) ; les autres jours, des Éclats. Rater un jour ne remet pas à zéro.
+  Là où Roblox interdit les coffres payants (pays, âge), le joueur reçoit un coffre d'arène et un coffre du rituel, qu'il a le droit d'ouvrir.
+  Tout se règle dans `Economie.CADEAUX`.
 - **Les défis** des trois premiers jours sont faciles (`Economie.DEFIS_DEBUT`).
 - **Ce qu'on mesure** (Custom events) : `Revient, jours après`, `Forge : commande`, `Forge : récupéré`. Le vrai chiffre est dans
   **Analyses > Rétention** : il faut attendre le lendemain pour connaître celui d'un jour donné.
@@ -735,6 +738,15 @@ Bon à savoir :
 L'icône, l'image, les images des 8 produits Robux et la description (anglais et français) sont dans `publication/`. L'icône et l'image sont faites avec les
 modèles du jeu : `blender/affiche/faire.sh` les refait.
 
+### Les photos des maps
+
+Les menus montrent une vraie photo de chaque map. Elles sont sur deux images, dans `publication/photos_maps/`, à envoyer une fois sur Roblox :
+
+1. Dans Studio, **Window > Asset Manager**, bouton d'import, choisir les deux images.
+2. Clic droit sur chacune > **Copy Asset ID**, et coller les numéros dans `Config.PHOTOS_CARTES` (l'ID d'un « Decal » marche aussi).
+
+Sans ID, ou tant que Roblox n'a pas accepté l'image, le menu montre le plan dessiné de la map.
+
 ## Où modifier quoi
 
 | Je veux changer…                                       | Fichier                               |
@@ -792,6 +804,7 @@ fps-velocite/
     │   ├── Modes.luau           les modes de jeu et leurs règles
     │   ├── Style.luau           les enchaînements de mouvements
     │   ├── ArenesDuel.luau      le nom et les couleurs des arènes de duel
+    │   ├── PhotosCartes.luau    où est la photo de chaque map, sur les deux grandes images
     │   ├── Rangs.luau           les rangs et les trophées
     │   ├── Titres.luau             les titres à gagner et à porter
     │   ├── Saisons.luau         les saisons : dates, cadeaux, ce qu'on garde
@@ -808,6 +821,7 @@ fps-velocite/
     │   ├── Amis.luau            le bonus d'Éclats quand un ami est sur le serveur (`Economie.BONUS_AMIS`)
     │   ├── Arene.luau           charge une carte et son éclairage
     │   ├── Cartes/              les 6 cartes, et Kit.luau (les briques communes)
+    │   ├── PhotosCartes.luau    trouve l'adresse des photos des maps
     │   ├── Decors.luau          range les décors 3D importés et les pose sur les cartes
     │   ├── Bots.luau            les bots : mouvement, combat
     │   ├── NavBots.luau         les chemins des bots (courir, sauter, longer un mur, grappin)
@@ -925,7 +939,8 @@ lune run tests/effets_skins.luau build/Hookshot.rbxlx     # tous les effets de t
 | `depart_bots.luau`        | les bots partent au signal, même si Roblox tarde à dire qu'ils touchent le sol      |
 | `ambiance.luau`           | pluie, traces de balles, mode téléphone, et la lumière jamais plus forte sur ordinateur    |
 | `regarder.luau`           | regarder le duel d'un autre, et les défis qui attendent leur tour                         |
-| `retour.luau`             | la forge, l'écran du lendemain, les jours ratés, et quitter un duel fini sans revoir l'arène vide |
+| `photos_cartes.luau`      | les photos des maps dans les menus, et le plan dessiné tant qu'elles ne sont pas là |
+| `retour.luau`             | la forge, les sept cadeaux, l'écran du lendemain, les jours ratés, et quitter un duel fini sans revoir l'arène vide |
 | `changer_tirer.luau`      | tirer juste après avoir changé d'arme, et jamais deux fois la même arme à l'écran |
 | `invitations.luau`        | inviter un ami, son arrivée, et les étapes d'un nouveau joueur envoyées aux Analyses |
 | `tir_auto.luau`           | le tir automatique au doigt, avec un pouce qui tremble : temps avant le tir, touches par seconde |

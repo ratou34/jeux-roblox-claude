@@ -639,6 +639,8 @@ function Faux.creer(chemin)
 	-- F.pieces (facultatif) : { ["73733176316301"] = { { nom, taille, centre } … } }, les vraies pièces des .glb
 	donnees[service("InsertService")].extra = { LoadAsset = function(_, id)
 		local liste = F.pieces and F.pieces[tostring(id)]
+		-- F.decalques : { [numéro] = "rbxassetid://…" }, des images envoyées sur Roblox comme « Decal »
+		if F.decalques and F.decalques[id] then local m = nouveau("Model", nil, "Asset") nouveau("Decal", m, "Decal").Texture = F.decalques[id] return m end
 		F.essaisModele = (F.essaisModele or 0) + 1
 		if F.refusModele then error(F.refusModele) end -- « User is not authorized… » : pas le bon compte
 		if (F.ratesModele or 0) > 0 then F.ratesModele -= 1 error("HTTP 500") end
@@ -704,7 +706,7 @@ function Faux.creer(chemin)
 		-- les passes : F.passes[numéro] = "achete" ou "essai" ; F.passesPanne : Roblox ne répond pas ; F.acheterPasse(j, numéro)
 		PromptGamePassPurchase = function(_, j, passe) F.fenetres = F.fenetres or {} table.insert(F.fenetres, { j, passe, "passe" }) end,
 		GetPassOwnershipAsync = function(_, j, passe) task.wait(0.1) if F.passesPanne then error("indisponible") end local p = (F.passes or {})[passe] return { Owned = p == "achete", Active = p ~= nil } end,
-		GetProductInfoAsync = function(_, produit) task.wait(0.1) if F.createur then return { Creator = F.createur } end return { PriceInRobux = (F.prixRobux or {})[produit] } end,
+		GetProductInfoAsync = function(_, produit) task.wait(0.1) if F.createur then return { Creator = F.createur } end return { PriceInRobux = (F.prixRobux or {})[produit], AssetTypeId = if F.decalques and F.decalques[produit] then 13 else 1 } end,
 	}
 	function F.acheterPasse(j, passe, comment)
 		F.passes = F.passes or {}

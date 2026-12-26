@@ -1254,4 +1254,9 @@ return {
 	["Cadeau reçu"] = "Presente recebido",
 	["Offert, gagné ou perdu"] = "Grátis, ganhando ou perdendo",
 	["Un coffre à gagner"] = "Um baú para ganhar",
+
+	-- les sept cadeaux de la semaine, en grand
+	["CADEAU RÉCUPÉRÉ !"] = "PRESENTE RESGATADO!",
+	["CADEAU DU JOUR"] = "PRESENTE DO DIA",
+	["Reviens demain pour le suivant. Rater un jour ne fait rien perdre."] = "Volte amanhã para o próximo. Faltar um dia não faz perder nada.",
 } :: { [string]: string }

@@ -523,4 +523,9 @@ return {
 	["Cadeau reçu"] = "Gift received",
 	["Offert, gagné ou perdu"] = "Free, win or lose",
 	["Un coffre à gagner"] = "A chest to win",
+
+	-- les sept cadeaux de la semaine, en grand
+	["CADEAU RÉCUPÉRÉ !"] = "GIFT CLAIMED!",
+	["CADEAU DU JOUR"] = "DAILY GIFT",
+	["Reviens demain pour le suivant. Rater un jour ne fait rien perdre."] = "Come back tomorrow for the next one. Missing a day loses nothing.",
 } :: { [string]: string }

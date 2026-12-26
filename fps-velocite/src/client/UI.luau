@@ -18,7 +18,8 @@ export type Proprietes = { [string]: any }
 
 local rgb = Color3.fromRGB
 -- Le style : du graphite neutre, du blanc, et UNE couleur (le bleu de course). Le rouge est réservé aux
--- adversaires et aux dégâts, l'or à la monnaie. Pas de contours lumineux ni de dégradés de couleur.
+-- adversaires et aux dégâts, l'or à la monnaie. Pas de contours lumineux ni de dégradés de couleur, sauf autour des
+-- deux coffres du cadeau du jour (UI.briller, demandé par le propriétaire).
 UI.ACCENT = rgb(38, 98, 240) -- aplats : boutons principaux, onglet actif
 UI.BLEU = rgb(120, 164, 255) -- le même bleu, pour écrire sur fond sombre
 UI.JAUNE = rgb(232, 188, 92)
@@ -105,6 +106,27 @@ end
 
 function UI.contour(objet: Instance, couleur: Color3, transparence: number?, epaisseur: number?): UIStroke
 	return UI.creer("UIStroke", { Color = couleur, Thickness = epaisseur or 1.5, Transparency = transparence or 0.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, objet)
+end
+
+-- Un contour qui brille : un reflet en fait le tour sans arrêt, et un halo respire autour. L'objet ne doit pas couper ce qui dépasse.
+-- Renvoie de quoi l'allumer et l'éteindre.
+function UI.briller(objet: GuiObject, couleur: Color3, rayon: number?): (oui: boolean) -> ()
+	local r = rayon or 3
+	local trait = UI.contour(objet, UI.BLANC, 0, 3)
+	local reflet = UI.creer("UIGradient", {
+		Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, couleur), ColorSequenceKeypoint.new(0.4, couleur), ColorSequenceKeypoint.new(0.5, UI.BLANC),
+			ColorSequenceKeypoint.new(0.6, couleur), ColorSequenceKeypoint.new(1, couleur),
+		}),
+	}, trait)
+	local halo = UI.boite({ Name = "Halo", Size = UDim2.new(1, 6, 1, 6), Position = UDim2.fromOffset(-3, -3), ZIndex = 0 }, objet)
+	UI.arrondi(halo, r + 3)
+	local lueur = UI.contour(halo, couleur, 0.5, 6)
+	TweenService:Create(reflet, TweenInfo.new(2.6, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1), { Rotation = 360 }):Play()
+	TweenService:Create(lueur, TweenInfo.new(1.1, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Transparency = 0.88 }):Play()
+	return function(oui: boolean)
+		trait.Enabled, halo.Visible = oui, oui
+	end
 end
 
 -- Dégradé de couleur (multiplie la couleur du fond) ou de transparence
