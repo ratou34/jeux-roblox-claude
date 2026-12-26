@@ -38,8 +38,12 @@ do
 	F.requerirServeur(RS.Shared.Config).BOTS.DEGATS = 0
 	F.dire(J, RS.Remotes.Duel, "chercher", "1V1", "Terrasse")
 	-- le portrait d'avant le duel : le buste de face, les bras le long du corps, même si le vrai corps tient déjà son arme
-	local buste
-	for _ = 1, 60 do F.avancer(0.1) if corps[#corps] then corps[#corps].suivre() end for _, v in J.PlayerGui:GetDescendants() do if v:IsA("ViewportFrame") and v:FindFirstChild("RightUpperArm", true) then buste = v end end if buste then break end end
+	-- (petit portrait : téléphone et 2V2 ; sur ordinateur en 1V1, le combattant entier, arme en main)
+	local buste, grand
+	for _ = 1, 60 do F.avancer(0.1) if corps[#corps] then corps[#corps].suivre() end for _, v in J.PlayerGui:GetDescendants() do if v:IsA("ViewportFrame") and v:FindFirstChild("RightUpperArm", true) then grand = v end end if grand then break end end
+	verifier(grand ~= nil and grand:FindFirstChild("ArmeVisible", true) ~= nil and grand:FindFirstChild("RightLowerArm", true) ~= nil, "la présentation montre le combattant entier, arme en main")
+	local cadre = F.nouveau("Frame") cadre.Parent = J.PlayerGui.DuelHookshot
+	if F.requerirClient(F.client.Vignettes).buste(cadre, corps[#corps].perso, false, 24) then buste = cadre:FindFirstChildOfClass("ViewportFrame") end
 	verifier(buste ~= nil, "le portrait du bot")
 	if buste then
 		local bras, tete = buste:FindFirstChild("RightUpperArm", true).CFrame, buste:FindFirstChild("Head", true).CFrame
