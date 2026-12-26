@@ -486,6 +486,8 @@ le 3e duel ; 4. ensuite, le plus utile trouvé en route.
 - **Fait : les dashs et doubles sauts des autres se voient** (avant : on les entendait seulement). Dash : deux traits fins de la couleur du
   contour, 0,2 s. Double saut : un petit anneau sous les pieds (pas en qualité Basse). Astuce du menu : recharger à plein pour admirer son arme.
   **À vérifier dans le vrai Roblox** : que le sillage aide à suivre l'adversaire sans gêner le tir.
+- **Fait : les explosions brûlent le sol ou le mur** (`client/Traces.luau`) : suie, traits projetés, braises qui refroidissent, effacé en 14 s.
+  5 au maximum en Haute, 2 en Moyenne, aucune sur téléphone ni en Basse.
 
 ## Problèmes connus
 

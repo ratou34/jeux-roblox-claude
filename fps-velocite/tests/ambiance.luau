@@ -55,6 +55,16 @@ for _ = 1, 60 do Traces.poser(sol.Position, V3.new(0.2, 1, 0)) end F.avancer(0.1
 verifier(#WS.Traces:GetChildren() == (if tactile then 0 else 96), `60 balles : {#WS.Traces:GetChildren() / 2} traces au maximum`)
 Traces.poser(sol.Position + V3.new(0, 30, 0), V3.new(0, 1, 0)) F.avancer(10)
 verifier(marques() == 0, "les traces s'effacent")
+-- une roquette au sol, puis en l'air
+do
+	local avant = #WS.Traces:GetChildren()
+	for _ = 1, 8 do Traces.bruler(sol.Position + V3.new(0, 1, 0), 6) end F.avancer(0.3)
+	local creees, vues = #WS.Traces:GetChildren() - avant, marques()
+	verifier(if tactile then creees == 0 else creees == 5 * 20 and vues > 50, `8 roquettes : {creees / 20} brûlures au maximum`)
+	F.avancer(15) verifier(marques() == 0, "les brûlures s'effacent")
+	Traces.bruler(sol.Position + V3.new(0, 30, 0), 6) F.avancer(0.2)
+	verifier(marques() == 0, "en l'air : aucune")
+end
 -- il glisse, puis court sur un mur : des étincelles (jamais au téléphone)
 do
 	local Etat = F.requerirClient(F.client.Etat)

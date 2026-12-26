@@ -1003,6 +1003,7 @@ function EffetsSkins.explosion(skin: string?, centre: Vector3, rayon: number)
 	coeur(fixe(CFrame.new(centre)), s.couleurs[2], rayon * 1.0, 0.18, 0.35)
 	coeur(fixe(CFrame.new(centre)), s.couleurs[1], rayon * 1.7, 0.3, 0.72)
 	s.explosion(centre, rayon)
+	Traces.bruler(centre, rayon * 0.42)
 	flash(centre, s.couleurs[1], rayon * 2.6, 7)
 end
 
