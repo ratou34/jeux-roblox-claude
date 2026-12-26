@@ -130,21 +130,22 @@ function Fiche.creer(parent: Instance, position: UDim2, taille: UDim2, message: 
 		essai:texte(if avecLien then "ESSAYER" else "ESSAYER L'EFFET")
 		etroite = workspace.CurrentCamera.ViewportSize.X / UI.facteur() * taille.X.Scale + taille.X.Offset < 560
 		local marge = if etroite then 0 else 300
-		cadre.Size = if etroite then taille + UDim2.fromOffset(0, 40) else taille
+		local haut = if etroite then 74 elseif UI.telephone() then 62 else 44 -- (assez haut pour un doigt)
+		cadre.Size = if etroite then taille + UDim2.fromOffset(0, 54) else taille
 		genre.Position, genre.Size = UDim2.fromOffset(0, if etroite then 8 else 16), UDim2.new(1, -marge, 0, 22)
 		nom.Position, nom.Size = UDim2.fromOffset(0, if etroite then 28 else 38), UDim2.new(1, -marge, 0, 50)
 		description.Position, description.Size = UDim2.fromOffset(0, if etroite then 80 else 94), UDim2.new(1, -marge, 0, 44)
 		avis.Visible = not etroite
 		principal.objet.Position = if etroite then UDim2.fromOffset(0, 138) else UDim2.new(1, -264, 0, 20)
-		principal.objet.Size = if etroite and avecLien then UDim2.new(1, -268, 0, 60) elseif etroite then UDim2.new(1, -210, 0, 60) else UDim2.fromOffset(264, 60)
+		principal.objet.Size = if etroite and avecLien then UDim2.new(1, -268, 0, haut) elseif etroite then UDim2.new(1, -210, 0, haut) else UDim2.fromOffset(264, 60)
 		if avecLien then
 			lien.objet.Position = if etroite then UDim2.new(1, -258, 0, 138) else UDim2.new(1, -264, 0, 88)
-			lien.objet.Size = UDim2.fromOffset(if etroite then 130 else 128, if etroite then 60 else 44)
+			lien.objet.Size = UDim2.fromOffset(if etroite then 130 else 128, haut)
 			essai.objet.Position = if etroite then UDim2.new(1, -118, 0, 138) else UDim2.new(1, -128, 0, 88)
-			essai.objet.Size = UDim2.fromOffset(if etroite then 118 else 128, if etroite then 60 else 44)
+			essai.objet.Size = UDim2.fromOffset(if etroite then 118 else 128, haut)
 		else
 			essai.objet.Position = if etroite then UDim2.new(1, -200, 0, 138) else UDim2.new(1, -264, 0, 88)
-			essai.objet.Size = if etroite then UDim2.fromOffset(200, 60) else UDim2.fromOffset(264, 44)
+			essai.objet.Size = UDim2.fromOffset(if etroite then 200 else 264, haut)
 		end
 	end
 	disposer()

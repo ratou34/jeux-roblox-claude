@@ -127,9 +127,10 @@ function Boutique.creer(parent: Frame, message: (string, Color3?) -> (), aller: 
 	end
 	local boutonValider = UI.bouton("VALIDER", UDim2.fromOffset(120, 44), UDim2.fromOffset(578, 104), cadre, { taille = 18, clic = valider })
 	UI.suivreEtroit(function(etroit: boolean) -- (téléphone peu large : le panneau de droite commence plus tôt)
-		voirTout.objet.Size = UDim2.fromOffset(if etroit then 236 else 260, 44)
-		fondCode.Size, fondCode.Position = UDim2.fromOffset(if etroit then 190 else 230, 44), UDim2.fromOffset(if etroit then 308 else 336, 104)
-		boutonValider.objet.Size, boutonValider.objet.Position = UDim2.fromOffset(if etroit then 112 else 120, 44), UDim2.fromOffset(if etroit then 506 else 578, 104)
+		local haut = if UI.telephone() then 62 else 44 -- (assez haut pour un doigt)
+		voirTout.objet.Size = UDim2.fromOffset(if etroit then 236 else 260, haut)
+		fondCode.Size, fondCode.Position = UDim2.fromOffset(if etroit then 190 else 230, haut), UDim2.fromOffset(if etroit then 308 else 336, 104)
+		boutonValider.objet.Size, boutonValider.objet.Position = UDim2.fromOffset(if etroit then 112 else 120, haut), UDim2.fromOffset(if etroit then 506 else 578, 104)
 	end)
 	saisie.FocusLost:Connect(function(entree: boolean)
 		if entree then

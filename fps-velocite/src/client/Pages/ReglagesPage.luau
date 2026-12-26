@@ -18,6 +18,9 @@ function ReglagesPage.creer(parent: Frame)
 	UI.cadre({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = UI.FOND, BackgroundTransparency = 0.05, ZIndex = 0 }, cadre)
 	local valeurs = Reglages.valeurs :: any
 	local afficheurs: { () -> () } = {}
+	-- téléphone : tout est réduit de moitié ; les lignes et les boutons sont plus hauts, pour un doigt
+	local tel = UI.telephone()
+	local HAUT = if tel then 72 else 47
 
 	local gauche = UI.creer("ScrollingFrame", {
 		Size = UDim2.new(0.5, -84, 1, -120), Position = UDim2.fromOffset(64, 100), BackgroundTransparency = 1, BorderSizePixel = 0,
@@ -31,13 +34,13 @@ function ReglagesPage.creer(parent: Frame)
 		y += 36
 	end
 	local function ligne(nom: string, aide: string?): Frame
-		local l = UI.boite({ Size = UDim2.new(1, -22, 0, 47), Position = UDim2.fromOffset(0, y) }, gauche)
+		local l = UI.boite({ Size = UDim2.new(1, -22, 0, HAUT), Position = UDim2.fromOffset(0, y) }, gauche)
 		UI.filet(UDim2.new(), UDim2.new(1, 0, 0, 1), l)
-		UI.texte({ Size = UDim2.new(0.48, 0, 0, 20), Position = UDim2.fromOffset(0, if aide then 4 else 13), Text = nom, TextSize = 19, Font = UI.TEXTE }, l)
+		UI.texte({ Size = UDim2.new(0.48, 0, 0, 20), Position = UDim2.new(0, 0, 0.5, if aide then -20 else -10), Text = nom, TextSize = 19, Font = UI.TEXTE }, l)
 		if aide then
-			UI.texte({ Size = UDim2.new(0.8, 0, 0, 18), Position = UDim2.fromOffset(0, 25), Text = aide, TextSize = 15, Font = UI.TEXTE, TextColor3 = UI.GRIS }, l)
+			UI.texte({ Size = UDim2.new(0.8, 0, 0, 18), Position = UDim2.new(0, 0, 0.5, if tel then 4 else 1), Text = aide, TextSize = 15, Font = UI.TEXTE, TextColor3 = UI.GRIS }, l)
 		end
-		y += 47
+		y += HAUT
 		return l
 	end
 
@@ -45,7 +48,7 @@ function ReglagesPage.creer(parent: Frame)
 		local l = ligne(nom)
 		local barre = UI.cadre({ Size = UDim2.new(0.52, -86, 0, 4), Position = UDim2.new(0.48, 0, 0.5, -2), BackgroundColor3 = UI.CLAIR }, l)
 		local rempli = UI.cadre({ Size = UDim2.fromScale(0, 1), BackgroundColor3 = UI.ACCENT }, barre)
-		local poignee = UI.cadre({ Size = UDim2.fromOffset(12, 24), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0, 0.5), BackgroundColor3 = UI.BLANC }, barre)
+		local poignee = UI.cadre({ Size = if tel then UDim2.fromOffset(18, 40) else UDim2.fromOffset(12, 24), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0, 0.5), BackgroundColor3 = UI.BLANC }, barre)
 		UI.arrondi(poignee)
 		local t = UI.texte({ Size = UDim2.fromOffset(76, 20), Position = UDim2.new(1, 0, 0.5, -10), AnchorPoint = Vector2.new(1, 0), TextSize = 19, TextXAlignment = Enum.TextXAlignment.Right }, l)
 		local function afficher()
@@ -62,7 +65,7 @@ function ReglagesPage.creer(parent: Frame)
 			Reglages.changer(cle, math.floor((min + f * (max - min)) / pas + 0.5) * pas)
 			afficher()
 		end
-		local zone = UI.creer("TextButton", { Size = UDim2.new(1, 24, 0, 36), Position = UDim2.new(0, -12, 0.5, -18), BackgroundTransparency = 1, Text = "" }, barre) :: TextButton
+		local zone = UI.creer("TextButton", { Size = UDim2.new(1, 24, 0, HAUT - 11), Position = UDim2.new(0, -12, 0.5, -(HAUT - 11) / 2), BackgroundTransparency = 1, Text = "" }, barre) :: TextButton
 		zone.InputBegan:Connect(function(e: InputObject)
 			if e.UserInputType == Enum.UserInputType.MouseButton1 or e.UserInputType == Enum.UserInputType.Touch then
 				doigt = e
@@ -105,7 +108,12 @@ function ReglagesPage.creer(parent: Frame)
 			UI.anim(bille, 0.15, { Position = UDim2.fromOffset(if v then 28 else 4, 4) })
 		end
 		table.insert(afficheurs, afficher)
-		UI.zone(fond, function()
+		if tel then
+			UI.creer("UIScale", { Scale = 1.4 }, fond)
+			fond.AnchorPoint, fond.Position = Vector2.new(1, 0.5), UDim2.fromScale(1, 0.5)
+		end
+		-- (au doigt, toute la ligne répond)
+		UI.zone(if tel then l else fond, function()
 			Reglages.changer(cle, not (valeurs[cle] == true))
 			afficher()
 		end)
@@ -124,7 +132,7 @@ function ReglagesPage.creer(parent: Frame)
 			end
 		end
 		for i, o in options do
-			local m = UI.texte({ Size = UDim2.fromOffset(pas - 3, 32), Position = UDim2.new(1, (i - 1 - #options) * pas + 3, 0.5, -16), Text = if affiches and affiches[o] then affiches[o] else o, TextSize = 17, TextXAlignment = Enum.TextXAlignment.Center, BackgroundColor3 = UI.ACCENT }, l)
+			local m = UI.texte({ Size = UDim2.fromOffset(pas - 3, if tel then 56 else 32), Position = UDim2.new(1, (i - 1 - #options) * pas + 3, 0.5, if tel then -28 else -16), Text = if affiches and affiches[o] then affiches[o] else o, TextSize = 17, TextXAlignment = Enum.TextXAlignment.Center, BackgroundColor3 = UI.ACCENT }, l)
 			UI.arrondi(m)
 			mots[o] = m
 			UI.zone(m, function()
@@ -149,7 +157,7 @@ function ReglagesPage.creer(parent: Frame)
 	if UserInputService.TouchEnabled then
 		section("TÉLÉPHONE ET TABLETTE")
 		local l = ligne("Boutons à l'écran", "Mets-les où tu veux, à la taille que tu veux")
-		UI.bouton("PLACER", UDim2.fromOffset(120, 36), UDim2.new(1, 0, 0.5, -18), l, { plein = true, couleur = UI.ACCENT, taille = 17, clic = function()
+		UI.bouton("PLACER", UDim2.fromOffset(150, 56), UDim2.new(1, 0, 0.5, -28), l, { plein = true, couleur = UI.ACCENT, taille = 17, clic = function()
 			local f = Etat.commandes.PlacerBoutons
 			if f then
 				f(true)
@@ -192,7 +200,7 @@ function ReglagesPage.creer(parent: Frame)
 	section("CONFORT")
 	do
 		local l = ligne("Mode confort", "Si le mouvement te donne mal à la tête : coupe tout d'un coup")
-		local b = UI.bouton("", UDim2.fromOffset(120, 32), UDim2.new(1, 0, 0.5, -16), l, { plein = true, taille = 17, clic = function()
+		local b = UI.bouton("", if tel then UDim2.fromOffset(150, 56) else UDim2.fromOffset(120, 32), UDim2.new(1, 0, 0.5, if tel then -28 else -16), l, { plein = true, taille = 17, clic = function()
 			local activer = not Reglages.confort()
 			for _, cle in Reglages.CONFORT do
 				Reglages.changer(cle, not activer)
@@ -217,7 +225,7 @@ function ReglagesPage.creer(parent: Frame)
 	gauche.CanvasSize = UDim2.fromOffset(0, y + 20)
 
 	-- le viseur
-	local droite = UI.boite({ Size = UDim2.new(0.5, -104, 0, 290), Position = UDim2.new(0.5, 40, 0, 100) }, cadre)
+	local droite = UI.boite({ Size = UDim2.new(0.5, -104, 0, if tel then 400 else 290), Position = UDim2.new(0.5, 40, 0, 100) }, cadre)
 	UI.section("VISEUR", UDim2.fromOffset(0, 0), droite)
 	local apercu = UI.cadre({ Size = UDim2.fromOffset(200, 200), Position = UDim2.fromOffset(0, 40), BackgroundColor3 = Color3.fromRGB(92, 100, 108), ClipsDescendants = true }, droite)
 	UI.arrondi(apercu)
@@ -225,8 +233,8 @@ function ReglagesPage.creer(parent: Frame)
 	mire:maj(7)
 	local boutonsForme: { [string]: UI.Bouton } = {}
 	local pastilles: { [string]: UIStroke } = {}
-	local formes = UI.boite({ Size = UDim2.new(1, -224, 0, 140), Position = UDim2.fromOffset(224, 40) }, droite)
-	UI.creer("UIGridLayout", { CellSize = UDim2.new(0.5, -4, 0, 42), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder }, formes)
+	local formes = UI.boite({ Size = UDim2.new(1, -224, 0, if tel then 208 else 140), Position = UDim2.fromOffset(224, 40) }, droite)
+	UI.creer("UIGridLayout", { CellSize = UDim2.new(0.5, -4, 0, if tel then 64 else 42), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder }, formes)
 	local function afficherViseur()
 		mire:style(valeurs.viseur, valeurs.couleurViseur, valeurs.tailleViseur)
 		for forme, b in boutonsForme do
@@ -243,7 +251,7 @@ function ReglagesPage.creer(parent: Frame)
 		end })
 	end
 	for i, couleur in Viseur.COULEURS do
-		local p = UI.cadre({ Size = UDim2.fromOffset(40, 36), Position = UDim2.fromOffset(227 + (i - 1) * 52, 201), BackgroundColor3 = Viseur.VALEURS[couleur] }, droite)
+		local p = UI.cadre({ Size = if tel then UDim2.fromOffset(62, 56) else UDim2.fromOffset(40, 36), Position = if tel then UDim2.fromOffset(227 + (i - 1) * 72, 262) else UDim2.fromOffset(227 + (i - 1) * 52, 201), BackgroundColor3 = Viseur.VALEURS[couleur] }, droite)
 		UI.arrondi(p)
 		pastilles[couleur] = UI.contour(p, UI.BLANC, 1, 3)
 		UI.zone(p, function()
@@ -255,14 +263,14 @@ function ReglagesPage.creer(parent: Frame)
 
 	-- la taille du viseur : cinq boutons sous l'aperçu
 	local tailles: { [number]: UI.Bouton } = {}
-	UI.texte({ Size = UDim2.fromOffset(74, 30), Position = UDim2.fromOffset(0, 250), Text = "Taille", TextSize = 19, Font = UI.TEXTE }, droite)
+	UI.texte({ Size = UDim2.fromOffset(74, 30), Position = UDim2.fromOffset(0, if tel then 352 else 250), Text = "Taille", TextSize = 19, Font = UI.TEXTE }, droite)
 	local function afficherTaille()
 		for v, b in tailles do
 			b:couleur(if math.abs(v - valeurs.tailleViseur) < 0.01 then UI.ACCENT else UI.CLAIR)
 		end
 	end
 	for i, v in { 0.6, 0.8, 1, 1.4, 1.8 } do
-		tailles[v] = UI.bouton(({ "Petit", "Moyen", "Normal", "Grand", "Géant" })[i], UDim2.fromOffset(86, 32), UDim2.fromOffset(78 + (i - 1) * 90, 249), droite, { plein = true, taille = 17, clic = function()
+		tailles[v] = UI.bouton(({ "Petit", "Moyen", "Normal", "Grand", "Géant" })[i], if tel then UDim2.fromOffset(108, 60) else UDim2.fromOffset(86, 32), if tel then UDim2.fromOffset(78 + (i - 1) * 114, 337) else UDim2.fromOffset(78 + (i - 1) * 90, 249), droite, { plein = true, taille = 17, clic = function()
 			Reglages.changer("tailleViseur", v)
 			afficherViseur()
 			afficherTaille()

@@ -555,6 +555,10 @@ le 3e duel ; 4. ensuite, le plus utile trouvé en route.
   fois. Ne compte pas s'il abandonne. Statistique `bat_createur`. Test `bat_createur.luau`.
 - **Corrigé** : « Défi envoyé à… » cachait le nom de l'arène quand l'autre acceptait vite.
 
+### 26 décembre — des boutons assez grands pour un doigt (téléphone)
+- Mesuré tous les boutons du menu sur un petit écran : certains n'avaient que 13 points de haut (Réglages, Profil, Coffres). Au téléphone, lignes et boutons des Réglages plus hauts (toute la ligne répond), OUVRIR/ACHETER des coffres sur deux rangées, onglets du Profil, de l'accueil, code cadeau et fiches d'objet agrandis. Rien ne change sur ordinateur.
+- `tests/boutons_doigt.luau` mesure chaque bouton de chaque page (l'ancienne version échoue : 9 trop petits).
+
 ## Problèmes connus
 
 - Rien n'a été essayé dans le vrai Roblox Studio pendant cette session.

@@ -52,7 +52,7 @@ function Arsenal.creer(parent: Frame, message: (string, Color3?) -> (), aller: (
 	local conseil = UI.ombre(UI.texte({ Size = UDim2.new(1, -850, 0, 20), Position = UDim2.new(0, 330, 1, -238), Text = if UserInputService.TouchEnabled then "Fais glisser ton doigt pour tourner l'arme" else "Fais glisser la souris pour tourner · molette pour zoomer", Font = UI.TEXTE, TextSize = 16, TextXAlignment = Enum.TextXAlignment.Center }, cadre))
 	-- (la fiche est plus haute sur un petit téléphone)
 	local function placerConseil()
-		conseil.Position = UDim2.new(0, 330, 1, if workspace.CurrentCamera.ViewportSize.X / UI.facteur() < 1410 then -278 else -238)
+		conseil.Position = UDim2.new(0, 330, 1, if workspace.CurrentCamera.ViewportSize.X / UI.facteur() < 1410 then -294 else -238)
 	end
 	placerConseil()
 	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(placerConseil)

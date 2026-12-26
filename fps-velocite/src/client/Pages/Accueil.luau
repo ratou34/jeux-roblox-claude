@@ -770,7 +770,7 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 		end
 		titreDefis.Visible, titreCadeau.Visible = not petit, not petit
 		for i, l in blocsDefis do
-			l.Position = UDim2.fromOffset(24, 62 + (i - 1) * (if petit then 77 else 96))
+			l.Position = UDim2.fromOffset(24, if petit then 72 + (i - 1) * 75 else 62 + (i - 1) * 96)
 			l.Visible = not petit or vueDroite == 1
 		end
 		for _, c in cases do
@@ -779,7 +779,7 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 		boutonCadeau.objet.Visible = not petit or vueDroite == 2
 	end
 	for i, nom in { "DÉFIS", "CADEAU" } do
-		ongletsDroite[i] = UI.bouton(nom, UDim2.new(0.5, -18, 0, 44), UDim2.new((i - 1) * 0.5, if i == 1 then 12 else 6, 0, 12), droite, { plein = true, taille = 18, clic = function()
+		ongletsDroite[i] = UI.bouton(nom, UDim2.new(0.5, -18, 0, 54), UDim2.new((i - 1) * 0.5, if i == 1 then 12 else 6, 0, 12), droite, { plein = true, taille = 18, clic = function()
 			vueDroite = i
 			majDroite()
 		end })
@@ -815,7 +815,12 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 		local bas = if petit then 14 else 40
 		for id, v in vues do
 			v.Position = UDim2.new(0, 64, 1, -bas)
-			ongletsBas[id].objet.Position = UDim2.new(0, ongletsBas[id].objet.Position.X.Offset, 1, -bas - 252)
+			ongletsBas[id].objet.Position = UDim2.new(0, ongletsBas[id].objet.Position.X.Offset, 1, -bas - y(252, 262))
+			ongletsBas[id].objet.Size = UDim2.fromOffset(178, y(42, 52))
+		end
+		for _, c in choixArmes do -- (plus hauts au téléphone, pour un doigt)
+			c.fond.Position = UDim2.fromOffset(c.fond.Position.X.Offset, y(-48, -58))
+			c.fond.Size = UDim2.fromOffset(c.fond.Size.X.Offset, y(42, 52))
 		end
 		droite.Size = if petit then UDim2.fromOffset(392, 372) else UDim2.new(0, 392, 1, -144)
 		droite.Position = UDim2.new(1, if petit then -24 else -64, 0, if petit then 74 else 104)

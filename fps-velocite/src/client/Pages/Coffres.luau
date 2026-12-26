@@ -62,15 +62,10 @@ function Coffres.creer(parent: Frame, message: (string, Color3?) -> (), aller: (
 	local nom = UI.texte({ Size = UDim2.new(1, 0, 0, 50), Font = UI.TITRE, TextSize = 46, TextXAlignment = Enum.TextXAlignment.Center }, bas)
 	local description = UI.texte({ Size = UDim2.new(1, -44, 0, 48), Position = UDim2.fromOffset(22, 58), Font = UI.TEXTE, TextSize = 18, TextColor3 = UI.GRIS, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, TextXAlignment = Enum.TextXAlignment.Center }, bas)
 	local boutons = UI.boite({ Size = UDim2.fromOffset(700, 64), Position = UDim2.new(0.5, 0, 0, 112), AnchorPoint = milieu }, bas)
-	-- petit téléphone : les trois boutons se serrent pour tenir entre les coffres et les chances
 	local serre = UI.creer("UIScale", {}, boutons) :: UIScale
-	local function serrer()
-		serre.Scale = math.clamp((workspace.CurrentCamera.ViewportSize.X / UI.facteur() - 822 - 44) / 700, 0.6, 1)
-	end
-	serrer()
-	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(serrer)
 
 	-- la chance exacte de chaque objet
+	local hautPetit = if UI.telephone() then 54 else 36
 	local details = UI.panneau({ Size = UDim2.new(0, 780, 1, -64), Position = UDim2.new(1, 0, 0, 64), AnchorPoint = Vector2.new(1, 0), BackgroundTransparency = 0, Visible = false, ZIndex = 20 }, cadre)
 	local detailsTitre = UI.section("", UDim2.fromOffset(24, 20), details)
 	UI.texte({ Size = UDim2.new(1, -48, 0, 44), Position = UDim2.fromOffset(24, 54), Text = "Dans une même rareté, tous les objets ont la même chance. Les chances sont arrondies : le total affiché peut être légèrement différent de 100 %.", Font = UI.TEXTE, TextSize = 16, TextColor3 = UI.GRIS, TextWrapped = true }, details)
@@ -78,7 +73,7 @@ function Coffres.creer(parent: Frame, message: (string, Color3?) -> (), aller: (
 	local function fermerDetails()
 		details.Visible = false
 	end
-	UI.bouton("FERMER", UDim2.fromOffset(120, 36), UDim2.new(1, -144, 0, 14), details, { taille = 17, clic = fermerDetails })
+	UI.bouton("FERMER", UDim2.fromOffset(130, hautPetit), UDim2.new(1, -154, 0, if hautPetit > 40 then 6 else 14), details, { taille = 17, clic = fermerDetails })
 	local function ouvrirDetails()
 		local c = Economie.coffre(choisi)
 		if not c then
@@ -102,7 +97,7 @@ function Coffres.creer(parent: Frame, message: (string, Color3?) -> (), aller: (
 		detailsListe.CanvasPosition = Vector2.zero
 		details.Visible = true
 	end
-	UI.bouton("DÉTAILS", UDim2.fromOffset(120, 36), UDim2.new(1, -144, 0, 14), droite, { taille = 17, clic = ouvrirDetails })
+	UI.bouton("DÉTAILS", UDim2.fromOffset(130, hautPetit), UDim2.new(1, -154, 0, if hautPetit > 40 then 6 else 14), droite, { taille = 17, clic = ouvrirDetails })
 
 	-- la révélation
 	local revelation = UI.boite({ Size = UDim2.fromScale(1, 1), Visible = false }, cadre)
@@ -111,7 +106,8 @@ function Coffres.creer(parent: Frame, message: (string, Color3?) -> (), aller: (
 	local rRarete = UI.texte({ Size = UDim2.new(1, 0, 0, 24), Position = UDim2.new(0, 0, 1, -226), TextSize = 22, TextXAlignment = Enum.TextXAlignment.Center }, revelation)
 	local rNom = UI.texte({ Size = UDim2.new(1, 0, 0, 62), Position = UDim2.new(0, 0, 1, -204), Font = UI.TITRE, TextSize = 60, TextXAlignment = Enum.TextXAlignment.Center }, revelation)
 	local rDetail = UI.riche({ Size = UDim2.new(1, 0, 0, 22), Position = UDim2.new(0, 0, 1, -140), Font = UI.TEXTE, TextSize = 19, TextColor3 = UI.GRIS, TextXAlignment = Enum.TextXAlignment.Center }, revelation)
-	local rBoutons = UI.boite({ Size = UDim2.fromOffset(760, 54), Position = UDim2.new(0.5, 0, 1, -96), AnchorPoint = milieu }, revelation)
+	local hautBoutons = if UI.telephone() then 76 else 54 -- (assez haut pour un doigt)
+	local rBoutons = UI.boite({ Size = UDim2.fromOffset(760, hautBoutons), Position = UDim2.new(0.5, 0, 1, if UI.telephone() then -100 else -96), AnchorPoint = milieu }, revelation)
 	local passer = UI.creer("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", Visible = false }, cadre) :: TextButton
 	local passerTexte = UI.texte({ Size = UDim2.new(1, 0, 0, 20), Position = UDim2.new(0, 0, 1, -50), Text = "Clique pour accélérer", Font = UI.TEXTE, TextSize = 18, TextColor3 = UI.GRIS, TextXAlignment = Enum.TextXAlignment.Center }, passer)
 	passerTexte.TextTransparency = 0.2
@@ -120,6 +116,7 @@ function Coffres.creer(parent: Frame, message: (string, Color3?) -> (), aller: (
 	local gagne: Economie.Objet? = nil
 	local suite = false -- le coffre gagné à la fin d'un duel : après lui, le duel suivant
 	local ouvrir: () -> ()
+	local placer: () -> ()
 	local boutonOuvrir: UI.Bouton
 	local boutonUn: UI.Bouton
 	local boutonCinq: UI.Bouton
@@ -165,7 +162,7 @@ function Coffres.creer(parent: Frame, message: (string, Color3?) -> (), aller: (
 		boutonOuvrir:texte(if n > 0 then `OUVRIR  (×{n})` else "OUVRIR")
 		boutonOuvrir:actif(n > 0 and not enCours)
 		boutonCinq.objet.Visible = not c.robux
-		boutonUn.objet.Size = UDim2.fromOffset(if c.robux then 428 else 240, 60)
+		placer()
 		if c.robux then
 			boutonUn:actif(#lots > 0 and VentesRobux.coffreVisible(joueur, c))
 			ProfilLocal.ecrirePrix(c.id, function(prix)
@@ -190,6 +187,32 @@ function Coffres.creer(parent: Frame, message: (string, Color3?) -> (), aller: (
 		bEncore:couleur(if suite and ob and ProfilLocal.equipe(ProfilLocal.emplacement(ob)) == ob.cle then UI.ACCENT else UI.CLAIR)
 	end
 
+	-- ordinateur : trois boutons côte à côte. Téléphone : OUVRIR sur toute la largeur, les achats dessous, assez hauts pour un doigt.
+	placer = function()
+		local c = Economie.coffre(choisi)
+		local robux = c ~= nil and c.robux == true
+		local libre = workspace.CurrentCamera.ViewportSize.X / UI.facteur() - 822 - 44
+		local tel = UI.telephone()
+		serre.Scale = if tel then 1 else math.clamp(libre / 700, 0.6, 1)
+		bas.Size = UDim2.new(1, -410 - 412, 0, if tel then 272 else 190)
+		if tel then
+			local large = math.min(700, libre)
+			local moitie = (large - 10) / 2
+			boutons.Size = UDim2.fromOffset(large, 160)
+			boutons.Position = UDim2.new(0.5, 0, 0, 104)
+			boutonOuvrir.objet.Size = UDim2.fromOffset(large, 76)
+			boutonUn.objet.Size, boutonUn.objet.Position = UDim2.fromOffset(if robux then large else moitie, 76), UDim2.fromOffset(0, 86)
+			boutonCinq.objet.Size, boutonCinq.objet.Position = UDim2.fromOffset(moitie, 76), UDim2.fromOffset(moitie + 10, 86)
+		else
+			boutons.Size = UDim2.fromOffset(700, 64)
+			boutons.Position = UDim2.new(0.5, 0, 0, 112)
+			boutonOuvrir.objet.Size = UDim2.fromOffset(260, 60)
+			boutonUn.objet.Size, boutonUn.objet.Position = UDim2.fromOffset(if robux then 428 else 240, 60), UDim2.fromOffset(272, 0)
+			boutonCinq.objet.Size, boutonCinq.objet.Position = UDim2.fromOffset(176, 60), UDim2.fromOffset(524, 0)
+		end
+	end
+	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(placer)
+
 	local function choisir(id: string)
 		choisi = id
 		Vitrine.coffre(id)
@@ -202,6 +225,7 @@ function Coffres.creer(parent: Frame, message: (string, Color3?) -> (), aller: (
 		panneaux.Visible = true
 		pleinEcran(false)
 		Vitrine.decalage = 0
+		Vitrine.hauteur = if UI.telephone() then 0.05 else 0 -- (le panneau du bas y est plus haut)
 	end
 
 	local function acheter(combien: number)
@@ -242,6 +266,7 @@ function Coffres.creer(parent: Frame, message: (string, Color3?) -> (), aller: (
 		revelation.Visible = false
 		passer.Visible = true
 		pleinEcran(true)
+		Vitrine.hauteur = 0
 		Vitrine.ouvrirCoffre(choisi, ob, function()
 			enCours = false
 			passer.Visible = false
@@ -274,7 +299,7 @@ function Coffres.creer(parent: Frame, message: (string, Color3?) -> (), aller: (
 		acheter(5)
 	end })
 
-	bEquiper = UI.bouton("ÉQUIPER", UDim2.fromOffset(220, 54), UDim2.fromOffset(0, 0), rBoutons, { plein = true, taille = 22, clic = function()
+	bEquiper = UI.bouton("ÉQUIPER", UDim2.fromOffset(220, hautBoutons), UDim2.fromOffset(0, 0), rBoutons, { plein = true, taille = 22, clic = function()
 		local ob = gagne
 		if ob then
 			local r = ProfilLocal.demander("equiper", ProfilLocal.emplacement(ob), ob.cle)
@@ -286,7 +311,7 @@ function Coffres.creer(parent: Frame, message: (string, Color3?) -> (), aller: (
 			end
 		end
 	end })
-	bEncore = UI.bouton("", UDim2.fromOffset(320, 54), UDim2.fromOffset(232, 0), rBoutons, { plein = true, couleur = UI.CLAIR, clic = function()
+	bEncore = UI.bouton("", UDim2.fromOffset(320, hautBoutons), UDim2.fromOffset(232, 0), rBoutons, { plein = true, couleur = UI.CLAIR, clic = function()
 		if suite then
 			suite = false
 			fermerRevelation()
@@ -297,7 +322,7 @@ function Coffres.creer(parent: Frame, message: (string, Color3?) -> (), aller: (
 		revelation.Visible = false
 		ouvrir()
 	end })
-	UI.bouton("RETOUR", UDim2.fromOffset(196, 54), UDim2.fromOffset(564, 0), rBoutons, { clic = function()
+	UI.bouton("RETOUR", UDim2.fromOffset(196, hautBoutons), UDim2.fromOffset(564, 0), rBoutons, { clic = function()
 		suite = false
 		fermerRevelation()
 		choisir(choisi)
@@ -322,7 +347,7 @@ function Coffres.creer(parent: Frame, message: (string, Color3?) -> (), aller: (
 			end
 		end)
 	end
-	UI.bouton("RETOUR À LA BOUTIQUE", UDim2.fromOffset(330, 44), UDim2.fromOffset(0, 0), gauche, { taille = 18, ordre = 9, clic = function()
+	UI.bouton("RETOUR À LA BOUTIQUE", UDim2.fromOffset(330, if UI.telephone() then 64 else 44), UDim2.fromOffset(0, 0), gauche, { taille = 18, ordre = 9, clic = function()
 		aller("Boutique")
 	end })
 
@@ -331,7 +356,7 @@ function Coffres.creer(parent: Frame, message: (string, Color3?) -> (), aller: (
 		for _, l in lignes do
 			n += if l.fond.Visible then 1 else 0
 		end
-		gauche.CanvasSize = UDim2.fromOffset(0, n * 156 + 50)
+		gauche.CanvasSize = UDim2.fromOffset(0, n * 156 + 70)
 	end
 
 	return {

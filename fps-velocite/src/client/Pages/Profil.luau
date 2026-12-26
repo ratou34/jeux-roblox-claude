@@ -51,9 +51,10 @@ function Profil.creer(parent: Frame, aller: (string, any?) -> ())
 			onglets[nom]:couleur(if nom == id then UI.ACCENT else UI.CLAIR)
 		end
 	end
+	local hautOnglet = if UI.telephone() then 60 else 34 -- (assez haut pour un doigt)
 	for i, v in { { "Duels", "DERNIERS DUELS" }, { "Stats", "STATISTIQUES" }, { "Titres", "TITRES" } } do
-		vues[v[1]] = UI.boite({ Name = v[1], Size = UDim2.new(1, 0, 1, -42), Position = UDim2.fromOffset(0, 42), Visible = false }, stats)
-		onglets[v[1]] = UI.bouton(v[2], UDim2.fromOffset(190, 34), UDim2.fromOffset((i - 1) * 198, -6), stats, { taille = 17, plein = true, couleur = UI.CLAIR, clic = function()
+		vues[v[1]] = UI.boite({ Name = v[1], Size = UDim2.new(1, 0, 1, -8 - hautOnglet), Position = UDim2.fromOffset(0, 8 + hautOnglet), Visible = false }, stats)
+		onglets[v[1]] = UI.bouton(v[2], UDim2.fromOffset(190, hautOnglet), UDim2.fromOffset((i - 1) * 198, -6), stats, { taille = 17, plein = true, couleur = UI.CLAIR, clic = function()
 			montrer(v[1])
 		end })
 	end
