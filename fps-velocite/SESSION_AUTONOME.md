@@ -569,6 +569,9 @@ le 3e duel ; 4. ensuite, le plus utile trouvé en route.
 - Nouveau test `live_plein.luau` : le créateur en mode live sur un serveur plein, 9 fans qui le défient, annulent, regardent, quittent en plein duel et sont remplacés. 36 minutes simulées, 68 départs : aucun joueur coincé, aucune erreur, personne emmené ailleurs, le live reste allumé.
 - 15 duels à la suite (`longue_session`) : rien ne s'accumule.
 
+### 26 décembre — l'action finale, plus cinéma
+- À la fin d'un duel, la dernière élimination revue au ralenti : décor flou derrière les deux joueurs, image qui se resserre doucement (champ 62 → 50), petite impulsion d'image au moment du coup. Rien au téléphone ni en qualité basse. **À voir dans le vrai Roblox** : la force du flou.
+
 ## Problèmes connus
 
 - Rien n'a été essayé dans le vrai Roblox Studio pendant cette session.

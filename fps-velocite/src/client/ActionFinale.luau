@@ -17,6 +17,7 @@ local Sons = require(ReplicatedStorage.Shared.Sons)
 local Eliminations = require(script.Parent.Eliminations)
 local Entrees = require(script.Parent.Entrees)
 local Etat = require(script.Parent.Etat)
+local Reglages = require(script.Parent.Reglages)
 local UI = require(script.Parent.UI)
 
 local ActionFinale = {}
@@ -30,6 +31,7 @@ local AVANT = 1.7 -- on commence à ce moment avant l'élimination
 local RALENTI = 0.45 -- au ralenti à partir de là
 local APRES = 0.35 -- et jusqu'à ce moment après
 local LENTEUR = 0.33
+local CHAMP, CHAMP_RALENTI = 62, 50 -- l'image se resserre doucement pendant le ralenti
 
 type Image = { t: number, poses: { [BasePart]: CFrame } }
 type Acteur = { perso: Model, parts: { BasePart }, releverA: number }
@@ -277,6 +279,21 @@ function ActionFinale.jouer()
 		support.Parent = scene
 		lumieres[qui[1]] = support
 	end
+	-- l'image de cinéma : le décor flou derrière les joueurs, des couleurs plus denses (rien sur un appareil léger)
+	local flou: DepthOfFieldEffect? = nil
+	local couleurs: ColorCorrectionEffect? = nil
+	if not Reglages.telephone() and Reglages.niveau() < 2 then
+		local f = Instance.new("DepthOfFieldEffect")
+		f.Name = "ActionFlou"
+		f.NearIntensity, f.FarIntensity, f.InFocusRadius = 0, 0.55, 14
+		f.Parent = camera
+		local c = Instance.new("ColorCorrectionEffect")
+		c.Name = "ActionCouleurs"
+		c.Contrast, c.Saturation = 0.05, 0.05
+		c.Parent = camera
+		flou, couleurs = f, c
+	end
+	local champ = CHAMP
 	local copies: { [BasePart]: BasePart } = {}
 	local vrais: { Model } = {}
 	for perso in acteurs do
@@ -368,6 +385,10 @@ function ActionFinale.jouer()
 			Eliminations.jouer(e.effet, e.skin, corpsVictime, pv)
 			corpsVictime:ClearAllChildren()
 			Sons.jouer("elimination", { groupe = "Interface", vitesse = 0.7 })
+			if couleurs then -- l'image encaisse le coup
+				couleurs.Contrast, couleurs.Brightness = 0.32, 0.06
+				UI.anim(couleurs, 0.55, { Contrast = 0.05, Brightness = 0 })
+			end
 			-- le trait du tir
 			local trait = Instance.new("Part")
 			local vers = pv - pt
@@ -412,8 +433,14 @@ function ActionFinale.jouer()
 			oeil, visee = avantOeil:Lerp(voulu, k), visee:Lerp(cible, k)
 		end
 		camera.CameraType = Enum.CameraType.Scriptable
-		camera.FieldOfView = 62
+		champ += ((if temps > e.t - RALENTI then CHAMP_RALENTI else CHAMP) - champ) * (1 - math.exp(-3 * dt))
+		camera.FieldOfView = champ
 		camera.CFrame = CFrame.lookAt(oeil :: Vector3, visee)
+		if flou then -- net du premier au dernier des deux, flou derrière
+			local d1, d2 = (pt - camera.CFrame.Position).Magnitude, (pv - camera.CFrame.Position).Magnitude
+			flou.FocusDistance = (d1 + d2) / 2
+			flou.InFocusRadius = math.max(14, math.abs(d1 - d2) / 2 + 8)
+		end
 	end
 
 	Sons.jouer("serie", { groupe = "Interface", volume = 0.7, vitesse = 0.7 })
@@ -426,6 +453,12 @@ function ActionFinale.jouer()
 		warn(`[Hookshot] Action finale interrompue : {err}`)
 	end
 	scene:Destroy()
+	if flou then
+		flou:Destroy()
+	end
+	if couleurs then
+		couleurs:Destroy()
+	end
 	gui.Enabled = false
 	camera.CameraType = Enum.CameraType.Custom
 	for _, perso in vrais do

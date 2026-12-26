@@ -94,6 +94,7 @@ verifier(vu("MORT SUBITE"), "c'est affiché")
 for _ = 1, 200 do F.avancer(0.1) if etat() ~= "EnCours" then break end if tete.Humanoid.Health > 0 then tete.Humanoid.Health = math.min(tete.Humanoid.Health, 20) end end
 verifier(etat() ~= "EnCours", `la mort subite finit la manche ({config():GetAttribute("Score1")} – {config():GetAttribute("Score2")})`)
 F.touche("Tab") F.avancer(0.2) photo("tableau") F.touche("Tab", true)
+local Reg = F.requerirClient(F.client.Reglages) if not process.env.TACTILE then Reg.changer(Reg.cleQualite, "Haute") end -- (l'action finale en pleine qualité)
 local gardes = 0
 local function jouerUnPeu() for _ = 1, 6 do F.avancer(0.2) if J.Character and etat() == "EnCours" then J.Character.Humanoid.Health = 100 end end end
 while etat() ~= "Fin" and gardes < 10 do gardes += 1 if attendre("EnCours", 10) then jouerUnPeu() tuer(lui, J) F.avancer(0.3) end end
@@ -106,7 +107,10 @@ do
 	verifier(n >= 12 and loin == 0, `l'armure du bot est là aussi ({n} plaques, {loin} mal placées)`)
 end
 verifier(#ws.ActionFinale.Tueur:GetChildren() > 5 and #ws.ActionFinale.Victime:GetChildren() > 5, `les deux corps sont là ({#ws.ActionFinale.Tueur:GetChildren()} et {#ws.ActionFinale.Victime:GetChildren()} morceaux)`) photo("action_finale")
-F.avancer(1) photo("action_finale_2") F.avancer(0.9) photo("action_finale_3") F.avancer(1.6) photo("resultat_debut") verifier(not Etat.ralenti and ws:FindFirstChild("ActionFinale") == nil, "elle se termine") F.avancer(1.2) photo("resultat")
+local function cinema() return ws.CurrentCamera:FindFirstChild("ActionFlou") ~= nil and ws.CurrentCamera:FindFirstChild("ActionCouleurs") ~= nil end
+local leger = Reg.niveau() >= 2 or process.env.TACTILE ~= nil
+verifier(cinema() == not leger, if leger then "appareil léger : pas de flou" else "le décor est flou derrière eux")
+F.avancer(1) photo("action_finale_2") F.avancer(0.9) photo("action_finale_3") F.avancer(1.6) photo("resultat_debut") verifier(not Etat.ralenti and ws:FindFirstChild("ActionFinale") == nil and not cinema(), "elle se termine") Reg.changer(Reg.cleQualite, "Auto") F.avancer(1.2) photo("resultat")
 local s = Profil.donnees(J).stats
 verifier(vu("VICTOIRE") and vu("REJOUER") and vu("Bronze") or vu("BRONZE"), "l'écran de fin s'affiche")
 do -- le vainqueur en 3D, sur ordinateur seulement
