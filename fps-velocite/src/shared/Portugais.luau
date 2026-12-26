@@ -1207,4 +1207,8 @@ return {
 	["Le live est terminé."] = "A live acabou.",
 	["Le mode live ne marche que dans le vrai jeu, sur un serveur public."] = "O modo live só funciona no jogo real, em um servidor público.",
 	["Impossible d'aller sur son serveur pour l'instant. Réessaie dans un instant."] = "Não dá para ir ao servidor dele agora. Tente de novo em instantes.",
+
+	-- Admirer son arme
+	["Admirer ton arme"] = "Admirar sua arma",
+	["Chargeur plein : admirer ton arme"] = "Pente cheio: admirar sua arma",
 } :: { [string]: string }

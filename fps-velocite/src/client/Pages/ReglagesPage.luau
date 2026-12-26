@@ -287,6 +287,7 @@ function ReglagesPage.creer(parent: Frame)
 			{ E("tirer"), "Tirer" },
 			{ E("viser"), "Viser" },
 			{ E("recharger"), "Recharger" },
+			{ if Entrees.genre() == "Clavier" then T(K.V) else E("recharger"), if Entrees.genre() == "Clavier" then "Admirer ton arme" else "Chargeur plein : admirer ton arme" },
 			{ if Entrees.genre() == "Clavier" then `{E("armes")}, molette` else E("armes"), "Armes" },
 			{ E("signaler"), "Montrer un ennemi (2V2)" },
 			{ E("scores"), "Tableau des scores" },

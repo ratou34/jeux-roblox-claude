@@ -2,7 +2,8 @@
 -- 🔫 LES ARMES (côté joueur)
 --   Clic gauche  tirer          Clic droit  viser / lunette
 --   1 2 3 4      changer d'arme Molette     arme suivante / précédente
---   R            recharger
+--   R            recharger (chargeur plein : admirer son arme)
+--   V            admirer son arme
 --
 -- L'arme et les bras visibles à l'écran sont les modèles Blender (vue à la première personne).
 
@@ -316,6 +317,16 @@ end
 -- Rechargement et changement d'arme
 --------------------------------------------------------------------------------
 
+-- Admirer son arme et son skin. Tirer, viser, recharger ou changer d'arme l'arrête aussitôt.
+local inspecteA: number? = nil
+local inspection = 0 -- 0 à 1 : elle quitte sa place en douceur
+local function inspecter()
+	if not inspecteA and vue and vivant() and not Etat.enRecharge and not Etat.vise then
+		inspecteA = os.clock()
+		Sons.jouer("recharge_verrou", { volume = 0.35, vitesse = 1.25 })
+	end
+end
+
 local function recharger()
 	local a = arme()
 	if Etat.enRecharge or Etat.munitions[a.nom] >= a.chargeur or not vivant() then
@@ -346,6 +357,7 @@ local function changerArme(nom: string, force: boolean?)
 		return
 	end
 	armeActuelle = nom
+	inspecteA, inspection = nil, 0
 	Etat.arme = nom
 	Etat.enRecharge = false
 	tirAnime = -10
@@ -641,6 +653,7 @@ end
 -- Animation de l'arme à l'écran
 --------------------------------------------------------------------------------
 
+local poseInspection = CFrame.identity
 local function animer(dt: number)
 	local v = vue
 	if not v then
@@ -680,9 +693,16 @@ local function animer(dt: number)
 	local sensibilite = Reglages.valeurs.sensibilite
 	UserInputService.MouseDeltaSensitivity = sensibilite * (if veutViser then math.tan(math.rad(a.zoomFov / 2)) / math.tan(math.rad(Reglages.valeurs.fov / 2)) * Reglages.valeurs.sensibiliteVisee else 1) * Etat.freinVisee
 
-	-- en sprint, l'arme se baisse (elle revient instantanément dès qu'on tire ou qu'on vise)
+	-- il admire son arme
 	local t = os.clock()
-	local sprinte = Etat.enSprint and not veutViser and not tirEnfonce and t - Etat.dernierTir > 0.35 and not Etat.enRecharge
+	local admire = inspecteA
+	if admire and (t - admire > Animations.INSPECTION or tirEnfonce or veutViser or Etat.enRecharge or Etat.dernierTir > admire) then
+		inspecteA, admire = nil, nil
+	end
+	inspection += ((if admire then 1 else 0) - inspection) * (1 - math.exp(-20 * dt))
+
+	-- en sprint, l'arme se baisse (elle revient instantanément dès qu'on tire ou qu'on vise)
+	local sprinte = Etat.enSprint and not admire and not veutViser and not tirEnfonce and t - Etat.dernierTir > 0.35 and not Etat.enRecharge
 	progressionSprint += ((if sprinte then 1 else 0) - progressionSprint) * (1 - math.exp(-(if sprinte then 8 else 22) * dt))
 
 	-- balancement selon les mouvements de la souris
@@ -781,6 +801,12 @@ local function animer(dt: number)
 		end
 	end
 
+	if inspection > 0.01 then
+		if admire then
+			poseInspection = Animations.inspection((t - admire) / Animations.INSPECTION)
+		end
+		cf *= CFrame.identity:Lerp(poseInspection, inspection)
+	end
 	cf *= pose.arme
 	local cfArme = cf * figure
 	v.arme:PivotTo(cfArme)
@@ -809,7 +835,7 @@ local function animer(dt: number)
 
 	-- l'aura suit l'arme ; elle s'efface en visant pour laisser voir la cible
 	if v.aura then
-		v.aura:maj(cfArme, if cacher then 0 else 0.55 * math.clamp(1 - progressionVisee * 1.3, 0, 1) * (1 - apparition))
+		v.aura:maj(cfArme, if cacher then 0 else (0.55 + 0.45 * inspection) * math.clamp(1 - progressionVisee * 1.3, 0, 1) * (1 - apparition))
 	end
 
 	-- On cache notre propre arme « troisième personne » (vue seulement par les autres).
@@ -846,6 +872,16 @@ local TOUCHES_ARMES = {
 	[Enum.KeyCode.Four] = 4,
 }
 
+-- RECHARGER avec un chargeur plein : rien à remplir, on admire son arme
+local function rechargerOuAdmirer()
+	local a = arme()
+	if Etat.munitions[a.nom] >= a.chargeur then
+		inspecter()
+	else
+		recharger()
+	end
+end
+
 -- les boutons tactiles (Tactile.client.luau)
 Etat.commandes.HookshotTir = function(debut: boolean)
 	tirEnfonce = debut and not Etat.menuOuvert
@@ -859,7 +895,12 @@ Etat.commandes.HookshotVisee = function(debut: boolean)
 end
 Etat.commandes.HookshotRecharge = function(debut: boolean)
 	if debut and not Etat.menuOuvert then
-		recharger()
+		rechargerOuAdmirer()
+	end
+end
+Etat.commandes.HookshotInspecte = function(debut: boolean)
+	if debut and not Etat.menuOuvert then
+		inspecter()
 	end
 end
 for i, nom in Armes.ORDRE do
@@ -897,7 +938,11 @@ local function action(nom: string, etatEntree: Enum.UserInputState, entree: Inpu
 		Etat.vise = debut or (not fin and Etat.vise)
 	elseif nom == "HookshotRecharge" then
 		if debut then
-			recharger()
+			rechargerOuAdmirer()
+		end
+	elseif nom == "HookshotInspecte" then
+		if debut then
+			inspecter()
 		end
 	elseif nom == "HookshotArme" then
 		if debut then
@@ -917,6 +962,7 @@ end
 ContextActionService:BindAction("HookshotTir", action, false, Enum.UserInputType.MouseButton1, Enum.KeyCode.ButtonR2)
 ContextActionService:BindAction("HookshotVisee", action, false, Enum.UserInputType.MouseButton2, Enum.KeyCode.ButtonL2)
 ContextActionService:BindAction("HookshotRecharge", action, false, Enum.KeyCode.R, Enum.KeyCode.DPadLeft)
+ContextActionService:BindAction("HookshotInspecte", action, false, Enum.KeyCode.V, Enum.KeyCode.DPadRight)
 ContextActionService:BindAction(
 	"HookshotArme",
 	action,

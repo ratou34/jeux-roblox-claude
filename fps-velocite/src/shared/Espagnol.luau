@@ -1207,4 +1207,8 @@ return {
 	["Le live est terminé."] = "El directo terminó.",
 	["Le mode live ne marche que dans le vrai jeu, sur un serveur public."] = "El modo directo solo funciona en el juego real, en un servidor público.",
 	["Impossible d'aller sur son serveur pour l'instant. Réessaie dans un instant."] = "No se puede ir a su servidor ahora. Inténtalo en un momento.",
+
+	-- Admirer son arme
+	["Admirer ton arme"] = "Admirar tu arma",
+	["Chargeur plein : admirer ton arme"] = "Cargador lleno: admirar tu arma",
 } :: { [string]: string }

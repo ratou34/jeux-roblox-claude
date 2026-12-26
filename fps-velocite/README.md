@@ -38,6 +38,7 @@ L'aide à l'écran (touche H) affiche toujours les bonnes lettres pour ton clavi
 | E                      | **grappin** (E pour lâcher, Espace pour lâcher avec un bond)            |
 | Clic gauche / droit    | tirer / viser (lunette pour l'Aiguille)                                 |
 | 1 2 3 4, molette       | changer d'arme                                                          |
+| V                      | **admirer ton arme** et son skin (ou R avec un chargeur plein)          |
 | R                      | recharger                                                               |
 | H                      | afficher / cacher l'aide                                                |
 | Tab                    | tableau des scores                                                      |

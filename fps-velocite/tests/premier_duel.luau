@@ -39,8 +39,14 @@ do -- 1. il ne touche à rien
 	attendre("EnCours", 15)
 	local tenu = attendre("FinManche", 90)
 	verifier(tenu > 20, string.format("immobile, il tient %.0f s (avant : souvent 7 à 23 s)", tenu))
+	-- (parfois la mort subite arrive d'abord et le bot, qui a moins de vie, tombe le premier : on perd alors la suivante)
+	if (config:GetAttribute("Score2") or 0) == 0 then
+		attendre("EnCours", 10) F.joueur.Character.Humanoid.Health = 0 F.avancer(0.2) attendre("FinManche", 10)
+	end
+	verifier(config:GetAttribute("Score2") == 1, "il a perdu une manche")
 	attendre("EnCours", 10)
-	for _, b in F.requerirServeur(RS.Shared.Combattants).bots() do if b:GetAttribute("Duel") == config.Name then verifier(b:GetAttribute("Force") < force, string.format("il perd : le bot tape moins fort (%.2f)", b:GetAttribute("Force"))) end end
+	for _, b in F.requerirServeur(RS.Shared.Combattants).bots() do if b:GetAttribute("Duel") == config.Name then local mene = config:GetAttribute("Score2") > config:GetAttribute("Score1") -- (à 1 partout, le bot garde sa force)
+		verifier(if mene then b:GetAttribute("Force") < force else b:GetAttribute("Force") == force, string.format("%s (%.2f)", if mene then "il perd : le bot tape moins fort" else "1 partout : le bot ne change pas", b:GetAttribute("Force"))) end end
 	erreurs(F)
 end
 do -- 2. il clique JOUER : aucune attente

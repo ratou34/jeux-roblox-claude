@@ -476,4 +476,8 @@ return {
 	["Le live est terminé."] = "The live is over.",
 	["Le mode live ne marche que dans le vrai jeu, sur un serveur public."] = "Live mode only works in the real game, on a public server.",
 	["Impossible d'aller sur son serveur pour l'instant. Réessaie dans un instant."] = "Can't go to their server right now. Try again in a moment.",
+
+	-- Admirer son arme
+	["Admirer ton arme"] = "Inspect your weapon",
+	["Chargeur plein : admirer ton arme"] = "Full magazine: inspect your weapon",
 } :: { [string]: string }

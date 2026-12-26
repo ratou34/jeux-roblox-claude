@@ -338,4 +338,18 @@ function Animations.figure(skin: string, p: number, hauteurCanon: number): CFram
 	return ZERO
 end
 
+-- Admirer son arme : un côté, puis l'autre (p de 0 à 1). Les mains restent dessus.
+Animations.INSPECTION = 3.4 -- secondes
+local ADMIRE: { Cle } = {
+	cle(0, ZERO),
+	cle(0.13, pos(-0.5, 0.5, -0.2, 0.12, 0.95, 0.3)),
+	cle(0.42, pos(-0.45, 0.56, -0.25, 0.04, 1.2, 0.08)),
+	cle(0.57, pos(-1.55, 0.5, -0.35, 0.1, -0.9, -0.3)),
+	cle(0.86, pos(-1.5, 0.56, -0.35, 0.02, -1.15, -0.08)),
+	cle(1, ZERO),
+}
+function Animations.inspection(p: number): CFrame
+	return piste(ADMIRE, p)
+end
+
 return Animations
