@@ -497,6 +497,10 @@ le 3e duel ; 4. ensuite, le plus utile trouvé en route.
 - **Fait : chargement plus léger** : les sons du démarrage passent de 11 à 8,5 Mo (la traction du grappin, 2,4 Mo, se charge après les autres).
 - **Fait : écran de victoire animé** : la caméra arrive de près puis tourne tout doucement autour du vainqueur ; le cadre laisse
   la place aux cheveux et aux chapeaux.
+- **Fait : une ville derrière le personnage à l'accueil** (`client/VilleAccueil.luau`) : avenue néon en miniature, floue, avec des voitures qui
+  volent ; lumières douces et ombrage à gauche pour garder les textes lisibles. Le studio neutre reste à l'arsenal, à la boutique, sur téléphone et en
+  qualité Basse. `client/Modeles3D.luau` copie les modèles des grandes cartes (aussi pour `Passants.luau`).
+  **À voir dans le vrai Roblox** : la force du flou et la couleur du ciel.
 
 ## Problèmes connus
 

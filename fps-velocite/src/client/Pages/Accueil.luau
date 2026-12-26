@@ -82,7 +82,7 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 	local cadre = UI.boite({ Size = UDim2.fromScale(1, 1), Visible = false }, parent)
 
 	local voile = UI.cadre({ Size = UDim2.fromScale(0.45, 1), BackgroundColor3 = UI.FOND, ZIndex = 0 }, cadre)
-	UI.fondu(voile, 0.1, 1)
+	UI.creer("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.08), NumberSequenceKeypoint.new(0.66, 0.3), NumberSequenceKeypoint.new(1, 1) }) }, voile) -- (les textes de gauche restent lisibles devant la ville)
 
 	local grandTitre = UI.texte({ Size = UDim2.fromOffset(600, 104), Position = UDim2.fromOffset(60, 84), Text = "HOOKSHOT", Font = UI.TITRE, TextSize = 110 }, cadre)
 
@@ -242,7 +242,7 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 		passAction.TextColor3 = if attente > 0 then UI.JAUNE else UI.GRIS
 		passTrait.Transparency = if attente > 0 then 0.3 else 1
 		local t, maintenant = HeureDoree.texte()
-		heure.Text, heure.TextColor3 = t, if maintenant then UI.JAUNE else UI.GRIS
+		heure.Text, heure.TextColor3 = t, if maintenant then UI.JAUNE else UI.BLANC
 		-- (la forge n'est pas toujours là : le pass prend sa place)
 		local petit = UI.telephone()
 		local x, y, l = if petit then 514 else 570, if petit then 74 else 84, if petit then 414 else 500

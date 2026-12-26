@@ -43,6 +43,26 @@ if F.avatar then
 else
 	verifier(WS.Vitrine:FindFirstChild("Avatar") == nil and arme() ~= nil, "pas d'avatar : l'arme seule, comme avant")
 end
+-- la ville derrière lui : à l'accueil seulement, sur ordinateur, si ses modèles sont là
+if F.avatar then
+	F.dire(F.joueur, F.service("ReplicatedStorage").Remotes.Duel, "quitter") F.avancer(4)
+	local R = F.requerirClient(F.client.Reglages)
+	if not process.env.TACTILE then R.changer(R.cleQualite, "Haute") end
+	F.onglet("Arsenal") F.avancer(1.5) F.onglet("Accueil") F.avancer(2.5)
+	local function ville() return WS:FindFirstChild("Vitrine") and WS.Vitrine:FindFirstChild("Ville") end
+	local la = ville() ~= nil
+	verifier(la == (F.pieces ~= nil and not process.env.TACTILE), `à l'accueil, la ville est derrière lui ({if la then #ville():GetChildren() .. " pièces" else "non"})`)
+	if la then
+		local avant = {}
+		for _, p in ville():GetChildren() do avant[p] = p.Position end
+		F.avancer(0.5)
+		local bouge, solides = 0, 0
+		for p, o in avant do if (p.Position - o).Magnitude > 0.05 then bouge += 1 end if p.CanCollide or p.CanQuery then solides += 1 end end
+		verifier(bouge >= 12 and solides == 0, `ses voitures volent ({bouge} pièces), rien n'est solide`)
+		F.onglet("Arsenal") F.avancer(0.5)
+		verifier(ville() == nil, "à l'arsenal : le studio neutre")
+	end
+end
 ecrire()
 for i, e in F.erreurs do if type(i) == "number" then print("💥", e) rate += 1 end end
 print(if rate == 0 then "OK" else `{rate} problèmes`)

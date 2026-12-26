@@ -19,6 +19,7 @@ local EffetsVisuels = require(script.Parent.EffetsVisuels)
 local Eliminations = require(script.Parent.Eliminations)
 local Reglages = require(script.Parent.Reglages)
 local Tenue = require(script.Parent.Tenue)
+local VilleAccueil = require(script.Parent.VilleAccueil)
 
 local Vitrine = {}
 
@@ -39,6 +40,7 @@ local scene: Model? = nil
 local neons: { BasePart } = {}
 local lampes: { Light } = {}
 local poussiere: ParticleEmitter? = nil
+local mur: { BasePart } = {} -- le fond du studio
 local couleurVoulue, couleurActuelle = rgb(0, 200, 255), rgb(0, 200, 255)
 
 local function part(parent: Instance, forme: Enum.PartType, taille: Vector3, cf: CFrame, couleur: Color3, materiau: Enum.Material, transparence: number?): Part
@@ -89,7 +91,7 @@ local function construire()
 	table.insert(neons, part(m, Cy, Vector3.new(0.06, 12.1, 12.1), (C + Vector3.new(0, 0.24, 0)) * COUCHE, couleurActuelle, M.Neon))
 	-- le fond de studio : un grand mur courbe et mat, éclairé par derrière l'objet
 	for k = -8, 8 do
-		part(m, B, Vector3.new(6.2, 40, 0.8), C * CFrame.Angles(0, math.rad(k * 12.5), 0) * CFrame.new(0, 16, -27), rgb(62, 65, 72), M.SmoothPlastic)
+		table.insert(mur, part(m, B, Vector3.new(6.2, 40, 0.8), C * CFrame.Angles(0, math.rad(k * 12.5), 0) * CFrame.new(0, 16, -27), rgb(62, 65, 72), M.SmoothPlastic))
 	end
 	-- lumières : une principale, deux de contour et un projecteur au-dessus
 	local function lampe(position: Vector3, couleur: Color3, force: number, portee: number, teintee: boolean)
@@ -156,7 +158,43 @@ local lacet, tangage = 0, 0 -- rotation donnée à la souris
 local elanLacet = 0
 local zoom = 1
 
-local function remplacer(nouvelle: Exposition?, dist: number, cible: Vector3)
+-- L'accueil a une ville derrière lui, à la place du mur du studio (pas sur téléphone ni en qualité Basse)
+local ville: VilleAccueil.Ville? = nil
+local villeVisible = false
+local villeVoulue = false
+local prochainEssai = 0 -- (ses modèles arrivent parfois après le menu)
+local flou: DepthOfFieldEffect? = nil
+local function montrerVille(oui: boolean)
+	villeVoulue = oui
+	oui = oui and scene ~= nil and Reglages.niveau() <= 1 and not Reglages.telephone()
+	if oui and not ville then
+		ville = VilleAccueil.creer(ORIGINE)
+	end
+	local v = ville
+	oui = oui and v ~= nil
+	if oui == villeVisible then
+		return
+	end
+	villeVisible = oui
+	if v then
+		v.dossier.Parent = if oui then scene else nil
+	end
+	for _, p in mur do
+		p.Transparency = if oui then 1 else 0
+	end
+	if not flou then -- (l'arrière-plan flou, comme sur une photo : le personnage ressort)
+		local f = Instance.new("DepthOfFieldEffect")
+		f.Name = "FlouVitrine"
+		f.FocusDistance, f.InFocusRadius = 12.5, 7
+		f.NearIntensity, f.FarIntensity = 0, 0.45
+		f.Parent = camera
+		flou = f
+	end
+	(flou :: DepthOfFieldEffect).Enabled = oui
+end
+
+local function remplacer(nouvelle: Exposition?, dist: number, cible: Vector3, accueil: boolean?)
+	montrerVille(accueil == true)
 	if expo then
 		expo.detruire()
 	end
@@ -170,7 +208,7 @@ function Vitrine.vider()
 end
 
 -- Une arme et son aura
-function Vitrine.arme(nomArme: string, skin: string, arrivee: number?)
+function Vitrine.arme(nomArme: string, skin: string, arrivee: number?, accueil: boolean?)
 	construire()
 	local modele = Assembleur.construire(nomArme, { ancre = true, collisions = false, skin = skin })
 	modele.Parent = scene
@@ -226,7 +264,7 @@ function Vitrine.arme(nomArme: string, skin: string, arrivee: number?)
 			EffetsSkins.balle(skin, nomArme, depart, fin)
 			EffetsSkins.impact(skin, nomArme, fin, -racine.CFrame.LookVector)
 		end,
-	}, if nomArme == "Comete" or nomArme == "Aiguille" then 8 else 7, HAUT_ARME)
+	}, if nomArme == "Comete" or nomArme == "Aiguille" then 8 else 7, HAUT_ARME, accueil)
 end
 
 --------------------------------------------------------------------------------
@@ -281,7 +319,7 @@ end
 function Vitrine.combattant(nomArme: string, skin: string, arrivee: number?)
 	local m = avatar
 	if not m then
-		Vitrine.arme(nomArme, skin, arrivee)
+		Vitrine.arme(nomArme, skin, arrivee, true)
 		local numero = numeroExpo
 		quandAvatar = function() -- le voilà : il prend l'arme, si on la regarde encore
 			if numero == numeroExpo and Vitrine.active then
@@ -292,7 +330,7 @@ function Vitrine.combattant(nomArme: string, skin: string, arrivee: number?)
 		return
 	end
 	construire()
-	remplacer(nil, 12.3, viseeVoulue) -- (l'avatar est peut-être déjà exposé : on le reprend)
+	remplacer(nil, 12.3, viseeVoulue, true) -- (l'avatar est peut-être déjà exposé : on le reprend)
 	m.Parent = scene
 	local corps, hum = m:FindFirstChild("HumanoidRootPart") :: BasePart, m:FindFirstChildOfClass("Humanoid") :: Humanoid
 	local tete, main = m:FindFirstChild("Head") :: BasePart, m:FindFirstChild("RightHand") :: BasePart
@@ -367,7 +405,7 @@ function Vitrine.combattant(nomArme: string, skin: string, arrivee: number?)
 			end
 			m.Parent = nil
 		end,
-	}, 12.3, Vector3.new(ORIGINE.X, haut - 2.05, ORIGINE.Z))
+	}, 12.3, Vector3.new(ORIGINE.X, haut - 2.05, ORIGINE.Z), true)
 end
 
 --------------------------------------------------------------------------------
@@ -811,6 +849,12 @@ RunService:BindToRenderStep("HookshotVitrine", Enum.RenderPriority.Camera.Value 
 	end
 	if expo then
 		expo.maj(t, dt)
+	end
+	if ville and villeVisible then
+		ville.maj(t)
+	elseif villeVoulue and not ville and t > prochainEssai then
+		prochainEssai = t + 1
+		montrerVille(true)
 	end
 	-- caméra
 	local k = 1 - math.exp(-6 * dt)

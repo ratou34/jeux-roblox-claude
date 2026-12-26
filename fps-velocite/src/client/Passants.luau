@@ -4,9 +4,7 @@
 -- Les engins sont les modèles 3D des grandes cartes ; s'ils ne sont pas chargés, rien ne passe.
 -- Tout vole bien plus haut que les murs : jamais rien devant un adversaire. Aucune collision, aucune ombre.
 
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-
-local Decors3D = require(ReplicatedStorage.Shared.Decors3D)
+local Modeles3D = require(script.Parent.Modeles3D)
 
 local V = Vector3.new
 local rgb = Color3.fromRGB
@@ -27,28 +25,6 @@ local function p(taille: Vector3, position: Vector3, couleur: Color3, neon: bool
 end
 
 local LONG = CFrame.Angles(0, math.pi / 2, 0) -- un cylindre couché dans le sens de la marche
-
--- Un modèle 3D des grandes cartes (nil : pas chargé)
-local function modele(nom: string, ech: number, couleurs: { [string]: Color3 }): { Morceau }?
-	local def = Decors3D[nom]
-	local reserve = ReplicatedStorage:FindFirstChild("DecorsRanges")
-	if not def or not reserve then
-		return nil
-	end
-	local retourne = if reserve:GetAttribute("Inverse_" .. def.carte) then CFrame.Angles(0, math.pi, 0) else CFrame.identity
-	local l: { Morceau } = {}
-	for zone, piece in def.pieces do
-		local m = reserve:FindFirstChild(`D_{nom}_{zone}`)
-		if not m or not m:IsA("MeshPart") then
-			return nil
-		end
-		table.insert(l, {
-			mesh = m, taille = piece.taille * ech, place = CFrame.new((piece.centre - def.centre) * ech) * retourne,
-			couleur = couleurs[zone] or Color3.new(1, 1, 1), neon = string.sub(zone, 1, 4) == "Neon",
-		})
-	end
-	return l
-end
 
 local function cargo(teinte: Color3): { Morceau }
 	local coque, sombre = rgb(120, 128, 144), rgb(52, 58, 74)
@@ -89,7 +65,7 @@ local function tour(centre: Vector3, rayon: number, haut: number, vitesse: numbe
 	end
 end
 
-local function ajouter(dossier: Instance, plan: { Morceau }?, chemin: (t: number) -> CFrame, battement: number, phase: number)
+local function ajouter(dossier: Instance, plan: { any }?, chemin: (t: number) -> CFrame, battement: number, phase: number)
 	if not plan then
 		return
 	end
@@ -97,31 +73,19 @@ local function ajouter(dossier: Instance, plan: { Morceau }?, chemin: (t: number
 	for _, m in plan do
 		local x: BasePart
 		if m.mesh then
-			local copie = m.mesh:Clone()
-			if m.neon then -- (sans la peinture du modèle)
-				copie:ClearAllChildren()
-				pcall(function()
-					copie.TextureID = ""
-				end)
-			end
-			x = copie
+			x = Modeles3D.part(m :: any, dossier)
 		else
 			local simple = Instance.new("Part")
 			simple.Shape = m.forme or Enum.PartType.Block
+			simple.Size = m.taille
+			simple.Color = m.couleur
+			simple.Material = if m.neon then Enum.Material.Neon else Enum.Material.SmoothPlastic
+			simple.Anchored = true
+			simple.CanCollide, simple.CanQuery, simple.CanTouch, simple.CastShadow = false, false, false, false
+			simple.Parent = dossier
 			x = simple
 		end
 		x.Name = "Passant"
-		x.Transparency = 0
-		x.Size = m.taille
-		x.Color = m.couleur
-		if m.neon then
-			x.Material = Enum.Material.Neon
-		elseif not m.mesh then
-			x.Material = Enum.Material.SmoothPlastic
-		end
-		x.Anchored = true
-		x.CanCollide, x.CanQuery, x.CanTouch, x.CastShadow = false, false, false, false
-		x.Parent = dossier
 		table.insert(passant.parts, x)
 		table.insert(toutes, x)
 	end
@@ -147,12 +111,12 @@ local THEMES: { [string]: (Instance, Vector3) -> () } = {
 			local rayon = if haute then 210 else 180
 			local milieu = c + (if haute then V(rayon - 12, 0, 0) else V(0, 0, rayon - 16))
 			local teinte = teintes[i % 3 + 1]
-			local plan = modele("NeonVolante", 1.25, { NeonA = rgb(255, 48, 60), NeonB = teinte, NeonC = rgb(230, 238, 255) })
+			local plan = Modeles3D.plan("NeonVolante", 1.25, { NeonA = rgb(255, 48, 60), NeonB = teinte, NeonC = rgb(230, 238, 255) })
 			ajouter(d, plan, tour(milieu, rayon, if haute then 124 else 102, 38, if haute then 1 else -1, i / 12 * 2 * math.pi, 0.16, 1.5), 0, i)
 		end
 	end,
 	Orbite = function(d: Instance, c: Vector3)
-		local navette = modele("OrbiteNavette", 1.5, { NeonA = rgb(255, 150, 60), NeonB = rgb(90, 190, 255) })
+		local navette = Modeles3D.plan("OrbiteNavette", 1.5, { NeonA = rgb(255, 150, 60), NeonB = rgb(90, 190, 255) })
 		for i = 0, 2 do
 			ajouter(d, navette, tour(c + V(70, 0, 40), 130, 158 + i * 14, 24, -1, i * 2.1, 0.2, 2), 0, i)
 		end
@@ -160,7 +124,7 @@ local THEMES: { [string]: (Instance, Vector3) -> () } = {
 		ajouter(d, cargo(rgb(176, 120, 255)), tour(c - V(60, 0, 20), 150, 206, 9, -1, 3.2, 0.04, 1), 0, 1)
 	end,
 	Toits = function(d: Instance, c: Vector3)
-		ajouter(d, modele("ToitsDirigeable", 3.6, { NeonC = rgb(255, 214, 140), NeonA = rgb(255, 150, 70), NeonB = rgb(255, 150, 70) }), tour(c + V(20, 0, 35), 75, 116, 7, 1, 0.9, 0, 2.5), 0, 0)
+		ajouter(d, Modeles3D.plan("ToitsDirigeable", 3.6, { NeonC = rgb(255, 214, 140), NeonA = rgb(255, 150, 70), NeonB = rgb(255, 150, 70) }), tour(c + V(20, 0, 35), 75, 116, 7, 1, 0.9, 0, 2.5), 0, 0)
 		vol(d, c, rgb(70, 52, 60), 5, 48, 88, 15, 2.6)
 	end,
 	Temple = function(d: Instance, c: Vector3)
