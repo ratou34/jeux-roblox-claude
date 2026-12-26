@@ -22,6 +22,26 @@ local GESTES = {
 	{ "grappin", function() return 110 end },
 	{ "arrivée de grappin", function(t) return if t < -0.05 then 110 else 0 end },
 }
+-- Le joueur apparaît au hasard sur la carte : la cible passe là où aucun décor ne la cache (sinon la balle s'arrête dessus, et c'est normal)
+local solides = { FilterType = "Include", FilterDescendantsInstances = F.requerirServeur(RS.Shared.Lieux).solides() }
+local function degage(oeil, vitesse)
+	for _, h in { 60, 75, 90, 45, 110 } do
+		for _, z in { 0, 18, -18, 36, -36 } do
+			local depart, x, libre = oeil + V.new(-60, h, z), 0, true
+			for i = -72, 0 do
+				x += vitesse(i * DT) * DT
+				if i >= -24 and i % 3 == 0 then
+					for _, haut in { -2, 2 } do
+						local vers = depart + V.new(x, haut, 0) - oeil
+						libre = libre and F.service("Workspace"):Raycast(oeil, vers, solides) == nil
+					end
+				end
+			end
+			if libre then return depart end
+		end
+	end
+	error("aucun endroit dégagé")
+end
 -- `vue` : de combien de secondes la cible est vue en retard ; `ecart` : où l'on tire à côté
 local function essai(vitesse, vue, ecart)
 	local p
@@ -34,7 +54,7 @@ local function essai(vitesse, vue, ecart)
 	local hum, racine = p.Humanoid, p.HumanoidRootPart
 	hum.MaxHealth, hum.Health = 1000, 1000
 	J.Character.Humanoid.MaxHealth, J.Character.Humanoid.Health = 1e6, 1e6
-	local depart, x, passe = J.Character.Head.Position + V.new(-60, 60, 0), 0, {}
+	local depart, x, passe = degage(J.Character.Head.Position, vitesse), 0, {}
 	for i = -72, 0 do
 		local t = i * DT
 		x += vitesse(t) * DT
