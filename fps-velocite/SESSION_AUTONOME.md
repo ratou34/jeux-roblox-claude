@@ -586,4 +586,5 @@ le 3e duel ; 4. ensuite, le plus utile trouvé en route.
 
 ## Prochaine action
 
-1. Continuer d'améliorer le jeu jusqu'à ce que le propriétaire dise stop.
+1. Le propriétaire a dit d'arrêter (26 décembre) : le mode auto est fini, la relance automatique est supprimée.
+2. 30 décembre : bilan de la publicité, de l'entonnoir et du retour des joueurs.
