@@ -562,6 +562,9 @@ le 3e duel ; 4. ensuite, le plus utile trouvé en route.
 ### 26 décembre — les coins moches des arènes
 - 72 photos à hauteur d'yeux, à des endroits au hasard dans les 12 arènes. Corrigé : les trous noirs du dallage (Fournaise, Fonderie, La Forge) et les flancs tout nus des rampes néon (Atrium, Ruelle), qui ont maintenant trois chevrons lumineux montrant par où ça monte. Aucun modèle à réimporter.
 
+- Mesuré la clarté de chaque arène sur ces photos : Ruelle et Atrium étaient les plus sombres. Lumière du thème néon remontée (exposition +0,12, ambiance +12 %). **À voir dans le vrai Roblox** : si les néons éblouissent.
+- Les 6 grandes maps photographiées aussi (36 vues) : rien à corriger.
+
 ## Problèmes connus
 
 - Rien n'a été essayé dans le vrai Roblox Studio pendant cette session.
