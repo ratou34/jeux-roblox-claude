@@ -512,6 +512,8 @@ le 3e duel ; 4. ensuite, le plus utile trouvé en route.
   corps arrive avant sa place. On regarde maintenant droit devant, une seule fois, dès que le serveur l'a posé. Test `regard_manche.luau`.
 - **Fait : annonces lisibles** (« MANCHE 2 », « MANCHE PERDUE »…) : un voile doux derrière, qui s'efface sur les côtés et part avec le texte.
 - **Fait : fond de la vitrine** (arsenal, boutique, coffres) : le mur prend un dégradé de la couleur de l'objet montré, au lieu du gris uni.
+- **Fait : Temple et Orbite un peu plus clairs** (et leurs arènes : Sanctuaire, Dédale, Sas, Anneau) : exposition +0,13 à +0,18, lumière d'ambiance
+  un peu plus forte. C'étaient les deux thèmes les moins éclairés. **À voir dans le vrai Roblox** : si c'est trop clair en plein jour au temple.
 
 ## Problèmes connus
 
