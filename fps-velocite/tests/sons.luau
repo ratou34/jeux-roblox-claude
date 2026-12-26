@@ -55,6 +55,34 @@ local s = Sons.jouer("dash") local volume = s.Volume
 F.avancer(1.5) verifier(volume > 0 and s.Parent == nil, "le son est rangé une fois fini")
 local b = Sons.boucle("vent") b:volume(1) b:vitesse(2) verifier(b.son.Looped and b.son.PlaybackSpeed <= 1.1, "le vent tourne en boucle sans devenir aigu") b:arreter()
 
+-- 4 bis) une balle ennemie qui me frôle siffle, du bon côté ; celle qui me touche ou s'arrête avant, non
+do
+	local RS, WS = F.service("ReplicatedStorage"), F.service("Workspace")
+	F.dire(F.joueur, RS.Remotes.Duel, "chercher", "1V1", "Terrasse") F.avancer(12)
+	F.joueur.Character.Humanoid.MaxHealth, F.joueur.Character.Humanoid.Health = 1e6, 1e6
+	local bot = F.requerirServeur(RS.Shared.Combattants).bots()[1]
+	local oeil = WS.CurrentCamera.CFrame.Position
+	local V = require("@lune/roblox").Vector3
+	local original, entendus = Sons.jouer, {}
+	Sons.jouer = function(nom, o) if nom == "sifflement" then table.insert(entendus, o) end return original(nom, o) end
+	local function balle(...) F.avancer(0.2) table.clear(entendus) F.signalDe(RS.Remotes.EffetTir, "OnClientEvent"):tirer(bot, "Pulsar", bot.Personnage.Value.Head.Position, { ... }) return entendus[1] end
+	local arme = bot.Personnage.Value.ArmeVisible.Handle.Position
+	local vers = (oeil - arme).Unit
+	local cote = vers:Cross(V.new(0, 1, 0)).Unit
+	local loin = (oeil - arme).Magnitude
+	verifier(loin > 14, string.format("le bot est à %.0f studs", loin))
+	local s = balle(oeil + cote * 6 + vers * loin)
+	verifier(s ~= nil and (s.position - oeil):Dot(cote) > 1, "elle passe à droite : un sifflement à droite")
+	s = balle(oeil - cote * 6 + vers * loin)
+	verifier(s ~= nil and (s.position - oeil):Dot(cote) < -1, "à gauche : à gauche")
+	verifier(balle(oeil + cote * 40 + vers * loin) == nil, "loin de moi : rien")
+	verifier(balle(oeil) == nil and balle(oeil - vers * 8) == nil, "elle me touche, ou s'arrête avant : rien")
+	F.joueur.Character.Humanoid.Health = 0
+	verifier(balle(oeil + cote * 6 + vers * loin) == nil, "éliminé : rien")
+	Sons.jouer = original
+	F.dire(F.joueur, RS.Remotes.Duel, "quitter") F.avancer(6)
+end
+
 -- 5) ton propre son passe avant tout ; sans la bibliothèque, l'ancien audio prend le relais
 Config.SONS.SEPARES.saut = 987654321 verifier(Sons.jouer("saut").SoundId == "rbxassetid://987654321", "SEPARES passe avant tout") Config.SONS.SEPARES.saut = nil
 Config.SONS.BIBLIOTHEQUE = false

@@ -17,6 +17,8 @@ import json
 import os
 import subprocess
 import sys
+import time
+import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
@@ -46,6 +48,7 @@ CHOIX = {
     "vide": (-29, 0.12, [9117028855, 9117029050]),
     # Combat
     "impact": (-27, 0.4, [9113632382, 9120483953, 9113632067, 9113632523]),
+    "sifflement": (-26, 0.3, [9118168273, 9118168585, 9118168291, 9118168320]),  # une balle qui te frôle : un souffle sec
     "touche": (-24, 0.08, [9119717971, 9119717950]),
     "touche_tete": (-20, 0.2, [9113542208, 9113542363, 9113541546]),
     "elimination": (-18, 0.9, [9116727645, 9116725218]),
@@ -84,7 +87,14 @@ def charger(numero):
     chemin = os.path.join(CACHE, f"{numero}.npy")
     if os.path.exists(chemin):
         return np.load(chemin)
-    b = urllib.request.urlopen(f"https://assetdelivery.roblox.com/v1/asset/?id={numero}", timeout=30).read()
+    for essai in range(5):
+        try:
+            b = urllib.request.urlopen(f"https://assetdelivery.roblox.com/v1/asset/?id={numero}", timeout=30).read()
+            break
+        except urllib.error.HTTPError as e:  # Roblox est parfois occupé : on redemande
+            if e.code != 503 or essai == 4:
+                raise
+            time.sleep(2 + 2 * essai)
     if b[:2] == b"\x1f\x8b":
         b = gzip.decompress(b)
     r = subprocess.run(

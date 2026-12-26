@@ -83,6 +83,12 @@ local sons: { [string]: { Variante } } = {
 		{ id = 9113632067, debut = 0.172, duree = 0.400, volume = 0.256, coupe = true },
 		{ id = 9113632523, debut = 0.112, duree = 0.400, volume = 0.164, coupe = true },
 	},
+	sifflement = {
+		{ id = 9118168273, debut = 0.000, duree = 0.300, volume = 0.276, coupe = false },
+		{ id = 9118168585, debut = 0.002, duree = 0.300, volume = 0.232, coupe = false },
+		{ id = 9118168291, debut = 0.007, duree = 0.300, volume = 0.277, coupe = false },
+		{ id = 9118168320, debut = 0.017, duree = 0.294, volume = 0.235, coupe = false },
+	},
 	touche = {
 		{ id = 9119717971, debut = 0.002, duree = 0.080, volume = 1.452, coupe = false },
 		{ id = 9119717950, debut = 0.017, duree = 0.080, volume = 1.514, coupe = true },

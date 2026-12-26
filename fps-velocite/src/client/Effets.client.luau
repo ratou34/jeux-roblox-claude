@@ -23,6 +23,38 @@ local joueur = Players.LocalPlayer
 local camera = workspace.CurrentCamera
 local ALLIE = Color3.fromRGB(80, 150, 255)
 
+-- Une balle ennemie nous frôle : on l'entend passer, du bon côté. (Si elle nous touche, ou s'arrête avant nous : rien.)
+local FROLE = 6
+local dernierSifflement = 0
+local function siffler(tireur: Instance, depart: Vector3, fins: { Vector3 })
+	local t = os.clock()
+	local perso = joueur.Character
+	local h = perso and perso:FindFirstChildOfClass("Humanoid")
+	if t - dernierSifflement < 0.06 or not h or h.Health <= 0 or Combattants.allies(tireur, joueur) then
+		return
+	end
+	local oreille = camera.CFrame.Position
+	local proche, ecart = nil :: Vector3?, FROLE
+	for _, fin in fins do
+		local trajet = fin - depart
+		local long = trajet.Magnitude
+		if long > 1 then
+			local avance = (oreille - depart):Dot(trajet / long)
+			if avance > 10 and avance < long - 3 then
+				local point = depart + trajet / long * avance
+				local d = (point - oreille).Magnitude
+				if d < ecart then
+					proche, ecart = point, d
+				end
+			end
+		end
+	end
+	if proche then
+		dernierSifflement = t
+		Sons.jouer("sifflement", { position = proche, volume = 1 - 0.5 * ecart / FROLE, variation = 0.03, portee = 60 })
+	end
+end
+
 -- Tirs des autres joueurs : traînées depuis le canon de leur arme.
 Remotes.EffetTir.OnClientEvent:Connect(function(tireur: Instance?, nomArme: string, origine: Vector3, fins: { Vector3 })
 	if not tireur or tireur == joueur or typeof(fins) ~= "table" then
@@ -58,6 +90,7 @@ Remotes.EffetTir.OnClientEvent:Connect(function(tireur: Instance?, nomArme: stri
 			Sons.jouer(mecanique.son, { position = depart, volume = 0.6, portee = 90 })
 		end)
 	end
+	siffler(tireur, depart, fins)
 	local premier = fins[1]
 	if typeof(premier) == "Vector3" then
 		Sons.jouer("impact", { position = premier, variation = 0.15, volume = 0.6, portee = 120 })

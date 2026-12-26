@@ -488,6 +488,8 @@ le 3e duel ; 4. ensuite, le plus utile trouvé en route.
   **À vérifier dans le vrai Roblox** : que le sillage aide à suivre l'adversaire sans gêner le tir.
 - **Fait : les explosions brûlent le sol ou le mur** (`client/Traces.luau`) : suie, traits projetés, braises qui refroidissent, effacé en 14 s.
   5 au maximum en Haute, 2 en Moyenne, aucune sur téléphone ni en Basse.
+- **Fait : une balle qui te frôle s'entend** (son `sifflement`, bibliothèque Roblox) : un souffle sec, du côté où elle passe (moins de 6 studs).
+  Rien si elle te touche. **À écouter dans le vrai Roblox** : le volume (dans `sons/choisir_sons.py`, premier nombre).
 
 ## Problèmes connus
 
