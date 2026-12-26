@@ -1227,4 +1227,7 @@ return {
 	["Globe-trotteur"] = "Viajante",
 	["Gagne dans chaque arène de duel"] = "Vença em cada arena de duelo",
 	["{1} Première victoire ici : {2}."] = "{1} Primeira vitória aqui: {2}.",
+
+	-- Le tour des arènes : la case du menu
+	["{1} gagnées"] = "{1} vencidas",
 } :: { [string]: string }

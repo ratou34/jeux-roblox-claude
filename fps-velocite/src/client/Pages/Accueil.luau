@@ -362,7 +362,7 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 		DuelLocal.choisirArene(nil)
 	end)
 	-- le tour des arènes : combien on en a gagné
-	local tourTexte = UI.texte({ Name = "Tour", Size = UDim2.new(1, 0, 0, 24), Position = UDim2.new(0, 0, 1, -66), TextSize = 17, TextColor3 = UI.VERT, TextXAlignment = Enum.TextXAlignment.Center }, hasard)
+	local tourTexte = UI.texte({ Name = "Tour", Size = UDim2.new(1, 0, 0, 24), Position = UDim2.new(0, 0, 1, -66), TextSize = 15, TextColor3 = UI.VERT, TextXAlignment = Enum.TextXAlignment.Center }, hasard)
 	for i, id in ArenesDuel.ORDRE do
 		local colonne, ligne = (i - 1) % COLONNES, (i - 1) // COLONNES
 		tuilesDuel[id] = Cartes.tuileCouchee(listeDuels, id, Vector2.new(LARGE, 98), UDim2.fromOffset(HASARD + ECART + colonne * (LARGE + ECART), ligne * 106), function()
@@ -404,7 +404,7 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 				t.gagner((stats[ArenesDuel.stat(id)] or 0) > 0)
 			end
 		end
-		tourTexte.Text = `{ArenesDuel.gagnees(stats)} / {#ArenesDuel.ORDRE}`
+		tourTexte.Text = `{ArenesDuel.gagnees(stats)} / {#ArenesDuel.ORDRE}` .. (if UI.telephone() then "" else " gagnées")
 	end
 
 	-- 2. les grandes arènes, et leur mode (quand on est seul, on les choisit ; sinon, c'est au vote)

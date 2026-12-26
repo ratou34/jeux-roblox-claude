@@ -89,6 +89,10 @@ function CartesUI.tuileCouchee(parent: Instance, id: string, taille: Vector2, po
 	local accent = CartesUI.couleur(id)
 	local c = UI.cadre({ Size = UDim2.fromOffset(taille.X, taille.Y), Position = position, ClipsDescendants = true }, parent)
 	UI.arrondi(c)
+	-- une teinte douce, de la couleur de l'arène, qui vient du coin du plan
+	local teinte = UI.cadre({ Name = "Teinte", Size = UDim2.fromScale(1, 1), BackgroundColor3 = accent }, c)
+	UI.arrondi(teinte)
+	UI.creer("UIGradient", { Rotation = 160, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.62), NumberSequenceKeypoint.new(0.55, 0.88), NumberSequenceKeypoint.new(1, 1) }) }, teinte)
 	local cote = taille.Y - 6
 	local plan = CartesUI.plan(c, id, cote, UI.CLAIR, accent:Lerp(UI.BLANC, 0.35))
 	plan.Position = UDim2.fromOffset(taille.X - cote + 6, 3)
@@ -108,6 +112,7 @@ function CartesUI.tuileCouchee(parent: Instance, id: string, taille: Vector2, po
 	local active = false
 	local function peindre(survol: boolean)
 		c.BackgroundColor3 = if active then UI.ACCENT elseif survol then UI.CLAIR else UI.PANNEAU
+		teinte.Visible = not active
 	end
 	UI.zone(c, clic, peindre)
 	peindre(false)

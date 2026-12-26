@@ -496,4 +496,7 @@ return {
 	["Globe-trotteur"] = "Globetrotter",
 	["Gagne dans chaque arène de duel"] = "Win in every duel arena",
 	["{1} Première victoire ici : {2}."] = "{1} First win here: {2}.",
+
+	-- Le tour des arènes : la case du menu
+	["{1} gagnées"] = "{1} won",
 } :: { [string]: string }
