@@ -504,6 +504,8 @@ le 3e duel ; 4. ensuite, le plus utile trouvé en route.
 - **Fait : la qualité automatique a une deuxième chance**. Avant : quelques secondes de lenteur au chargement, et l'image restait allégée toute la
   partie. Maintenant, après 40 s bien fluides, elle remonte d'un cran, une seule fois, au menu ou à l'écran de fin. Et rien ne s'affiche en duel
   quand elle baisse.
+- **Fait : écran de fin** : quand on perd, on voit en 3D l'adversaire qui a gagné (envie de revanche) ; le fond prend la couleur de l'arène (victoire)
+  ou du rouge (défaite) au lieu du noir uni ; les bandeaux de nouvelles ne cachent plus le visage. Test `fin_duel.luau`.
 
 ## Problèmes connus
 

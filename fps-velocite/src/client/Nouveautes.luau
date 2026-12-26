@@ -39,12 +39,15 @@ local function derouler()
 		bord.BackgroundColor3, titre.Text, titre.TextColor3, texte.Text = n.couleur, n.titre, n.couleur, n.texte
 		UI.vider(place)
 		Icones.creer(place, n.icone, 44, n.couleur)
-		cadre.Position = if Etat.resultatOuvert then CACHE + UDim2.fromOffset(90, 0) else CACHE -- (écran de fin : entre le titre et le score)
+		-- (écran de fin : au-dessus du score, le vainqueur est au milieu ; sur un petit écran, entre le titre et le score)
+		local place_ = if not Etat.resultatOuvert then UDim2.new(0.5, 0, 0, 12) elseif UI.telephone() or UI.etroit() then UDim2.new(0.5, 90, 0, 12) else UDim2.new(1, -340, 0, 12)
+		local cachee = place_ - UDim2.fromOffset(0, 102)
+		cadre.Position = cachee
 		cadre.Visible = true
 		Sons.jouer("serie", { groupe = "Interface", volume = 0.7 })
-		UI.anim(cadre, 0.3, { Position = UDim2.new(0.5, if Etat.resultatOuvert then 90 else 0, 0, 12) }, Enum.EasingStyle.Back)
+		UI.anim(cadre, 0.3, { Position = place_ }, Enum.EasingStyle.Back)
 		task.wait(DUREE)
-		UI.anim(cadre, 0.2, { Position = CACHE })
+		UI.anim(cadre, 0.2, { Position = cachee })
 		task.wait(0.25)
 		cadre.Visible = false
 	end

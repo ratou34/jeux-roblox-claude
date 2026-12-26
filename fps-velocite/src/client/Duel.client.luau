@@ -335,6 +335,9 @@ local ecranFin, racineFin = UI.ecran("ResultatDuel", 20)
 ecranFin.Enabled = false
 UI.creer("TextButton", { Name = "LibereSouris", Size = UDim2.fromOffset(1, 1), BackgroundTransparency = 1, Text = "", Modal = true }, racineFin)
 UI.cadre({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = UI.FOND }, racineFin)
+-- (le fond prend une teinte : celle de l'arène quand on gagne, du rouge quand on perd)
+local teinteFin = UI.cadre({ Name = "Teinte", Size = UDim2.fromScale(1, 1) }, racineFin)
+UI.creer("UIGradient", { Rotation = 28, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.7), NumberSequenceKeypoint.new(0.5, 0.92), NumberSequenceKeypoint.new(1, 1) }) }, teinteFin)
 local bande = UI.cadre({ Size = UDim2.new(0, 10, 1, 0), BackgroundColor3 = BLEU }, racineFin)
 local finTitre = UI.texte({ Size = UDim2.fromOffset(900, 130), Position = UDim2.fromOffset(80, 70), Font = UI.TITRE, TextSize = 140 }, racineFin)
 local finSous = UI.texte({ Size = UDim2.fromOffset(700, 30), Position = UDim2.fromOffset(86, 204), Font = UI.TEXTE, TextSize = 24, TextColor3 = UI.GRIS }, racineFin)
@@ -559,7 +562,7 @@ local function montrerPass(p: any)
 		else ""
 end
 
--- en haut, au milieu : le vainqueur, c'est toi, en 3D avec ton arme (pas sur téléphone, où la place manque)
+-- en haut, au milieu : le vainqueur en 3D avec son arme, toi ou celui qui t'a battu (pas sur téléphone, où la place manque)
 local blocHeros = UI.boite({ Name = "Heros", Size = UDim2.fromOffset(680, 290), Position = UDim2.new(0.5, 90, 0, 0), AnchorPoint = Vector2.new(0.5, 0), Visible = false }, racineFin)
 local heros: Model? = nil
 local herosCouleur = UI.ACCENT -- celle de l'arène où il a gagné
@@ -577,7 +580,9 @@ local function montrerHeros(oui: boolean)
 	local halo = UI.cadre({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = herosCouleur }, blocHeros)
 	UI.creer("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.72), NumberSequenceKeypoint.new(1, 1) }) }, halo)
 	blocHeros.Visible = Vignettes.heros(blocHeros, copie, herosCouleur)
-	UI.fondu(UI.cadre({ Size = UDim2.new(1, 0, 0, 90), Position = UDim2.new(0, 0, 1, 1), AnchorPoint = Vector2.new(0, 1), BackgroundColor3 = UI.FOND, ZIndex = 3 }, blocHeros), 1, 0, 90) -- il se fond dans l'écran, en bas
+	-- il est coupé net par un fin trait, qui s'efface aux deux bouts
+	local trait = UI.cadre({ Size = UDim2.new(1, 0, 0, 3), Position = UDim2.fromScale(0, 1), AnchorPoint = Vector2.new(0, 1), BackgroundColor3 = herosCouleur, ZIndex = 3 }, blocHeros)
+	UI.creer("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0.1), NumberSequenceKeypoint.new(0.7, 0.1), NumberSequenceKeypoint.new(1, 1) }) }, trait)
 end
 
 local coffreGagne: string? = nil
@@ -742,6 +747,7 @@ end)
 local function montrerFin(r: any)
 	local victoire = r.victoire == true
 	bande.BackgroundColor3 = if victoire then BLEU else ROUGE
+	teinteFin.BackgroundColor3 = if victoire then Etat.accentArene else ROUGE
 	finTitre.Text = if victoire then "VICTOIRE" else "DÉFAITE"
 	finTitre.TextColor3 = if victoire then UI.BLANC else UI.ROUGE
 	local mode = Modes.duel[tostring(r.mode)] or Modes.duel["1V1"]
@@ -755,7 +761,7 @@ local function montrerFin(r: any)
 	local coupe = r.coupe
 	finCoupe = coupe ~= nil
 	montrerCoupe(coupe)
-	montrerHeros(victoire and coupe == nil)
+	montrerHeros(coupe == nil)
 	if coupe then
 		finSous.Text = `La Coupe {mode.nom}, {string.lower(Modes.COUPE.TOURS[coupe.tour].nom)}, {CartesUI.nom(tostring(r.carte))}`
 		rejouer:texte(if coupe.suivant then Modes.COUPE.TOURS[coupe.suivant].court else "NOUVELLE COUPE")
@@ -978,9 +984,21 @@ Remotes.Duel.OnClientEvent:Connect(function(quoi: any, a: any, b: any, c: any, e
 	elseif quoi == "resultat" and typeof(a) == "table" then
 		DuelLocal.dernier = tostring(a.mode)
 		-- (tout de suite : le serveur va bientôt retirer les personnages)
-		local perso = joueur.Character
-		heros = if a.victoire == true and perso and not UI.telephone() and not UI.etroit() then Vignettes.figer(perso) else nil
-		herosCouleur = Etat.accentArene
+		heros = nil
+		if a.abandon ~= true and not UI.telephone() and not UI.etroit() then
+			if a.victoire == true then
+				local perso = joueur.Character
+				heros = if perso then Vignettes.figer(perso) else nil
+			else
+				for _, c in Combattants.dans(tostring(joueur:GetAttribute("Duel"))) do
+					local perso = Combattants.personnage(c)
+					if not heros and perso and not Combattants.allies(c, joueur) then
+						heros = Vignettes.figer(perso) -- (rien s'il est éliminé : on essaie le suivant)
+					end
+				end
+			end
+		end
+		herosCouleur = if a.victoire == true then Etat.accentArene else UI.ROUGE
 		task.spawn(function()
 			-- la dernière action : en vrai, puis au ralenti
 			task.wait(1.1)
