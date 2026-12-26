@@ -56,10 +56,19 @@ function CartesUI.plan(parent: Instance, id: string, cote: number, bas: Color3, 
 	return toile
 end
 
+-- Une teinte douce, de la couleur de l'arène, sur une tuile
+local function teinter(tuile: Frame, accent: Color3, angle: number): Frame
+	local teinte = UI.cadre({ Name = "Teinte", Size = UDim2.fromScale(1, 1), BackgroundColor3 = accent }, tuile)
+	UI.arrondi(teinte)
+	UI.creer("UIGradient", { Rotation = angle, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.62), NumberSequenceKeypoint.new(0.55, 0.88), NumberSequenceKeypoint.new(1, 1) }) }, teinte)
+	return teinte
+end
+
 function CartesUI.tuile(parent: Instance, id: string, taille: UDim2, ordre: number, clic: () -> ()): Tuile
 	local accent = CartesUI.couleur(id)
 	local c = UI.cadre({ Size = taille, LayoutOrder = ordre, ClipsDescendants = true }, parent)
 	UI.arrondi(c)
+	teinter(c, accent, 115)
 	local cote = taille.X.Offset - 16
 	local plan = CartesUI.plan(c, id, cote, UI.CLAIR, accent:Lerp(UI.BLANC, 0.35))
 	plan.Position = UDim2.fromOffset(8, math.max(8, (taille.Y.Offset - 40 - cote) // 2))
@@ -89,10 +98,7 @@ function CartesUI.tuileCouchee(parent: Instance, id: string, taille: Vector2, po
 	local accent = CartesUI.couleur(id)
 	local c = UI.cadre({ Size = UDim2.fromOffset(taille.X, taille.Y), Position = position, ClipsDescendants = true }, parent)
 	UI.arrondi(c)
-	-- une teinte douce, de la couleur de l'arène, qui vient du coin du plan
-	local teinte = UI.cadre({ Name = "Teinte", Size = UDim2.fromScale(1, 1), BackgroundColor3 = accent }, c)
-	UI.arrondi(teinte)
-	UI.creer("UIGradient", { Rotation = 160, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.62), NumberSequenceKeypoint.new(0.55, 0.88), NumberSequenceKeypoint.new(1, 1) }) }, teinte)
+	local teinte = teinter(c, accent, 160)
 	local cote = taille.Y - 6
 	local plan = CartesUI.plan(c, id, cote, UI.CLAIR, accent:Lerp(UI.BLANC, 0.35))
 	plan.Position = UDim2.fromOffset(taille.X - cote + 6, 3)
