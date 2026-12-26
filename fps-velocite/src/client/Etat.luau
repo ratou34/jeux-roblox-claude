@@ -32,6 +32,7 @@ local Etat = {
 	dernierTrampoline = -10,
 	dernierAtterrissage = -10,
 	forceAtterrissage = 0, -- 0 à 1
+	frappes = 0, -- combien de fois on a frappé le sol en plongeant
 	dernierSautMural = -10,
 	enchainement = Style.nouvelle(), -- mouvements variés sans s'arrêter
 

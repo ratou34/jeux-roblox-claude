@@ -1064,6 +1064,7 @@ local function atterrir()
 		plongeon = false
 		Sons.jouer("frappe_sol", { variation = 0.05 })
 		signaler("frappe")
+		Etat.frappes += 1
 		secouer(4)
 		if accroupi then
 			-- la vitesse de la chute est rendue en glissade

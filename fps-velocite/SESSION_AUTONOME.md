@@ -572,6 +572,9 @@ le 3e duel ; 4. ensuite, le plus utile trouvé en route.
 ### 26 décembre — l'action finale, plus cinéma
 - À la fin d'un duel, la dernière élimination revue au ralenti : décor flou derrière les deux joueurs, image qui se resserre doucement (champ 62 → 50), petite impulsion d'image au moment du coup. Rien au téléphone ni en qualité basse. **À voir dans le vrai Roblox** : la force du flou.
 
+### 26 décembre — frapper le sol se voit
+- Plonger et frapper le sol faisait un bruit, sans rien à l'écran. Maintenant : une onde de choc à ras du sol, de la poussière et des éclats, chez soi et chez les autres (un seul anneau au téléphone). Test `frappe.luau`.
+
 ## Problèmes connus
 
 - Rien n'a été essayé dans le vrai Roblox Studio pendant cette session.

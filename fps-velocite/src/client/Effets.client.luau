@@ -9,6 +9,7 @@ local RunService = game:GetService("RunService")
 local Armes = require(ReplicatedStorage.Shared.Armes)
 local Assembleur = require(ReplicatedStorage.Shared.Assembleur)
 local Combattants = require(ReplicatedStorage.Shared.Combattants)
+local Lieux = require(ReplicatedStorage.Shared.Lieux)
 local Sons = require(ReplicatedStorage.Shared.Sons)
 local Effets = require(script.Parent.EffetsVisuels)
 local Animations = require(script.Parent.AnimationsArmes)
@@ -134,6 +135,41 @@ task.spawn(function()
 	end
 end)
 
+-- Plonger et frapper le sol : une onde de choc à ras du sol, de la poussière et quelques éclats
+local PIERRE = { Color3.fromRGB(150, 146, 140), Color3.fromRGB(104, 101, 98) }
+local function frapperSol(racine: BasePart)
+	local solides = RaycastParams.new()
+	solides.FilterType = Enum.RaycastFilterType.Include
+	solides.FilterDescendantsInstances = Lieux.solides()
+	local sol = workspace:Raycast(racine.Position, Vector3.new(0, -8, 0), solides)
+	if not sol then
+		return
+	end
+	local n = sol.Normal
+	local place = CFrame.lookAt(sol.Position + n * 0.12, sol.Position + n * 1.12, if math.abs(n.Y) > 0.95 then Vector3.xAxis else Vector3.yAxis)
+	local function ici(): CFrame?
+		return place
+	end
+	local o, leger = EffetsSkins.outils, Reglages.niveau() >= 2 or Reglages.telephone()
+	o.anneau(ici, Color3.fromRGB(255, 236, 206), 1, 9, 0.24, 0.4, if leger then 12 else 22)
+	if not leger then
+		o.anneau(ici, Color3.fromRGB(255, 178, 96), 0.6, 5.5, 0.15, 0.3, 16)
+		o.eclats(place, PIERRE, 9, 0.34, 17, 0.6, 1.1, { cube = true, gravite = 60 })
+		o.emettre("sable", place, 12)
+	end
+end
+
+local frappesVues = Etat.frappes
+RunService.Heartbeat:Connect(function()
+	if Etat.frappes ~= frappesVues then -- les nôtres
+		frappesVues = Etat.frappes
+		local racine = joueur.Character and (joueur.Character :: Model):FindFirstChild("HumanoidRootPart")
+		if racine and racine:IsA("BasePart") then
+			frapperSol(racine)
+		end
+	end
+end)
+
 -- Les sauts, dashs, glissades… des autres joueurs
 local SONS_MOUVEMENT: { [string]: string } = {
 	double_saut = "double_saut",
@@ -156,6 +192,8 @@ Remotes.MouvementAutre.OnClientEvent:Connect(function(autre: Instance?, nom: str
 	if autre and racine and racine:IsA("BasePart") and (racine.Position - camera.CFrame.Position).Magnitude < 160 then
 		if nom == "dash" then
 			Effets.sillage(racine, if Combattants.allies(autre, joueur) then ALLIE else Etat.couleurEnnemis or Color3.fromRGB(255, 56, 44))
+		elseif nom == "frappe" then
+			frapperSol(racine)
 		elseif nom == "double_saut" and Reglages.niveau() < 2 then
 			local place = CFrame.new(racine.Position - Vector3.new(0, 2.8, 0)) * CFrame.Angles(math.pi / 2, 0, 0)
 			EffetsSkins.outils.anneau(function()
