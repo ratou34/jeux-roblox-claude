@@ -58,6 +58,7 @@ local ASTUCES = {
 	"La Comète te propulse aussi : tire à tes pieds pour un saut-roquette.",
 	"Les éliminations sans toucher le sol comptent pour un défi du jour.",
 	"Les auras s'effacent quand tu vises, pour ne jamais te gêner.",
+	"Recharge avec un chargeur plein : tu admires ton arme sous tous les angles.",
 }
 if game:GetService("UserInputService").TouchEnabled and not game:GetService("UserInputService").KeyboardEnabled then -- (téléphone, tablette : pas de touches)
 	ASTUCES[2] = "En 2V2, montre un ennemi à ton coéquipier avec le bouton MONTRER : même un bot t'écoute."

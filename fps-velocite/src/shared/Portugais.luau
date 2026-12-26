@@ -1211,4 +1211,7 @@ return {
 	-- Admirer son arme
 	["Admirer ton arme"] = "Admirar sua arma",
 	["Chargeur plein : admirer ton arme"] = "Pente cheio: admirar sua arma",
+
+	-- Astuce : admirer son arme
+	["Recharge avec un chargeur plein : tu admires ton arme sous tous les angles."] = "Recarregue com o pente cheio: você admira sua arma de todos os ângulos.",
 } :: { [string]: string }

@@ -480,4 +480,7 @@ return {
 	-- Admirer son arme
 	["Admirer ton arme"] = "Inspect your weapon",
 	["Chargeur plein : admirer ton arme"] = "Full magazine: inspect your weapon",
+
+	-- Astuce : admirer son arme
+	["Recharge avec un chargeur plein : tu admires ton arme sous tous les angles."] = "Reload with a full magazine to admire your weapon from every angle.",
 } :: { [string]: string }
