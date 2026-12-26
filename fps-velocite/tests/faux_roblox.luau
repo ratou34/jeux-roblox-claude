@@ -247,6 +247,7 @@ function Faux.creer(chemin)
 	function M.IsA(o, c) return estUn(o, c) end
 	function M.GetChildren(o) return table.clone(donnees[o].enfants) end
 	function M.GetDescendants(o)
+		if F.surParcours then F.surParcours(o) end
 		local r = {}
 		local function va(x) for _, e in donnees[x].enfants do table.insert(r, e) va(e) end end
 		va(o)

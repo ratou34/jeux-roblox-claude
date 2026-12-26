@@ -29,6 +29,17 @@ if not tactile then
 	R.changer(R.cleQualite, "Basse") F.avancer(2)
 	verifier(math.abs(pres.Transparency - 0.1) < 0.001, "en qualité Basse, il reste allumé")
 end
+-- la carte n'est relue que si elle change
+do
+	local duels, lectures = WS.Duels, 0
+	F.surParcours = function(o) if o == duels then lectures += 1 end end
+	F.avancer(14)
+	verifier(lectures == 0, `rien n'a changé : la carte n'est pas relue ({lectures})`)
+	local p = F.nouveau("Part") p.CanCollide = false p.Parent = duels:GetChildren()[1]
+	F.avancer(5)
+	verifier(lectures == 1, `un objet arrive : relue une fois ({lectures})`)
+	F.surParcours = nil
+end
 for i, e in F.erreurs do if type(i) == "number" then print("💥", e) rate += 1 end end
 print(if rate == 0 then "OK" else `{rate} problèmes`)
 if rate > 0 then process.exit(1) end

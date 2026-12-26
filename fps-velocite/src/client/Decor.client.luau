@@ -158,6 +158,8 @@ local lampesOmbres: { Light } = {}
 local prochainPetit = 1
 local carteRelevee: any = nil
 local releverA = 0
+local carteChangee = false -- un objet est arrivé ou parti depuis le dernier relevé
+local ecoutes: { RBXScriptConnection } = {}
 
 local function relever(arene: Instance)
 	table.clear(lumieresCarte)
@@ -256,8 +258,19 @@ local function trierLumieres(oeil: Vector3)
 		end
 	end
 	local t = os.clock()
-	if arene ~= carteRelevee or t >= releverA then
-		carteRelevee, releverA = arene, t + 12
+	if arene ~= carteRelevee then
+		for _, e in ecoutes do
+			e:Disconnect()
+		end
+		local function change()
+			carteChangee = true
+		end
+		ecoutes = { arene.DescendantAdded:Connect(change), arene.DescendantRemoving:Connect(change) }
+		carteChangee, releverA = true, 0
+	end
+	-- (relire toute la carte ferait un à-coup : seulement si elle a changé, et pas trop souvent)
+	if releverA == 0 or (carteChangee and t >= releverA) then
+		carteRelevee, carteChangee, releverA = arene, false, t + (if duels then 3 else 12)
 		relever(arene)
 		ombresDesLampes(niveau == 0 and duels ~= nil)
 	end

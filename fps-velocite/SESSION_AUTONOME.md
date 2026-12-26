@@ -517,6 +517,7 @@ le 3e duel ; 4. ensuite, le plus utile trouvé en route.
 - **Fait : fluidité avec un serveur plein** : mesuré, 10 duels en même temps coûtent presque pareil qu'un seul au serveur (24 rayons par image).
   Côté joueur, les néons qui clignotent étaient redessinés 20 fois par seconde dans toutes les arènes ; maintenant à moins de 140 studs seulement, et
   aucun sur téléphone ni en Basse. Test `clignote.luau`.
+  Et la carte entière (5 000 objets) n'est plus relue toutes les 12 s, mais seulement quand elle change : un petit à-coup de moins.
 
 ## Problèmes connus
 
