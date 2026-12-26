@@ -38,7 +38,7 @@ return {
 		k:modele("ForgeMarteau", CFrame.new(0, 40, 0) * CFrame.Angles(0, math.pi / 2, 0), { ech = V(0.6, 0.55, 0.6) })
 		k:grappin(V(0, 38, 0))
 
-		Chantier.symetrique(k, function(cote: number)
+		Chantier.symetrique(k, function(_cote: number)
 			-- la galerie : deux gros piliers, et un passage dessous
 			for _, sx in { -1, 1 } do
 				Chantier.immeuble(k, CFrame.new(sx * 12.5, 0, 24), V(13, GALERIE, 11), MUR, "ForgePaveSol")
@@ -66,6 +66,27 @@ return {
 			-- la fonderie : les fourneaux allumés au fond, des chaînes, des braseros
 			k:modele("ForgeFoyer", CFrame.new(X - 5, 0, 43) * CFrame.Angles(0, -math.pi / 2, 0), { ech = V(0.7, 0.8, 0.7) })
 			k:modele("ForgeCrane", CFrame.new(0, 21, Z - 1) * CFrame.Angles(0, math.pi, 0), { ech = V(1.5, 1.5, 0.9) })
+			-- le métal en fusion : il tombe de la gueule du crâne dans un bassin, puis file jusqu'au centre dans une rigole
+			-- grillagée, à ras du sol (on marche dessus, il ne blesse personne)
+			k:decor(function()
+				k:bloc(V(2.6, 17, 0.8), CFrame.new(0, 8.5, Z - 2.2), LAVE)
+				k:bloc(V(1.1, 16.6, 1), CFrame.new(0.2, 8.4, Z - 2.3), OR)
+				k:cylindre(3.4, 0.5, CFrame.new(0, 0.25, Z - 3.6), FER)
+				k:cylindre(2.8, 0.56, CFrame.new(0, 0.28, Z - 3.6), OR)
+				k:bloc(V(3.2, 0.16, Z - 6), CFrame.new(0, 0.08, (Z - 6) / 2), FER)
+				k:bloc(V(2, 0.2, Z - 6), CFrame.new(0, 0.1, (Z - 6) / 2), LAVE)
+				for i = 0, 10 do
+					k:bloc(V(2.6, 0.12, 0.4), CFrame.new(0, 0.24, 2 + i * 4), FER)
+				end
+				for i = 1, 3 do -- des coulées plus claires, qui avancent vers le centre
+					k:animer(k:bloc(V(1.2, 0.22, 4.5), CFrame.new(0, 0.11, Z - 4), OR), "Defile", { Vers = (k.repere * CFrame.new(0, 0.11, 3)).Position, Duree = 9 + i * 1.7 })
+				end
+			end)
+			k:particules(V(3, 0.4, 2), CFrame.new(0, 0.8, Z - 3.6), {
+				Texture = "rbxasset://textures/particles/sparkles_main.dds", Rate = 16, Lifetime = NumberRange.new(0.5, 1.1), Speed = NumberRange.new(6, 13),
+				SpreadAngle = Vector2.new(38, 38), Acceleration = V(0, -24, 0), Size = NumberSequence.new(0.3, 0), LightEmission = 1,
+				Color = ColorSequence.new(Color3.fromRGB(255, 220, 120), Color3.fromRGB(255, 80, 0)),
+			})
 			k:repeter("ForgeChaine", CFrame.lookAt(V(-14, 33, 6), V(0, 40, 0)), 32, 10, 10)
 			local p = V(-34, 0, 45)
 			k:habiller("ForgeBrasero", CFrame.new(p), { C = OR.couleur }, function()

@@ -13,6 +13,8 @@ local BANQUISE = S(164, 194, 218, M.Glacier)
 local GLACE = S(122, 182, 222, M.Ice, 0, 0.12)
 local GLACE_2 = S(92, 150, 200, M.Ice, 0, 0.15)
 local FALAISE = S(140, 180, 212, M.Glacier)
+local LAC = S(112, 190, 232, M.Ice, 0, 0.28)
+local LAC_BORD = S(196, 226, 244, M.Glacier)
 local ORANGE_MAT = S(244, 116, 32, M.SmoothPlastic)
 local ORANGE = S(255, 132, 36, M.Neon)
 local CYAN = S(90, 220, 255, M.Neon)
@@ -34,6 +36,11 @@ return {
 		Chantier.enceinte(k, Vector2.new(X, Z), 0, HAUT, {
 			modeles = { "GlacierFalaiseA", "GlacierFalaiseB" }, cote = Vector2.new(38, HAUT), style = FALAISE, recul = 0.6,
 		})
+		-- le lac gelé, sous l'arche : une glace lisse qui brille, à ras de la neige (il ne glisse pas)
+		k:decor(function()
+			k:cylindre(19, 0.16, CFrame.new(0, 0.08, 0), LAC_BORD)
+			k:cylindre(17.6, 0.22, CFrame.new(0, 0.11, 0), LAC)
+		end)
 		-- l'arche, d'un mur à l'autre
 		local cf = CFrame.Angles(0, math.pi / 2, 0)
 		k:habiller("GlacierArche", cf, { ech = V(0.8, ARCHE, 1) }, function()
@@ -54,7 +61,7 @@ return {
 		k:soin(V(0, 5, 0))
 		k:grappin(V(0, 46, 0))
 
-		Chantier.symetrique(k, function(cote: number)
+		Chantier.symetrique(k, function(_cote: number)
 			-- le plateau : un bloc de banquise, plat dessus
 			local c = V(28, 0, 23)
 			k:bloc(V(16, PLATEAU - 0.4, 18), CFrame.new(c + V(0, (PLATEAU - 0.4) / 2, 0)), BANQUISE)
@@ -75,6 +82,12 @@ return {
 			Chantier.boite(k, "GlacierBlocA", CFrame.new(11, 0, 12), V(7, 5, 5.4), GLACE)
 			Chantier.boite(k, "OrbiteCaisse", CFrame.new(-26, 0, 34) * CFrame.Angles(0, 0.5, 0), V(5.4, 5, 5), ORANGE_MAT, { A = ORANGE.couleur })
 			k:grappin(V(-22, 34, 24))
+			-- des fissures claires dans la glace du lac
+			k:decor(function()
+				for _, f in { { 6, 9, 0.5, 9 }, { -5, 11.5, -0.9, 7 }, { 11, 4, 1.4, 8 }, { -11.5, 6, 0.2, 6 } } do
+					k:bloc(V(0.16, 0.06, f[4]), CFrame.new(f[1], 0.23, f[2]) * CFrame.Angles(0, f[3], 0), LAC_BORD)
+				end
+			end)
 			-- cristaux, balise, motoneige et manchots : la vie de la banquise
 			k:modele("GlacierCristaux", CFrame.new(-34, 0, 44) * CFrame.Angles(0, 1, 0), { ech = Vector3.one * 1.2 })
 			k:modele("GlacierCristaux", CFrame.new(34.5, 0, 5) * CFrame.Angles(0, 2, 0), { ech = Vector3.one * 0.8 })
