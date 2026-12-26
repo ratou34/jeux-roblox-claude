@@ -141,6 +141,7 @@ local LUMIERES_MAX = { [0] = 1000, 24, 10 } -- allumées en même temps
 local PARTICULES_LOIN = { [0] = 400, 110, 0 }
 -- un objet est caché quand il est plus loin que sa taille × ce nombre
 local DECOR_LOIN = { [0] = 190, 75, 45 }
+local MOBILES_LOIN = { [0] = 420, 200, 110 } -- le décor qui bouge
 local DECOR_GRAND = 14 -- studs : les plus grands objets restent toujours visibles
 
 type Lumiere = { l: Light, porteur: Instance }
@@ -329,6 +330,7 @@ end
 RunService.RenderStepped:Connect(function()
 	local t = os.clock()
 	local oeil = camera.CFrame.Position
+	local portee = MOBILES_LOIN[math.max(0, niveau)]
 	for objet, m in mobiles do
 		if not objet.Parent then
 			mobiles[objet] = nil
@@ -337,10 +339,12 @@ RunService.RenderStepped:Connect(function()
 		local base = m.base
 		local vers = m.vers
 		if vers then
-			local avance = ((t + m.phase) % m.duree) / m.duree
+			-- (les arènes des autres duels ont aussi leur décor : trop loin pour le voir, on ne le bouge pas)
 			local depart = base.Position
-			m.objet:PivotTo(CFrame.new(depart:Lerp(vers, avance)) * base.Rotation)
-		elseif (base.Position - oeil).Magnitude < 420 then
+			if (depart:Lerp(vers, 0.5) - oeil).Magnitude < (vers - depart).Magnitude / 2 + portee then
+				m.objet:PivotTo(CFrame.new(depart:Lerp(vers, ((t + m.phase) % m.duree) / m.duree)) * base.Rotation)
+			end
+		elseif (base.Position - oeil).Magnitude < portee then
 			m.objet:PivotTo(base * CFrame.new(0, math.sin(t * m.vitesse + m.phase) * m.hauteur, 0) * CFrame.Angles(0, t * m.tourne, 0))
 		end
 	end
