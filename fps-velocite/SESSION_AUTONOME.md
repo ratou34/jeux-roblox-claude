@@ -574,6 +574,7 @@ le 3e duel ; 4. ensuite, le plus utile trouvé en route.
 
 ### 26 décembre — frapper le sol se voit
 - Plonger et frapper le sol faisait un bruit, sans rien à l'écran. Maintenant : une onde de choc à ras du sol, de la poussière et des éclats, chez soi et chez les autres (un seul anneau au téléphone). Test `frappe.luau`.
+- Pareil pour ce qui n'avait qu'un son : le grappin qui mord un mur (étincelles, chez les autres aussi), le trampoline (un cercle monte avec toi), la croix de soin prise (un cercle vert s'ouvre) ou de retour (il se referme).
 
 ## Problèmes connus
 

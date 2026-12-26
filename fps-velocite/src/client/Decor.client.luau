@@ -11,6 +11,7 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
 local Sons = require(ReplicatedStorage.Shared.Sons)
+local EffetsSkins = require(script.Parent.EffetsSkins)
 local Reglages = require(script.Parent.Reglages)
 
 local joueur = Players.LocalPlayer
@@ -111,6 +112,16 @@ local function ajouterSoin(i: Instance)
 		end
 		if not silencieux then
 			Sons.jouer(if s.dispo then "apparition" else "soin", { position = s.base.Position, portee = 150 })
+			if (s.base.Position - camera.CFrame.Position).Magnitude < 120 then -- prise : un cercle vert s'ouvre ; de retour : il se referme
+				local place = CFrame.lookAt(s.base.Position, s.base.Position + Vector3.yAxis, Vector3.xAxis)
+				local leger = Reglages.niveau() >= 2 or Reglages.telephone()
+				EffetsSkins.outils.anneau(function(): CFrame?
+					return place
+				end, Color3.fromRGB(96, 255, 168), if s.dispo then 3 else 0.6, if s.dispo then 0.6 else 3.4, 0.14, 0.4, if leger then 10 else 18, if s.dispo then 0 else 2)
+				if not leger then
+					EffetsSkins.outils.emettre("spores", place, if s.dispo then 5 else 14)
+				end
+			end
 		end
 	end
 	maj(true)

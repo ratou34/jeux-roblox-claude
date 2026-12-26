@@ -159,8 +159,42 @@ local function frapperSol(racine: BasePart)
 	end
 end
 
-local frappesVues = Etat.frappes
+-- Le crochet mord le mur : des étincelles et un petit cercle
+local function mordre(point: Vector3, normale: Vector3)
+	local place = CFrame.lookAt(point + normale * 0.15, point + normale * 1.15, if math.abs(normale.Y) > 0.95 then Vector3.xAxis else Vector3.yAxis)
+	local o = EffetsSkins.outils
+	o.emettre("etincelles", place, 9)
+	if Reglages.niveau() < 2 and not Reglages.telephone() then
+		o.anneau(function(): CFrame?
+			return place
+		end, Color3.fromRGB(255, 214, 110), 0.2, 1.7, 0.09, 0.24, 10)
+	end
+end
+
+-- Un trampoline lance quelqu'un : un cercle monte avec lui
+local function propulser(racine: BasePart)
+	local pied = racine.Position - Vector3.new(0, 2.7, 0)
+	local place = CFrame.lookAt(pied, pied + Vector3.yAxis, Vector3.xAxis)
+	EffetsSkins.outils.anneau(function(): CFrame?
+		return place
+	end, Color3.fromRGB(190, 240, 255), 1.4, 3.6, 0.16, 0.38, if Reglages.niveau() >= 2 or Reglages.telephone() then 10 else 18, 5)
+end
+
+local frappesVues, accrochesVues, trampolineVu = Etat.frappes, Etat.accroches, Etat.dernierTrampoline
 RunService.Heartbeat:Connect(function()
+	if Etat.accroches ~= accrochesVues then
+		accrochesVues = Etat.accroches
+		if Etat.pointAccroche and Etat.normaleAccroche then -- (rien sur un point jaune, dans le vide)
+			mordre(Etat.pointAccroche, Etat.normaleAccroche)
+		end
+	end
+	if Etat.dernierTrampoline ~= trampolineVu then
+		trampolineVu = Etat.dernierTrampoline
+		local racine = joueur.Character and (joueur.Character :: Model):FindFirstChild("HumanoidRootPart")
+		if racine and racine:IsA("BasePart") then
+			propulser(racine)
+		end
+	end
 	if Etat.frappes ~= frappesVues then -- les nôtres
 		frappesVues = Etat.frappes
 		local racine = joueur.Character and (joueur.Character :: Model):FindFirstChild("HumanoidRootPart")
@@ -194,6 +228,8 @@ Remotes.MouvementAutre.OnClientEvent:Connect(function(autre: Instance?, nom: str
 			Effets.sillage(racine, if Combattants.allies(autre, joueur) then ALLIE else Etat.couleurEnnemis or Color3.fromRGB(255, 56, 44))
 		elseif nom == "frappe" then
 			frapperSol(racine)
+		elseif nom == "trampoline" then
+			propulser(racine)
 		elseif nom == "double_saut" and Reglages.niveau() < 2 then
 			local place = CFrame.new(racine.Position - Vector3.new(0, 2.8, 0)) * CFrame.Angles(math.pi / 2, 0, 0)
 			EffetsSkins.outils.anneau(function()
@@ -271,6 +307,16 @@ Remotes.GrappinAutre.OnClientEvent:Connect(function(autre: Instance?, point: Vec
 		bout.Parent = workspace.Terrain
 		cordes[autre] = { corde = Effets.corde(autre:GetAttribute("Cosmetique_corde"), depart, bout), bout = bout }
 		Sons.jouer("grappin_tir", { parent = racine, variation = 0.05, portee = 200 })
+		if racine:IsA("BasePart") and (point - camera.CFrame.Position).Magnitude < 130 then
+			local solides = RaycastParams.new()
+			solides.FilterType = Enum.RaycastFilterType.Include
+			solides.FilterDescendantsInstances = Lieux.solides()
+			local vers = point - racine.Position
+			local mur = if vers.Magnitude > 1 then workspace:Raycast(racine.Position, vers + vers.Unit * 1.5, solides) else nil
+			if mur and (mur.Position - point).Magnitude < 2 then -- (un point jaune flotte dans le vide)
+				mordre(mur.Position, mur.Normal)
+			end
+		end
 	end
 end)
 

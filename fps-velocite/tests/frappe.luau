@@ -50,6 +50,29 @@ F.signalDe(RS.Remotes.MouvementAutre, "OnClientEvent"):tirer(autre, "frappe") F.
 local proche = (r2.Position - WS.CurrentCamera.CFrame.Position).Magnitude < 160
 n = onde(r2.Position - V(0, 3, 0))
 verifier(not proche or n >= 8, `l'adversaire frappe le sol : je le vois ({n} morceaux)`)
+-- les autres moments : le crochet qui mord, le trampoline, la croix de soin
+local function lueurs(r, g, b, p, rayon)
+	local n = 0
+	for _, x in WS:GetDescendants() do
+		if x:IsA("BasePart") and x.Anchored and x.Transparency < 0.98 and x.Material.Name == "Neon" and math.abs(x.Color.R - r / 255) < 0.01 and math.abs(x.Color.G - g / 255) < 0.01 and math.abs(x.Color.B - b / 255) < 0.01 and (x.Position - p).Magnitude < rayon then n += 1 end
+	end
+	return n
+end
+F.avancer(1)
+local ici = racine.Position
+Etat.pointAccroche, Etat.normaleAccroche = ici + V(0, 0, 10), V(0, 0, -1) Etat.accroches += 1 F.avancer(0.06, 1 / 60)
+n = lueurs(255, 214, 110, ici + V(0, 0, 10), 3)
+verifier(if process.env.TACTILE then n == 0 else n >= 8, `le grappin mord : un cercle sur le mur ({n})`)
+Etat.pointAccroche, Etat.normaleAccroche = ici + V(0, 14, 0), nil Etat.accroches += 1 F.avancer(0.06, 1 / 60)
+Etat.dernierTrampoline = F.horloge F.avancer(0.06, 1 / 60)
+n = lueurs(190, 240, 255, racine.Position, 9)
+verifier(n >= 10, `le trampoline : un cercle monte avec moi ({n})`)
+local croix, d = nil, 1e9
+for _, m in F.service("CollectionService"):GetTagged("Soin") do local e = (m:GetPivot().Position - ici).Magnitude if e < d then croix, d = m, e end end
+croix:SetAttribute("Disponible", false) F.avancer(0.1, 1 / 60)
+n = lueurs(96, 255, 168, croix:GetPivot().Position, 6)
+verifier(d > 120 or n >= 10, `une croix de soin est prise : un cercle vert ({n})`)
+F.avancer(1) verifier(lueurs(96, 255, 168, croix:GetPivot().Position, 6) == 0 and lueurs(190, 240, 255, racine.Position, 12) == 0, "tout s'efface")
 for i, e in F.erreurs do if type(i) == "number" then print("  💥 " .. e) rate += 1 end end
 ecrire()
 print(if rate == 0 then "OK" else `{rate} problèmes`)

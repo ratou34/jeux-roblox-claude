@@ -1133,6 +1133,8 @@ local function majGrappin(dt: number, souhait: Vector3)
 	if not cordeTendue then
 		-- la corde vient d'accrocher : on part tout de suite, sans temps mort
 		cordeTendue = true
+		Etat.pointAccroche, Etat.normaleAccroche = point, normaleGrappin
+		Etat.accroches += 1
 		local vers1 = vers.Unit
 		v += vers1 * math.max(0, C.GRAPPIN_DEPART - v:Dot(vers1))
 	end
