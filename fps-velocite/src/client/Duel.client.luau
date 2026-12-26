@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
+local ArenesDuel = require(ReplicatedStorage.Shared.ArenesDuel)
 local Armes = require(ReplicatedStorage.Shared.Armes)
 local Assembleur = require(ReplicatedStorage.Shared.Assembleur)
 local Combattants = require(ReplicatedStorage.Shared.Combattants)
@@ -330,9 +331,13 @@ local function presenter()
 		return
 	end
 	local cadeau = if tour then nil else ProfilLocal.cadeauDebut() -- (pendant une Coupe, il attend le duel suivant)
-	cadeauPresente.Visible = cadeau ~= nil
+	local arene = tostring(lire("Carte"))
+	local aGagner = cadeau == nil and ProfilLocal.recu and ArenesDuel.liste[arene] ~= nil and (ProfilLocal.donnees.stats[ArenesDuel.stat(arene)] or 0) == 0
+	cadeauPresente.Visible = cadeau ~= nil or aGagner
 	if cadeau then
 		cadeauTexte:texte(`À la fin de ce duel, gagné ou perdu : {cadeau}`)
+	elseif aGagner then -- (le tour des arènes)
+		cadeauTexte:texte(`Première victoire ici : +{Economie.TOUR.ECLATS} {Economie.SYMBOLE}`)
 	end
 	presentation.Visible = true
 	local centre = lire("Centre")

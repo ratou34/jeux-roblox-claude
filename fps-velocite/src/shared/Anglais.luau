@@ -499,4 +499,7 @@ return {
 
 	-- Le tour des arènes : la case du menu
 	["{1} gagnées"] = "{1} won",
+
+	-- Le tour des arènes : la présentation du duel
+	["Première victoire ici : {1}"] = "First win here: {1}",
 } :: { [string]: string }

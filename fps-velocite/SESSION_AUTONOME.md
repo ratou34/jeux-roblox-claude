@@ -524,7 +524,7 @@ le 3e duel ; 4. ensuite, le plus utile trouvé en route.
   Test `arenes_hasard.luau`.
 - **Fait : le tour des arènes** : la première victoire dans chaque arène de duel rapporte 75 Éclats (une seule fois) et une coche verte au menu ;
   les 12 gagnées : un coffre de la forge et le titre « Globe-trotteur ». Gardé dans les statistiques (`arene_<Id>`) : les vieilles sauvegardes marchent
-  telles quelles. Montants dans `Economie.TOUR`. Test `tour_arenes.luau`.
+  telles quelles. La présentation du duel rappelle le bonus tant qu'il reste à prendre. Montants dans `Economie.TOUR`. Test `tour_arenes.luau`.
 - **Fait : les cases des arènes au menu** prennent la couleur de leur arène (un dégradé doux, au lieu du noir uni).
 - **Fait : la vie des deux nouvelles arènes** : à la Fonderie, le métal en fusion coule de la gueule des crânes dans une rigole grillagée qui traverse
   l'arène (il ne blesse pas) ; à L'Arche, un lac gelé sous l'arche (il ne fait pas glisser). Du décor seulement : aucune collision.
