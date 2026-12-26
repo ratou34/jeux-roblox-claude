@@ -514,6 +514,9 @@ le 3e duel ; 4. ensuite, le plus utile trouvé en route.
 - **Fait : fond de la vitrine** (arsenal, boutique, coffres) : le mur prend un dégradé de la couleur de l'objet montré, au lieu du gris uni.
 - **Fait : Temple et Orbite un peu plus clairs** (et leurs arènes : Sanctuaire, Dédale, Sas, Anneau) : exposition +0,13 à +0,18, lumière d'ambiance
   un peu plus forte. C'étaient les deux thèmes les moins éclairés. **À voir dans le vrai Roblox** : si c'est trop clair en plein jour au temple.
+- **Fait : fluidité avec un serveur plein** : mesuré, 10 duels en même temps coûtent presque pareil qu'un seul au serveur (24 rayons par image).
+  Côté joueur, les néons qui clignotent étaient redessinés 20 fois par seconde dans toutes les arènes ; maintenant à moins de 140 studs seulement, et
+  aucun sur téléphone ni en Basse. Test `clignote.luau`.
 
 ## Problèmes connus
 

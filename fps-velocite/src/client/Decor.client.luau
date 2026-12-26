@@ -17,7 +17,7 @@ local joueur = Players.LocalPlayer
 local camera = workspace.CurrentCamera
 
 type Mobile = { objet: PVInstance, base: CFrame, tourne: number, hauteur: number, vitesse: number, phase: number, vers: Vector3?, duree: number }
-type Lampe = { part: BasePart, periode: number, faible: number, normal: number, phase: number }
+type Lampe = { part: BasePart, periode: number, faible: number, normal: number, phase: number, repos: boolean }
 
 local mobiles: { [Instance]: Mobile } = {}
 local lampes: { [Instance]: Lampe } = {}
@@ -65,7 +65,7 @@ local GENRES: { [string]: (Instance) -> () } = {
 	end,
 	Decor_Clignote = function(i: Instance)
 		if i:IsA("BasePart") then
-			lampes[i] = { part = i, periode = nombre(i, "Periode", 1.5), faible = nombre(i, "Faible", 0.8), normal = i.Transparency, phase = math.random() * 5 }
+			lampes[i] = { part = i, periode = nombre(i, "Periode", 1.5), faible = nombre(i, "Faible", 0.8), normal = i.Transparency, phase = math.random() * 5, repos = false }
 		end
 	end,
 }
@@ -129,6 +129,7 @@ end
 --------------------------------------------------------------------------------
 
 local prochainesLampes = 0
+local LAMPES_LOIN = 140
 
 -- CE QUI EST LOIN S'ÉTEINT, selon la qualité (Reglages.niveau : 0 = haute, 1 = moyenne, 2 = basse)
 -- * les lumières : une carte en a jusqu'à 280, et de loin on ne voit que les néons, pas leur lueur ;
@@ -341,12 +342,22 @@ RunService.RenderStepped:Connect(function()
 	end
 	trierPetits(oeil)
 	if t >= prochainesLampes then
-		prochainesLampes = t + 0.05
+		-- seulement celles qu'on a sous les yeux : les autres arènes de duel ont aussi les leurs. Aucune en qualité Basse ni sur téléphone.
+		prochainesLampes = t + (if niveau <= 0 then 0.05 else 0.1)
+		local bougent = niveau <= 1 and not Reglages.telephone()
 		for objet, l in lampes do
 			if not objet.Parent then
 				lampes[objet] = nil
 				continue
 			end
+			if not bougent or (l.part.Position - oeil).Magnitude > LAMPES_LOIN then
+				if not l.repos then
+					l.repos = true
+					l.part.Transparency = l.normal
+				end
+				continue
+			end
+			l.repos = false
 			local q = 0.5 + 0.5 * math.sin((t + l.phase) / l.periode * 2 * math.pi)
 			l.part.Transparency = l.normal + (l.faible - l.normal) * q * q
 		end
