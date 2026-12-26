@@ -46,6 +46,7 @@ verifier(onde(pied) == 0, "elle disparaît vite")
 local autre = nil
 for _, c in F.requerirServeur(RS.Shared.Combattants).dans(J:GetAttribute("Duel")) do if c ~= J then autre = c end end
 local r2 = F.requerirServeur(RS.Shared.Combattants).personnage(autre).HumanoidRootPart
+for _ = 1, 100 do if WS:Raycast(r2.Position, V(0, -3.6, 0)) then break end F.avancer(0.05, 1 / 60) end -- (on ne frappe le sol qu'en le touchant)
 F.signalDe(RS.Remotes.MouvementAutre, "OnClientEvent"):tirer(autre, "frappe") F.avancer(0.1, 1 / 60)
 local proche = (r2.Position - WS.CurrentCamera.CFrame.Position).Magnitude < 160
 n = onde(r2.Position - V(0, 3, 0))

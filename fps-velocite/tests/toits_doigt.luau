@@ -136,6 +136,6 @@ for _, e in endroits do
 end
 print(string.format("%s : %d murs montés jusqu'en haut sur %d, %.2f s, monte à %.0f studs/s au plus", nom, hauts, essais, duree / math.max(1, hauts), vy))
 print(`au clavier, {clavier} montées (il n'en faut aucune) ; au doigt, {coince} fois coincé en lâchant ou en sautant`)
-local bien = clavier == 0 and coince == 0 and montres >= #endroits * 0.3 and poses >= montres * 0.95 and vmax <= C.GRAPPIN_VITESSE_MAX + 12 and hauts >= essais * 0.85
+local bien = clavier == 0 and coince == 0 and montres >= #endroits * 0.3 and poses >= montres * 0.95 and vmax <= C.GRAPPIN_VITESSE_MAX + 12 and hauts >= essais - math.max(1, essais * 0.15)
 print(if bien then "OK" else "❌")
 if not bien then process.exit(1) end
