@@ -70,6 +70,13 @@ verifier(A:GetAttribute("Defis") == 1, "elle refuse Bruno : le mien passe")
 F.dire(A, Duel, "repondre", J, true) F.avancer(1)
 verifier(J:GetAttribute("Duel") ~= nil and J:GetAttribute("Duel") == A:GetAttribute("Duel"), "elle accepte : on joue l'un contre l'autre")
 verifier(RS.Duels[J:GetAttribute("Duel")]:GetAttribute("ContreJoueurs") == true and not gui.Enabled, "un vrai 1V1 entre joueurs")
+-- mon public : un œil et un nombre sous le score, seulement s'il y en a un
+local public = J.PlayerGui.DuelHookshot:FindFirstChild("Public", true)
+F.avancer(1) verifier(not public.Visible, "personne ne me regarde : rien sous le score")
+F.dire(B, Duel, "regarder", J) F.dire(C, Duel, "regarder", A) F.avancer(6)
+verifier(public.Visible and public:FindFirstChildOfClass("TextLabel").Text == "2", "deux personnes regardent mon duel : je le vois") photo("public")
+F.dire(B, Duel, "regarder", nil) F.dire(C, Duel, "regarder", nil) F.avancer(0.5)
+verifier(not public.Visible, "elles partent : ça disparaît")
 -- un défi qui arrive pendant que j'en ai déjà un
 F.dire(J, Duel, "quitter") F.avancer(3)
 F.avancer(3)

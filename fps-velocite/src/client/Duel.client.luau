@@ -103,6 +103,23 @@ local mancheTexte = UI.texte({ Size = UDim2.new(1, 0, 0, 18), Position = UDim2.f
 -- la règle de la Folie du jour, sous le score
 local regleTexte = UI.ombre(UI.texte({ Size = UDim2.fromOffset(330, 22), Position = UDim2.fromOffset(0, 78), Text = "", TextSize = 18, TextColor3 = UI.JAUNE, TextXAlignment = CENTRE }, haut))
 
+-- combien de personnes regardent ce duel depuis le menu : un œil et un nombre, seulement s'il y en a
+local public = UI.cadre({ Name = "Public", Size = UDim2.fromOffset(64, 26), Position = UDim2.fromOffset(165, 80), AnchorPoint = Vector2.new(0.5, 0), BackgroundColor3 = UI.FOND, BackgroundTransparency = 0.25, Visible = false }, haut)
+UI.arrondi(public)
+Icones.creer(public, "oeil", 18, UI.JAUNE, { Position = UDim2.fromOffset(9, 4) })
+local publicTexte = UI.texte({ Size = UDim2.new(1, -32, 1, 0), Position = UDim2.fromOffset(32, 0), TextSize = 18 }, public)
+local function majPublic(regle: boolean)
+	local id, n = joueur:GetAttribute("Duel"), 0
+	for _, j in Players:GetPlayers() do
+		if id and j:GetAttribute("Regarde") == id then
+			n += 1
+		end
+	end
+	public.Visible = n > 0
+	publicTexte.Text = tostring(n)
+	public.Position = UDim2.fromOffset(165, if regle then 104 else 80)
+end
+
 type Camp = { score: TextLabel, pions: { Frame }, portraits: { { boite: Frame, portrait: Scores.Portrait, vie: UI.Jauge } }, couleur: Color3 }
 local MANCHES = 5
 local function camp(gauche: boolean): Camp
@@ -1308,6 +1325,7 @@ RunService.RenderStepped:Connect(function()
 	local regle = Folies.de(joueur)
 	mancheTexte.Text = `Manche {lire("Manche")}`
 	regleTexte.Text = if regle then regle.nom else ""
+	majPublic(regle ~= nil)
 	local nous, eux = equipes()
 	majCamp(campNous, score(true), nous)
 	majCamp(campEux, score(false), eux)
