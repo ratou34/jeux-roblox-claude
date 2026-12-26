@@ -565,6 +565,10 @@ le 3e duel ; 4. ensuite, le plus utile trouvé en route.
 - Mesuré la clarté de chaque arène sur ces photos : Ruelle et Atrium étaient les plus sombres. Lumière du thème néon remontée (exposition +0,12, ambiance +12 %). **À voir dans le vrai Roblox** : si les néons éblouissent.
 - Les 6 grandes maps photographiées aussi (36 vues) : rien à corriger.
 
+### 26 décembre — répétition générale du live
+- Nouveau test `live_plein.luau` : le créateur en mode live sur un serveur plein, 9 fans qui le défient, annulent, regardent, quittent en plein duel et sont remplacés. 36 minutes simulées, 68 départs : aucun joueur coincé, aucune erreur, personne emmené ailleurs, le live reste allumé.
+- 15 duels à la suite (`longue_session`) : rien ne s'accumule.
+
 ## Problèmes connus
 
 - Rien n'a été essayé dans le vrai Roblox Studio pendant cette session.
