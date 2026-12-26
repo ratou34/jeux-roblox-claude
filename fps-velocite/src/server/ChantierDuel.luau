@@ -238,17 +238,21 @@ end
 
 -- DE L'EAU : elle tombe de `pied + haut` dans un bassin rond, puis file vers le centre (-Z) dans une rigole à ras du sol.
 -- Du décor seulement : on marche dessus, rien ne bloque et rien ne blesse. `rigole` : sa longueur (0 : pas de rigole).
-function Chantier.cascade(k: Kit.Kit, pied: Vector3, haut: number, rigole: number, bord: Kit.Style)
+function Chantier.cascade(k: Kit.Kit, pied: Vector3, haut: number, rigole: number, bord: Kit.Style, rayon: number?)
+	local r = rayon or 4
 	local EAU = Kit.style(70, 176, 190, Enum.Material.Glass, 0.3, 0.2)
 	local ECUME = Kit.style(214, 242, 246, Enum.Material.SmoothPlastic, 0.3)
 	k:decor(function()
-		k:bloc(V(3.6, haut, 0.7), CFrame.new(pied + V(0, haut / 2, 1.4)), EAU)
-		for i = -1, 1 do
-			local filet = k:bloc(V(0.35, haut, 0.3), CFrame.new(pied + V(i * 1.15, haut / 2, 0.95)), ECUME)
-			k:animer(filet, "Clignote", { Periode = 1.4 + i * 0.23, Faible = 0.6 })
+		-- la nappe, un peu plus large en bas, et des filets d'écume de toutes les tailles qui tombent
+		k:bloc(V(2.7, haut, 0.4), CFrame.new(pied + V(0, haut / 2, 1.5)), EAU)
+		k:bloc(V(3.5, haut * 0.62, 0.3), CFrame.new(pied + V(0.1, haut * 0.31, 1.3)), EAU)
+		for i = 1, 7 do
+			local long, x = 2.2 + (i * 5) % 4 * 0.9, ((i * 3) % 7 - 3) * 0.42
+			local filet = k:bloc(V(0.14 + i % 3 * 0.13, long, 0.16), CFrame.new(pied + V(x, haut - long / 2, 1.12 - i % 2 * 0.1)), ECUME)
+			k:animer(filet, "Defile", { Vers = (k.repere * CFrame.new(pied + V(x * 1.2, long / 2 - 0.4, 0.9))).Position, Duree = 1 + i * 0.09 })
 		end
-		k:cylindre(4, 0.5, CFrame.new(pied + V(0, 0.25, 0)), bord)
-		k:cylindre(3.4, 0.56, CFrame.new(pied + V(0, 0.28, 0)), EAU)
+		k:cylindre(r, 0.5, CFrame.new(pied + V(0, 0.25, 0)), bord)
+		k:cylindre(r - 0.6, 0.56, CFrame.new(pied + V(0, 0.28, 0)), EAU)
 		if rigole > 0 then
 			local milieu = pied - V(0, 0, 3 + rigole / 2)
 			k:bloc(V(3.2, 0.16, rigole), CFrame.new(milieu + V(0, 0.08, 0)), bord)
