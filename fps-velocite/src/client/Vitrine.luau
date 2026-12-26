@@ -41,6 +41,8 @@ local neons: { BasePart } = {}
 local lampes: { Light } = {}
 local poussiere: ParticleEmitter? = nil
 local mur: { BasePart } = {} -- le fond du studio
+local MUR = rgb(62, 65, 72)
+local couleurMur: Color3? = nil -- celle qu'il a déjà
 local couleurVoulue, couleurActuelle = rgb(0, 200, 255), rgb(0, 200, 255)
 
 local function part(parent: Instance, forme: Enum.PartType, taille: Vector3, cf: CFrame, couleur: Color3, materiau: Enum.Material, transparence: number?): Part
@@ -91,7 +93,7 @@ local function construire()
 	table.insert(neons, part(m, Cy, Vector3.new(0.06, 12.1, 12.1), (C + Vector3.new(0, 0.24, 0)) * COUCHE, couleurActuelle, M.Neon))
 	-- le fond de studio : un grand mur courbe et mat, éclairé par derrière l'objet
 	for k = -8, 8 do
-		table.insert(mur, part(m, B, Vector3.new(6.2, 40, 0.8), C * CFrame.Angles(0, math.rad(k * 12.5), 0) * CFrame.new(0, 16, -27), rgb(62, 65, 72), M.SmoothPlastic))
+		table.insert(mur, part(m, B, Vector3.new(6.2, 40, 0.8), C * CFrame.Angles(0, math.rad(k * 12.5), 0) * CFrame.new(0, 16, -27), MUR, M.SmoothPlastic))
 	end
 	-- lumières : une principale, deux de contour et un projecteur au-dessus
 	local function lampe(position: Vector3, couleur: Color3, force: number, portee: number, teintee: boolean)
@@ -843,6 +845,15 @@ RunService:BindToRenderStep("HookshotVitrine", Enum.RenderPriority.Camera.Value 
 	end
 	for _, l in lampes do
 		l.Color = couleurActuelle
+	end
+	-- le fond prend sa teinte derrière l'objet, de moins en moins vers les bords
+	local deja = couleurMur
+	if not villeVisible and (not deja or math.abs(deja.R - couleurActuelle.R) + math.abs(deja.G - couleurActuelle.G) + math.abs(deja.B - couleurActuelle.B) > 0.01) then
+		couleurMur = couleurActuelle
+		for i, p in mur do
+			local loin = math.abs(i - 9) / 5
+			p.Color = MUR:Lerp(couleurActuelle, 0.42 * math.max(0, 1 - loin) ^ 1.3)
+		end
 	end
 	if poussiere then
 		poussiere.Color = ColorSequence.new(couleurActuelle)

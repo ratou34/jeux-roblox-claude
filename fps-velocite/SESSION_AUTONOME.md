@@ -511,6 +511,7 @@ le 3e duel ; 4. ensuite, le plus utile trouvé en route.
 - **Corrigé : le regard au début d'une manche** : la caméra de Roblox repart penchée de 15° vers le sol à chaque nouveau corps, et de travers si le
   corps arrive avant sa place. On regarde maintenant droit devant, une seule fois, dès que le serveur l'a posé. Test `regard_manche.luau`.
 - **Fait : annonces lisibles** (« MANCHE 2 », « MANCHE PERDUE »…) : un voile doux derrière, qui s'efface sur les côtés et part avec le texte.
+- **Fait : fond de la vitrine** (arsenal, boutique, coffres) : le mur prend un dégradé de la couleur de l'objet montré, au lieu du gris uni.
 
 ## Problèmes connus
 
