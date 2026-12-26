@@ -494,6 +494,7 @@ le 3e duel ; 4. ensuite, le plus utile trouvé en route.
   (espace), dirigeable et oiseaux (toits), oiseaux (temple, glacier). À plus de 75 studs de haut : jamais devant un adversaire.
 - **Fait : un fond sonore par arène** (`client/AmbianceSonore.client.luau`) : rue, ville au loin, vent, jungle, lave, station. Pas de musique.
   Plus faible que les pas ; rien au menu. **À écouter dans le vrai Roblox** : la force (`sons/choisir_sons.py`, « ambiance_… »).
+- **Fait : chargement plus léger** : les sons du démarrage passent de 11 à 8,5 Mo (la traction du grappin, 2,4 Mo, se charge après les autres).
 
 ## Problèmes connus
 

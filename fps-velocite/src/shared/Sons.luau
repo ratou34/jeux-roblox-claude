@@ -330,12 +330,15 @@ local function chargerAtlas(): EtatAudio
 end
 
 -- Charge les sons de la bibliothèque. Donne le nombre de sons chargés et refusés.
-local function chargerPro(): (number, number)
+-- Les gros fichiers (2,4 Mo pour 3 secondes utiles) : chargés après les autres, le joueur est déjà au menu.
+local LOURDS: { [string]: boolean } = { grappin_traction = true }
+
+local function chargerPro(lourds: boolean): (number, number)
 	local sons: { Instance } = {}
 	local vus: { [number]: boolean } = {}
 	for nom, liste in Pro do
-		if string.find(nom, "^ambiance_") then
-			continue -- (2 Mo chacun : celui de l'arène se charge quand on y entre)
+		if string.find(nom, "^ambiance_") or (LOURDS[nom] == true) ~= lourds then
+			continue -- (ambiances, 2 Mo chacune : celle de l'arène se charge quand on y entre)
 		end
 		for _, v in liste do
 			if not vus[v.id] then
@@ -375,7 +378,7 @@ function Sons.precharger()
 		changerEtat("chargement")
 		local bons, refuses = 0, 0
 		if Config.SONS.BIBLIOTHEQUE then
-			bons, refuses = chargerPro()
+			bons, refuses = chargerPro(false)
 		end
 		if bons > 0 then
 			changerEtat("ok")
@@ -384,6 +387,7 @@ function Sons.precharger()
 				warn(`[Hookshot] {refuses} sons refusés par Roblox : l'ancien audio les remplace.`)
 				chargerAtlas()
 			end
+			chargerPro(true)
 			return
 		end
 		local e = chargerAtlas()
