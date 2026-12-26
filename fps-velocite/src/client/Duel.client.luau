@@ -159,6 +159,7 @@ local cadeauTexte = UI.riche({ Size = UDim2.fromScale(1, 1), Text = "", TextSize
 local bandes: { Frame } = {}
 for i, couleur in { BLEU, ROUGE } do
 	bandes[i] = UI.cadre({ Size = UDim2.new(0.5, 0, 0, 300), Position = UDim2.fromScale(if i == 1 then 0 else 0.5, 0.36), BackgroundColor3 = couleur, BackgroundTransparency = 0.12, ZIndex = 21 }, presentation)
+	UI.degrade(bandes[i], Color3.fromRGB(176, 178, 188), UI.BLANC, if i == 1 then 0 else 180) -- (plus sombre vers les bords de l'écran)
 end
 local versus = UI.cadre({ Size = UDim2.fromOffset(120, 120), Position = UDim2.new(0.5, 0, 0.36, 150), AnchorPoint = MILIEU, Rotation = 45, BackgroundColor3 = UI.FOND, ZIndex = 24 }, presentation)
 UI.texte({ Size = UDim2.fromScale(1, 1), Rotation = -45, Text = "VS", Font = UI.TITRE, TextSize = 62, TextXAlignment = CENTRE, ZIndex = 25 }, versus)
@@ -180,7 +181,56 @@ local function plusBelleArme(c: Instance): (string, string, Economie.Rarete?)
 	return arme, skin, rarete
 end
 
+-- En 1V1, sur ordinateur : le combattant en grand, en 3D, arme en main et tourné vers l'autre ; il dépasse du bandeau.
+-- Renvoie faux s'il n'est pas encore là : on garde alors la carte simple.
+local function combattantEnGrand(bande: Frame, c: Instance, gauche: boolean): boolean
+	local perso = Combattants.personnage(c)
+	local copie = if perso and perso:FindFirstChild("ArmeVisible") then Vignettes.figer(perso) else nil
+	if not copie then
+		return false
+	end
+	local place = UI.boite({ Name = "Combattant", Size = UDim2.fromOffset(700, 360), Position = UDim2.new(if gauche then 1 else 0, if gauche then 70 else -45, 1, 0), AnchorPoint = Vector2.new(if gauche then 1 else 0, 1), ZIndex = 22 }, bande)
+	if not Vignettes.heros(place, copie, if gauche then BLEU else ROUGE, not gauche, 22) then
+		place:Destroy()
+		copie:Destroy()
+		return false
+	end
+	local cote = if gauche then 0 else 1
+	local boite = UI.boite({ Size = UDim2.fromOffset(360, 300), Position = UDim2.new(cote, if gauche then 48 else -48, 0, 0), AnchorPoint = Vector2.new(cote, 0), ZIndex = 23 }, bande)
+	local alignement = if gauche then Enum.TextXAlignment.Left else DROITE
+	local y = 40
+	local function ligne(texte: string, h: number, taille: number, couleur: Color3)
+		UI.texte({ Size = UDim2.new(1, 0, 0, h), Position = UDim2.fromOffset(0, y), Text = texte, TextSize = taille, TextColor3 = couleur, TextXAlignment = alignement, TextWrapped = h > 40 and taille < 30, TextYAlignment = if h > 40 and taille < 30 then Enum.TextYAlignment.Top else Enum.TextYAlignment.Center, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 23 }, boite)
+		y += h
+	end
+	ligne(Combattants.nom(c), 52, 48, if c:GetAttribute("VIP") then UI.JAUNE else UI.BLANC)
+	local titre = Titres.titre(c:GetAttribute("Titre"))
+	if c:GetAttribute("Createur") then
+		ligne("Créateur du jeu", 28, 21, UI.JAUNE)
+	elseif titre then
+		ligne(titre.nom, 28, 21, Titres.couleur(titre))
+	end
+	y += 8
+	local blason = RangUI.blason(boite, 40, { Position = UDim2.new(cote, 0, 0, y), AnchorPoint = Vector2.new(cote, 0), ZIndex = 23 })
+	blason:montrer(trophees(c))
+	UI.texte({ Size = UDim2.new(1, -52, 0, 40), Position = UDim2.fromOffset(if gauche then 52 else 0, y), Text = `{Rangs.de(trophees(c)).nom}  {trophees(c)} trophées`, Font = UI.TEXTE, TextSize = 21, TextXAlignment = alignement, ZIndex = 23 }, boite)
+	y += 50
+	local arme, idSkin, rarete = plusBelleArme(c)
+	ligne(if rarete then Assembleur.skin(idSkin).nom else Armes.liste[arme].affichage, 30, 23, if rarete then rarete.couleur:Lerp(UI.BLANC, 0.55) else UI.BLANC)
+	local serie = tonumber(c:GetAttribute("SerieDuels")) or 0
+	local style = StylesBots.de(c:GetAttribute("Style"))
+	if serie >= 2 then
+		ligne(`{serie} victoires d'affilée`, 28, 19, UI.JAUNE)
+	elseif style then
+		ligne(`{style.nom}. {style.conseil}`, 50, 19, UI.JAUNE)
+	end
+	return true
+end
+
 local function carteJoueur(bande: Frame, c: Instance, gauche: boolean, i: number, total: number)
+	if total == 1 and not UI.telephone() and not UI.etroit() and combattantEnGrand(bande, c, gauche) then
+		return
+	end
 	local h = if total == 1 then 150 else 132
 	local y = 150 - total * h / 2 + (i - 1) * h
 	local boite = UI.boite({ Size = UDim2.fromOffset(500, h), Position = UDim2.new(if gauche then 1 else 0, if gauche then -110 else 110, 0, y), AnchorPoint = Vector2.new(if gauche then 1 else 0, 0), ZIndex = 22 }, bande)
@@ -255,7 +305,16 @@ local function presenter()
 	end
 	local fin = os.clock() + 2
 	local nous, eux = equipes()
-	while (#nous < mode.equipe or #eux < mode.equipe) and os.clock() < fin and duel == d do
+	local function armes(): boolean -- (en 1V1, on montre leur corps : il faut qu'ils aient leur arme en main)
+		for _, c in { nous[1], eux[1] } do
+			local perso = Combattants.personnage(c)
+			if not perso or not perso:FindFirstChild("ArmeVisible") or (c:IsA("Player") and not c:HasAppearanceLoaded()) then
+				return false -- (et ses habits)
+			end
+		end
+		return true
+	end
+	while (#nous < mode.equipe or #eux < mode.equipe or (mode.equipe == 1 and os.clock() < fin - 0.8 and not armes())) and os.clock() < fin and duel == d do
 		task.wait(0.05) -- les bots arrivent juste après
 		nous, eux = equipes()
 	end

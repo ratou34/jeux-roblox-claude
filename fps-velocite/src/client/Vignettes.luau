@@ -142,23 +142,26 @@ function Vignettes.figer(perso: Model): Model?
 	return copie
 end
 
--- Le vainqueur : cette copie, de trois quarts, son arme bien visible. La largeur doit faire environ deux fois la hauteur.
-function Vignettes.heros(parent: Instance, copie: Model, accent: Color3): boolean
+-- Un combattant en grand : cette copie, de trois quarts, son arme bien visible. La largeur doit faire environ deux fois la hauteur.
+-- `versLaGauche` : vu de l'autre côté, son arme pointe à gauche (à droite d'habitude) ; `plan` : son ZIndex
+function Vignettes.heros(parent: Instance, copie: Model, accent: Color3, versLaGauche: boolean?, plan: number?): boolean
 	local tete = copie:FindFirstChild("Head")
 	local racine = copie:FindFirstChild("HumanoidRootPart")
 	if not tete or not racine or not tete:IsA("BasePart") or not racine:IsA("BasePart") then
 		return false
 	end
 	local vue, cam, monde = vue3D(parent, accent)
+	vue.ZIndex = plan or 1
+	local sens = if versLaGauche then -1 else 1
 	local devant = racine.CFrame.LookVector
 	local plat = Vector3.new(devant.X, 0, devant.Z)
 	local base = CFrame.lookAt(tete.Position, tete.Position + (if plat.Magnitude > 0.05 then plat.Unit else Vector3.new(0, 0, -1)))
 	copie.Parent = monde
 	cam.FieldOfView = 23.5
-	local cible = Vector3.new(0.1, -0.85, -1.25) -- (assez haut pour garder les cheveux et les chapeaux)
+	local cible = Vector3.new(0.1 * sens, -0.85, -1.25) -- (assez haut pour garder les cheveux et les chapeaux)
 	-- la caméra tourne autour de lui : `tour` en degrés, `loin` : 1 à sa place
 	local function oeil(tour: number, loin: number): CFrame
-		local bras = CFrame.Angles(0, math.rad(tour), 0):VectorToWorldSpace(Vector3.new(7.3, 1.45, -4.35))
+		local bras = CFrame.Angles(0, math.rad(tour * sens), 0):VectorToWorldSpace(Vector3.new(7.3 * sens, 1.45, -4.35))
 		return base * CFrame.lookAt(cible + bras * loin, cible)
 	end
 	-- elle arrive de près, puis se balance tout doucement
@@ -177,7 +180,7 @@ function Vignettes.heros(parent: Instance, copie: Model, accent: Color3): boolea
 			balance:Cancel()
 		end
 	end)
-	vue.LightDirection = base:VectorToWorldSpace(Vector3.new(-0.75, -0.8, 0.55)) -- (de face, un peu au-dessus)
+	vue.LightDirection = base:VectorToWorldSpace(Vector3.new(-0.75 * sens, -0.8, 0.55)) -- (de face, un peu au-dessus)
 	vue.Ambient = Color3.fromRGB(150, 150, 162)
 	return true
 end

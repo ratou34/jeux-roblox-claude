@@ -57,7 +57,7 @@ F.dire(J, RS.Remotes.Duel, "chercher", "1V1", "Sas")
 local buste, propre = nil, true
 for _ = 1, 160 do
 	F.avancer(0.1)
-	for _, v in J.PlayerGui:GetDescendants() do if not buste and v.ClassName == "ViewportFrame" and v:FindFirstChild("Head", true) then buste = v end end
+	for _, v in J.PlayerGui:GetDescendants() do if not buste and v.ClassName == "ViewportFrame" and v:FindFirstChild("Head", true) and v:FindFirstChild("Armure", true) then buste = v end end
 	if buste then break end
 end
 if buste then for _, d in buste:GetDescendants() do if d.ClassName == "WeldConstraint" or d.ClassName == "Motor6D" or d:IsA("BasePart") and not d.Anchored then propre = false end end end

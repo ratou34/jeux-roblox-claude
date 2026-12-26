@@ -506,6 +506,8 @@ le 3e duel ; 4. ensuite, le plus utile trouvé en route.
   quand elle baisse.
 - **Fait : écran de fin** : quand on perd, on voit en 3D l'adversaire qui a gagné (envie de revanche) ; le fond prend la couleur de l'arène (victoire)
   ou du rouge (défaite) au lieu du noir uni ; les bandeaux de nouvelles ne cachent plus le visage. Test `fin_duel.luau`.
+- **Fait : la présentation d'un 1V1** (ordinateur) : les deux combattants en grand, en 3D, arme en main et face à face ; ils dépassent des bandeaux.
+  Si l'un n'est pas prêt à temps : la carte simple d'avant, qui reste aussi sur téléphone et en 2V2. **À voir dans le vrai Roblox** : le cadrage.
 
 ## Problèmes connus
 

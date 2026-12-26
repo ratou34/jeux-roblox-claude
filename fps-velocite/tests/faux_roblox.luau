@@ -527,6 +527,7 @@ function Faux.creer(chemin)
 		UserId = numero, DisplayName = nom,
 		IsFriendsWithAsync = function(_, id) for _, autre in joueurs:GetPlayers() do if autre.UserId == id then return (F.amis[autre.Name] == true and J == F.joueur) or (F.amis[nom] == true and autre == F.joueur) end end return false end,
 		GetJoinData = function() return (F.entrees or {})[nom] or {} end, -- F.entrees[nom] : ce que la téléportation a transmis
+		HasAppearanceLoaded = function() return true end,
 		LoadCharacterAsync = function(j)
 			local vieux = donnees[j].props.Character
 			if vieux then vieux:Destroy() end
