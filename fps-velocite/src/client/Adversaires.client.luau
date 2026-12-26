@@ -32,6 +32,7 @@ local CHOIX: { [string]: Color3 } = {
 }
 local PORTEE_BARRE = 260
 local PORTEE_NOM = 110
+local ECLAIR = 0.12 -- secondes
 
 type Marque = {
 	perso: Model,
@@ -42,6 +43,9 @@ type Marque = {
 	fond: Frame,
 	perte: Frame,
 	pleine: Frame,
+	couleur: Color3,
+	vie: number,
+	eclair: number, -- touché : son contour est blanc jusqu'à ce moment
 	fantome: number, -- la partie blanche, qui descend doucement après un coup
 }
 local marques: { [Instance]: Marque } = {}
@@ -80,7 +84,7 @@ local function creer(c: Instance, perso: Model, hum: Humanoid, tete: BasePart): 
 	local interieur = UI.boite({ Size = UDim2.new(1, -2, 1, -2), Position = UDim2.fromOffset(1, 1) }, fond)
 	local perte = UI.cadre({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = UI.BLANC }, interieur)
 	local pleine = UI.cadre({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = ROUGE }, interieur)
-	return { perso = perso, hum = hum, contour = contour, panneau = panneau, nom = nom, fond = fond, perte = perte, pleine = pleine, fantome = hum.Health }
+	return { perso = perso, hum = hum, contour = contour, panneau = panneau, nom = nom, fond = fond, perte = perte, pleine = pleine, couleur = ROUGE, vie = hum.Health, eclair = 0, fantome = hum.Health }
 end
 
 local function recenser()
@@ -102,7 +106,10 @@ local function recenser()
 			local m = marques[c] or creer(c, perso, hum, tete)
 			marques[c] = m
 			local allie = Combattants.allies(joueur, c)
-			m.contour.OutlineColor = if allie then ALLIE else couleur
+			m.couleur = if allie then ALLIE else couleur
+			if m.eclair == 0 then
+				m.contour.OutlineColor = m.couleur
+			end
 			m.contour.DepthMode = if allie then Enum.HighlightDepthMode.AlwaysOnTop else Enum.HighlightDepthMode.Occluded
 			m.pleine.BackgroundColor3 = if allie then ALLIE else couleur
 			m.panneau.AlwaysOnTop = allie
@@ -137,6 +144,15 @@ RunService.RenderStepped:Connect(function(dt: number)
 			m.panneau.Enabled, m.contour.Enabled = false, false
 			continue
 		end
+		-- il prend un coup : son contour flashe en blanc
+		if vie < m.vie - 0.5 then
+			m.eclair = t + ECLAIR
+			m.contour.OutlineColor = UI.BLANC
+		elseif m.eclair > 0 and t >= m.eclair then
+			m.eclair = 0
+			m.contour.OutlineColor = m.couleur
+		end
+		m.vie = vie
 		m.panneau.Enabled = d < PORTEE_BARRE
 		if d < PORTEE_BARRE then
 			-- la barre rétrécit avec la distance, sans jamais devenir illisible

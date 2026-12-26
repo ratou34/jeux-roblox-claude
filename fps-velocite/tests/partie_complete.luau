@@ -141,6 +141,16 @@ do
 	local hum = perso.Humanoid
 	verifier(perso:FindFirstChild("ContourAdversaire") ~= nil and perso:FindFirstChild("BarreAdversaire") ~= nil, "contour et barre de vie sur les adversaires")
 	verifier(hum.HealthDisplayType.Name == "AlwaysOff", "la barre de Roblox est cachée")
+	do -- touché : son contour flashe en blanc, puis reprend sa couleur
+		local contour = perso.ContourAdversaire
+		local couleur = F.requerirClient(F.client.Etat).couleurEnnemis -- (d'autres bots peuvent lui tirer dessus : on lui rend sa vie)
+		hum.Health = hum.MaxHealth F.avancer(0.05)
+		hum.Health = math.max(1, hum.Health - 5) F.avancer(0.05)
+		local blanc = contour.OutlineColor ~= couleur and contour.OutlineColor.B > 0.8 and contour.OutlineColor.R > 0.9
+		local revenu = false
+		for _ = 1, 20 do F.avancer(0.05) if contour.OutlineColor == couleur then revenu = true break end end
+		verifier(blanc and revenu, "touché : son contour flashe en blanc")
+	end
 	local Combat = F.requerirServeur(F.service("ServerScriptService").Serveur.Combat)
 	local bouclier = perso:FindFirstChildOfClass("ForceField") if bouclier then bouclier:Destroy() end
 	local moi = F.joueur.Character.Humanoid

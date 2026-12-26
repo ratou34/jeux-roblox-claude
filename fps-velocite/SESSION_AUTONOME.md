@@ -471,6 +471,7 @@ le 3e duel ; 4. ensuite, le plus utile trouvé en route.
   (`Vignettes.figer`, `Vignettes.heros`). Pas sur téléphone, ni en Coupe (la place est prise). **À voir dans le vrai Roblox** : sa pose et ses habits.
 - **Fait : accueil** : au milieu, le joueur voit son propre personnage avec ses habits, l'arme (skin et aura) en main (`Vitrine.combattant`). S'il ne se
   charge pas, l'arme seule comme avant. Test `avatar.luau`. **À voir dans le vrai Roblox** : sa pose, et l'arme bien dans la main.
+- **Fait : toucher quelqu'un** : son contour (seulement le contour) flashe en blanc un court instant.
 
 ## Problèmes connus
 
