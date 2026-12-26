@@ -790,8 +790,8 @@ local function placerBoutons(avecRevanche: boolean, mode: string)
 	revanche.objet.Position, revanche.objet.Size = UDim2.new(0, 80, 1, bas), UDim2.fromOffset(l1, haut)
 	rejouer.objet.Size, retourMenu.objet.Size = UDim2.fromOffset(l2, haut), UDim2.fromOffset(l3, haut)
 	for i, b in boutonsPhrases do
-		b.objet.Position = UDim2.new(1, -480 + (i - 1) % 2 * 204, 1, -y(182, 104) + (i - 1) // 2 * y(60, 48))
-		b.objet.Size = UDim2.fromOffset(196, y(52, 42))
+		b.objet.Position = UDim2.new(1, -480 + (i - 1) % 2 * 204, 1, -y(182, 140) + (i - 1) // 2 * y(60, 64))
+		b.objet.Size = UDim2.fromOffset(196, y(52, 56))
 	end
 	blocDebuts.Position = UDim2.new(0, 80, 1, -y(230, 164))
 	revanche.objet.Visible = avecRevanche
