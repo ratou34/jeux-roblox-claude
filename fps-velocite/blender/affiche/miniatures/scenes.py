@@ -98,4 +98,8 @@ def s24():
     toits(soleil=(.8, .35, .35), force=5.5, csol=(1, .70, .45), ciel=(.8, .5, .6), fciel=1.5); C = cam((-92, -128, 48), (0, -20, 20), 0, 24); h = H('H', (2.4, -.9, 6.6), (-.85, 0, .5), mD=(1.0, 1.75, .75), mG=(-.7, 1.95, .5), pied=DEBOUT, mine='colere', arme_=('Aiguille', 'PhantomReaper'), vise=E(-5.2, .1, 5.6), regard=E(-3, .4, 4), ech=1.3); eclaire(h['bas'], C, 1, (1, .5, .25)); sortir(N, [('av', h['o'])], bout=h['bout'])
 def s25():
     toits(); C = cam((-122, -150, 52), (0, -30, 26), 0, 21); h = H('H', (3.3, .35, 8.3), (-.45, 0, 1), haut=(.18, 1, .05), mD=(1.6, 1.5, -.1), mG=(-1.1, .5, 2.35), pied=SAUT, mine='malin', arme_=('Pulsar', 'Infernal'), vise=E(-2.6, -.1, 5.4), regard=E(1.0, .3, 0), ech=1.2); f = cable(h['main'], E(11, 14, 14)); eclaire(h['bas'], C, 1.1); sortir(N, [('av', h['o']+f)], bout=h['bout'])
+def icone(foc, vz, mD, mG, face=(.25, 0, 1), lum=2.0):
+    """icône du jeu : le noob de s04, en gros plan ; on garde le carré du milieu"""
+    toits(); q = V((75, -75, 25.3)); C = cam((40, -84, 38), tuple(q+V((0, 0, vz))), 0, foc); e = H('En', q, face, haut='debout', monde=True, mD=mD, mG=mG, pied=DEBOUT, style='noob', mine='choc', gant=False); eclaire(e['bas'], C, lum, (1, .35, .3)); sortir(N, [('mil', e['o'])], tete=e['tete'])
+def i01(): icone(196, 1.72, (1.42, .95, 1.5), (-1.42, .95, 1.5), (.06, 0, 1), .9)
 globals()[N](); print('FINI')

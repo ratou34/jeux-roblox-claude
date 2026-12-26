@@ -6,6 +6,7 @@ _src = open(DEPOT+'/blender/affiche/scene.py').read(); _b = 'def bacon(' + _src.
 def rempl(a, b):
     global _b; assert _b.count(a) == 1, (a, _b.count(a)); _b = _b.replace(a, b)
 rempl('def bacon(nom, bas, av, haut, mD, mG, pD, pG, regard, pli):', 'def bacon(nom, bas, av, haut, mD, mG, pD, pG, regard, pli, style="bacon", mine="sourire", gant=True):')
+rempl('(2.02, .84, 2.0), veste', '(2.02, .84, 1.98), veste')  # sinon deux faces se touchent : taches noires aux épaules
 # couleurs selon le style
 rempl("    sombre, deco, lum, noir = M('gant'", """    if style == 'noob': peau, veste, vesteF, blanc, jean, basket, semelle = M('peauN', (250, 208, 40), .45), M('v', (18, 104, 196), .6), M('v2', (12, 74, 150), .6), M('v3', (18, 104, 196), .6), M('j', (122, 176, 56), .6), M('b', (122, 176, 56), .6), M('s', (92, 140, 40), .6)
     if style == 'noir': peau, veste, vesteF, blanc, jean, basket, semelle = M('peauO', (232, 184, 140), .5), M('v', (34, 34, 42), .6), M('v2', (16, 16, 22), .6), M('v3', (170, 26, 36), .6), M('j', (22, 22, 28), .6), M('b', (190, 28, 38), .5), M('s', (240, 240, 244), .5)
