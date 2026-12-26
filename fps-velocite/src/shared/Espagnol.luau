@@ -1214,4 +1214,10 @@ return {
 
 	-- Astuce : admirer son arme
 	["Recharge avec un chargeur plein : tu admires ton arme sous tous les angles."] = "Recarga con el cargador lleno: admiras tu arma desde todos los ángulos.",
+
+	-- Deux nouvelles arènes : Fonderie et L'Arche
+	["Fonderie"] = "Fundición",
+	["L'Arche"] = "El Arco",
+	["Un pont entre deux galeries, le soin au milieu. Passe dessus, ou à couvert dessous."] = "Un puente entre dos galerías, con la cura en medio. Pasa por encima o a cubierto por debajo.",
+	["Une arche de glace géante. Glisse dessous, ou monte dessus pour tout voir."] = "Un arco de hielo gigante. Deslízate por debajo o súbete para verlo todo.",
 } :: { [string]: string }

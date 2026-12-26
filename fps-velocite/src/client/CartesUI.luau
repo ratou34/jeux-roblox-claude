@@ -93,6 +93,11 @@ function CartesUI.tuileCouchee(parent: Instance, id: string, taille: Vector2, po
 	plan.Position = UDim2.fromOffset(taille.X - cote + 6, 3)
 	local nom = UI.texte({ Size = UDim2.new(1, -20, 0, 24), Position = UDim2.new(0, 12, 1, -32), Text = CartesUI.nom(id), TextSize = 18, ZIndex = 3 }, c)
 	UI.ombre(nom)
+	if ArenesDuel.nouvelle(id) then
+		local badge = UI.cadre({ Name = "Nouveau", Size = UDim2.fromOffset(76, 22), Position = UDim2.fromOffset(10, 10), BackgroundColor3 = UI.JAUNE, ZIndex = 3 }, c)
+		UI.arrondi(badge)
+		UI.texte({ Size = UDim2.fromScale(1, 1), Text = "NOUVEAU", TextSize = 15, TextColor3 = UI.FOND, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 4 }, badge)
+	end
 	local active = false
 	local function peindre(survol: boolean)
 		c.BackgroundColor3 = if active then UI.ACCENT elseif survol then UI.CLAIR else UI.PANNEAU

@@ -20,8 +20,8 @@ local function nuages() local l = {} for _, c in terrain:GetChildren() do if c:I
 local function faisceaux() local d, l = WS:FindFirstChild("Ciel"), {} for _, b in (if d then d:GetDescendants() else {}) do if b:IsA("Beam") then table.insert(l, b) end end return l end
 local function etat() local l = {} for _, c in terrain:GetChildren() do if c:IsA("Clouds") then table.insert(l, `{c.Name} {c.Cover} {c.Density} {c.Color}`) end end return table.concat(l, "|") end
 local avant = etat()
-local ATTENDU = { Ruelle = { 13, 1 }, Terrasse = { 24, 1 }, Fournaise = { 36, 1 }, Sas = { 55, 0 }, Sanctuaire = { 24, 1 }, Crevasse = { 0, 1 } }
-local PASSANTS = { Ruelle = true, Terrasse = true, Fournaise = false, Sas = true, Sanctuaire = true, Crevasse = true }
+local ATTENDU = { Ruelle = { 13, 1 }, Terrasse = { 24, 1 }, Fournaise = { 36, 1 }, Sas = { 55, 0 }, Sanctuaire = { 24, 1 }, Crevasse = { 0, 1 }, Fonderie = { 36, 1 }, Arche = { 0, 1 } }
+local PASSANTS = { Ruelle = true, Terrasse = true, Fournaise = false, Sas = true, Sanctuaire = true, Crevasse = true, Fonderie = false, Arche = true }
 local arenes = if process.args[2] and process.args[2] ~= "-" then process.args[2]:split(",") else { "Ruelle", "Terrasse", "Fournaise", "Sas", "Sanctuaire", "Crevasse" }
 for i, arene in arenes do
 	F.dire(J, RS.Remotes.Duel, "chercher", "1V1", arene) F.avancer(7)

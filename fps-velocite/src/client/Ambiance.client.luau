@@ -205,6 +205,11 @@ local TEMPS: { [string]: Temps } = {
 	Atrium = { rate = 22, haut = 0, reglages = flotte(rgb(255, 214, 150), 0.12, 0.9, 0.8) },
 	Rebond = { rate = 26, haut = 0, reglages = flotte(rgb(255, 170, 214), 0.14, 1.6, 0.8) },
 	Dedale = { rate = 30, haut = 0, reglages = flotte(rgb(255, 230, 160), 0.15, 1.2, 0.9), brume = rgb(206, 198, 160) },
+	Fonderie = { rate = 40, haut = -8, reglages = {
+		Texture = POINT, Lifetime = NumberRange.new(3, 6), Speed = NumberRange.new(4, 9), SpreadAngle = Vector2.new(30, 30), Acceleration = V(1.5, 0.6, 0),
+		Size = NumberSequence.new(0.24, 0), Color = ColorSequence.new(rgb(255, 220, 120), rgb(255, 90, 0)), LightEmission = 1, Transparency = NumberSequence.new(0, 0.7),
+	}, brume = rgb(130, 84, 60) },
+	Arche = { rate = 80, haut = 20, couvert = true, reglages = chute(rgb(255, 255, 255), 6, 0.26, 0.2, 0, 0.3), brume = rgb(214, 230, 246) },
 }
 local PART = { [0] = 1, 0.4, 0 } -- selon la qualité
 

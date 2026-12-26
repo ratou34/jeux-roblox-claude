@@ -10,7 +10,15 @@ export type Arene = { id: string, nom: string, description: string, theme: strin
 
 local rgb = Color3.fromRGB
 
-ArenesDuel.ORDRE = { "Ruelle", "Terrasse", "Fournaise", "Sas", "Sanctuaire", "Crevasse", "Anneau", "Atrium", "Rebond", "Dedale" }
+ArenesDuel.ORDRE = { "Ruelle", "Terrasse", "Fournaise", "Sas", "Sanctuaire", "Crevasse", "Anneau", "Atrium", "Rebond", "Dedale", "Fonderie", "Arche" }
+
+-- Les dernières arrivées : le menu leur met l'étiquette « NOUVEAU » jusqu'à cette date
+ArenesDuel.NOUVELLES = { Fonderie = true, Arche = true } :: { [string]: boolean }
+ArenesDuel.FIN_NOUVELLES = 1_799_971_200 -- le 15 janvier 2027
+
+function ArenesDuel.nouvelle(id: string): boolean
+	return ArenesDuel.NOUVELLES[id] == true and os.time() < ArenesDuel.FIN_NOUVELLES
+end
 
 ArenesDuel.liste = {
 	Ruelle = { id = "Ruelle", nom = "Ruelle néon", theme = "Neon", accent = rgb(0, 225, 255), contour = rgb(255, 236, 40), description = "Deux immeubles, une passerelle, des murs partout. Celui qui court le plus haut gagne." },
@@ -23,6 +31,8 @@ ArenesDuel.liste = {
 	Atrium = { id = "Atrium", nom = "Atrium", theme = "Neon", accent = rgb(255, 176, 70), contour = rgb(70, 255, 225), description = "Trois étages de balcons. Petit au sol, immense en hauteur : regarde en l'air." },
 	Rebond = { id = "Rebond", nom = "Rebond", theme = "Toits", accent = rgb(255, 80, 170), contour = rgb(120, 255, 40), description = "Des trampolines partout, une piste ronde au milieu. Ici, on se bat en l'air." },
 	Dedale = { id = "Dedale", nom = "Dédale", theme = "Temple", accent = rgb(255, 196, 70), contour = rgb(255, 40, 90), description = "Un labyrinthe. Surprends-le au coin d'un mur, ou cours dessus pour le trouver." },
+	Fonderie = { id = "Fonderie", nom = "Fonderie", theme = "Forge", accent = rgb(255, 190, 64), contour = rgb(40, 235, 255), description = "Un pont entre deux galeries, le soin au milieu. Passe dessus, ou à couvert dessous." },
+	Arche = { id = "Arche", nom = "L'Arche", theme = "Glacier", accent = rgb(90, 220, 255), contour = rgb(255, 34, 60), description = "Une arche de glace géante. Glisse dessous, ou monte dessus pour tout voir." },
 } :: { [string]: Arene }
 
 return ArenesDuel

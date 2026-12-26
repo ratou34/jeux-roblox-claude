@@ -518,6 +518,10 @@ le 3e duel ; 4. ensuite, le plus utile trouvé en route.
   Côté joueur, les néons qui clignotent étaient redessinés 20 fois par seconde dans toutes les arènes ; maintenant à moins de 140 studs seulement, et
   aucun sur téléphone ni en Basse. Test `clignote.luau`.
   Et la carte entière (5 000 objets) n'est plus relue toutes les 12 s, mais seulement quand elle change : un petit à-coup de moins.
+- **Fait : deux arènes de duel de plus** : **Fonderie** (lave) et **L'Arche** (glace). Il y en a 12, deux par thème. Aucun modèle à importer : ce sont ceux
+  des grandes cartes. Étiquette « NOUVEAU » au menu jusqu'au 15 janvier 2027 (`ArenesDuel.NOUVELLES`).
+- **Fait : « Au hasard » change vraiment d'arène** : les 5 dernières jouées ne reviennent pas tout de suite. Le choix d'un joueur passe toujours avant.
+  Test `arenes_hasard.luau`.
 
 ## Problèmes connus
 

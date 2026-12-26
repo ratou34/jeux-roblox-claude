@@ -483,4 +483,10 @@ return {
 
 	-- Astuce : admirer son arme
 	["Recharge avec un chargeur plein : tu admires ton arme sous tous les angles."] = "Reload with a full magazine to admire your weapon from every angle.",
+
+	-- Deux nouvelles arènes : Fonderie et L'Arche
+	["Fonderie"] = "Foundry",
+	["L'Arche"] = "The Arch",
+	["Un pont entre deux galeries, le soin au milieu. Passe dessus, ou à couvert dessous."] = "A bridge between two galleries, the health pack in the middle. Go over it, or sneak under it.",
+	["Une arche de glace géante. Glisse dessous, ou monte dessus pour tout voir."] = "A giant ice arch. Slide under it, or climb on top to see everything.",
 } :: { [string]: string }

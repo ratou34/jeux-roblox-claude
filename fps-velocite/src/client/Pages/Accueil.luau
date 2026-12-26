@@ -349,7 +349,7 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 	-- 1. les arènes de duel : au hasard, ou celle qu'on préfère
 	local listeDuels = UI.boite({ Size = UDim2.fromScale(1, 1) }, vues.Duels)
 	-- « au hasard » à gauche, puis les arènes sur deux rangées (leur largeur dépend de leur nombre)
-	local HASARD, ECART = 150, 8
+	local HASARD, ECART = 102, 8
 	local COLONNES = math.ceil(#ArenesDuel.ORDRE / 2)
 	local LARGE = (1070 - HASARD - ECART * COLONNES) // COLONNES
 	local tuilesDuel: { [string]: Cartes.Tuile } = {}

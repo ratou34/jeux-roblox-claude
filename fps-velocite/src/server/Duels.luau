@@ -804,7 +804,39 @@ local function jouer(d: Duel)
 	end
 end
 
-local function choisirCarte(voeux: { string }): string
+-- Les dernières arènes de chacun, la plus récente devant : « au hasard » ne les redonne pas tout de suite
+local MEMOIRE_ARENES = 5
+local dernieres: { [Player]: { string } } = {}
+
+local function noterArene(joueur: Player, carte: string)
+	local l: { string } = { carte }
+	for _, avant in dernieres[joueur] or {} :: { string } do
+		if avant ~= carte and #l < MEMOIRE_ARENES then
+			table.insert(l, avant)
+		end
+	end
+	dernieres[joueur] = l
+end
+
+local function sansLesDernieres(cartes: { string }, equipes: { { Player } }): { string }
+	local vues: { [string]: boolean } = {}
+	for _, equipe in equipes do
+		for _, j in equipe do
+			for _, carte in dernieres[j] or {} :: { string } do
+				vues[carte] = true
+			end
+		end
+	end
+	local reste: { string } = {}
+	for _, carte in cartes do
+		if not vues[carte] then
+			table.insert(reste, carte)
+		end
+	end
+	return if #reste > 0 then reste else cartes
+end
+
+local function choisirCarte(voeux: { string }, equipes: { { Player } }): string
 	-- au hasard parmi ce que les joueurs ont demandé ; sinon parmi toutes
 	local possibles: { string } = {}
 	for _, v in voeux do
@@ -812,7 +844,10 @@ local function choisirCarte(voeux: { string }): string
 			table.insert(possibles, v)
 		end
 	end
-	local parmi = if #possibles > 0 then possibles else ArenesDuel.ORDRE
+	local parmi = if #possibles == 0
+		then sansLesDernieres(ArenesDuel.ORDRE, equipes)
+		elseif voeux == D.ARENES_PREMIER then sansLesDernieres(possibles, equipes)
+		else possibles -- (ce que les joueurs ont choisi eux-mêmes passe avant tout)
 	return parmi[math.random(#parmi)]
 end
 
@@ -845,7 +880,12 @@ function Duels.lancer(modeId: string, equipes: { { Player } }, voeux: { string }
 	local manches = if coupe then Modes.COUPE.MANCHES elseif debut then debut.manches else mode.manches
 	compteur += 1
 	local id = `Duel_{compteur}`
-	local carte = choisirCarte(voeux)
+	local carte = choisirCarte(voeux, equipes)
+	for _, equipe in equipes do
+		for _, j in equipe do
+			noterArene(j, carte)
+		end
+	end
 	local infos = ArenesDuel.liste[carte]
 	local config = Instance.new("Configuration")
 	config.Name = id
@@ -1363,7 +1403,7 @@ function Duels.demarrer(p: Partie)
 			abandonner(joueur)
 		end
 		partir(joueur)
-		dernierePhrase[joueur] = nil
+		dernierePhrase[joueur], dernieres[joueur] = nil, nil
 		coupes[joueur] = nil
 		defis[joueur], affichee[joueur], libreDepuis[joueur] = nil, nil, nil
 	end)
