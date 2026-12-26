@@ -143,8 +143,8 @@ function Vignettes.figer(perso: Model): Model?
 end
 
 -- Un combattant en grand : cette copie, de trois quarts, son arme bien visible. La largeur doit faire environ deux fois la hauteur.
--- `versLaGauche` : vu de l'autre côté, son arme pointe à gauche (à droite d'habitude) ; `plan` : son ZIndex
-function Vignettes.heros(parent: Instance, copie: Model, accent: Color3, versLaGauche: boolean?, plan: number?): boolean
+-- `versLaGauche` : vu de l'autre côté, son arme pointe à gauche (à droite d'habitude) ; `plan` : son ZIndex ; `champ` : l'angle de vue
+function Vignettes.heros(parent: Instance, copie: Model, accent: Color3, versLaGauche: boolean?, plan: number?, champ: number?): boolean
 	local tete = copie:FindFirstChild("Head")
 	local racine = copie:FindFirstChild("HumanoidRootPart")
 	if not tete or not racine or not tete:IsA("BasePart") or not racine:IsA("BasePart") then
@@ -157,7 +157,7 @@ function Vignettes.heros(parent: Instance, copie: Model, accent: Color3, versLaG
 	local plat = Vector3.new(devant.X, 0, devant.Z)
 	local base = CFrame.lookAt(tete.Position, tete.Position + (if plat.Magnitude > 0.05 then plat.Unit else Vector3.new(0, 0, -1)))
 	copie.Parent = monde
-	cam.FieldOfView = 23.5
+	cam.FieldOfView = champ or 23.5
 	local cible = Vector3.new(0.1 * sens, -0.85, -1.25) -- (assez haut pour garder les cheveux et les chapeaux)
 	-- la caméra tourne autour de lui : `tour` en degrés, `loin` : 1 à sa place
 	local function oeil(tour: number, loin: number): CFrame

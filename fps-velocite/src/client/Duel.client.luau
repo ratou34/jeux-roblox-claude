@@ -189,8 +189,10 @@ local function combattantEnGrand(bande: Frame, c: Instance, gauche: boolean): bo
 	if not copie then
 		return false
 	end
-	local place = UI.boite({ Name = "Combattant", Size = UDim2.fromOffset(700, 360), Position = UDim2.new(if gauche then 1 else 0, if gauche then 70 else -45, 1, 0), AnchorPoint = Vector2.new(if gauche then 1 else 0, 1), ZIndex = 22 }, bande)
-	if not Vignettes.heros(place, copie, if gauche then BLEU else ROUGE, not gauche, 22) then
+	local place = UI.boite({ Name = "Combattant", Size = UDim2.fromOffset(700, 390), Position = UDim2.new(if gauche then 1 else 0, if gauche then 80 else -88, 1, 0), AnchorPoint = Vector2.new(if gauche then 1 else 0, 1), ClipsDescendants = true, ZIndex = 22 }, bande)
+	-- (la vue descend un peu sous le bandeau, qui la coupe : elle garde ainsi de la place pour les chapeaux)
+	local vue = UI.boite({ Size = UDim2.new(1, 0, 0, 420), ZIndex = 22 }, place)
+	if not Vignettes.heros(vue, copie, if gauche then BLEU else ROUGE, not gauche, 22, 27.3) then
 		place:Destroy()
 		copie:Destroy()
 		return false
