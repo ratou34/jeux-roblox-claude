@@ -54,17 +54,17 @@ local function duel(avantMenu)
 	F.avancer(1) if avantMenu then F.avancer(6) avantMenu() end F.cliquer("MENU") F.avancer(3)
 	return force
 end
-local f1 = duel(function()
-	local n = F.invitations photo("fin_seul") F.cliquer("INVITER UN AMI") F.avancer(0.2)
-	local boutons = 0 for _, t in F.textes() do if t == "INVITER UN AMI" then boutons += 1 end end
-	verifier(boutons == 2 and F.invitations == n + 1, "seul contre des bots : la fin du duel propose d'inviter un ami")
-end)
+local f1 = duel(function() verifier(not table.concat(F.textes(), "|"):find("Précision", 1, true) and table.concat(F.textes(), "|"):find("Offert, gagné ou perdu", 1, true) ~= nil, "premier duel : l'écran court") end)
 verifier(etapes(F) == "1 2 3 4 5", `après son premier duel : {etapes(F)}`)
 local f2 = duel(function() verifier(table.concat(F.textes(), "|"):find("OUVRIR MON COFFRE", 1, true) ~= nil, "deuxième duel : un coffre à ouvrir, à la place") end)
 local ami = F.ajouterJoueur("Zoe") F.avancer(1)
 F.retirerJoueur(ami) F.avancer(0.5) verifier(F.favoris == 0, "deux victoires : on ne demande rien")
 local f3 = duel() verifier(F.favoris == 1, `3e victoire, de retour au menu : proposé en favori ({F.favoris} fois)`)
-duel() verifier(F.favoris == 1, "plus jamais ensuite")
+duel(function()
+	local n = F.invitations photo("fin_seul") F.cliquer("INVITER UN AMI") F.avancer(0.2)
+	local boutons = 0 for _, t in F.textes() do if t == "INVITER UN AMI" then boutons += 1 end end
+	verifier(boutons == 2 and F.invitations == n + 1, "seul contre des bots : la fin du duel propose d'inviter un ami")
+end) verifier(F.favoris == 1, "plus jamais ensuite")
 verifier(f1 < 0.2 and f2 < 0.25 and f3 < 0.35, `bots de plus en plus forts pendant les 3 premiers duels : {f1}, {f2}, puis {f3}`)
 verifier(etapes(F) == "1 2 3 4 5 6 7", `après trois duels : {etapes(F)}`)
 local finis = 0 for _, a in F.analyses do if a[1] == "compte" and string.sub(a[2], 1, 9) == "Duel fini" then finis += 1 end end
@@ -110,7 +110,7 @@ for _, menu in { false, true } do
 	if menu then F.cliquer("MENU") F.avancer(1) end
 	F.retirerJoueur(J) F.avancer(0.5)
 	local ecran, auMenu, choisi = comptes(F, "Part après un duel : écran de fin"), comptes(F, "Part après un duel : menu"), comptes(F, "Après le premier duel : MENU")
-	verifier(#ecran == (if menu then 0 else 1) and #auMenu == (if menu then 1 else 0) and #choisi == #auMenu, `il part après un duel, {if menu then "depuis le menu" else "devant l'écran de fin"} : on le sait ({(ecran[1] or auMenu[1])} s après)`) erreurs(F)
+	verifier(((ecran[1] or auMenu[1]) or 0) >= 5 and #ecran == (if menu then 0 else 1) and #auMenu == (if menu then 1 else 0) and #choisi == #auMenu, `il part après un duel, {if menu then "depuis le menu" else "devant l'écran de fin"} : on le sait ({(ecran[1] or auMenu[1])} s après)`) erreurs(F)
 end
 print(if rate == 0 then "OK" else `{rate} problèmes`)
 if rate > 0 then process.exit(1) end
