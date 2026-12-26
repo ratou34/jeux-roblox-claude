@@ -43,6 +43,15 @@ C.HookshotInspecte(true) F.avancer(0.6) C.HookshotVisee(true) F.avancer(0.4)
 verifier(tournee() < 0.2, "viser l'arrête") C.HookshotVisee(false) F.avancer(0.4)
 C.HookshotInspecte(true) F.avancer(0.6) C.ArmeSuivante(true) F.avancer(0.5)
 verifier(tournee() < 0.35, "changer d'arme aussi")
+-- l'équipement des bras : les lumières à la couleur du skin ; seulement la manche au téléphone et en basse qualité
+do
+	local R = F.requerirClient(F.client.Reglages)
+	local function bras() local n, neons = 0, 0 for _, p in camera.VueArme:GetDescendants() do if p.Name == "Equipement" then n += 1 end if p:IsA("BasePart") and p.Material.Name == "Neon" and string.find(p.Parent.Name, "Bras") then neons += 1 end end return n, neons end
+	R.changer(R.cleQualite, "Haute") C.ArmeSuivante(true) F.avancer(0.5)
+	local n, neons = bras() verifier(n >= 20 and neons >= 8, `bras : {n} pièces d'équipement, {neons} lumières`)
+	R.changer(R.cleQualite, "Basse") C.ArmeSuivante(true) F.avancer(0.5)
+	n, neons = bras() verifier(n == 0 and neons == 2, `en Basse : {n} pièce, {neons} lumières`)
+end
 for i, e in F.erreurs do if type(i) == "number" then print("💥", e) rate += 1 end end
 print(if rate == 0 then "OK" else `{rate} problèmes`)
 if rate > 0 then process.exit(1) end

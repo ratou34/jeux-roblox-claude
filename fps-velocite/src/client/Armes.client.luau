@@ -21,6 +21,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Sons = require(ReplicatedStorage.Shared.Sons)
 local Animations = require(script.Parent.AnimationsArmes)
 local Auras = require(script.Parent.Auras)
+local Bras = require(script.Parent.Bras)
 local EffetsSkins = require(script.Parent.EffetsSkins)
 local Etat = require(script.Parent.Etat)
 local Reglages = require(script.Parent.Reglages)
@@ -50,6 +51,7 @@ type Vue = {
 	skin: string,
 	neon: Color3,
 	lumieres: { BasePart }, -- les pièces lumineuses, qui vivent et s'embrasent au tir
+	lueur: Color3?, -- leur couleur en ce moment
 	mobiles: { [string]: { { part: BasePart, base: CFrame } } }, -- chargeur, pompe, culasse…
 	verres: { { part: BasePart, normal: number } }, -- vitres du viseur : elles s'effacent quand on vise
 	contour: PointLight?,
@@ -194,19 +196,10 @@ local function construireVue(nom: string)
 	local objet = construireMunition(nom, neon, mobiles.Chargeur ~= nil)
 	local bd = Assembleur.construire("BrasDroit", { ancre = true, collisions = false })
 	local bg = Assembleur.construire("BrasGauche", { ancre = true, collisions = false })
-	-- la manche continue hors de l'écran, même quand le bras se tend loin (recharge)
 	for cote, bras in { [-1] = bg, [1] = bd } :: { [number]: Model } do
-		local axe = Vector3.new(0.3367 * cote, -0.3189, 0.886)
-		local milieu = Vector3.new(0.2724 * cote, -0.3096, 0.8379) + axe * 1.6
-		local rallonge = Instance.new("Part")
-		rallonge.Name = "Rallonge"
-		rallonge.Size = Vector3.new(0.355, 0.355, 2)
-		rallonge.CFrame = CFrame.lookAt(milieu, milieu + axe)
-		rallonge.Color = Color3.fromRGB(44, 52, 70)
-		rallonge.Material = Enum.Material.Fabric
-		rallonge.Anchored = true
-		rallonge.CanTouch = false
-		rallonge.Parent = bras
+		for _, part in Bras.habiller(bras, cote, neon, Reglages.niveau() < 2 and not Reglages.telephone()) do
+			table.insert(lumieres, part)
+		end
 	end
 	local modeles = { a, bd, bg }
 	if objet then
@@ -783,8 +776,11 @@ local function animer(dt: number)
 		-- le mouvement propre au skin, plus discret en visant
 		* CFrame.identity:Lerp(EffetsSkins.mouvement(v.skin, t - Etat.dernierTir, EffetsSkins.force(a.nom), coteTir), 0.55 - 0.45 * progressionVisee)
 	local lueur = EffetsSkins.lumieres(v.skin, v.neon, t, t - Etat.dernierTir)
-	for _, part in v.lumieres do
-		part.Color = lueur
+	if lueur ~= v.lueur then
+		v.lueur = lueur
+		for _, part in v.lumieres do
+			part.Color = lueur
+		end
 	end
 
 	-- En visant, les vitres du viseur deviennent totalement transparentes : on voit la cible à travers.
