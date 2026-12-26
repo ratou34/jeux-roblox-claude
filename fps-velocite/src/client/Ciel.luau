@@ -2,11 +2,9 @@
 -- 🌌 LE CIEL DES ARÈNES DE DUEL (qualité Haute seulement ; appelé par Ambiance.client.luau)
 --   * des nuages de la couleur du thème ;
 --   * ce qui bouge là-haut : aurores dans l'espace, projecteurs et étoiles filantes sur la ville, lueur de lave, rayons de soleil.
---   * ce qui passe : voitures volantes, cargos, dirigeable, oiseaux (Passants.luau).
 -- Tout est loin derrière les murs ou presque transparent : jamais rien devant un adversaire.
 
 local Eclairage = require(script.Parent.Eclairage)
-local Passants = require(script.Parent.Passants)
 
 local V = Vector3.new
 local rgb = Color3.fromRGB
@@ -157,7 +155,6 @@ function Ciel.changer(theme: string?, milieu: Vector3?)
 	local t = if theme then THEMES[theme] else nil
 	nuages = if t then t.nuages else nil
 	majNuages()
-	Passants.changer(nil)
 	if not t or not milieu then
 		return
 	end
@@ -174,7 +171,6 @@ function Ciel.changer(theme: string?, milieu: Vector3?)
 	support.Parent = d
 	d.Parent = workspace
 	dossier = d
-	Passants.changer(theme, d, centre)
 
 	for r, rideau in t.rideaux or {} :: { Rideau } do
 		local arc = rideau.tour * 2 * math.pi
@@ -233,7 +229,6 @@ function Ciel.avancer(t: number)
 	if not dossier then
 		return
 	end
-	Passants.avancer(t)
 	for _, p in projecteurs do
 		p.bout.Position = p.pied + V(math.sin(t * 0.23 + p.phase) * 110, 250, math.cos(t * 0.17 + p.phase * 1.4) * 110)
 	end

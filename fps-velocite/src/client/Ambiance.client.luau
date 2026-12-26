@@ -2,7 +2,7 @@
 -- 🌧️ L'AMBIANCE DES ARÈNES (tout se passe sur l'écran du joueur : le serveur n'en sait rien)
 --   * les ombres au pied des murs et des caisses : sans elles, tout a l'air posé sur le sol au lieu d'y tenir ;
 --   * la pluie, la neige, les braises, le pollen autour de la caméra, et la brume au ras du sol ;
---   * le ciel des arènes de duel (Ciel.luau) ;
+--   * le ciel des arènes de duel (Ciel.luau), et ce qui y passe (Passants.luau) ;
 --   * la poussière quand on retombe, les étincelles quand on glisse et quand on court sur un mur ;
 --   * l'ombre ronde sous les personnages quand les vraies ombres sont éteintes (téléphone, qualité moyenne ou basse).
 -- Selon la qualité (Reglages.niveau) : tout en haute, moins en moyenne ; sur un téléphone et en basse, seulement les ronds sous les pieds.
@@ -14,6 +14,7 @@ local RunService = game:GetService("RunService")
 local ArenesDuel = require(ReplicatedStorage.Shared.ArenesDuel)
 local Combattants = require(ReplicatedStorage.Shared.Combattants)
 local Ciel = require(script.Parent.Ciel)
+local Passants = require(script.Parent.Passants)
 local Etat = require(script.Parent.Etat)
 local Reglages = require(script.Parent.Reglages)
 
@@ -449,6 +450,8 @@ RunService.RenderStepped:Connect(function()
 			Etat.accentArene = if duel then duel.accent else rgb(150, 190, 255)
 			local fiche = if arene and arene.Name ~= "Arene" and niveau == 0 then ArenesDuel.liste[tostring(arene:GetAttribute("Carte"))] else nil
 			Ciel.changer(if fiche then fiche.theme else nil, if arene and fiche then centreDe(arene) else nil)
+			-- (les grandes cartes ont déjà leurs voitures, leurs navettes et leurs dirigeables)
+			Passants.changer(if fiche and not Reglages.telephone() then fiche.theme else nil, if arene and fiche then centreDe(arene) else nil)
 			if arene then
 				local a = arene
 				task.spawn(function()
@@ -464,6 +467,9 @@ RunService.RenderStepped:Connect(function()
 		end
 	end
 	Ciel.avancer(t)
+	if not Etat.menuOuvert or joueur:GetAttribute("Regarde") then
+		Passants.avancer(t)
+	end
 	local ciel = temps
 	if ciel then
 		-- un peu devant la caméra : c'est là qu'on regarde

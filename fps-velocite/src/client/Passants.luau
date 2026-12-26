@@ -1,7 +1,12 @@
 --!strict
--- 🚁 CE QUI PASSE DANS LE CIEL DES ARÈNES (qualité Haute seulement ; appelé par Ciel.luau)
+-- 🚁 CE QUI PASSE DANS LE CIEL DES ARÈNES DE DUEL (qualité Haute seulement ; appelé par Ambiance.client.luau)
 -- Voitures volantes sur la ville néon, cargos dans l'espace, dirigeable sur les toits, oiseaux au temple et au glacier.
+-- Les engins sont les modèles 3D des grandes cartes ; s'ils ne sont pas chargés, rien ne passe.
 -- Tout vole bien plus haut que les murs : jamais rien devant un adversaire. Aucune collision, aucune ombre.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Decors3D = require(ReplicatedStorage.Shared.Decors3D)
 
 local V = Vector3.new
 local rgb = Color3.fromRGB
@@ -9,7 +14,7 @@ local rgb = Color3.fromRGB
 local Passants = {}
 
 -- Un morceau : sa taille, sa place dans l'engin (l'avant est vers -Z), sa couleur ; aile : -1 ou 1 (elle bat)
-type Morceau = { taille: Vector3, place: CFrame, couleur: Color3, neon: boolean?, forme: Enum.PartType?, aile: number? }
+type Morceau = { taille: Vector3, place: CFrame, couleur: Color3, neon: boolean?, forme: Enum.PartType?, aile: number?, mesh: MeshPart? }
 type Passant = { parts: { BasePart }, plan: { Morceau }, chemin: (t: number) -> CFrame, battement: number, phase: number }
 
 local passants: { Passant } = {}
@@ -23,19 +28,26 @@ end
 
 local LONG = CFrame.Angles(0, math.pi / 2, 0) -- un cylindre couché dans le sens de la marche
 
-local function voiture(teinte: Color3): { Morceau }
-	local coque, verre = rgb(46, 44, 60), rgb(20, 22, 34)
-	return {
-		p(V(4.4, 1.3, 10), V(0, 0, 0), coque),
-		p(V(3.4, 1.2, 4.6), V(0, 1.2, 0.6), verre),
-		p(V(3.4, 1.2, 2.2), V(0, 1.2, -2.8), verre, nil, Enum.PartType.Wedge),
-		p(V(5.2, 0.5, 2.4), V(0, 0.5, 4), coque), -- l'aileron
-		p(V(0.5, 0.3, 8), V(-1.7, -0.75, 0), teinte, true), -- les lueurs sous la caisse
-		p(V(0.5, 0.3, 8), V(1.7, -0.75, 0), teinte, true),
-		p(V(2, 0.3, 1.2), V(0, -0.75, 2.6), teinte, true),
-		p(V(3.8, 0.7, 0.5), V(0, -0.1, -5.1), rgb(255, 246, 220), true),
-		p(V(3.8, 0.7, 0.5), V(0, -0.1, 5.1), rgb(255, 40, 60), true),
-	}
+-- Un modèle 3D des grandes cartes (nil : pas chargé)
+local function modele(nom: string, ech: number, couleurs: { [string]: Color3 }): { Morceau }?
+	local def = Decors3D[nom]
+	local reserve = ReplicatedStorage:FindFirstChild("DecorsRanges")
+	if not def or not reserve then
+		return nil
+	end
+	local retourne = if reserve:GetAttribute("Inverse_" .. def.carte) then CFrame.Angles(0, math.pi, 0) else CFrame.identity
+	local l: { Morceau } = {}
+	for zone, piece in def.pieces do
+		local m = reserve:FindFirstChild(`D_{nom}_{zone}`)
+		if not m or not m:IsA("MeshPart") then
+			return nil
+		end
+		table.insert(l, {
+			mesh = m, taille = piece.taille * ech, place = CFrame.new((piece.centre - def.centre) * ech) * retourne,
+			couleur = couleurs[zone] or Color3.new(1, 1, 1), neon = string.sub(zone, 1, 4) == "Neon",
+		})
+	end
+	return l
 end
 
 local function cargo(teinte: Color3): { Morceau }
@@ -54,27 +66,6 @@ local function cargo(teinte: Color3): { Morceau }
 	for _, x in { -3.4, 3.4 } do
 		table.insert(l, p(V(3, 4.6, 4.6), V(x, 0, 25.5), sombre, nil, Enum.PartType.Cylinder, LONG))
 		table.insert(l, p(V(0.6, 3.6, 3.6), V(x, 0, 27.2), teinte, true, Enum.PartType.Cylinder, LONG))
-	end
-	return l
-end
-
-local function dirigeable(teinte: Color3): { Morceau }
-	local toile, rayure, sombre = rgb(214, 196, 168), rgb(168, 72, 54), rgb(70, 54, 48)
-	local l = {}
-	-- le ballon : des tranches de plus en plus fines vers les deux bouts
-	for i = -5, 5 do
-		local rayon = 9 * math.sqrt(1 - (i / 5.7) ^ 2)
-		table.insert(l, p(V(5.1, rayon * 2, rayon * 2), V(0, 0, i * 5), if i % 3 == 0 then rayure else toile, nil, Enum.PartType.Cylinder, LONG))
-	end
-	table.insert(l, p(V(4, 3.4, 13), V(0, -10.4, -2), sombre)) -- la nacelle
-	table.insert(l, p(V(4.2, 0.9, 11), V(0, -10, -2), rgb(255, 214, 140), true))
-	for _, a in { 0, 90, 180, 270 } do -- les ailerons
-		local tour = CFrame.Angles(0, 0, math.rad(a))
-		table.insert(l, { taille = V(0.8, 8, 8), place = tour * CFrame.new(0, 7, 24), couleur = rayure })
-	end
-	for _, x in { -9.3, 9.3 } do -- l'enseigne lumineuse, des deux côtés
-		table.insert(l, p(V(0.4, 1, 24), V(x, 1.6, 0), teinte, true))
-		table.insert(l, p(V(0.4, 1, 16), V(x, -0.8, 0), teinte, true))
 	end
 	return l
 end
@@ -98,15 +89,36 @@ local function tour(centre: Vector3, rayon: number, haut: number, vitesse: numbe
 	end
 end
 
-local function ajouter(dossier: Instance, plan: { Morceau }, chemin: (t: number) -> CFrame, battement: number, phase: number)
+local function ajouter(dossier: Instance, plan: { Morceau }?, chemin: (t: number) -> CFrame, battement: number, phase: number)
+	if not plan then
+		return
+	end
 	local passant: Passant = { parts = {}, plan = plan, chemin = chemin, battement = battement, phase = phase }
 	for _, m in plan do
-		local x = Instance.new("Part")
+		local x: BasePart
+		if m.mesh then
+			local copie = m.mesh:Clone()
+			if m.neon then -- (sans la peinture du modèle)
+				copie:ClearAllChildren()
+				pcall(function()
+					copie.TextureID = ""
+				end)
+			end
+			x = copie
+		else
+			local simple = Instance.new("Part")
+			simple.Shape = m.forme or Enum.PartType.Block
+			x = simple
+		end
 		x.Name = "Passant"
-		x.Shape = m.forme or Enum.PartType.Block
+		x.Transparency = 0
 		x.Size = m.taille
 		x.Color = m.couleur
-		x.Material = if m.neon then Enum.Material.Neon else Enum.Material.SmoothPlastic
+		if m.neon then
+			x.Material = Enum.Material.Neon
+		elseif not m.mesh then
+			x.Material = Enum.Material.SmoothPlastic
+		end
 		x.Anchored = true
 		x.CanCollide, x.CanQuery, x.CanTouch, x.CastShadow = false, false, false, false
 		x.Parent = dossier
@@ -134,15 +146,21 @@ local THEMES: { [string]: (Instance, Vector3) -> () } = {
 			local haute = i % 2 == 0
 			local rayon = if haute then 210 else 180
 			local milieu = c + (if haute then V(rayon - 12, 0, 0) else V(0, 0, rayon - 16))
-			ajouter(d, voiture(teintes[i % 3 + 1]), tour(milieu, rayon, if haute then 124 else 102, 38, if haute then 1 else -1, i / 12 * 2 * math.pi, 0.16, 1.5), 0, i)
+			local teinte = teintes[i % 3 + 1]
+			local plan = modele("NeonVolante", 1.25, { NeonA = rgb(255, 48, 60), NeonB = teinte, NeonC = rgb(230, 238, 255) })
+			ajouter(d, plan, tour(milieu, rayon, if haute then 124 else 102, 38, if haute then 1 else -1, i / 12 * 2 * math.pi, 0.16, 1.5), 0, i)
 		end
 	end,
 	Orbite = function(d: Instance, c: Vector3)
+		local navette = modele("OrbiteNavette", 1.5, { NeonA = rgb(255, 150, 60), NeonB = rgb(90, 190, 255) })
+		for i = 0, 2 do
+			ajouter(d, navette, tour(c + V(70, 0, 40), 130, 158 + i * 14, 24, -1, i * 2.1, 0.2, 2), 0, i)
+		end
 		ajouter(d, cargo(rgb(90, 190, 255)), tour(c + V(50, 0, 0), 105, 172, 12, 1, 0.4, 0.04, 1), 0, 0)
 		ajouter(d, cargo(rgb(176, 120, 255)), tour(c - V(60, 0, 20), 150, 206, 9, -1, 3.2, 0.04, 1), 0, 1)
 	end,
 	Toits = function(d: Instance, c: Vector3)
-		ajouter(d, dirigeable(rgb(255, 150, 70)), tour(c + V(20, 0, 35), 75, 116, 7, 1, 0.9, 0, 2.5), 0, 0)
+		ajouter(d, modele("ToitsDirigeable", 3.6, { NeonC = rgb(255, 214, 140), NeonA = rgb(255, 150, 70), NeonB = rgb(255, 150, 70) }), tour(c + V(20, 0, 35), 75, 116, 7, 1, 0.9, 0, 2.5), 0, 0)
 		vol(d, c, rgb(70, 52, 60), 5, 48, 88, 15, 2.6)
 	end,
 	Temple = function(d: Instance, c: Vector3)
@@ -154,14 +172,24 @@ local THEMES: { [string]: (Instance, Vector3) -> () } = {
 	end,
 }
 
--- `theme` : celui de l'arène ; nil : plus rien (les morceaux partent avec le dossier du ciel)
-function Passants.changer(theme: string?, dossier: Instance?, centre: Vector3?)
+local dossier: Folder? = nil
+
+-- `theme` : celui de l'arène ; nil : plus rien
+function Passants.changer(theme: string?, centre: Vector3?)
+	if dossier then
+		dossier:Destroy()
+		dossier = nil
+	end
 	table.clear(passants)
 	table.clear(toutes)
 	table.clear(places)
 	local poser = if theme then THEMES[theme] else nil
-	if poser and dossier and centre then
-		poser(dossier, centre)
+	if poser and centre then
+		local d = Instance.new("Folder")
+		d.Name = "Passants"
+		poser(d, centre)
+		d.Parent = workspace
+		dossier = d
 	end
 end
 

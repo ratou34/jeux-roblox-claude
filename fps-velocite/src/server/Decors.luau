@@ -79,6 +79,10 @@ local function verifierSens()
 	for carte, g in gauche do
 		local d = droite[carte]
 		inverse[carte] = d.part ~= g.part and g.part.CFrame:PointToObjectSpace(d.part.CFrame.Position).X < -0.01
+		local reserve = ReplicatedStorage:FindFirstChild("DecorsRanges")
+		if reserve then
+			reserve:SetAttribute("Inverse_" .. carte, inverse[carte]) -- (client/Passants.luau copie aussi ces modèles)
+		end
 	end
 end
 

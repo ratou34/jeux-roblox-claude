@@ -42,9 +42,9 @@ for i, arene in arenes do
 		local bouge = 0 for k, b in faisceaux() do if a[k] ~= tostring(b.Transparency.Keypoints[2].Value) .. tostring(b.Attachment1.Position) then bouge += 1 end end
 		if n > 0 then verifier(bouge >= n - 1, `{arene} : ça bouge ({bouge} sur {n})`) end
 		-- ce qui passe : haut, en mouvement, l'avant devant
-		local function passants() local d, l = WS:FindFirstChild("Ciel"), {} for _, x in (if d then d:GetChildren() else {}) do if x.Name == "Passant" then table.insert(l, x) end end return l end
+		local function passants() local d, l = WS:FindFirstChild("Passants"), {} for _, x in (if d then d:GetChildren() else {}) do if x.Name == "Passant" then table.insert(l, x) end end return l end
 		local l = passants()
-		verifier((#l > 0) == PASSANTS[arene], `{arene} : {#l} morceaux d'engins ou d'oiseaux`)
+		verifier((#l > 0) == (PASSANTS[arene] and (F.pieces ~= nil or arene ~= "Ruelle")), `{arene} : {#l} morceaux d'engins ou d'oiseaux`)
 		if #l > 0 then
 			local bas, de = math.huge, {}
 			for k, x in l do bas = math.min(bas, x.Position.Y - x.Size.Magnitude / 2 - centre.Y) de[k] = x.Position end
