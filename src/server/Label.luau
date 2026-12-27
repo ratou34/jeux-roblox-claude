@@ -1143,7 +1143,8 @@ end
 -- Quand un joueur arrive ou part, l'objectif change.
 Players.PlayerAdded:Connect(publierConcert)
 Players.PlayerRemoving:Connect(function()
-	task.defer(publierConcert)
+	-- Le joueur qui part est encore dans la liste pendant PlayerRemoving : on attend un peu.
+	task.delay(1, publierConcert)
 end)
 publierConcert()
 
