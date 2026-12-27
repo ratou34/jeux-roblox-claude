@@ -1467,10 +1467,16 @@ local function afficherBienvenue()
 		Size = UDim2.new(0.9, 0, 0, 44),
 		Parent = panneau,
 	})
+	-- Sur téléphone, il n'y a pas de clavier : on parle du bouton à toucher.
+	local clavier = UserInputService.KeyboardEnabled
 	local etapes = {
 		"🏗️ Marche sur les boutons verts pour construire ton empire, du garage jusqu'au stade.",
-		"🎤 Passe des auditions aux castings (touche E) pour signer des artistes au hasard.",
-		"⭐ Tes artistes te suivent et te rapportent de l'argent chaque seconde.",
+		"🎤 Passe des auditions aux castings ("
+			.. (if clavier then "touche E" else "touche le bouton qui apparaît")
+			.. ") pour signer des artistes au hasard.",
+		"⭐ Tes artistes te suivent et rapportent de l'argent. Clique sur 🎤 PROMOUVOIR"
+			.. (if clavier then " (ou touche P)" else "")
+			.. " pour en gagner encore plus !",
 		"🔁 Avec le stade, fais un rebirth : tu recommences, mais tu gagnes beaucoup plus !",
 	}
 	for numero, etape in etapes do

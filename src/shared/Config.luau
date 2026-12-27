@@ -64,7 +64,7 @@ local Config = {
 	VERSION = "1.1",
 	NOUVEAUTES = {
 		"🌌 Nouveau : le Casting cosmique, après ton premier rebirth !",
-		"🔁 Auto-audition : touche F près d'un casting.",
+		"🔁 Auto-audition : bouton « Lancer l'auto » (touche F) près d'un casting.",
 		"🤖 Vente auto des doublons dans ⚙️ Options.",
 		"📅 3 quêtes du jour et des cadeaux 🎁 en jouant.",
 		"🎤 Tes artistes font des concerts sur ta scène !",
