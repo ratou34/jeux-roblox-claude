@@ -327,6 +327,7 @@ local remoteArgentTest = Remotes.ArgentTest :: RemoteEvent
 local remoteReclamerCadeau = Remotes.ReclamerCadeau :: RemoteEvent
 local remoteReglerVenteAuto = Remotes.ReglerVenteAuto :: RemoteEvent
 local remoteReglerOption = Remotes.ReglerOption :: RemoteEvent
+local remoteTournerRoue = Remotes.TournerRoue :: RemoteFunction
 local remoteUtiliserCode = Remotes.UtiliserCode :: RemoteFunction
 local remoteObtenirObjectifs = Remotes.ObtenirObjectifs :: RemoteFunction
 local remoteReclamerObjectif = Remotes.ReclamerObjectif :: RemoteFunction
@@ -400,6 +401,18 @@ remoteReglerVenteAuto.OnServerEvent:Connect(function(player, niveau)
 	if type(niveau) == "number" and niveau == niveau then
 		Label.reglerVenteAuto(player, niveau)
 	end
+end)
+
+local derniereRoue: { [Player]: number } = {}
+remoteTournerRoue.OnServerInvoke = function(player)
+	if os.clock() - (derniereRoue[player] or 0) < 2 then
+		return nil
+	end
+	derniereRoue[player] = os.clock()
+	return Label.tournerRoue(player)
+end
+Players.PlayerRemoving:Connect(function(player)
+	derniereRoue[player] = nil
 end)
 
 remoteReglerOption.OnServerEvent:Connect(function(player, nom, active)

@@ -389,6 +389,7 @@ function Label.mettreAJour(player: Player)
 	player:SetAttribute("Rebirths", profil.rebirths)
 	player:SetAttribute("VIP", Boutique.possede(player, "VIP"))
 	player:SetAttribute("Manager", Boutique.possede(player, "MANAGER"))
+	player:SetAttribute("ProchaineRoue", profil.prochaineRoue)
 	player:SetAttribute("PrixRebirth", Calculs.prixRebirth(profil.rebirths))
 	player:SetAttribute("ObjectifsAReclamer", objectifsAReclamer(profil) + quetesAReclamer(player, profil))
 	-- 📊 Statistiques (affichées dans la fenêtre Options).
@@ -1029,6 +1030,48 @@ function Label.appliquerOptions(player: Player)
 			player:SetAttribute(nom, false)
 		end
 	end
+end
+
+-- 🎡 ROUE DE LA CHANCE : renvoie le numéro du lot gagné (ou nil si ce n'est pas encore l'heure).
+-- Le lot est donné tout de suite ; le message arrive après l'animation de la roue côté joueur.
+function Label.tournerRoue(player: Player): number?
+	local profil = Donnees.obtenir(player)
+	if not profil or Config.ROUE_HEURES <= 0 or #Config.ROUE_LOTS == 0 or os.time() < profil.prochaineRoue then
+		return nil
+	end
+	local total = 0
+	for _, lot in Config.ROUE_LOTS do
+		total += lot.poids
+	end
+	local tirage = math.random() * total
+	local numero = #Config.ROUE_LOTS
+	for i, lot in Config.ROUE_LOTS do
+		tirage -= lot.poids
+		if tirage <= 0 then
+			numero = i
+			break
+		end
+	end
+	local lot = Config.ROUE_LOTS[numero]
+	profil.prochaineRoue = os.time() + Config.ROUE_HEURES * 3600
+	local message
+	if lot.boostMinutes then
+		profil.finBoost = math.max(os.time(), profil.finBoost) + lot.boostMinutes * 60
+		message = "🎡 Roue de la chance : " .. lot.texte .. " !"
+		Label.mettreAJour(player)
+	else
+		local gain = math.max(Config.ROUE_MINIMUM, Label.revenuParSeconde(player) * 60 * (lot.minutes or 5))
+		Label.donnerArgent(player, gain)
+		message = "🎡 Roue de la chance : +" .. Format.argent(gain) .. " (" .. lot.texte .. ") !"
+		Label.mettreAJour(player)
+	end
+	task.delay(3.2, function()
+		if player.Parent then
+			Label.effet(player, "recompense")
+			Label.notifier(player, message)
+		end
+	end)
+	return numero
 end
 
 -- 🎁 CADEAUX DE TEMPS DE JEU

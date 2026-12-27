@@ -44,6 +44,7 @@ et tu construis un empire jusqu'au stade géant, au jet privé et à la statue d
   À minuit (UTC), les joueurs déjà connectés reçoivent les nouvelles quêtes et leur récompense quotidienne sans se reconnecter.
 - **24 objectifs** avec des récompenses.
 - **Cadeaux de temps de jeu** à 5, 10, 15, 25, 40 et 60 minutes (bouton 🎁 à droite).
+- **🎡 Roue de la chance** gratuite toutes les 4 heures (bouton sous le cadeau) : de l'argent ou un boost x2, avec une animation qui défile.
 - **Récompense quotidienne** (série de jours) et **gains hors ligne** (25 % de tes revenus, 4 h maximum).
 - **Week-end x2** : le samedi et le dimanche, tous les revenus sont doublés.
 - **Heure de chance** : toutes les 20 minutes, les artistes rares sont 2 fois plus fréquents pendant 3 minutes.

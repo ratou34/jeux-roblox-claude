@@ -2218,6 +2218,115 @@ task.spawn(function()
 	end
 end)
 
+-- 🎡 ROUE DE LA CHANCE : un tour gratuit toutes les quelques heures (bouton sous le cadeau).
+local remoteTournerRoue = Remotes:WaitForChild("TournerRoue") :: RemoteFunction
+local boutonRoue = bouton({
+	Text = "🎡",
+	Visible = Config.ROUE_HEURES > 0 and #Config.ROUE_LOTS > 0,
+	AnchorPoint = Vector2.new(1, 0.5),
+	Position = UDim2.new(1, -12, 0.5, 74),
+	Size = UDim2.fromOffset(130, 64),
+	BackgroundColor3 = Color3.fromRGB(90, 90, 110),
+	Parent = ecran,
+})
+bordure(Color3.new(1, 1, 1), 2).Parent = boutonRoue
+
+local panneauRoue = creer("Frame", {
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.4),
+	Size = UDim2.fromOffset(380, 150),
+	BackgroundColor3 = THEME.fond,
+	Visible = false,
+	ZIndex = 20,
+	Parent = ecran,
+}, { arrondi(18), bordure(OR, 3) })
+texte({
+	Text = "🎡 Roue de la chance",
+	Position = UDim2.new(0, 12, 0, 10),
+	Size = UDim2.new(1, -24, 0, 34),
+	ZIndex = 21,
+	Parent = panneauRoue,
+})
+local texteLot = texte({
+	Text = "",
+	TextColor3 = OR,
+	Position = UDim2.new(0, 12, 0, 56),
+	Size = UDim2.new(1, -24, 0, 70),
+	ZIndex = 21,
+	Parent = panneauRoue,
+})
+
+local function resteRoue(): number
+	local prochaine = joueur:GetAttribute("ProchaineRoue")
+	return if type(prochaine) == "number" then prochaine - workspace:GetServerTimeNow() else 0
+end
+
+local function dureeLongue(secondes: number): string
+	if secondes >= 3600 then
+		return string.format("%d h %02d", secondes // 3600, math.floor(secondes % 3600 / 60))
+	end
+	return Format.duree(secondes)
+end
+
+local roueEnCours = false
+boutonRoue.Activated:Connect(function()
+	rebond(boutonRoue)
+	if roueEnCours then
+		return
+	end
+	local reste = resteRoue()
+	if reste > 0 then
+		afficherNotification("🎡 Prochain tour gratuit dans " .. dureeLongue(reste) .. ".")
+		return
+	end
+	roueEnCours = true
+	local ok, numero = pcall(function()
+		return remoteTournerRoue:InvokeServer()
+	end)
+	if not ok or type(numero) ~= "number" or not Config.ROUE_LOTS[numero] then
+		roueEnCours = false
+		afficherNotification("🎡 La roue n'est pas disponible pour l'instant.")
+		return
+	end
+	-- La roue défile de plus en plus lentement, puis s'arrête sur le lot gagné.
+	local lots = Config.ROUE_LOTS
+	local etapes = 24
+	panneauRoue.Visible = true
+	rebond(panneauRoue)
+	for etape = 0, etapes do
+		local index = ((numero - 1 - (etapes - etape)) % #lots) + 1
+		texteLot.Text = lots[index].texte
+		texteLot.TextColor3 = if etape == etapes then Color3.fromRGB(110, 255, 130) else OR
+		jouerSon(Config.SONS.CLIC, 0.25)
+		task.wait(0.03 + 0.008 * etape)
+	end
+	jouerSon(Config.SONS.ACHAT)
+	rebond(panneauRoue)
+	task.wait(2)
+	panneauRoue.Visible = false
+	roueEnCours = false
+end)
+
+task.spawn(function()
+	while true do
+		task.wait(0.1)
+		if not boutonRoue.Visible then
+			continue
+		end
+		local reste = resteRoue()
+		local echelle = boutonRoue:FindFirstChildOfClass("UIScale") or creer("UIScale", { Parent = boutonRoue })
+		if reste > 0 then
+			boutonRoue.Text = "🎡 " .. dureeLongue(reste)
+			boutonRoue.BackgroundColor3 = Color3.fromRGB(90, 90, 110)
+			echelle.Scale = 1
+		else
+			boutonRoue.Text = "🎡 Tourner !"
+			boutonRoue.BackgroundColor3 = Color3.fromRGB(200, 120, 30)
+			echelle.Scale = 1 + math.abs(math.sin(os.clock() * 3)) * 0.06
+		end
+	end
+end)
+
 -- 🧪 Bouton d'argent de test : seulement dans Roblox Studio.
 if RunService:IsStudio() and Config.BOUTON_TEST_STUDIO then
 	local test = bouton({

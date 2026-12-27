@@ -64,6 +64,20 @@ local Config = {
 	CADEAUX_MINUTES = { 5, 10, 15, 25, 40, 60 },
 	CADEAU_MINIMUM = 200,
 
+	-- 🎡 ROUE DE LA CHANCE : un tour gratuit toutes les ROUE_HEURES heures (0 = désactivée).
+	-- Chaque lot : `minutes` = minutes de revenus offertes, ou `boostMinutes` = boost x2.
+	-- `poids` = plus il est grand, plus le lot tombe souvent.
+	ROUE_HEURES = 4,
+	ROUE_MINIMUM = 300,
+	ROUE_LOTS = {
+		{ texte = "💵 5 min de revenus", minutes = 5, poids = 35 },
+		{ texte = "💵 10 min de revenus", minutes = 10, poids = 25 },
+		{ texte = "⚡ Boost x2 (10 min)", boostMinutes = 10, poids = 18 },
+		{ texte = "💰 20 min de revenus", minutes = 20, poids = 12 },
+		{ texte = "⚡ Boost x2 (30 min)", boostMinutes = 30, poids = 7 },
+		{ texte = "🤑 1 HEURE de revenus !", minutes = 60, poids = 3 },
+	} :: { { texte: string, minutes: number?, boostMinutes: number?, poids: number } },
+
 	-- 🏆 Compléter la collection d'un casting (découvrir tous ses artistes) rapporte, une seule fois,
 	-- ce nombre de minutes de revenus (et au moins 10 fois le prix d'une audition de ce casting).
 	MINUTES_COLLECTION_COMPLETE = 5,
@@ -85,7 +99,7 @@ local Config = {
 		"🎤 Concert du serveur : cliquez tous sur Promouvoir pour remplir la barre !",
 		"⭐ Artiste du jour : un artiste différent rapporte x2 chaque jour.",
 		"🏆 Complète un casting dans l'Index pour gagner une grosse prime.",
-		"👥 +10 % de revenus par ami sur ton serveur (3 maximum).",
+		"🎡 Roue de la chance gratuite toutes les 4 heures (à droite) !",
 		"🔥 Frénésie : toutes les 13 min, tes clics rapportent x3 pendant 1 min !",
 		"🌌 Le Casting cosmique, après ton premier rebirth !",
 		"❄️ Neige et bonnets de Noël sur ton label en hiver !",
