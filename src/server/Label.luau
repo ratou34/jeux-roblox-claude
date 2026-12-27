@@ -80,6 +80,9 @@ function Label.multiplicateur(player: Player): number
 	if profil.finBoost > os.time() then
 		multi *= 2
 	end
+	if workspace:GetAttribute("WeekEnd") == true then
+		multi *= Config.WEEKEND_MULTIPLICATEUR
+	end
 	return multi
 end
 

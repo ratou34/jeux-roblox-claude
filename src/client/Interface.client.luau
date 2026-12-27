@@ -237,6 +237,13 @@ end
 
 local texteBoost = bandeau(THEME.jaune)
 local texteChance = bandeau(Color3.fromRGB(110, 255, 130))
+local texteWeekEnd = bandeau(Color3.fromRGB(255, 130, 220))
+texteWeekEnd.Text = "🎉 Week-end : revenus x" .. Config.WEEKEND_MULTIPLICATEUR .. " !"
+local function majWeekEnd()
+	texteWeekEnd.Visible = workspace:GetAttribute("WeekEnd") == true
+end
+workspace:GetAttributeChangedSignal("WeekEnd"):Connect(majWeekEnd)
+majWeekEnd()
 
 local function majArgent()
 	local argent = joueur:GetAttribute("Argent")

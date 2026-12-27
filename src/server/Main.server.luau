@@ -127,6 +127,9 @@ local function surJoueurAjoute(player: Player)
 
 	if terrain then
 		Label.notifier(player, "🎵 Bienvenue chez " .. terrain.nomLabel .. " !")
+		if workspace:GetAttribute("WeekEnd") == true then
+			Label.notifier(player, "🎉 C'est le week-end : tous les revenus sont x" .. Config.WEEKEND_MULTIPLICATEUR .. " !")
+		end
 		local profil = Donnees.obtenir(player)
 		if profil and not profil.batiments.garage then
 			Label.notifier(player, "👉 Suis la flèche et marche sur le bouton vert « Garage du label » !")
@@ -240,6 +243,26 @@ remoteReclamerObjectif.OnServerInvoke = function(player, id)
 end
 
 Classement.demarrer()
+
+-- 🎉 Le week-end (samedi et dimanche, heure UTC), les revenus sont multipliés.
+if Config.WEEKEND_MULTIPLICATEUR > 1 then
+	task.spawn(function()
+		while true do
+			local jour = os.date("!*t").wday -- 1 = dimanche, 7 = samedi.
+			local weekEnd = jour == 1 or jour == 7
+			if workspace:GetAttribute("WeekEnd") ~= weekEnd then
+				workspace:SetAttribute("WeekEnd", weekEnd)
+				for _, player in Players:GetPlayers() do
+					Label.mettreAJour(player)
+					if weekEnd then
+						Label.notifier(player, "🎉 C'est le week-end : tous les revenus sont x" .. Config.WEEKEND_MULTIPLICATEUR .. " !")
+					end
+				end
+			end
+			task.wait(60)
+		end
+	end)
+end
 
 -- 🍀 Heure de chance pour tout le serveur, à intervalles réguliers.
 if Config.CHANCE_INTERVALLE_MINUTES > 0 then

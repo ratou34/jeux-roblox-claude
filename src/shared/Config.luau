@@ -67,6 +67,9 @@ local Config = {
 		"🎤 Tes artistes font des concerts sur ta scène !",
 	},
 
+	-- 🎉 WEEK-END : revenus multipliés le samedi et le dimanche (heure UTC). Mets 1 pour désactiver.
+	WEEKEND_MULTIPLICATEUR = 2,
+
 	-- 🍀 HEURE DE CHANCE : régulièrement, tout le serveur a 2 fois plus de chances
 	-- d'avoir des artistes Rare ou mieux pendant quelques minutes.
 	CHANCE_INTERVALLE_MINUTES = 20,
