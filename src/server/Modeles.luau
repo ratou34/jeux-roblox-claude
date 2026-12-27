@@ -449,7 +449,7 @@ constructions.jet = function(c)
 	c.cylindre(0.4, 2.5, Vector3.new(0, 0.6, 8), COULEURS.noir)
 end
 
-constructions.statue = function(c)
+constructions.statue = function(c, nomLabel)
 	c.boite(Vector3.new(22, 0.6, 22), Vector3.zero, COULEURS.blanc, Enum.Material.Marble)
 	c.boite(Vector3.new(12, 6, 12), Vector3.new(0, 0.6, 0), COULEURS.blanc, Enum.Material.Marble)
 	-- Un micro doré géant.
@@ -458,6 +458,8 @@ constructions.statue = function(c)
 	c.boule(6, Vector3.new(0, 23, 0), COULEURS.or_, Enum.Material.Foil)
 	c.cylindre(6.4, 1, Vector3.new(0, 20, 0), COULEURS.sombre, Enum.Material.Metal)
 	c.enseigne(Vector3.new(10, 2, 0.4), Vector3.new(0, 2.5, 6.2), "GLOIRE", COULEURS.or_, COULEURS.noir)
+	-- Le nom du label gravé au-dessus, en lettres d'or.
+	c.enseigne(Vector3.new(11, 1.4, 0.4), Vector3.new(0, 4.8, 6.2), nomLabel, COULEURS.noir, COULEURS.or_)
 	-- Quatre colonnes de marbre surmontées d'une flamme, aux coins.
 	for _, x in { -9, 9 } do
 		for _, z in { -9, 9 } do
