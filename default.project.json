@@ -53,6 +53,9 @@
         "ReglerVenteAuto": {
           "$className": "RemoteEvent"
         },
+        "ReglerOption": {
+          "$className": "RemoteEvent"
+        },
         "UtiliserCode": {
           "$className": "RemoteFunction"
         },

@@ -116,6 +116,7 @@ local function surJoueurAjoute(player: Player)
 	if profilCharge then
 		player:SetAttribute("AfficherNouveautes", not estNouveau and profilCharge.versionVue ~= Config.VERSION)
 		profilCharge.versionVue = Config.VERSION
+		Label.appliquerOptions(player)
 	end
 
 	local terrain = Terrains.attribuer(player)
@@ -325,6 +326,7 @@ local remoteRebirth = Remotes.Rebirth :: RemoteEvent
 local remoteArgentTest = Remotes.ArgentTest :: RemoteEvent
 local remoteReclamerCadeau = Remotes.ReclamerCadeau :: RemoteEvent
 local remoteReglerVenteAuto = Remotes.ReglerVenteAuto :: RemoteEvent
+local remoteReglerOption = Remotes.ReglerOption :: RemoteEvent
 local remoteUtiliserCode = Remotes.UtiliserCode :: RemoteFunction
 local remoteObtenirObjectifs = Remotes.ObtenirObjectifs :: RemoteFunction
 local remoteReclamerObjectif = Remotes.ReclamerObjectif :: RemoteFunction
@@ -397,6 +399,12 @@ end)
 remoteReglerVenteAuto.OnServerEvent:Connect(function(player, niveau)
 	if type(niveau) == "number" and niveau == niveau then
 		Label.reglerVenteAuto(player, niveau)
+	end
+end)
+
+remoteReglerOption.OnServerEvent:Connect(function(player, nom, active)
+	if type(nom) == "string" and type(active) == "boolean" then
+		Label.reglerOption(player, nom, active)
 	end
 end)
 

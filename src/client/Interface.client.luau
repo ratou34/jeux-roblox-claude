@@ -1602,7 +1602,8 @@ boutonInviter.Activated:Connect(function()
 end)
 
 -- Les autres scripts du joueur (Suiveurs, Guide) lisent ces attributs.
--- Ils ne sont modifiés que sur ton écran : ça ne change rien pour les autres.
+-- Ils ne changent que ton écran (rien pour les autres), et le serveur les garde dans ta sauvegarde.
+local remoteReglerOption = Remotes:WaitForChild("ReglerOption") :: RemoteEvent
 local OPTIONS = {
 	{ attribut = "OptionSons", texte = "🔊 Sons et musique" },
 	{ attribut = "OptionGuide", texte = "👉 Flèche guide" },
@@ -1642,7 +1643,9 @@ for ordre, option in OPTIONS do
 	end
 	interrupteur.Activated:Connect(function()
 		rebond(interrupteur)
-		joueur:SetAttribute(option.attribut, not optionActive(option.attribut))
+		local active = not optionActive(option.attribut)
+		joueur:SetAttribute(option.attribut, active)
+		remoteReglerOption:FireServer(option.attribut, active)
 	end)
 	joueur:GetAttributeChangedSignal(option.attribut):Connect(maj)
 	maj()

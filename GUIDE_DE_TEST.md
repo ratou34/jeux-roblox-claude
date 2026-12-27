@@ -91,7 +91,7 @@ Le message jaune « [Sauvegarde] Désactivée… » est normal tant que le jeu n
       et voit les artistes de l'autre. Un artiste Légendaire ou Mythique est annoncé à l'autre joueur.
 
 ## 8. Après publication
-- [ ] Quitter puis revenir : l'argent, les bâtiments et les artistes sont toujours là.
+- [ ] Quitter puis revenir : l'argent, les bâtiments et les artistes sont toujours là, et les options mises sur NON (⚙️ Options) le restent.
 - [ ] Revenir après une absence : message « Pendant ton absence, ton label a gagné … ».
 - [ ] Revenir le lendemain : un grand « 🎁 JOUR 2 ! » apparaît et la récompense quotidienne est donnée.
 - [ ] Rester connecté à minuit UTC (1 h du matin à Paris en hiver) : « 🌅 Nouveau jour », le nouvel artiste du jour et la récompense quotidienne arrivent sans se reconnecter.

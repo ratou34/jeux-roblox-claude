@@ -1000,6 +1000,37 @@ function Label.reglerVenteAuto(player: Player, niveau: number)
 	Label.mettreAJour(player)
 end
 
+-- ⚙️ Options de la fenêtre Options, gardées dans la sauvegarde (seulement celles-ci).
+local OPTIONS_SAUVEGARDEES = {
+	OptionSons = true,
+	OptionGuide = true,
+	OptionAutresArtistes = true,
+	OptionConcerts = true,
+	OptionNeige = true,
+}
+
+function Label.reglerOption(player: Player, nom: string, active: boolean)
+	local profil = Donnees.obtenir(player)
+	if not profil or not OPTIONS_SAUVEGARDEES[nom] then
+		return
+	end
+	profil.optionsCoupees[nom] = if active then nil else true
+	player:SetAttribute(nom, active)
+end
+
+-- À l'arrivée : remet les options comme le joueur les avait laissées.
+function Label.appliquerOptions(player: Player)
+	local profil = Donnees.obtenir(player)
+	if not profil then
+		return
+	end
+	for nom in profil.optionsCoupees do
+		if OPTIONS_SAUVEGARDEES[nom] then
+			player:SetAttribute(nom, false)
+		end
+	end
+end
+
 -- 🎁 CADEAUX DE TEMPS DE JEU
 local debutsSession: { [Player]: number } = {}
 local cadeauxOuverts: { [Player]: number } = {}

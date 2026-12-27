@@ -27,6 +27,7 @@ export type Profil = {
 	objectifsReclames: { [string]: boolean },
 	versionVue: string, -- Dernière version dont le joueur a vu les nouveautés.
 	venteAuto: number, -- 0 = non, 1 = vend les Communs, 2 = Communs et Peu communs.
+	optionsCoupees: { [string]: boolean }, -- Options de la fenêtre ⚙️ que le joueur a mises sur NON.
 	-- Quêtes du jour : le jour (os.time() // 86400), les compteurs et les quêtes réclamées.
 	quotidien: { jour: number, compteurs: { [string]: number }, reclamees: { [string]: boolean } },
 	-- Numéros des derniers achats Robux déjà donnés (pour ne jamais donner deux fois).
@@ -92,6 +93,7 @@ local function nouveauProfil(): Profil
 		objectifsReclames = {},
 		quotidien = { jour = 0, compteurs = {}, reclamees = {} },
 		venteAuto = 0,
+		optionsCoupees = {},
 		versionVue = "",
 		achatsTraites = {},
 	}
@@ -145,6 +147,7 @@ local function lireSauvegarde(sauvegarde: any): Profil
 	profil.objectifsReclames = lireEnsemble(sauvegarde.objectifsReclames)
 	profil.versionVue = if type(sauvegarde.versionVue) == "string" then sauvegarde.versionVue else ""
 	profil.venteAuto = math.clamp(math.floor(tonumber(sauvegarde.venteAuto) or 0), 0, 2)
+	profil.optionsCoupees = lireEnsemble(sauvegarde.optionsCoupees)
 	if type(sauvegarde.quotidien) == "table" then
 		profil.quotidien.jour = tonumber(sauvegarde.quotidien.jour) or 0
 		profil.quotidien.reclamees = lireEnsemble(sauvegarde.quotidien.reclamees)
@@ -269,6 +272,7 @@ function Donnees.sauvegarder(player: Player, liberer: boolean?): boolean
 		stats = table.clone(profil.stats),
 		objectifsReclames = table.clone(profil.objectifsReclames),
 		venteAuto = profil.venteAuto,
+		optionsCoupees = table.clone(profil.optionsCoupees),
 		versionVue = profil.versionVue,
 		quotidien = {
 			jour = profil.quotidien.jour,

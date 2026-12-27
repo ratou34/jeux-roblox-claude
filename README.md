@@ -65,7 +65,7 @@ et tu construis un empire jusqu'au stade géant, au jet privé et à la statue d
 - **Écran de chargement** aux couleurs du jeu, **écran de bienvenue** pour les nouveaux joueurs, et fenêtre **« Quoi de neuf ? »** pour les anciens après une mise à jour.
 - **Récompenses qui font plaisir** : une pluie de billets 💸 jaillit de ton argent quand tu réclames un objectif, une quête, un cadeau ou un code.
 - **Messages clairs** : pas de doublons, apparition en fondu, rappels espacés (cadeau à 5 min, groupe à 7 min, amis à 10 min).
-- **Options et statistiques** : couper les sons, la flèche, les concerts ou les artistes des autres joueurs ; voir ton temps de jeu, tes auditions…
+- **Options et statistiques** : couper les sons, la flèche, les concerts ou les artistes des autres joueurs (gardé dans la sauvegarde) ; voir ton temps de jeu, tes auditions…
 - **Téléphone** : menu compact qui ne gêne pas le joystick, textes qui passent sur deux lignes au lieu de devenir minuscules, consignes sans « touche E » quand il n'y a pas de clavier.
 - **Ordinateur** : raccourcis clavier (1 à 7 pour les fenêtres, P pour Promouvoir, Entrée pour valider un code) et boutons qui grossissent au survol de la souris.
 - **Sauvegarde automatique**, protégée contre les pertes quand on change de serveur.
