@@ -3,6 +3,7 @@
 -- sauvegarde, terrains, logique du label et boutique.
 
 local Players = game:GetService("Players")
+local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -215,6 +216,17 @@ remoteReclamerObjectif.OnServerInvoke = function(player, id)
 end
 
 Classement.demarrer()
+
+-- 🌗 Cycle jour/nuit : l'heure avance doucement.
+if Config.DUREE_JOURNEE_MINUTES > 0 then
+	task.spawn(function()
+		local heuresParSeconde = 24 / (Config.DUREE_JOURNEE_MINUTES * 60)
+		while true do
+			local ecoule = task.wait(0.5)
+			Lighting.ClockTime = (Lighting.ClockTime + ecoule * heuresParSeconde) % 24
+		end
+	end)
+end
 
 Label.demarrerRevenus(function()
 	return Players:GetPlayers()

@@ -78,6 +78,9 @@ local Config = {
 		MUSIQUE_DE_FOND = "",
 	},
 
+	-- 🌗 Durée d'une journée complète (jour + nuit) en minutes. 0 = toujours en plein jour.
+	DUREE_JOURNEE_MINUTES = 15,
+
 	EMPLACEMENTS_BONUS_VIP = 2,
 	DUREE_BOOST_SECONDES = 15 * 60,
 	SAC_D_ARGENT_MINUTES = 10,

@@ -126,6 +126,62 @@ local function origineDuBatiment(terrain: Terrain, position: Vector2): CFrame
 	return terrain.origine * CFrame.new(position.X, HAUTEUR_SOL, position.Y)
 end
 
+-- 🌳 Un arbre tout simple : un tronc et deux boules de feuillage.
+local function arbre(parent: Instance, position: Vector3, aleatoire: Random)
+	local hauteur = aleatoire:NextNumber(8, 13)
+	local tronc = nouvellePart(
+		Vector3.new(hauteur, 1.6, 1.6),
+		CFrame.new(position + Vector3.new(0, hauteur / 2, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+		Color3.fromRGB(110, 75, 45),
+		Enum.Material.Wood,
+		parent
+	)
+	tronc.Shape = Enum.PartType.Cylinder
+	local vert = Color3.fromRGB(60 + aleatoire:NextInteger(0, 40), 140 + aleatoire:NextInteger(0, 50), 60)
+	local taille = aleatoire:NextNumber(7, 10)
+	local feuilles = nouvellePart(Vector3.new(taille, taille, taille), CFrame.new(position + Vector3.new(0, hauteur + 1, 0)), vert, Enum.Material.Grass, parent)
+	feuilles.Shape = Enum.PartType.Ball
+	local petites = nouvellePart(
+		Vector3.new(taille * 0.7, taille * 0.7, taille * 0.7),
+		CFrame.new(position + Vector3.new(1.5, hauteur + taille * 0.55, 1)),
+		vert,
+		Enum.Material.Grass,
+		parent
+	)
+	petites.Shape = Enum.PartType.Ball
+end
+
+-- 💡 Un lampadaire avec une lumière qui éclaire la nuit.
+local function lampadaire(parent: Instance, position: Vector3)
+	nouvellePart(Vector3.new(0.8, 14, 0.8), CFrame.new(position + Vector3.new(0, 7, 0)), Color3.fromRGB(40, 40, 45), Enum.Material.Metal, parent)
+	local lampe = nouvellePart(Vector3.new(2.4, 1.2, 2.4), CFrame.new(position + Vector3.new(0, 14.4, 0)), Color3.fromRGB(255, 230, 160), Enum.Material.Neon, parent)
+	local lumiere = Instance.new("PointLight")
+	lumiere.Range = 24
+	lumiere.Brightness = 1.5
+	lumiere.Color = Color3.fromRGB(255, 220, 160)
+	lumiere.Parent = lampe
+end
+
+local function construireDecor(parent: Instance)
+	local decor = Instance.new("Folder")
+	decor.Name = "Decor"
+	decor.Parent = parent
+	local aleatoire = Random.new(42)
+	-- Une rangée d'arbres entre chaque terrain.
+	for index = 0, NOMBRE_DE_TERRAINS do
+		local x = (index + 0.5 - (NOMBRE_DE_TERRAINS + 1) / 2) * ECART_ENTRE_TERRAINS
+		for z = FOND_TERRAIN + 10, AVANT_TERRAIN - 5, 28 do
+			arbre(decor, Vector3.new(x + aleatoire:NextNumber(-3, 3), 0, z + aleatoire:NextNumber(-4, 4)), aleatoire)
+		end
+	end
+	-- Des lampadaires des deux côtés de la route.
+	local largeurMonde = NOMBRE_DE_TERRAINS * ECART_ENTRE_TERRAINS
+	for x = -largeurMonde / 2, largeurMonde / 2, 50 do
+		lampadaire(decor, Vector3.new(x, 0, 86))
+		lampadaire(decor, Vector3.new(x + 25, 0, 104))
+	end
+end
+
 -- Construit le sol commun, la route et les 6 terrains vides.
 function Terrains.initialiser()
 	local monde = Instance.new("Folder")
@@ -135,6 +191,11 @@ function Terrains.initialiser()
 	local largeurMonde = NOMBRE_DE_TERRAINS * ECART_ENTRE_TERRAINS + 100
 	nouvellePart(Vector3.new(largeurMonde, 2, 300), CFrame.new(0, -1, -30), Color3.fromRGB(90, 160, 80), Enum.Material.Grass, monde)
 	nouvellePart(Vector3.new(largeurMonde, 0.2, 16), CFrame.new(0, 0.1, 95), Color3.fromRGB(50, 50, 55), Enum.Material.Asphalt, monde)
+	-- Les pointillés au milieu de la route.
+	for x = -largeurMonde / 2 + 5, largeurMonde / 2 - 5, 12 do
+		nouvellePart(Vector3.new(6, 0.05, 0.6), CFrame.new(x, 0.225, 95), Color3.fromRGB(240, 240, 240), Enum.Material.SmoothPlastic, monde)
+	end
+	construireDecor(monde)
 
 	for index = 1, NOMBRE_DE_TERRAINS do
 		local x = (index - (NOMBRE_DE_TERRAINS + 1) / 2) * ECART_ENTRE_TERRAINS
