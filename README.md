@@ -17,7 +17,8 @@ et tu construis un empire jusqu'au stade géant, au jet privé et à la statue d
 
 ### 🎤 Signer des artistes (le système de « pets »)
 - **6 castings** qui se débloquent avec les bâtiments, dont le **Casting cosmique**, réservé aux joueurs qui ont fait un rebirth.
-  Chaque audition donne un artiste au hasard, du Commun au **Mythique**. Les chances sont affichées au-dessus de chaque machine.
+  Chaque audition donne un artiste au hasard, du Commun au **Mythique**. Les chances sont affichées au-dessus de chaque machine,
+  avec ✅ devant les artistes déjà découverts et ❓ devant ceux qui manquent.
 - **Auditions à suspense** : la carte tremble avant de révéler l'artiste.
 - **Auto-audition** (touche F au casting) : les auditions s'enchaînent tant que tu restes à côté.
 - **29 artistes inventés** (Kevin du Métro, MC Pigeon, Mamie Métal, Big Bang…).
@@ -30,8 +31,9 @@ et tu construis un empire jusqu'au stade géant, au jet privé et à la statue d
 
 ### 🔁 Rejouer longtemps
 - **Rebirth** : quand tu as le stade et assez d'argent, tu recommences à zéro (tu gardes tes artistes)
-  avec +50 % de revenus pour toujours, et des emplacements d'artistes en plus.
-- **3 quêtes du jour** différentes pour chaque joueur, chaque jour.
+  avec +50 % de revenus pour toujours, et des emplacements d'artistes en plus. Un message prévient dès que c'est possible.
+- **3 quêtes du jour** différentes pour chaque joueur, chaque jour, avec un compte à rebours jusqu'aux suivantes.
+  À minuit (UTC), les joueurs déjà connectés reçoivent les nouvelles quêtes et leur récompense quotidienne sans se reconnecter.
 - **23 objectifs** avec des récompenses.
 - **Cadeaux de temps de jeu** à 5, 10, 15, 25, 40 et 60 minutes (bouton 🎁 à droite).
 - **Récompense quotidienne** (série de jours) et **gains hors ligne** (25 % de tes revenus, 4 h maximum).
@@ -51,6 +53,8 @@ et tu construis un empire jusqu'au stade géant, au jet privé et à la statue d
 - **Cycle jour/nuit** : la nuit, les enseignes, les vitrines et les lampadaires s'allument. Arbres, route, décor.
 - **Neige en hiver** (décembre et janvier, désactivable dans les Options) et un **sapin lumineux** près du spawn.
 - **Écran de chargement** aux couleurs du jeu, **écran de bienvenue** pour les nouveaux joueurs, et fenêtre **« Quoi de neuf ? »** pour les anciens après une mise à jour.
+- **Récompenses qui font plaisir** : une pluie de billets 💸 jaillit de ton argent quand tu réclames un objectif, une quête, un cadeau ou un code.
+- **Messages clairs** : pas de doublons, apparition en fondu, rappels espacés (cadeau à 5 min, groupe à 7 min, amis à 10 min).
 - **Options et statistiques** : couper les sons, la flèche, les concerts ou les artistes des autres joueurs ; voir ton temps de jeu, tes auditions…
 - **Téléphone** : menu compact qui ne gêne pas le joystick, textes qui passent sur deux lignes au lieu de devenir minuscules, consignes sans « touche E » quand il n'y a pas de clavier.
 - **Ordinateur** : raccourcis clavier (1 à 7 pour les fenêtres, P pour Promouvoir, Entrée pour valider un code) et boutons qui grossissent au survol de la souris.
@@ -62,7 +66,8 @@ et tu construis un empire jusqu'au stade géant, au jet privé et à la statue d
 
 ### 💰 Robux (prêt à activer)
 - Game Pass : Argent x2, VIP, Oreille d'or, Triple audition.
-- Produits : Boost x2, Sac d'argent.
+- Produits : Boost x2 (le temps restant s'affiche dans la boutique, un nouvel achat s'y ajoute), Sac d'argent.
+- Achats protégés : une récompense est sauvegardée avant que l'achat soit confirmé, et n'est jamais donnée deux fois.
 
 L'économie a été équilibrée par simulation (avec les cadeaux et les quêtes) : environ **1 h 15 à 2 h**
 pour le premier rebirth, puis chaque rebirth coûte 4 fois plus cher.
