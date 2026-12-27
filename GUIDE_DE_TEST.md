@@ -75,7 +75,7 @@ Le message jaune « [Sauvegarde] Désactivée… » est normal tant que le jeu n
 ## 6. Les événements (pour tester vite, change les valeurs dans `src/shared/Config.luau`)
 - [ ] 🎁 À zéro, le bouton cadeau devient vert « Ouvrir ! » et donne de l'argent (`CADEAUX_MINUTES = { 1, 2, 3 }`).
 - [ ] 🍀 Un bandeau « Heure de chance » apparaît sous l'argent pendant 3 minutes (`CHANCE_INTERVALLE_MINUTES = 1`).
-- [ ] ❄️ En décembre et en janvier, de la neige tombe (l'option « Neige » la coupe) et un sapin lumineux se dresse à droite du spawn.
+- [ ] ❄️ En décembre et en janvier, les artistes qui te suivent portent un bonnet de Noël (sauf Légendaires et Mythiques), de la neige tombe (l'option « Neige » la coupe) et un sapin lumineux se dresse à droite du spawn.
 - [ ] 🎉 Le samedi et le dimanche, un bandeau rose « Week-end : revenus x2 » s'affiche et les revenus sont doublés.
 - [ ] 🌗 Le jour et la nuit alternent (une journée dure 15 minutes) ; la nuit, enseignes, vitrines et lampadaires s'allument.
 

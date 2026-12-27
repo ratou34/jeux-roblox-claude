@@ -11,6 +11,10 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Artistes = require(Shared:WaitForChild("Artistes"))
 local Raretes = require(Shared:WaitForChild("Raretes"))
 local Calculs = require(Shared:WaitForChild("Calculs"))
+local Config = require(Shared:WaitForChild("Config"))
+
+-- 🎅 En hiver (mêmes mois que la neige), les artistes portent un bonnet de Noël.
+local EN_HIVER = table.find(Config.MOIS_DE_NEIGE, (os.date("!*t") :: any).month) ~= nil
 
 local DISTANCE = 6 -- Distance entre le joueur et ses artistes.
 local OUVERTURE = math.rad(130) -- Les artistes se placent en arc de cercle derrière toi.
@@ -146,12 +150,21 @@ local function creerFigurine(idArtiste: string, dore: boolean): Model?
 		instrument(modele)
 	end
 	accessoireDeRarete(modele, artiste.rarete)
+	-- (Pas pour les Légendaires et Mythiques : ils ont déjà leur couronne ou leur auréole.)
+	if EN_HIVER and artiste.rarete ~= "Legendaire" and artiste.rarete ~= "Mythique" then
+		local ROUGE = Color3.fromRGB(210, 30, 40)
+		local tourner = CFrame.Angles(0, 0, math.rad(90))
+		piece(modele, Enum.PartType.Cylinder, Vector3.new(0.35, 1.95, 1.95), BLANC, CFrame.new(0, 2.75, 0) * tourner)
+		piece(modele, Enum.PartType.Cylinder, Vector3.new(0.6, 1.6, 1.6), ROUGE, CFrame.new(0, 3.2, 0) * tourner)
+		piece(modele, Enum.PartType.Cylinder, Vector3.new(0.5, 1, 1), ROUGE, CFrame.new(0.15, 3.65, 0) * tourner)
+		piece(modele, Enum.PartType.Ball, Vector3.new(0.45, 0.45, 0.45), BLANC, CFrame.new(0.4, 3.95, 0))
+	end
 
 	modele.PrimaryPart = corps
 
 	local gui = Instance.new("BillboardGui")
 	gui.Size = UDim2.fromOffset(160, 36)
-	gui.StudsOffsetWorldSpace = Vector3.new(0, 3.6, 0)
+	gui.StudsOffsetWorldSpace = Vector3.new(0, if EN_HIVER then 4.5 else 3.6, 0) -- Plus haut, au-dessus du bonnet.
 	gui.MaxDistance = 40
 	gui.LightInfluence = 0
 	local nom = Instance.new("TextLabel")

@@ -51,7 +51,7 @@ et tu construis un empire jusqu'au stade géant, au jet privé et à la statue d
 
 ### 🎨 Ambiance et confort
 - **Cycle jour/nuit** : la nuit, les enseignes, les vitrines et les lampadaires s'allument. Arbres, route, décor.
-- **Neige en hiver** (décembre et janvier, désactivable dans les Options) et un **sapin lumineux** près du spawn.
+- **Neige en hiver** (décembre et janvier, désactivable dans les Options), un **sapin lumineux** près du spawn et des **bonnets de Noël** sur les artistes.
 - **Écran de chargement** aux couleurs du jeu, **écran de bienvenue** pour les nouveaux joueurs, et fenêtre **« Quoi de neuf ? »** pour les anciens après une mise à jour.
 - **Récompenses qui font plaisir** : une pluie de billets 💸 jaillit de ton argent quand tu réclames un objectif, une quête, un cadeau ou un code.
 - **Messages clairs** : pas de doublons, apparition en fondu, rappels espacés (cadeau à 5 min, groupe à 7 min, amis à 10 min).
