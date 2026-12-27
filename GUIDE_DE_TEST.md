@@ -45,6 +45,8 @@ Le message jaune « [Sauvegarde] Désactivée… » est normal tant que le jeu n
 ## 4. Le menu à gauche
 - [ ] Sur ordinateur, les boutons et les cartes d'artistes grossissent un peu au survol de la souris.
 - [ ] Sur ordinateur, les touches **1 à 7** ouvrent/ferment les fenêtres du menu (le chiffre est écrit sur chaque bouton), mais pas quand tu écris dans le chat. La touche **P** fait « Promouvoir ».
+- [ ] 🎮 Avec une manette branchée (facultatif) : **R1** fait Promouvoir, et près d'un casting **X** fait une audition sans déclencher Promouvoir en même temps. Le bouton affiche « (R1) ».
+- [ ] Il n'y a pas de barre d'inventaire Roblox en bas de l'écran (le jeu n'utilise pas d'outils).
 - [ ] **🎵 Artistes** : tes artistes ; cliquer sur une carte équipe/retire l'artiste.
 - [ ] « ⭐ Équiper les meilleurs » marche.
 - [ ] ⭐ Artiste du jour : 20 s après l'arrivée, un message l'annonce ; s'il est dans ton label, sa carte affiche « ⭐ » et un revenu doublé (dans l'Index aussi, son nom a une ⭐).
