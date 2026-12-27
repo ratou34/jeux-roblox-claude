@@ -5,6 +5,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local MarketplaceService = game:GetService("MarketplaceService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Batiments = require(ReplicatedStorage.Shared.Batiments)
@@ -333,40 +334,64 @@ local function tirerArtiste(player: Player, casting: Castings.Casting): string
 	return casting.chances[#casting.chances].artiste
 end
 
-function Label.auditionner(player: Player, castingId: string)
+-- Fait passer `nombre` auditions d'un coup (1, ou 3 avec le Game Pass « Triple audition »).
+function Label.auditionner(player: Player, castingId: string, nombre: number?)
 	local profil = Donnees.obtenir(player)
 	local casting = castingParId[castingId]
 	if not profil or not casting or not profil.batiments[casting.debloquePar] then
 		return
 	end
-	if #profil.artistes >= Config.INVENTAIRE_MAX then
-		Label.notifier(player, "🎒 Ton label est plein ! Fusionne ou relâche des artistes dans ton inventaire.")
-		return
+	local combien = nombre or 1
+	if combien > 1 then
+		if not Boutique.possede(player, "TRIPLE_AUDITION") then
+			-- Pas encore le Game Pass : on propose de l'acheter.
+			if Config.GAME_PASS.TRIPLE_AUDITION ~= 0 then
+				MarketplaceService:PromptGamePassPurchase(player, Config.GAME_PASS.TRIPLE_AUDITION)
+			end
+			return
+		end
+		combien = 3
 	end
-	if profil.argent < casting.prix then
-		alerterManqueArgent(player, casting.prix, profil.argent)
-		return
+
+	local resultats = {}
+	for _ = 1, combien do
+		if #profil.artistes >= Config.INVENTAIRE_MAX then
+			Label.notifier(player, "🎒 Ton label est plein ! Fusionne ou relâche des artistes dans ton inventaire.")
+			break
+		end
+		if profil.argent < casting.prix then
+			if #resultats == 0 then
+				alerterManqueArgent(player, casting.prix, profil.argent)
+			end
+			break
+		end
+		profil.argent -= casting.prix
+		profil.stats.auditions += 1
+
+		local idArtiste = tirerArtiste(player, casting)
+		local uid = tostring(profil.prochainUid)
+		profil.prochainUid += 1
+		table.insert(profil.artistes, { uid = uid, id = idArtiste })
+		local nouveau = not profil.decouverts[idArtiste]
+		profil.decouverts[idArtiste] = true
+		table.insert(resultats, { id = idArtiste, nouveau = nouveau })
+
+		-- S'il reste une place, le nouvel artiste te suit directement.
+		if #profil.equipes < Label.emplacements(player) then
+			table.insert(profil.equipes, uid)
+		end
 	end
-	profil.argent -= casting.prix
-	profil.stats.auditions += 1
-
-	local idArtiste = tirerArtiste(player, casting)
-	local uid = tostring(profil.prochainUid)
-	profil.prochainUid += 1
-	table.insert(profil.artistes, { uid = uid, id = idArtiste })
-	local nouveau = not profil.decouverts[idArtiste]
-	profil.decouverts[idArtiste] = true
-
-	-- S'il reste une place, le nouvel artiste te suit directement.
-	if #profil.equipes < Label.emplacements(player) then
-		table.insert(profil.equipes, uid)
+	if #resultats == 0 then
+		return
 	end
 
 	Label.mettreAJour(player)
 	Label.envoyerInventaire(player)
-	remoteResultatAudition:FireClient(player, idArtiste, nouveau)
-	if nouveau then
-		Label.notifier(player, "📖 Nouvel artiste dans ton index : +" .. math.round(Config.BONUS_PAR_DECOUVERTE * 100) .. " % de revenus !")
+	remoteResultatAudition:FireClient(player, resultats)
+	for _, resultat in resultats do
+		if resultat.nouveau then
+			Label.notifier(player, "📖 Nouvel artiste dans ton index : +" .. math.round(Config.BONUS_PAR_DECOUVERTE * 100) .. " % de revenus !")
+		end
 	end
 end
 

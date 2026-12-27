@@ -26,6 +26,7 @@ local Config = {
 		ARGENT_X2 = 0, -- Tous les revenus x2, pour toujours.
 		VIP = 0, -- +2 emplacements d'artistes.
 		OREILLE_D_OR = 0, -- Artistes rares, épiques, légendaires… 2 fois plus fréquents.
+		TRIPLE_AUDITION = 0, -- Permet de faire 3 auditions d'un coup.
 	},
 	PRODUITS = {
 		BOOST_X2 = 0, -- Revenus x2 pendant 15 minutes.

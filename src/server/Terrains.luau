@@ -15,6 +15,7 @@ local Raretes = require(ReplicatedStorage.Shared.Raretes)
 local Format = require(ReplicatedStorage.Shared.Format)
 local Modeles = require(script.Parent.Modeles)
 local Donnees = require(script.Parent.Donnees)
+local Config = require(ReplicatedStorage.Shared.Config)
 
 local NOMBRE_DE_TERRAINS = 6
 local ECART_ENTRE_TERRAINS = 200
@@ -49,7 +50,7 @@ export type Terrain = {
 
 export type Actions = {
 	acheterBatiment: (player: Player, id: string) -> (),
-	auditionner: (player: Player, castingId: string) -> (),
+	auditionner: (player: Player, castingId: string, nombre: number?) -> (),
 }
 
 local Terrains = {}
@@ -272,14 +273,32 @@ local function creerCasting(terrain: Terrain, numero: number, casting: Castings.
 	invite.HoldDuration = 0.2
 	invite.MaxActivationDistance = 12
 	invite.RequiresLineOfSight = false
+	invite.Exclusivity = Enum.ProximityPromptExclusivity.AlwaysShow
 	invite.Parent = socle
 	invite.Triggered:Connect(function(player)
-		if actions then
-			if player == terrain.proprietaire then
-				actions.auditionner(player, casting.id)
-			end
+		if actions and player == terrain.proprietaire then
+			actions.auditionner(player, casting.id, 1)
 		end
 	end)
+
+	-- La triple audition (Game Pass), seulement si son ID est réglé dans Config.
+	if Config.GAME_PASS.TRIPLE_AUDITION ~= 0 then
+		local triple = Instance.new("ProximityPrompt")
+		triple.ActionText = "Auditionner x3 (" .. Format.argent(casting.prix * 3) .. ")"
+		triple.ObjectText = "Triple audition"
+		triple.KeyboardKeyCode = Enum.KeyCode.R
+		triple.HoldDuration = 0.2
+		triple.MaxActivationDistance = 12
+		triple.RequiresLineOfSight = false
+		triple.Exclusivity = Enum.ProximityPromptExclusivity.AlwaysShow
+		triple.UIOffset = Vector2.new(0, 90)
+		triple.Parent = socle
+		triple.Triggered:Connect(function(player)
+			if actions and player == terrain.proprietaire then
+				actions.auditionner(player, casting.id, 3)
+			end
+		end)
+	end
 end
 
 -- Met le terrain à jour selon la progression du joueur.

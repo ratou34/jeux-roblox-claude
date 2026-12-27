@@ -601,6 +601,7 @@ local objetsBoutique: { ObjetBoutique } = {
 	{ titre = "💵 Argent x2", description = "Tous tes revenus sont doublés, pour toujours.", id = Config.GAME_PASS.ARGENT_X2, estUnPass = true },
 	{ titre = "👑 VIP", description = "+" .. Config.EMPLACEMENTS_BONUS_VIP .. " artistes équipés en même temps.", id = Config.GAME_PASS.VIP, estUnPass = true },
 	{ titre = "👂 Oreille d'or", description = "Les artistes Rares et mieux sont 2 fois plus fréquents.", id = Config.GAME_PASS.OREILLE_D_OR, estUnPass = true },
+	{ titre = "🎤 Triple audition", description = "Fais passer 3 auditions d'un coup (touche R au casting).", id = Config.GAME_PASS.TRIPLE_AUDITION, estUnPass = true },
 	{ titre = "⚡ Boost x2", description = "Revenus x2 pendant " .. (Config.DUREE_BOOST_SECONDES // 60) .. " minutes.", id = Config.PRODUITS.BOOST_X2, estUnPass = false },
 	{ titre = "💰 Sac d'argent", description = "Reçois " .. Config.SAC_D_ARGENT_MINUTES .. " minutes de revenus d'un coup.", id = Config.PRODUITS.SAC_D_ARGENT, estUnPass = false },
 }
@@ -1199,86 +1200,146 @@ local TITRES_PAR_RARETE = {
 	Mythique = "MYTHIQUE ?!",
 }
 
-local carteAudition = creer("Frame", {
+-- Le cadre qui contient les cartes (1 carte, ou 3 avec la triple audition).
+local zoneAudition = creer("Frame", {
 	AnchorPoint = Vector2.new(0.5, 0.5),
 	Position = UDim2.fromScale(0.5, 0.45),
-	Size = UDim2.fromOffset(300, 320),
-	BackgroundColor3 = THEME.fond,
-	Visible = false,
+	Size = UDim2.fromOffset(940, 320),
+	BackgroundTransparency = 1,
 	ZIndex = 10,
 	Parent = ecran,
-}, { arrondi(20) })
-local bordureAudition = bordure(THEME.accent, 4)
-bordureAudition.Parent = carteAudition
-local echelleAudition = creer("UIScale", { Scale = 0, Parent = carteAudition })
-
-local titreAudition = texte({ Text = "", ZIndex = 11, Position = UDim2.fromOffset(10, 14), Size = UDim2.new(1, -20, 0, 44), Parent = carteAudition })
-local portraitAudition = creer("Frame", {
-	AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, 0, 0, 70),
-	Size = UDim2.fromOffset(110, 110),
-	ZIndex = 11,
-	Parent = carteAudition,
-}, { arrondi(55) })
-local nomAudition = texte({ Text = "", ZIndex = 11, Position = UDim2.fromOffset(10, 190), Size = UDim2.new(1, -20, 0, 40), Parent = carteAudition })
-local rareteAudition = texte({ Text = "", ZIndex = 11, Position = UDim2.fromOffset(10, 232), Size = UDim2.new(1, -20, 0, 26), Parent = carteAudition })
-local revenuAudition = texte({ Text = "", ZIndex = 11, TextColor3 = THEME.argent, Position = UDim2.fromOffset(10, 266), Size = UDim2.new(1, -20, 0, 28), Parent = carteAudition })
-
--- Petit badge « NOUVEAU » quand l'artiste n'était pas encore dans l'index.
-local badgeNouveau = texte({
-	Text = "NOUVEAU !",
-	TextColor3 = Color3.new(0, 0, 0),
-	BackgroundTransparency = 0,
-	BackgroundColor3 = OR,
-	Rotation = 12,
-	AnchorPoint = Vector2.new(1, 0),
-	Position = UDim2.new(1, 10, 0, 60),
-	Size = UDim2.fromOffset(110, 30),
-	ZIndex = 12,
-	Visible = false,
-	Parent = carteAudition,
+}, {
+	creer("UIListLayout", {
+		FillDirection = Enum.FillDirection.Horizontal,
+		HorizontalAlignment = Enum.HorizontalAlignment.Center,
+		VerticalAlignment = Enum.VerticalAlignment.Center,
+		Padding = UDim.new(0, 16),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+	}),
 })
-arrondi(8).Parent = badgeNouveau
+-- Sur les petits écrans, on réduit les cartes pour qu'elles tiennent.
+local echelleZoneAudition = creer("UIScale", { Parent = zoneAudition })
+local function adapterZoneAudition()
+	local camera = workspace.CurrentCamera
+	if camera then
+		echelleZoneAudition.Scale = math.clamp(math.min(camera.ViewportSize.X / 980, camera.ViewportSize.Y / 520), 0.4, 1)
+	end
+end
+adapterZoneAudition()
+if workspace.CurrentCamera then
+	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(adapterZoneAudition)
+end
+
+local function carteAudition(idArtiste: string, nouveau: boolean, ordre: number): (Frame?, number)
+	local artiste = Artistes[idArtiste]
+	if not artiste then
+		return nil, 0
+	end
+	local rarete = Raretes[artiste.rarete]
+	local carte = creer("Frame", {
+		Size = UDim2.fromOffset(300, 320),
+		BackgroundColor3 = THEME.fond,
+		LayoutOrder = ordre,
+		ZIndex = 10,
+		Parent = zoneAudition,
+	}, { arrondi(20), bordure(rarete.couleur, 4) })
+	texte({
+		Text = TITRES_PAR_RARETE[artiste.rarete] or "Nouvel artiste !",
+		TextColor3 = rarete.couleur,
+		ZIndex = 11,
+		Position = UDim2.fromOffset(10, 14),
+		Size = UDim2.new(1, -20, 0, 44),
+		Parent = carte,
+	})
+	creer("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 70),
+		Size = UDim2.fromOffset(110, 110),
+		BackgroundColor3 = artiste.couleur,
+		ZIndex = 11,
+		Parent = carte,
+	}, { arrondi(55) })
+	texte({ Text = artiste.nom, ZIndex = 11, Position = UDim2.fromOffset(10, 190), Size = UDim2.new(1, -20, 0, 40), Parent = carte })
+	texte({
+		Text = rarete.nom .. " • " .. artiste.style,
+		TextColor3 = rarete.couleur,
+		ZIndex = 11,
+		Position = UDim2.fromOffset(10, 232),
+		Size = UDim2.new(1, -20, 0, 26),
+		Parent = carte,
+	})
+	texte({
+		Text = "+" .. Format.argent(artiste.revenu) .. "/s",
+		TextColor3 = THEME.argent,
+		ZIndex = 11,
+		Position = UDim2.fromOffset(10, 266),
+		Size = UDim2.new(1, -20, 0, 28),
+		Parent = carte,
+	})
+	if nouveau then
+		-- Petit badge « NOUVEAU » quand l'artiste n'était pas encore dans l'index.
+		local badge = texte({
+			Text = "NOUVEAU !",
+			TextColor3 = Color3.new(0, 0, 0),
+			BackgroundTransparency = 0,
+			BackgroundColor3 = OR,
+			Rotation = 12,
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, 10, 0, 60),
+			Size = UDim2.fromOffset(110, 30),
+			ZIndex = 12,
+			Parent = carte,
+		})
+		arrondi(8).Parent = badge
+	end
+	local echelle = creer("UIScale", { Scale = 0, Parent = carte })
+	task.delay((ordre - 1) * 0.15, function()
+		TweenService:Create(echelle, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	end)
+	return carte, rarete.ordre
+end
 
 local compteurAuditions = 0
 
-remoteResultatAudition.OnClientEvent:Connect(function(idArtiste, nouveau)
-	local artiste = Artistes[idArtiste]
-	if not artiste then
+-- `resultats` : une liste de { id = idArtiste, nouveau = true/false }.
+remoteResultatAudition.OnClientEvent:Connect(function(resultats)
+	if type(resultats) ~= "table" then
 		return
 	end
-	local rarete = Raretes[artiste.rarete]
 	compteurAuditions += 1
 	local numero = compteurAuditions
+	for _, enfant in zoneAudition:GetChildren() do
+		if enfant:IsA("Frame") then
+			enfant:Destroy()
+		end
+	end
 
-	titreAudition.Text = TITRES_PAR_RARETE[artiste.rarete] or "Nouvel artiste !"
-	badgeNouveau.Visible = nouveau == true
-	jouerSon(if rarete.ordre >= 4 then Config.SONS.AUDITION_RARE else Config.SONS.AUDITION)
-	titreAudition.TextColor3 = rarete.couleur
-	portraitAudition.BackgroundColor3 = artiste.couleur
-	nomAudition.Text = artiste.nom
-	rareteAudition.Text = rarete.nom .. " • " .. artiste.style
-	rareteAudition.TextColor3 = rarete.couleur
-	revenuAudition.Text = "+" .. Format.argent(artiste.revenu) .. "/s"
-	bordureAudition.Color = rarete.couleur
-
-	carteAudition.Visible = true
-	echelleAudition.Scale = 0
-	TweenService:Create(echelleAudition, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	local meilleureRarete = 0
+	for ordre, resultat in resultats do
+		local _, ordreRarete = carteAudition(resultat.id, resultat.nouveau == true, ordre)
+		meilleureRarete = math.max(meilleureRarete, ordreRarete)
+	end
+	jouerSon(if meilleureRarete >= 4 then Config.SONS.AUDITION_RARE else Config.SONS.AUDITION)
 
 	-- Les artistes rares restent affichés un peu plus longtemps.
-	local duree = 1.8 + rarete.ordre * 0.4
-	task.delay(duree, function()
+	task.delay(1.8 + meilleureRarete * 0.4, function()
 		if numero ~= compteurAuditions then
 			return
 		end
-		local fermer = TweenService:Create(echelleAudition, TweenInfo.new(0.25), { Scale = 0 })
-		fermer.Completed:Once(function()
-			if numero == compteurAuditions then
-				carteAudition.Visible = false
+		for _, enfant in zoneAudition:GetChildren() do
+			local echelle = enfant:FindFirstChildOfClass("UIScale")
+			if echelle then
+				TweenService:Create(echelle, TweenInfo.new(0.25), { Scale = 0 }):Play()
 			end
-		end)
-		fermer:Play()
+		end
+		task.wait(0.3)
+		if numero == compteurAuditions then
+			for _, enfant in zoneAudition:GetChildren() do
+				if enfant:IsA("Frame") then
+					enfant:Destroy()
+				end
+			end
+		end
 	end)
 end)
 
