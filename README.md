@@ -4,6 +4,14 @@ Un tycoon Roblox où tu diriges un **label de musique** : tu pars d'un simple ga
 tu signes des artistes grâce à des **auditions au hasard** (comme les œufs de pets),
 et tu construis un empire jusqu'au stade géant, au jet privé et à la statue de la gloire.
 
+## 🚦 Par où commencer (dans l'ordre)
+
+1. **Tester** : ouvre `LabelTycoon.rbxlx` dans Roblox Studio (voir « Ouvrir le jeu » plus bas) et suis [GUIDE_DE_TEST.md](GUIDE_DE_TEST.md).
+   Si quelque chose ne marche pas, copie le message rouge de la fenêtre **Output** et envoie-le-moi.
+2. **Publier en privé**, puis créer les **Game Pass** et **produits** Robux, et coller leurs ID dans `src/shared/Config.luau` ([PUBLIER.md](PUBLIER.md), étapes 1 à 5).
+3. **Facultatif** : badges, groupe Roblox, vrais sons et musique (mêmes fichiers).
+4. **Rendre le jeu public** et le faire connaître (PUBLIER.md, étapes 6 et 7).
+
 ## Contenu du jeu
 
 ### 🏗️ Construire ton empire
