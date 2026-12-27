@@ -18,6 +18,7 @@ local Format = require(Shared:WaitForChild("Format"))
 local Calculs = require(Shared:WaitForChild("Calculs"))
 local Castings = require(Shared:WaitForChild("Castings"))
 local Batiments = require(Shared:WaitForChild("Batiments"))
+local Objectifs = require(Shared:WaitForChild("Objectifs"))
 
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local remoteNotification = Remotes:WaitForChild("Notification") :: RemoteEvent
@@ -33,6 +34,8 @@ local remoteRebirth = Remotes:WaitForChild("Rebirth") :: RemoteEvent
 local remoteArgentTest = Remotes:WaitForChild("ArgentTest") :: RemoteEvent
 local remoteEffet = Remotes:WaitForChild("Effet") :: RemoteEvent
 local remoteUtiliserCode = Remotes:WaitForChild("UtiliserCode") :: RemoteFunction
+local remoteObtenirObjectifs = Remotes:WaitForChild("ObtenirObjectifs") :: RemoteFunction
+local remoteReclamerObjectif = Remotes:WaitForChild("ReclamerObjectif") :: RemoteFunction
 
 local joueur = Players.LocalPlayer
 local OR = Color3.fromRGB(255, 205, 50)
@@ -915,6 +918,105 @@ boutonCode.Activated:Connect(function()
 end)
 
 ----------------------------------------------------------------------
+-- Objectifs
+----------------------------------------------------------------------
+
+local fenetreObjectifs, contenuObjectifs = creerFenetre("🎯 Objectifs")
+
+local listeObjectifs = creer("ScrollingFrame", {
+	Size = UDim2.fromScale(1, 1),
+	BackgroundTransparency = 1,
+	BorderSizePixel = 0,
+	ScrollBarThickness = 8,
+	AutomaticCanvasSize = Enum.AutomaticSize.Y,
+	CanvasSize = UDim2.new(),
+	Parent = contenuObjectifs,
+}, {
+	creer("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }),
+})
+
+local texteObjectif: { [string]: string } = {}
+for _, objectif in Objectifs do
+	texteObjectif[objectif.id] = objectif.texte
+end
+
+local function afficherObjectifs()
+	local ok, liste = pcall(function()
+		return remoteObtenirObjectifs:InvokeServer()
+	end)
+	if not ok or type(liste) ~= "table" then
+		return
+	end
+	for _, enfant in listeObjectifs:GetChildren() do
+		if enfant:IsA("GuiObject") then
+			enfant:Destroy()
+		end
+	end
+	for ordre, infos in liste do
+		local termine = infos.progres >= infos.cible
+		-- Les objectifs à réclamer en premier, ceux déjà réclamés à la fin.
+		local rang = if infos.reclame then 1000 + ordre elseif termine then ordre - 1000 else ordre
+		local ligne = creer("Frame", {
+			Size = UDim2.new(1, -12, 0, 60),
+			BackgroundColor3 = if infos.reclame then Color3.fromRGB(35, 50, 40) else THEME.fondClair,
+			LayoutOrder = rang,
+			Parent = listeObjectifs,
+		}, { arrondi(10) })
+		texte({
+			Text = (texteObjectif[infos.id] or infos.id),
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Position = UDim2.fromOffset(12, 6),
+			Size = UDim2.new(0.68, -12, 0, 26),
+			Parent = ligne,
+		})
+		texte({
+			Text = string.format("%s / %s   •   🎁 %s", Format.nombre(infos.progres), Format.nombre(infos.cible), Format.argent(infos.recompense)),
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextColor3 = THEME.jaune,
+			Position = UDim2.fromOffset(12, 34),
+			Size = UDim2.new(0.68, -12, 0, 20),
+			Parent = ligne,
+		})
+		local action = bouton({
+			Text = if infos.reclame then "✅" elseif termine then "Réclamer" else "En cours",
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, -10, 0.5, 0),
+			Size = UDim2.new(0.28, 0, 0, 42),
+			BackgroundColor3 = if termine and not infos.reclame then Color3.fromRGB(60, 160, 80) else Color3.fromRGB(80, 80, 95),
+			Parent = ligne,
+		})
+		if termine and not infos.reclame then
+			action.Activated:Connect(function()
+				rebond(action)
+				local okReclame, message = pcall(function()
+					return remoteReclamerObjectif:InvokeServer(infos.id)
+				end)
+				if okReclame and type(message) == "string" then
+					afficherNotification(message)
+				end
+				afficherObjectifs()
+			end)
+		end
+	end
+end
+
+-- Tant que la fenêtre est ouverte, on rafraîchit l'avancement toutes les 2 secondes.
+fenetreObjectifs:GetPropertyChangedSignal("Visible"):Connect(function()
+	if not fenetreObjectifs.Visible then
+		return
+	end
+	afficherObjectifs()
+	task.spawn(function()
+		while fenetreObjectifs.Visible do
+			task.wait(2)
+			if fenetreObjectifs.Visible then
+				afficherObjectifs()
+			end
+		end
+	end)
+end)
+
+----------------------------------------------------------------------
 -- Sons et effets
 ----------------------------------------------------------------------
 
@@ -999,6 +1101,7 @@ local menu = creer("Frame", {
 
 local BOUTONS_MENU = {
 	{ texte = "🎵 Artistes", couleur = THEME.accent, fenetre = fenetreInventaire },
+	{ texte = "🎯 Objectifs", couleur = Color3.fromRGB(40, 170, 170), fenetre = fenetreObjectifs },
 	{ texte = "📖 Index", couleur = Color3.fromRGB(60, 130, 230), fenetre = fenetreIndex },
 	{ texte = "🔁 Rebirth", couleur = Color3.fromRGB(230, 60, 140), fenetre = fenetreRebirth },
 	{ texte = "🛒 Boutique", couleur = Color3.fromRGB(230, 150, 30), fenetre = fenetreBoutique },
@@ -1019,23 +1122,53 @@ for ordre, infos in BOUTONS_MENU do
 	end)
 end
 
--- Un petit point rouge à côté de « Rebirth » quand il est disponible.
-local pastilleRebirth = creer("Frame", {
-	AnchorPoint = Vector2.new(0.5, 0.5),
-	Size = UDim2.fromOffset(16, 16),
-	BackgroundColor3 = THEME.rouge,
-	Visible = false,
-	ZIndex = 3,
-	Parent = ecran,
-}, { arrondi(8), bordure(Color3.new(1, 1, 1), 2) })
-local function majPastille()
-	pastilleRebirth.Visible = joueur:GetAttribute("PeutRebirth") == true
-	-- Le bouton Rebirth est le 3e du menu (46 px de haut + 8 px d'écart).
-	pastilleRebirth.Position = UDim2.new(0, 12 + 146, 0.5, -menu.AbsoluteSize.Y / 2 + 2 * 54 + 6)
+-- Sur les petits écrans (téléphones), on rétrécit le menu pour qu'il tienne.
+local echelleMenu = creer("UIScale", { Parent = menu })
+local function adapterMenu()
+	local camera = workspace.CurrentCamera
+	if not camera then
+		return
+	end
+	local hauteurDisponible = camera.ViewportSize.Y - 140
+	echelleMenu.Scale = math.clamp(hauteurDisponible / math.max(menu.AbsoluteSize.Y / echelleMenu.Scale, 1), 0.55, 1)
 end
-joueur:GetAttributeChangedSignal("PeutRebirth"):Connect(majPastille)
-menu:GetPropertyChangedSignal("AbsoluteSize"):Connect(majPastille)
-majPastille()
+task.defer(adapterMenu)
+if workspace.CurrentCamera then
+	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(adapterMenu)
+end
+
+-- Des petits points rouges sur les boutons du menu quand il y a quelque chose à faire.
+local HAUTEUR_BOUTON_MENU = 46 + 8
+local function pastille(rangDansLeMenu: number, estVisible: () -> boolean, attributs: { string })
+	local point = creer("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Size = UDim2.fromOffset(16, 16),
+		BackgroundColor3 = THEME.rouge,
+		Visible = false,
+		ZIndex = 3,
+		Parent = ecran,
+	}, { arrondi(8), bordure(Color3.new(1, 1, 1), 2) })
+	local function maj()
+		point.Visible = estVisible()
+		local e = echelleMenu.Scale
+		point.Position = UDim2.new(0, 12 + 146 * e, 0.5, -menu.AbsoluteSize.Y / 2 + ((rangDansLeMenu - 1) * HAUTEUR_BOUTON_MENU + 6) * e)
+	end
+	for _, attribut in attributs do
+		joueur:GetAttributeChangedSignal(attribut):Connect(maj)
+	end
+	menu:GetPropertyChangedSignal("AbsoluteSize"):Connect(maj)
+	echelleMenu:GetPropertyChangedSignal("Scale"):Connect(maj)
+	maj()
+end
+
+pastille(2, function()
+	local n = joueur:GetAttribute("ObjectifsAReclamer")
+	return type(n) == "number" and n > 0
+end, { "ObjectifsAReclamer" })
+
+pastille(4, function()
+	return joueur:GetAttribute("PeutRebirth") == true
+end, { "PeutRebirth" })
 
 -- 🧪 Bouton d'argent de test : seulement dans Roblox Studio.
 if RunService:IsStudio() and Config.BOUTON_TEST_STUDIO then

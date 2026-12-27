@@ -46,6 +46,12 @@
         },
         "UtiliserCode": {
           "$className": "RemoteFunction"
+        },
+        "ObtenirObjectifs": {
+          "$className": "RemoteFunction"
+        },
+        "ReclamerObjectif": {
+          "$className": "RemoteFunction"
         }
       }
     },

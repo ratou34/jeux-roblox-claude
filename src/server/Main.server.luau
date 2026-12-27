@@ -146,6 +146,8 @@ local remoteFusionner = Remotes.Fusionner :: RemoteEvent
 local remoteRebirth = Remotes.Rebirth :: RemoteEvent
 local remoteArgentTest = Remotes.ArgentTest :: RemoteEvent
 local remoteUtiliserCode = Remotes.UtiliserCode :: RemoteFunction
+local remoteObtenirObjectifs = Remotes.ObtenirObjectifs :: RemoteFunction
+local remoteReclamerObjectif = Remotes.ReclamerObjectif :: RemoteFunction
 
 remotePromouvoir.OnServerEvent:Connect(function(player)
 	Label.promouvoir(player)
@@ -200,6 +202,17 @@ end
 Players.PlayerRemoving:Connect(function(player)
 	dernierCode[player] = nil
 end)
+
+remoteObtenirObjectifs.OnServerInvoke = function(player)
+	return Label.listeObjectifs(player)
+end
+
+remoteReclamerObjectif.OnServerInvoke = function(player, id)
+	if type(id) ~= "string" then
+		return "Objectif inconnu."
+	end
+	return Label.reclamerObjectif(player, id)
+end
 
 Classement.demarrer()
 

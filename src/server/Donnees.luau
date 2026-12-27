@@ -23,6 +23,8 @@ export type Profil = {
 	dernierJour: number, -- Jour de la dernière récompense quotidienne.
 	serieJours: number, -- Nombre de jours de connexion d'affilée.
 	derniereConnexion: number, -- os.time() de la dernière sauvegarde (pour les gains hors ligne).
+	stats: { auditions: number, fusions: number, clics: number },
+	objectifsReclames: { [string]: boolean },
 }
 
 local Donnees = {}
@@ -62,6 +64,8 @@ local function nouveauProfil(): Profil
 		dernierJour = 0,
 		serieJours = 0,
 		derniereConnexion = 0,
+		stats = { auditions = 0, fusions = 0, clics = 0 },
+		objectifsReclames = {},
 	}
 end
 
@@ -110,6 +114,12 @@ local function lireSauvegarde(sauvegarde: any): Profil
 	profil.batiments = lireEnsemble(sauvegarde.batiments)
 	profil.decouverts = lireEnsemble(sauvegarde.decouverts)
 	profil.codesUtilises = lireEnsemble(sauvegarde.codesUtilises)
+	profil.objectifsReclames = lireEnsemble(sauvegarde.objectifsReclames)
+	if type(sauvegarde.stats) == "table" then
+		profil.stats.auditions = tonumber(sauvegarde.stats.auditions) or 0
+		profil.stats.fusions = tonumber(sauvegarde.stats.fusions) or 0
+		profil.stats.clics = tonumber(sauvegarde.stats.clics) or 0
+	end
 	if type(sauvegarde.artistes) == "table" then
 		for _, artiste in sauvegarde.artistes do
 			if type(artiste) == "table" and type(artiste.uid) == "string" and type(artiste.id) == "string" then
@@ -172,6 +182,8 @@ function Donnees.sauvegarder(player: Player)
 		dernierJour = profil.dernierJour,
 		serieJours = profil.serieJours,
 		derniereConnexion = os.time(),
+		stats = table.clone(profil.stats),
+		objectifsReclames = table.clone(profil.objectifsReclames),
 	}
 	avecReessais(function()
 		store:SetAsync(cle(player), copie, { player.UserId })

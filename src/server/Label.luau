@@ -13,6 +13,7 @@ local Artistes = require(ReplicatedStorage.Shared.Artistes)
 local Raretes = require(ReplicatedStorage.Shared.Raretes)
 local Format = require(ReplicatedStorage.Shared.Format)
 local Calculs = require(ReplicatedStorage.Shared.Calculs)
+local Objectifs = require(ReplicatedStorage.Shared.Objectifs)
 local Donnees = require(script.Parent.Donnees)
 local Terrains = require(script.Parent.Terrains)
 local Boutique = require(script.Parent.Boutique)
@@ -118,6 +119,86 @@ function Label.valeurClic(player: Player): number
 	return math.max(Config.CLIC_MINIMUM, math.floor(Label.revenuParSeconde(player) * Config.CLIC_POURCENTAGE_DU_REVENU))
 end
 
+-- 🎯 Avancement d'un objectif : (progrès actuel, valeur à atteindre).
+local function avancement(profil: Donnees.Profil, objectif: Objectifs.Objectif): (number, number)
+	if objectif.type == "batiment" then
+		local possede = profil.batiments[objectif.cible :: string] == true
+		return (if possede then 1 else 0), 1
+	end
+	local cible = objectif.cible :: number
+	if objectif.type == "auditions" then
+		return profil.stats.auditions, cible
+	elseif objectif.type == "fusions" then
+		return profil.stats.fusions, cible
+	elseif objectif.type == "clics" then
+		return profil.stats.clics, cible
+	elseif objectif.type == "decouverts" then
+		return compter(profil.decouverts), cible
+	elseif objectif.type == "rebirths" then
+		return profil.rebirths, cible
+	end
+	return 0, cible
+end
+
+local function objectifsAReclamer(profil: Donnees.Profil): number
+	local n = 0
+	for _, objectif in Objectifs do
+		local progres, cible = avancement(profil, objectif)
+		if progres >= cible and not profil.objectifsReclames[objectif.id] then
+			n += 1
+		end
+	end
+	return n
+end
+
+local function recompenseObjectif(player: Player, objectif: Objectifs.Objectif): number
+	return math.max(objectif.minimum, Label.revenuParSeconde(player) * 60 * objectif.minutes)
+end
+
+-- La liste des objectifs avec leur avancement, pour l'interface.
+function Label.listeObjectifs(player: Player): { any }
+	local profil = Donnees.obtenir(player)
+	local liste = {}
+	if not profil then
+		return liste
+	end
+	for _, objectif in Objectifs do
+		local progres, cible = avancement(profil, objectif)
+		table.insert(liste, {
+			id = objectif.id,
+			progres = math.min(progres, cible),
+			cible = cible,
+			reclame = profil.objectifsReclames[objectif.id] == true,
+			recompense = recompenseObjectif(player, objectif),
+		})
+	end
+	return liste
+end
+
+function Label.reclamerObjectif(player: Player, id: string): string
+	local profil = Donnees.obtenir(player)
+	if not profil then
+		return "Réessaie dans quelques secondes."
+	end
+	for _, objectif in Objectifs do
+		if objectif.id == id then
+			if profil.objectifsReclames[id] then
+				return "Déjà réclamé !"
+			end
+			local progres, cible = avancement(profil, objectif)
+			if progres < cible then
+				return "Pas encore terminé !"
+			end
+			profil.objectifsReclames[id] = true
+			local gain = recompenseObjectif(player, objectif)
+			Label.donnerArgent(player, gain)
+			Label.effet(player, "achat")
+			return "🎯 Objectif réussi : +" .. Format.argent(gain) .. " !"
+		end
+	end
+	return "Objectif inconnu."
+end
+
 -- Met à jour tout ce que le joueur voit : argent, revenu, artistes qui le suivent…
 function Label.mettreAJour(player: Player)
 	local profil = Donnees.obtenir(player)
@@ -142,6 +223,7 @@ function Label.mettreAJour(player: Player)
 	player:SetAttribute("FinBoost", profil.finBoost)
 	player:SetAttribute("Rebirths", profil.rebirths)
 	player:SetAttribute("PrixRebirth", Calculs.prixRebirth(profil.rebirths))
+	player:SetAttribute("ObjectifsAReclamer", objectifsAReclamer(profil))
 	player:SetAttribute(
 		"PeutRebirth",
 		profil.batiments[Config.REBIRTH_BATIMENT_REQUIS] == true and profil.argent >= Calculs.prixRebirth(profil.rebirths)
@@ -266,6 +348,7 @@ function Label.auditionner(player: Player, castingId: string)
 		return
 	end
 	profil.argent -= casting.prix
+	profil.stats.auditions += 1
 
 	local idArtiste = tirerArtiste(player, casting)
 	local uid = tostring(profil.prochainUid)
@@ -381,6 +464,7 @@ function Label.fusionner(player: Player, idArtiste: string)
 	local uid = tostring(profil.prochainUid)
 	profil.prochainUid += 1
 	table.insert(profil.artistes, { uid = uid, id = idArtiste, dore = true })
+	profil.stats.fusions += 1
 	if etaitEquipe or #profil.equipes < Label.emplacements(player) then
 		table.insert(profil.equipes, uid)
 	end
@@ -494,6 +578,10 @@ function Label.promouvoir(player: Player)
 	compteur.nombre += 1
 	if compteur.nombre > Config.CLICS_MAX_PAR_SECONDE then
 		return
+	end
+	local profil = Donnees.obtenir(player)
+	if profil then
+		profil.stats.clics += 1
 	end
 	Label.donnerArgent(player, Label.valeurClic(player))
 end
