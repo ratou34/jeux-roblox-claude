@@ -373,7 +373,17 @@ function Terrains.rafraichir(player: Player, nouveauBatiment: string?)
 
 	for _, batiment in Batiments do
 		if profil.batiments[batiment.id] and not terrain.batiments:FindFirstChild(batiment.id) then
-			local modele = Modeles.batiment(batiment.id, origineDuBatiment(terrain, batiment.position), terrain.batiments, terrain.nomLabel)
+			local origine = origineDuBatiment(terrain, batiment.position)
+			if batiment.id == nouveauBatiment then
+				-- Le joueur est debout sur le bouton, au milieu du futur bâtiment :
+				-- on le pose juste devant pour qu'il ne soit pas coincé dedans.
+				local personnage = player.Character
+				if personnage then
+					local devant = origine * CFrame.new(0, 3.5, batiment.taille.Y / 2 + 4)
+					personnage:PivotTo(CFrame.lookAt(devant.Position, origine.Position * Vector3.new(1, 0, 1) + Vector3.new(0, devant.Y, 0)))
+				end
+			end
+			local modele = Modeles.batiment(batiment.id, origine, terrain.batiments, terrain.nomLabel)
 			if batiment.id == nouveauBatiment then
 				animerApparition(modele)
 			end
