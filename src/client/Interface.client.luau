@@ -1313,6 +1313,23 @@ end
 
 local confirmationRebirth = false
 
+-- « ≈ 12 min » : le temps pour avoir l'argent du rebirth, au rythme actuel des revenus.
+local function tempsRestantRebirth(argent: number, prix: number): string
+	local revenu = joueur:GetAttribute("Revenu")
+	if argent >= prix or type(revenu) ~= "number" or revenu <= 0 then
+		return ""
+	end
+	local secondes = (prix - argent) / revenu
+	if secondes < 60 then
+		return "  •  ≈ moins d'1 min"
+	elseif secondes < 3600 then
+		return string.format("  •  ≈ %d min", math.ceil(secondes / 60))
+	elseif secondes < 48 * 3600 then
+		return string.format("  •  ≈ %d h %02d", secondes // 3600, math.floor(secondes % 3600 / 60))
+	end
+	return "  •  ≈ plus de 2 jours"
+end
+
 local function majRebirth()
 	local rebirths = joueur:GetAttribute("Rebirths")
 	local nombre = if type(rebirths) == "number" then rebirths else 0
@@ -1327,7 +1344,7 @@ local function majRebirth()
 			.. "❌ tu perds ton argent et tes bâtiments\n"
 			.. "✅ tu GARDES tous tes artistes et ton index\n"
 			.. "⭐ tes revenus passent à x%s pour toujours%s\n\n"
-			.. "Conditions : posséder « %s » et avoir %s.\n💰 Ton argent : %s (%d %%)",
+			.. "Conditions : posséder « %s » et avoir %s.\n💰 Ton argent : %s (%d %%)%s",
 		nombre,
 		tostring(Calculs.bonusRebirth(nombre)),
 		Format.nombre(if type(multi) == "number" then multi else 1),
@@ -1336,7 +1353,8 @@ local function majRebirth()
 		nomBatimentRebirth,
 		Format.argent(Calculs.prixRebirth(nombre)),
 		Format.argent(argentActuel),
-		math.clamp(math.floor(argentActuel / math.max(Calculs.prixRebirth(nombre), 1) * 100), 0, 100)
+		math.clamp(math.floor(argentActuel / math.max(Calculs.prixRebirth(nombre), 1) * 100), 0, 100),
+		tempsRestantRebirth(argentActuel, Calculs.prixRebirth(nombre))
 	)
 	boutonRebirth.BackgroundColor3 = if peut then Color3.fromRGB(230, 60, 140) else Color3.fromRGB(90, 90, 100)
 	if not confirmationRebirth then
