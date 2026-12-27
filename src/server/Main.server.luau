@@ -260,6 +260,40 @@ Players.PlayerAdded:Connect(function(nouveau)
 	end
 	recompterAmis()
 end)
+-- 🏠 BONUS DE GROUPE : vérifié à l'arrivée, puis toutes les 2 minutes
+-- (pour qu'un joueur qui rejoint le groupe pendant la partie reçoive le bonus).
+if Config.ID_GROUPE ~= 0 then
+	local function verifierGroupe(player: Player)
+		local ok, membre = pcall(function()
+			return player:IsInGroupAsync(Config.ID_GROUPE)
+		end)
+		if ok and player.Parent then
+			Label.definirMembreGroupe(player, membre == true)
+		end
+	end
+	Players.PlayerAdded:Connect(function(player)
+		verifierGroupe(player)
+		-- Un seul rappel par partie, après 5 minutes, pour ceux qui ne sont pas membres.
+		task.delay(300, function()
+			if player.Parent and Label.multiplicateurGroupe(player) <= 1 then
+				local pourcent = math.round(Config.BONUS_GROUPE * 100)
+				Label.notifier(player, "🏠 Rejoins notre groupe Roblox : +" .. pourcent .. " % de revenus !")
+			end
+		end)
+	end)
+	for _, player in Players:GetPlayers() do
+		task.spawn(verifierGroupe, player)
+	end
+	task.spawn(function()
+		while true do
+			task.wait(120)
+			for _, player in Players:GetPlayers() do
+				task.spawn(verifierGroupe, player)
+			end
+		end
+	end)
+end
+
 Players.PlayerRemoving:Connect(function(parti)
 	amities[parti] = nil
 	for _, connus in amities do

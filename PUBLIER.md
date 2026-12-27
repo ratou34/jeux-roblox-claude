@@ -87,6 +87,14 @@ Pour chacun : crée-le, mets une image (même simple), un prix, puis **copie son
 > que l'achat soit confirmé, et n'est jamais donnée deux fois. Si la sauvegarde est en panne,
 > Roblox redonne l'achat plus tard : le joueur ne perd jamais ses Robux.
 
+### Bonus : un groupe Roblox (facultatif, mais conseillé)
+
+Un groupe permet aux joueurs de suivre ton jeu (annonces, mises à jour).
+1. Sur roblox.com, **Communautés > Créer** (cela coûte quelques Robux).
+2. Copie l'ID du groupe : c'est le nombre dans l'adresse de sa page.
+3. Mets-le dans **Config > `ID_GROUPE`** : les membres gagnent alors **+10 % de revenus**,
+   et les autres joueurs voient une fois « 🏠 Rejoins notre groupe Roblox ».
+
 ## Étape 6 : rendre le jeu public
 
 1. Remplis le **questionnaire de maturité** (Creator Hub > ton jeu > **Questionnaire** / Maturity).
@@ -127,6 +135,7 @@ Pour chacun : crée-le, mets une image (même simple), un prix, puis **copie son
 - [ ] Publié en privé et testé en ligne (sauvegarde OK)
 - [ ] 6 joueurs maximum par serveur
 - [ ] Game Pass et produits créés, ID mis dans `Config`, jeu republié
+- [ ] (Facultatif) Groupe Roblox créé et `ID_GROUPE` réglé dans `Config`
 - [ ] Questionnaire de maturité rempli
 - [ ] Icône, miniatures et description
 - [ ] Jeu passé en public

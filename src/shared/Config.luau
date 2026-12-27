@@ -80,6 +80,11 @@ local Config = {
 	BONUS_PAR_AMI = 0.1,
 	AMIS_MAX = 3,
 
+	-- 🏠 BONUS DE GROUPE : les membres de ton groupe Roblox gagnent ce bonus (0.1 = +10 %).
+	-- Mets l'ID de ton groupe (le nombre dans l'adresse de sa page) ; 0 = désactivé.
+	ID_GROUPE = 0,
+	BONUS_GROUPE = 0.1,
+
 	-- ❄️ NEIGE : il neige autour du joueur pendant ces mois-là (1 = janvier, 12 = décembre).
 	-- Mets {} pour ne jamais avoir de neige.
 	MOIS_DE_NEIGE = { 12, 1 },
