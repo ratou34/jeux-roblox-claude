@@ -1124,6 +1124,7 @@ local OPTIONS = {
 	{ attribut = "OptionGuide", texte = "👉 Flèche guide" },
 	{ attribut = "OptionAutresArtistes", texte = "👥 Artistes des autres joueurs" },
 	{ attribut = "OptionConcerts", texte = "🎤 Concerts sur la scène" },
+	{ attribut = "OptionNeige", texte = "❄️ Neige (en hiver)" },
 }
 
 local function optionActive(attribut: string): boolean

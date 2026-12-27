@@ -25,9 +25,9 @@ export type Profil = {
 	derniereConnexion: number, -- os.time() de la dernière sauvegarde (pour les gains hors ligne).
 	stats: { auditions: number, fusions: number, clics: number, ventes: number, tempsDeJeu: number },
 	objectifsReclames: { [string]: boolean },
-	-- Quêtes du jour : le jour (os.time() // 86400), les compteurs et les quêtes réclamées.
 	versionVue: string, -- Dernière version dont le joueur a vu les nouveautés.
 	venteAuto: number, -- 0 = non, 1 = vend les Communs, 2 = Communs et Peu communs.
+	-- Quêtes du jour : le jour (os.time() // 86400), les compteurs et les quêtes réclamées.
 	quotidien: { jour: number, compteurs: { [string]: number }, reclamees: { [string]: boolean } },
 }
 

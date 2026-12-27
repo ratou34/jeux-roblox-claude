@@ -66,10 +66,15 @@ local Config = {
 		"📅 3 quêtes du jour et des cadeaux 🎁 en jouant.",
 		"🎤 Tes artistes font des concerts sur ta scène !",
 		"🎉 Week-end x2 : revenus doublés le samedi et le dimanche !",
+		"❄️ Il neige sur ton label en hiver !",
 	},
 
 	-- 🎉 WEEK-END : revenus multipliés le samedi et le dimanche (heure UTC). Mets 1 pour désactiver.
 	WEEKEND_MULTIPLICATEUR = 2,
+
+	-- ❄️ NEIGE : il neige autour du joueur pendant ces mois-là (1 = janvier, 12 = décembre).
+	-- Mets {} pour ne jamais avoir de neige.
+	MOIS_DE_NEIGE = { 12, 1 },
 
 	-- 🍀 HEURE DE CHANCE : régulièrement, tout le serveur a 2 fois plus de chances
 	-- d'avoir des artistes Rare ou mieux pendant quelques minutes.
