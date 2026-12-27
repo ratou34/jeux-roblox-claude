@@ -1105,6 +1105,7 @@ local function ajouterClicConcert()
 			if profilAutre then
 				profilAutre.stats.concerts += 1
 				autre:SetAttribute("StatConcerts", profilAutre.stats.concerts)
+				Label.compterQuete(autre, "concerts", 1)
 				local gain = math.max(Config.CONCERT_MINIMUM, Label.revenuParSeconde(autre) * 60 * Config.CONCERT_MINUTES)
 				Label.donnerArgent(autre, gain)
 				Label.effet(autre, "recompense")
