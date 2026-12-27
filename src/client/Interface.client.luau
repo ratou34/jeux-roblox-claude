@@ -108,6 +108,24 @@ local function texte(proprietes: { [string]: any }, enfants: { Instance }?): Tex
 	return creer("TextLabel", proprietes, enfants)
 end
 
+-- Avec une souris, un bouton grossit un peu quand on passe dessus.
+-- (Pas sur écran tactile : le doigt n'y « quitte » jamais vraiment le bouton.)
+local INFO_SURVOL = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+local function effetSurvol(b: GuiButton)
+	if not UserInputService.MouseEnabled or UserInputService.TouchEnabled then
+		return
+	end
+	local echelle = b:FindFirstChildOfClass("UIScale") or creer("UIScale", { Parent = b })
+	b.MouseEnter:Connect(function()
+		b:SetAttribute("Survol", true)
+		TweenService:Create(echelle, INFO_SURVOL, { Scale = 1.05 }):Play()
+	end)
+	b.MouseLeave:Connect(function()
+		b:SetAttribute("Survol", false)
+		TweenService:Create(echelle, INFO_SURVOL, { Scale = 1 }):Play()
+	end)
+end
+
 local function bouton(proprietes: { [string]: any }): TextButton
 	proprietes.Font = proprietes.Font or THEME.police
 	proprietes.TextColor3 = proprietes.TextColor3 or THEME.texte
@@ -121,20 +139,7 @@ local function bouton(proprietes: { [string]: any }): TextButton
 		PaddingRight = UDim.new(0, 8),
 		Parent = b,
 	})
-	-- Avec une souris, le bouton grossit un peu quand on passe dessus.
-	-- (Pas sur écran tactile : le doigt n'y « quitte » jamais vraiment le bouton.)
-	if UserInputService.MouseEnabled and not UserInputService.TouchEnabled then
-		local echelle = creer("UIScale", { Parent = b })
-		local survol = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-		b.MouseEnter:Connect(function()
-			b:SetAttribute("Survol", true)
-			TweenService:Create(echelle, survol, { Scale = 1.05 }):Play()
-		end)
-		b.MouseLeave:Connect(function()
-			b:SetAttribute("Survol", false)
-			TweenService:Create(echelle, survol, { Scale = 1 }):Play()
-		end)
-	end
+	effetSurvol(b)
 	return b
 end
 
@@ -689,6 +694,7 @@ local function carteArtiste(possede: { uid: string, id: string, dore: boolean? }
 	if not possede.dore then
 		contourAnime(carte, rarete.ordre)
 	end
+	effetSurvol(carte)
 
 	-- Le « portrait » de l'artiste : un rond de sa couleur (en or s'il est doré).
 	creer("Frame", {

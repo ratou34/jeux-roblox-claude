@@ -40,7 +40,7 @@ Le message jaune « [Sauvegarde] Désactivée… » est normal tant que le jeu n
       Elle s'arrête si tu t'éloignes, si tu n'as plus d'argent ou si tu réappuies sur F.
 
 ## 4. Le menu à gauche
-- [ ] Sur ordinateur, les boutons grossissent un peu au survol de la souris.
+- [ ] Sur ordinateur, les boutons et les cartes d'artistes grossissent un peu au survol de la souris.
 - [ ] Sur ordinateur, les touches **1 à 7** ouvrent/ferment les fenêtres du menu (le chiffre est écrit sur chaque bouton), mais pas quand tu écris dans le chat. La touche **P** fait « Promouvoir ».
 - [ ] **🎵 Artistes** : tes artistes ; cliquer sur une carte équipe/retire l'artiste.
 - [ ] « ⭐ Équiper les meilleurs » marche.
