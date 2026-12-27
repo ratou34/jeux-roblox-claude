@@ -1079,7 +1079,8 @@ afficherIndex = function()
 				Parent = carte,
 			}, { creer("UITextSizeConstraint", { MaxTextSize = 16 }) })
 			texte({
-				Text = rarete.nom,
+				-- La rareté et la chance de tomber sur cet artiste dans son casting.
+				Text = rarete.nom .. " • " .. (string.gsub(tostring(chance.chance), "%.", ",")) .. " %",
 				TextColor3 = rarete.couleur,
 				Position = UDim2.fromOffset(4, 74),
 				Size = UDim2.new(1, -8, 0, 16),

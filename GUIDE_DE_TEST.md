@@ -49,7 +49,7 @@ Le message jaune « [Sauvegarde] Désactivée… » est normal tant que le jeu n
 - [ ] Avec 5 exemplaires normaux du même artiste, un bouton « ✨5→1 » apparaît et donne un artiste doré.
 - [ ] **🎯 Objectifs** : 3 quêtes du jour (📅, sur fond bleu) sont en haut de la liste, sous « 📅 Nouvelles quêtes du jour dans … » (elles changent à 1 h du matin en hiver, heure de Paris).
 - [ ] **🎯 Objectifs** : « Réclamer » donne de l'argent, avec une petite pluie de billets autour de ton argent ; un point rouge apparaît sur le bouton quand il y a quelque chose à réclamer.
-- [ ] **📖 Index** : les artistes découverts sont en couleur, les autres en « ??? ».
+- [ ] **📖 Index** : les artistes découverts sont en couleur, les autres en « ??? ». Chaque carte montre sa rareté et sa chance (ex. « Rare • 15 % »).
 - [ ] **🛒 Boutique** : les boutons affichent « Bientôt » (normal tant que les ID valent 0) ; un clic explique quoi faire (message réservé à Studio).
       Pour tester de vrais achats, suis la liste « Pour vérifier que les achats marchent » dans [PUBLIER.md](PUBLIER.md).
 - [ ] **🎟️ Codes** : le code `LANCEMENT` donne 500 $, une 2e fois il est refusé. La touche Entrée valide aussi le code.
