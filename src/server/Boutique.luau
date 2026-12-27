@@ -7,6 +7,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Donnees = require(script.Parent.Donnees)
 
 export type Actions = {
 	-- Appelées après un achat. Elles renvoient `true` si la récompense a bien été donnée.
@@ -19,7 +20,6 @@ local Boutique = {}
 
 -- passes[player][NOM_DU_PASS] = true/false
 local passes: { [Player]: { [string]: boolean } } = {}
-local achatsDejaTraites: { [string]: boolean } = {}
 
 local function nomDuPass(idDuPass: number): string?
 	for nom, id in Config.GAME_PASS do
@@ -81,24 +81,36 @@ function Boutique.demarrer(actions: Actions)
 		end
 	end)
 
-	-- Roblox appelle cette fonction à chaque achat d'un produit (même plusieurs fois
-	-- si on ne répond pas « PurchaseGranted »). Il faut donc donner la récompense
-	-- une seule fois, puis répondre « PurchaseGranted ».
+	-- Roblox appelle cette fonction à chaque achat d'un produit, et la rappelle plus tard
+	-- (même sur un autre serveur) tant qu'on ne répond pas « PurchaseGranted ».
+	-- Méthode conseillée par Roblox, pour que le joueur ne perde jamais ses Robux :
+	--   1. on donne la récompense une seule fois (le numéro d'achat est noté dans sa sauvegarde) ;
+	--   2. on sauvegarde tout de suite ;
+	--   3. on répond « PurchaseGranted » seulement si la sauvegarde a réussi.
 	MarketplaceService.ProcessReceipt = function(recu)
-		if achatsDejaTraites[recu.PurchaseId] then
-			return Enum.ProductPurchaseDecision.PurchaseGranted
-		end
 		local player = Players:GetPlayerByUserId(recu.PlayerId)
 		local donnerRecompense = actions.produits[recu.ProductId]
-		if not player or not donnerRecompense then
+		local profil = player and Donnees.obtenir(player)
+		-- Sauvegarde pas chargée (ou en panne) : on réessaiera plus tard.
+		if not player or not donnerRecompense or not profil or not Donnees.peutSauvegarder(player) then
 			return Enum.ProductPurchaseDecision.NotProcessedYet
 		end
-		local ok, donne = pcall(donnerRecompense, player)
-		if ok and donne then
-			achatsDejaTraites[recu.PurchaseId] = true
+		local numero = tostring(recu.PurchaseId)
+		if not table.find(profil.achatsTraites, numero) then
+			local ok, donne = pcall(donnerRecompense, player)
+			if not ok or not donne then
+				warn("[Boutique] Récompense non donnée pour l'achat " .. numero .. " : " .. tostring(donne))
+				return Enum.ProductPurchaseDecision.NotProcessedYet
+			end
+			table.insert(profil.achatsTraites, numero)
+			-- On garde seulement les 50 derniers numéros (largement assez).
+			while #profil.achatsTraites > 50 do
+				table.remove(profil.achatsTraites, 1)
+			end
+		end
+		if Donnees.sauvegarder(player) then
 			return Enum.ProductPurchaseDecision.PurchaseGranted
 		end
-		warn("[Boutique] Récompense non donnée pour l'achat " .. tostring(recu.PurchaseId) .. " : " .. tostring(donne))
 		return Enum.ProductPurchaseDecision.NotProcessedYet
 	end
 

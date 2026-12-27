@@ -29,6 +29,8 @@ export type Profil = {
 	venteAuto: number, -- 0 = non, 1 = vend les Communs, 2 = Communs et Peu communs.
 	-- Quêtes du jour : le jour (os.time() // 86400), les compteurs et les quêtes réclamées.
 	quotidien: { jour: number, compteurs: { [string]: number }, reclamees: { [string]: boolean } },
+	-- Numéros des derniers achats Robux déjà donnés (pour ne jamais donner deux fois).
+	achatsTraites: { string },
 }
 
 local Donnees = {}
@@ -91,6 +93,7 @@ local function nouveauProfil(): Profil
 		quotidien = { jour = 0, compteurs = {}, reclamees = {} },
 		venteAuto = 0,
 		versionVue = "",
+		achatsTraites = {},
 	}
 end
 
@@ -176,6 +179,13 @@ local function lireSauvegarde(sauvegarde: any): Profil
 			end
 		end
 	end
+	if type(sauvegarde.achatsTraites) == "table" then
+		for _, numero in sauvegarde.achatsTraites do
+			if type(numero) == "string" then
+				table.insert(profil.achatsTraites, numero)
+			end
+		end
+	end
 	return profil
 end
 
@@ -223,12 +233,22 @@ function Donnees.obtenir(player: Player): Profil?
 	return profils[player]
 end
 
+-- Vrai si la progression de ce joueur est chargée et sera bien sauvegardée.
+function Donnees.peutSauvegarder(player: Player): boolean
+	return profils[player] ~= nil and not chargementRate[player]
+end
+
 -- `liberer` = true quand le joueur part : on retire le verrou pour le prochain serveur.
-function Donnees.sauvegarder(player: Player, liberer: boolean?)
+-- Renvoie `true` si la sauvegarde a bien été écrite (ou s'il n'y a pas de sauvegarde,
+-- par exemple dans Studio avant la publication).
+function Donnees.sauvegarder(player: Player, liberer: boolean?): boolean
 	local profil = profils[player]
 	local store = magasin
-	if not store or not profil or chargementRate[player] or (partants[player] and not liberer) then
-		return
+	if not profil or chargementRate[player] or (partants[player] and not liberer) then
+		return false
+	end
+	if not store then
+		return true
 	end
 	-- On sauvegarde une copie pour ne pas être gêné si le profil change pendant l'envoi.
 	local copie: { [string]: any } = {
@@ -254,10 +274,13 @@ function Donnees.sauvegarder(player: Player, liberer: boolean?)
 			compteurs = table.clone(profil.quotidien.compteurs),
 			reclamees = table.clone(profil.quotidien.reclamees),
 		},
+		achatsTraites = table.clone(profil.achatsTraites),
 	}
 	copie.verrou = if liberer then nil else { serveur = game.JobId, temps = os.time() }
-	avecReessais(function()
+	local ecrit = false
+	local ok = avecReessais(function()
 		store:UpdateAsync(cle(player), function(ancien)
+			ecrit = false
 			if verrouEtranger(ancien) then
 				-- Un autre serveur a repris ce joueur : ses données sont plus récentes.
 				return nil
@@ -267,9 +290,11 @@ function Donnees.sauvegarder(player: Player, liberer: boolean?)
 			if not liberer and (partants[player] or profils[player] ~= profil) then
 				return nil
 			end
+			ecrit = true
 			return copie, { player.UserId }
 		end)
 	end)
+	return ok and ecrit
 end
 
 function Donnees.liberer(player: Player)
