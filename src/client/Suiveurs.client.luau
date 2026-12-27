@@ -14,13 +14,17 @@ local Raretes = require(Shared:WaitForChild("Raretes"))
 local DISTANCE = 6 -- Distance entre le joueur et ses artistes.
 local OUVERTURE = math.rad(130) -- Les artistes se placent en arc de cercle derrière toi.
 local VITESSE_DE_SUIVI = 8
+local ECHELLE_SCENE = 1.5 -- Les artistes en concert sont un peu plus grands.
+local LARGEUR_SCENE = 20
+local HAUTEUR_SCENE = 3 -- Hauteur de l'estrade de la scène (voir Modeles.luau).
+local LOIN = CFrame.new(0, -1000, 0)
 
 local dossier = Instance.new("Folder")
 dossier.Name = "SuiveursLocaux"
 dossier.Parent = workspace
 
 type Figurine = { modele: Model, position: CFrame? }
-type Groupe = { liste: string, figurines: { Figurine } }
+type Groupe = { liste: string, figurines: { Figurine }, surScene: { Model } }
 
 local groupes: { [Player]: Groupe } = {}
 
@@ -99,6 +103,9 @@ local function viderGroupe(player: Player)
 		for _, figurine in groupe.figurines do
 			figurine.modele:Destroy()
 		end
+		for _, modele in groupe.surScene do
+			modele:Destroy()
+		end
 		groupes[player] = nil
 	end
 end
@@ -114,6 +121,7 @@ local function mettreAJourJoueur(player: Player)
 	end
 	viderGroupe(player)
 	local figurines = {}
+	local surScene = {}
 	for entree in string.gmatch(liste, "[^,]+") do
 		-- Un artiste doré est noté « id:or ».
 		local idArtiste, suffixe = string.match(entree, "^([^:]+):?(.*)$")
@@ -121,8 +129,15 @@ local function mettreAJourJoueur(player: Player)
 		if modele then
 			table.insert(figurines, { modele = modele, position = nil })
 		end
+		-- Une 2e copie, plus grande, pour le concert sur la scène.
+		local chanteur = idArtiste and creerFigurine(idArtiste, suffixe == "or")
+		if chanteur then
+			chanteur:ScaleTo(ECHELLE_SCENE)
+			chanteur:PivotTo(CFrame.new(0, -1000, 0))
+			table.insert(surScene, chanteur)
+		end
 	end
-	groupes[player] = { liste = liste, figurines = figurines }
+	groupes[player] = { liste = liste, figurines = figurines, surScene = surScene }
 end
 
 local function surJoueur(player: Player)
@@ -138,16 +153,50 @@ for _, player in Players:GetPlayers() do
 end
 Players.PlayerRemoving:Connect(viderGroupe)
 
+-- 🎤 La scène de concert du joueur, s'il l'a construite.
+local function sceneDuJoueur(player: Player): Model?
+	local index = player:GetAttribute("Terrain")
+	if type(index) ~= "number" then
+		return nil
+	end
+	local terrain = workspace:FindFirstChild("Terrain" .. index)
+	local batiments = terrain and terrain:FindFirstChild("Batiments")
+	local scene = batiments and batiments:FindFirstChild("scene")
+	return if scene and scene:IsA("Model") then scene else nil
+end
+
+-- Fait danser les artistes équipés sur la scène, face au public.
+local function animerConcert(player: Player, groupe: Groupe, temps: number)
+	local scene = sceneDuJoueur(player)
+	local nombre = #groupe.surScene
+	for index, chanteur in groupe.surScene do
+		if not scene then
+			chanteur:PivotTo(LOIN)
+			continue
+		end
+		local x = -LARGEUR_SCENE / 2 + LARGEUR_SCENE * (index - 0.5) / nombre
+		local saut = math.abs(math.sin(temps * 5 + index * 1.3)) * 1.2
+		local balance = math.sin(temps * 2.5 + index) * 0.35
+		chanteur:PivotTo(
+			scene.WorldPivot
+				* CFrame.new(x, HAUTEUR_SCENE + 1.2 * ECHELLE_SCENE + 0.3 + saut, -4)
+				-- Les figurines regardent vers -Z : on les tourne vers le public (+Z).
+				* CFrame.Angles(0, math.pi + balance, 0)
+		)
+	end
+end
+
 RunService.RenderStepped:Connect(function(dt)
 	local temps = os.clock()
 	local lissage = 1 - math.exp(-dt * VITESSE_DE_SUIVI)
 	for player, groupe in groupes do
+		animerConcert(player, groupe, temps)
 		local personnage = player.Character
 		local racine = personnage and personnage:FindFirstChild("HumanoidRootPart")
 		local nombre = #groupe.figurines
 		for index, figurine in groupe.figurines do
 			if not racine or not racine:IsA("BasePart") then
-				figurine.modele:PivotTo(CFrame.new(0, -1000, 0))
+				figurine.modele:PivotTo(LOIN)
 				figurine.position = nil
 				continue
 			end

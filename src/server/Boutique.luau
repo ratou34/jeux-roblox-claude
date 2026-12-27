@@ -51,6 +51,15 @@ function Boutique.possede(player: Player, nom: string): boolean
 		cache[nom] = possede == true
 		return possede == true
 	end
+	-- Roblox n'a pas répondu : on considère « non » pendant 30 secondes, puis on redemandera.
+	-- (Sinon on redemanderait chaque seconde et Roblox finirait par nous bloquer.)
+	cache[nom] = false
+	task.delay(30, function()
+		local cacheActuel = passes[player]
+		if cacheActuel and cacheActuel[nom] == false then
+			cacheActuel[nom] = nil
+		end
+	end)
 	return false
 end
 
