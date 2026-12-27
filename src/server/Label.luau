@@ -389,6 +389,7 @@ function Label.mettreAJour(player: Player)
 	player:SetAttribute("StatFusions", profil.stats.fusions)
 	player:SetAttribute("StatClics", profil.stats.clics)
 	player:SetAttribute("StatVentes", profil.stats.ventes)
+	player:SetAttribute("StatConcerts", profil.stats.concerts)
 	player:SetAttribute("StatTemps", math.floor(profil.stats.tempsDeJeu / 60))
 	player:SetAttribute("StatSerie", profil.serieJours)
 	player:SetAttribute("StatDecouverts", compter(profil.decouverts))
@@ -1098,7 +1099,10 @@ local function ajouterClicConcert()
 		concertClics = 0
 		publierConcert()
 		for _, autre in Players:GetPlayers() do
-			if Donnees.obtenir(autre) then
+			local profilAutre = Donnees.obtenir(autre)
+			if profilAutre then
+				profilAutre.stats.concerts += 1
+				autre:SetAttribute("StatConcerts", profilAutre.stats.concerts)
 				local gain = math.max(Config.CONCERT_MINIMUM, Label.revenuParSeconde(autre) * 60 * Config.CONCERT_MINUTES)
 				Label.donnerArgent(autre, gain)
 				Label.effet(autre, "recompense")

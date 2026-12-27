@@ -1635,7 +1635,7 @@ local function majStats()
 	local minutes = stat("StatTemps")
 	local detail = joueur:GetAttribute("DetailMultiplicateur")
 	texteStats.Text = string.format(
-		"✖️ Multiplicateur x%s : %s\n💵 Argent gagné au total : %s\n📖 Artistes découverts : %d/%d\n📅 Jours de suite : %d\n🎤 Auditions : %s\n✨ Fusions dorées : %s\n📣 Clics sur Promouvoir : %s\n💰 Artistes vendus : %s\n⏱️ Temps de jeu : %d h %02d min",
+		"✖️ Multiplicateur x%s : %s\n💵 Argent gagné au total : %s\n📖 Artistes découverts : %d/%d\n📅 Jours de suite : %d\n🎤 Auditions : %s\n✨ Fusions dorées : %s\n📣 Clics sur Promouvoir : %s\n🎤 Concerts réussis : %s\n💰 Artistes vendus : %s\n⏱️ Temps de jeu : %d h %02d min",
 		string.format("%.1f", math.max(stat("Multiplicateur"), 1)),
 		if type(detail) == "string" then detail else "",
 		Format.argent(stat("StatTotalGagne")),
@@ -1645,12 +1645,13 @@ local function majStats()
 		Format.nombre(stat("StatAuditions")),
 		Format.nombre(stat("StatFusions")),
 		Format.nombre(stat("StatClics")),
+		Format.nombre(stat("StatConcerts")),
 		Format.nombre(stat("StatVentes")),
 		minutes // 60,
 		minutes % 60
 	)
 end
-for _, nom in { "StatTotalGagne", "StatAuditions", "StatFusions", "StatClics", "StatVentes", "StatTemps", "StatSerie", "StatDecouverts", "DetailMultiplicateur" } do
+for _, nom in { "StatTotalGagne", "StatAuditions", "StatFusions", "StatClics", "StatConcerts", "StatVentes", "StatTemps", "StatSerie", "StatDecouverts", "DetailMultiplicateur" } do
 	joueur:GetAttributeChangedSignal(nom):Connect(majStats)
 end
 majStats()
