@@ -287,8 +287,8 @@ Config.DECORS_3D = {
 Config.PHOTOS_CARTES = {
 	-- Les photos des maps dans les menus (publication/photos_maps) : envoyer les deux images sur Roblox, et coller leurs ID ici.
 	-- 0 = pas encore envoyée : le menu montre alors le plan dessiné.
-	DUELS = 0, -- photos_duels.png
-	GRANDES = 0, -- photos_grandes.png
+	DUELS = 70649196361259, -- photos_duels.png
+	GRANDES = 94367734609291, -- photos_grandes.png
 } :: { [string]: number }
 
 -- Réglages du joueur par défaut (modifiables dans le menu RÉGLAGES du jeu)
