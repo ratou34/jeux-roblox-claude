@@ -197,6 +197,8 @@ end
 Players.PlayerRemoving:Connect(function(player)
 	Terrains.liberer(player)
 	Label.oublier(player)
+	-- Dernier score pour le classement (lu tout de suite, avant que le profil soit libéré).
+	task.spawn(Classement.enregistrer, player)
 	Donnees.liberer(player)
 end)
 

@@ -30,9 +30,12 @@ local function nomDuJoueur(userId: number): string
 	local ok, nom = pcall(function()
 		return Players:GetNameFromUserIdAsync(userId)
 	end)
-	local texte = if ok and type(nom) == "string" then nom else "???"
-	nomsEnCache[userId] = texte
-	return texte
+	if ok and type(nom) == "string" then
+		nomsEnCache[userId] = nom
+		return nom
+	end
+	-- En cas d'erreur passagère, on ne garde pas « ??? » : on réessaiera la prochaine fois.
+	return "???"
 end
 
 local function creerPanneau(): { TextLabel }
@@ -113,19 +116,29 @@ local function creerPanneau(): { TextLabel }
 	return lignes
 end
 
-local function enregistrerJoueurs()
+-- Enregistre le score d'un joueur. On garde toujours le plus grand des deux :
+-- si sa sauvegarde n'a pas pu être chargée (panne de Roblox), il joue avec un profil
+-- tout neuf, et son vrai record ne doit pas être écrasé par un petit nombre.
+function Classement.enregistrer(player: Player)
 	local store = classement
-	if not store then
+	local profil = Donnees.obtenir(player)
+	if not store or not profil or profil.totalGagne < 1 then
 		return
 	end
+	local valeur = math.floor(math.min(profil.totalGagne, 2 ^ 52))
+	pcall(function()
+		store:UpdateAsync(tostring(player.UserId), function(ancien)
+			if type(ancien) == "number" and ancien >= valeur then
+				return nil -- Rien à changer.
+			end
+			return valeur
+		end)
+	end)
+end
+
+local function enregistrerJoueurs()
 	for _, player in Players:GetPlayers() do
-		local profil = Donnees.obtenir(player)
-		if profil and profil.totalGagne >= 1 then
-			local valeur = math.floor(math.min(profil.totalGagne, 2 ^ 52))
-			pcall(function()
-				store:SetAsync(tostring(player.UserId), valeur)
-			end)
-		end
+		task.spawn(Classement.enregistrer, player)
 	end
 end
 
