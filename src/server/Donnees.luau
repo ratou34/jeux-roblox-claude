@@ -23,7 +23,7 @@ export type Profil = {
 	dernierJour: number, -- Jour de la dernière récompense quotidienne.
 	serieJours: number, -- Nombre de jours de connexion d'affilée.
 	derniereConnexion: number, -- os.time() de la dernière sauvegarde (pour les gains hors ligne).
-	stats: { auditions: number, fusions: number, clics: number },
+	stats: { auditions: number, fusions: number, clics: number, ventes: number, tempsDeJeu: number },
 	objectifsReclames: { [string]: boolean },
 	-- Quêtes du jour : le jour (os.time() // 86400), les compteurs et les quêtes réclamées.
 	quotidien: { jour: number, compteurs: { [string]: number }, reclamees: { [string]: boolean } },
@@ -84,7 +84,7 @@ local function nouveauProfil(): Profil
 		dernierJour = 0,
 		serieJours = 0,
 		derniereConnexion = 0,
-		stats = { auditions = 0, fusions = 0, clics = 0 },
+		stats = { auditions = 0, fusions = 0, clics = 0, ventes = 0, tempsDeJeu = 0 },
 		objectifsReclames = {},
 		quotidien = { jour = 0, compteurs = {}, reclamees = {} },
 	}
@@ -151,6 +151,8 @@ local function lireSauvegarde(sauvegarde: any): Profil
 		profil.stats.auditions = tonumber(sauvegarde.stats.auditions) or 0
 		profil.stats.fusions = tonumber(sauvegarde.stats.fusions) or 0
 		profil.stats.clics = tonumber(sauvegarde.stats.clics) or 0
+		profil.stats.ventes = tonumber(sauvegarde.stats.ventes) or 0
+		profil.stats.tempsDeJeu = tonumber(sauvegarde.stats.tempsDeJeu) or 0
 	end
 	if type(sauvegarde.artistes) == "table" then
 		for _, artiste in sauvegarde.artistes do

@@ -34,7 +34,7 @@ et tu construis un empire jusqu'au stade géant, au jet privé et à la statue d
 - **Auditions à suspense** : la carte tremble avant de révéler l'artiste.
 - **Auto-audition** (touche F au casting) : les auditions s'enchaînent toutes seules tant que tu restes à côté.
 - **Heure de chance** : toutes les 20 minutes, les artistes rares sont 2 fois plus fréquents pendant 3 minutes.
-- **Options** : couper les sons, la flèche guide, les concerts ou les artistes des autres joueurs.
+- **Options et statistiques** : couper les sons, la flèche guide, les concerts ou les artistes des autres joueurs.
 - **Sauvegarde automatique**.
 - **Boutique Robux prête à activer** : Argent x2, VIP, Oreille d'or, Triple audition, Boost x2, Sac d'argent.
 

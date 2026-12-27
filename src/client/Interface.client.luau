@@ -1095,8 +1095,19 @@ end)
 -- Options
 ----------------------------------------------------------------------
 
-local fenetreOptions, contenuOptions = creerFenetre("⚙️ Options")
-creer("UIListLayout", { Padding = UDim.new(0, 10), Parent = contenuOptions })
+local fenetreOptions, contenuOptionsCadre = creerFenetre("⚙️ Options")
+-- La fenêtre défile, car les statistiques sont sous les options.
+local contenuOptions = creer("ScrollingFrame", {
+	Size = UDim2.fromScale(1, 1),
+	BackgroundTransparency = 1,
+	BorderSizePixel = 0,
+	ScrollBarThickness = 8,
+	AutomaticCanvasSize = Enum.AutomaticSize.Y,
+	CanvasSize = UDim2.new(),
+	Parent = contenuOptionsCadre,
+}, {
+	creer("UIListLayout", { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }),
+})
 
 -- Les autres scripts du joueur (Suiveurs, Guide) lisent ces attributs.
 -- Ils ne sont modifiés que sur ton écran : ça ne change rien pour les autres.
@@ -1143,6 +1154,47 @@ for ordre, option in OPTIONS do
 	joueur:GetAttributeChangedSignal(option.attribut):Connect(maj)
 	maj()
 end
+
+-- 📊 Les statistiques du joueur, sous les options.
+texte({
+	Text = "📊 Tes statistiques",
+	TextColor3 = THEME.jaune,
+	Size = UDim2.new(1, 0, 0, 34),
+	LayoutOrder = 100,
+	Parent = contenuOptions,
+})
+local texteStats = texte({
+	Text = "",
+	TextScaled = false,
+	TextSize = 18,
+	TextWrapped = true,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	TextYAlignment = Enum.TextYAlignment.Top,
+	Size = UDim2.new(1, 0, 0, 140),
+	LayoutOrder = 101,
+	Parent = contenuOptions,
+})
+local function stat(nom: string): number
+	local valeur = joueur:GetAttribute(nom)
+	return if type(valeur) == "number" then valeur else 0
+end
+local function majStats()
+	local minutes = stat("StatTemps")
+	texteStats.Text = string.format(
+		"💵 Argent gagné au total : %s\n🎤 Auditions : %s\n✨ Fusions dorées : %s\n📣 Clics sur Promouvoir : %s\n💰 Artistes vendus : %s\n⏱️ Temps de jeu : %d h %02d min",
+		Format.argent(stat("StatTotalGagne")),
+		Format.nombre(stat("StatAuditions")),
+		Format.nombre(stat("StatFusions")),
+		Format.nombre(stat("StatClics")),
+		Format.nombre(stat("StatVentes")),
+		minutes // 60,
+		minutes % 60
+	)
+end
+for _, nom in { "StatTotalGagne", "StatAuditions", "StatFusions", "StatClics", "StatVentes", "StatTemps" } do
+	joueur:GetAttributeChangedSignal(nom):Connect(majStats)
+end
+majStats()
 
 ----------------------------------------------------------------------
 -- Écran de bienvenue (seulement pour les nouveaux joueurs)

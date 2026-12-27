@@ -297,6 +297,13 @@ function Label.mettreAJour(player: Player)
 	player:SetAttribute("Rebirths", profil.rebirths)
 	player:SetAttribute("PrixRebirth", Calculs.prixRebirth(profil.rebirths))
 	player:SetAttribute("ObjectifsAReclamer", objectifsAReclamer(profil) + quetesAReclamer(player, profil))
+	-- 📊 Statistiques (affichées dans la fenêtre Options).
+	player:SetAttribute("StatTotalGagne", profil.totalGagne)
+	player:SetAttribute("StatAuditions", profil.stats.auditions)
+	player:SetAttribute("StatFusions", profil.stats.fusions)
+	player:SetAttribute("StatClics", profil.stats.clics)
+	player:SetAttribute("StatVentes", profil.stats.ventes)
+	player:SetAttribute("StatTemps", math.floor(profil.stats.tempsDeJeu / 60))
 	player:SetAttribute(
 		"PeutRebirth",
 		profil.batiments[Config.REBIRTH_BATIMENT_REQUIS] == true and profil.argent >= Calculs.prixRebirth(profil.rebirths)
@@ -589,6 +596,7 @@ function Label.relacher(player: Player, uid: string)
 		table.remove(profil.equipes, position)
 	end
 	Label.compterQuete(player, "ventes", 1)
+	profil.stats.ventes += 1
 	-- L'artiste part avec une petite prime pour ton label.
 	local prime = Calculs.revenuArtiste(possede.id, possede.dore) * Config.VENTE_SECONDES_DE_REVENU * Label.multiplicateur(player)
 	Label.donnerArgent(player, prime)
@@ -809,6 +817,10 @@ function Label.demarrerRevenus(joueurs: () -> { Player })
 			for _, player in joueurs() do
 				if Donnees.obtenir(player) then
 					Label.compterQuete(player, "minutes", ecoule / 60)
+					local profil = Donnees.obtenir(player)
+					if profil then
+						profil.stats.tempsDeJeu += ecoule
+					end
 					Label.donnerArgent(player, Label.revenuParSeconde(player) * ecoule)
 				end
 			end
