@@ -51,9 +51,9 @@ Le message jaune « [Sauvegarde] Désactivée… » est normal tant que le jeu n
 - [ ] **🎵 Artistes** : tes artistes ; cliquer sur une carte équipe/retire l'artiste.
 - [ ] « ⭐ Équiper les meilleurs » marche.
 - [ ] ⭐ Artiste du jour : 20 s après l'arrivée, un message l'annonce ; s'il est dans ton label, sa carte affiche « ⭐ » et un revenu doublé (dans l'Index aussi, son nom a une ⭐).
-- [ ] 💰 puis « Vendre ? » vend un artiste et donne un peu d'argent.
-- [ ] « 🧹 Vendre doublons » (2 clics) vend les Communs et Peu communs en double : il reste 1 exemplaire de chacun, et les équipés, les dorés et les Rares ou mieux ne bougent pas.
-- [ ] Avec 5 exemplaires normaux du même artiste, un bouton « ✨5→1 » apparaît et donne un artiste doré.
+- [ ] 💰 puis « +X $ ? » vend un artiste et donne exactement la somme affichée.
+- [ ] « 🧹 Vendre doublons » : le 1er clic annonce combien d'artistes partiront et pour combien (« +X $ ? »), le 2e clic vend les Communs et Peu communs en double : il reste 1 exemplaire de chacun, et les équipés, les dorés et les Rares ou mieux ne bougent pas.
+- [ ] Avec 5 exemplaires normaux du même artiste, un bouton « ✨5→1 » apparaît et donne un artiste doré (le message dit combien il rapporte par seconde).
 - [ ] **🎯 Objectifs** : 3 quêtes du jour (📅, sur fond bleu) sont en haut de la liste, sous « 📅 Nouvelles quêtes du jour dans … » (elles changent à 1 h du matin en hiver, heure de Paris).
 - [ ] **🎯 Objectifs** : « Réclamer » donne de l'argent, avec une petite pluie de billets autour de ton argent ; un point rouge apparaît sur le bouton quand il y a quelque chose à réclamer.
 - [ ] **📖 Index** : les artistes découverts sont en couleur, les autres en « ??? ». Les artistes sont rangés par casting (« 🎤 Casting de quartier : 2/4 », ✅ quand il est complet) ; découvrir le dernier artiste d'un casting affiche « 🏆 Collection complète » et donne une prime et chaque carte montre sa rareté et sa chance (ex. « Rare • 15 % »).
@@ -62,7 +62,7 @@ Le message jaune « [Sauvegarde] Désactivée… » est normal tant que le jeu n
 - [ ] **🎟️ Codes** : le code `LANCEMENT` donne 500 $, une 2e fois il est refusé. La touche Entrée valide aussi le code.
 - [ ] **⚙️ Options** : mettre « Flèche guide » sur NON cache la flèche ; « Artistes des autres joueurs » sur NON cache leurs pets.
 - [ ] **⚙️ Options** : « Vente auto des doublons » sur « Communs » : un Commun déjà découvert est vendu tout de suite (la carte affiche « 🤖 Vendu : +… »).
-- [ ] **⚙️ Options** : en bas, « Tes statistiques » affiche le détail du multiplicateur (Rebirths, Index, Boost…), l'argent gagné, les artistes découverts (x/34), les jours de suite, les auditions, le temps de jeu… (tout est lisible, rien n'est coupé en bas).
+- [ ] **⚙️ Options** : en bas, « Tes statistiques » affiche le détail du multiplicateur (Rebirths, Index, Boost…), l'argent gagné, les artistes découverts (x/34), les collections complètes (x/7), les jours de suite, les auditions, le temps de jeu… (tout est lisible, rien n'est coupé en bas).
 
 ## 5. Tester toute la progression vite
 - [ ] Clique plusieurs fois sur **🧪 Argent x10 (test Studio)** en bas à droite.
@@ -75,7 +75,9 @@ Le message jaune « [Sauvegarde] Désactivée… » est normal tant que le jeu n
 - [ ] **🔁 Rebirth** : avec le stade et 100M $, le rebirth remet le terrain à zéro,
       tu gardes tes artistes, et un grand « REBIRTH 1 ! » s'affiche.
 - [ ] Après 1 rebirth, acheter le Jet privé fait apparaître un 6e casting rose : le **Casting cosmique**
-- [ ] Après 3 rebirths, acheter la Statue fait apparaître un 7e casting blanc : le **Casting du Panthéon** (2 Md). Les 7 machines tiennent sur le terrain sans dépasser des bords.
+- [ ] Après 3 rebirths, acheter la Statue fait apparaître un 7e casting blanc : le **Casting du Panthéon** (2 Md), entre deux colonnes de marbre. Les 7 machines tiennent sur le terrain sans dépasser des bords.
+- [ ] Le Casting cosmique a des étoiles lumineuses autour de son enseigne ; la Statue de la gloire porte le nom de ton label en lettres d'or.
+- [ ] Avant un rebirth, le panneau 🔁 dit quel casting il débloque (au 1er et au 3e) ; l'Index affiche « 🔒 après N rebirths » pour ces castings.
 - [ ] Les castings pas encore débloqués sont remplacés par un socle gris « 🔒 Casting … » qui dit quoi construire (et combien de rebirths). Le socle disparaît quand le vrai casting apparaît.
       (sans rebirth, un message dit qu'il viendra après le premier rebirth).
 
