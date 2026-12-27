@@ -176,6 +176,14 @@ constructions.micro = function(c)
 	c.cylindre(0.5, 9, Vector3.new(-6.5, 0, -4.5), COULEURS.noir, Enum.Material.Metal)
 	c.boule(1.5, Vector3.new(-6.5, 9.5, -4.5), COULEURS.jaune, Enum.Material.Neon)
 	c.enseigne(Vector3.new(8, 2, 0.4), Vector3.new(0, 7, -4.5), "OPEN MIC", COULEURS.rose, COULEURS.blanc)
+	-- Une guirlande d'ampoules colorées entre le lampadaire et un 2e poteau.
+	c.cylindre(0.5, 9, Vector3.new(6.5, 0, -4.5), COULEURS.noir, Enum.Material.Metal)
+	local couleursAmpoules = { COULEURS.rouge, COULEURS.jaune, COULEURS.cyan, COULEURS.rose, COULEURS.vert }
+	for i = 0, 8 do
+		local x = -5 + i * 1.25
+		local creux = math.sin(i / 8 * math.pi) * 1.2 -- La guirlande pend un peu au milieu.
+		c.boule(0.6, Vector3.new(x, 8.8 - creux, -5.3), couleursAmpoules[i % #couleursAmpoules + 1], Enum.Material.Neon)
+	end
 end
 
 constructions.studio = function(c)
@@ -260,6 +268,20 @@ constructions.usine = function(c)
 	disque.CFrame = c.modele.WorldPivot * CFrame.new(0, 7.5, 10.3) * CFrame.Angles(0, math.rad(90), 0)
 	local centre = c.cylindre(3.5, 0.7, Vector3.zero, COULEURS.rouge, Enum.Material.Neon)
 	centre.CFrame = c.modele.WorldPivot * CFrame.new(0, 7.5, 10.4) * CFrame.Angles(0, math.rad(90), 0)
+	-- De la fumée sort de la cheminée.
+	local sommet = c.boite(Vector3.new(2, 0.2, 2), Vector3.new(11, 26.6, -8), COULEURS.brique)
+	sommet.Transparency = 1
+	local fumee = Instance.new("Smoke")
+	fumee.Color = Color3.fromRGB(200, 200, 200)
+	fumee.Opacity = 0.15
+	fumee.RiseVelocity = 4
+	fumee.Size = 3
+	fumee.Parent = sommet
+	-- Une porte de chargement et des caisses de vinyles devant l'usine.
+	c.boite(Vector3.new(8, 8, 0.4), Vector3.new(-9, 0.6, 10.1), COULEURS.sombre, Enum.Material.DiamondPlate)
+	for _, position in { Vector3.new(9, 0.6, 11.5), Vector3.new(11.6, 0.6, 11.5), Vector3.new(10.3, 2.8, 11.5) } do
+		c.boite(Vector3.new(2.4, 2.2, 2.2), position, COULEURS.bois, Enum.Material.WoodPlanks)
+	end
 end
 
 constructions.radio = function(c)
@@ -352,6 +374,20 @@ constructions.statue = function(c)
 	c.boule(6, Vector3.new(0, 23, 0), COULEURS.or_, Enum.Material.Foil)
 	c.cylindre(6.4, 1, Vector3.new(0, 20, 0), COULEURS.sombre, Enum.Material.Metal)
 	c.enseigne(Vector3.new(10, 2, 0.4), Vector3.new(0, 2.5, 6.2), "GLOIRE", COULEURS.or_, COULEURS.noir)
+	-- Quatre colonnes de marbre surmontées d'une flamme, aux coins.
+	for _, x in { -9, 9 } do
+		for _, z in { -9, 9 } do
+			c.cylindre(1.6, 9, Vector3.new(x, 0.6, z), COULEURS.blanc, Enum.Material.Marble)
+			c.cylindre(2.4, 0.8, Vector3.new(x, 9.6, z), COULEURS.or_, Enum.Material.Foil)
+			local flamme = c.boule(1.6, Vector3.new(x, 11.2, z), Color3.fromRGB(255, 140, 30), Enum.Material.Neon)
+			local feu = Instance.new("Fire")
+			feu.Size = 3
+			feu.Heat = 6
+			feu.Parent = flamme
+		end
+	end
+	-- Une marche dorée devant le socle.
+	c.boite(Vector3.new(8, 0.6, 2), Vector3.new(0, 0.6, 7), COULEURS.or_, Enum.Material.Foil)
 end
 
 -- Construit le bâtiment `id` à l'endroit `origine` et renvoie le modèle.
