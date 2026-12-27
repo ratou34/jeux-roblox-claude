@@ -847,7 +847,7 @@ local objetsBoutique: { ObjetBoutique } = {
 	{ titre = "💵 Argent x2", description = "Tous tes revenus sont doublés, pour toujours.", id = Config.GAME_PASS.ARGENT_X2, estUnPass = true },
 	{ titre = "👑 VIP", description = "+" .. Config.EMPLACEMENTS_BONUS_VIP .. " artistes équipés en même temps.", id = Config.GAME_PASS.VIP, estUnPass = true },
 	{ titre = "👂 Oreille d'or", description = "Les artistes Rares et mieux sont 2 fois plus fréquents.", id = Config.GAME_PASS.OREILLE_D_OR, estUnPass = true },
-	{ titre = "🎤 Triple audition", description = "Fais passer 3 auditions d'un coup (touche R au casting).", id = Config.GAME_PASS.TRIPLE_AUDITION, estUnPass = true },
+	{ titre = "🎤 Triple audition", description = "3 auditions d'un coup au casting (bouton x3, ou touche R).", id = Config.GAME_PASS.TRIPLE_AUDITION, estUnPass = true },
 	{ titre = "⚡ Boost x2", description = "Revenus x2 pendant " .. (Config.DUREE_BOOST_SECONDES // 60) .. " minutes.", id = Config.PRODUITS.BOOST_X2, estUnPass = false },
 	{ titre = "💰 Sac d'argent", description = "Reçois " .. Config.SAC_D_ARGENT_MINUTES .. " minutes de revenus d'un coup.", id = Config.PRODUITS.SAC_D_ARGENT, estUnPass = false },
 }
