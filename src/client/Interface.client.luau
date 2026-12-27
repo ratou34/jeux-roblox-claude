@@ -2499,6 +2499,21 @@ if RunService:IsStudio() and Config.BOUTON_TEST_STUDIO then
 		rebond(testFrenesie)
 		remoteArgentTest:FireServer("frenesie")
 	end)
+	-- Deux autres boutons de test, sur le même modèle.
+	for numero, infos in { { "🧪 Concert (test Studio)", "concert" }, { "🧪 Fête oui/non (test)", "fete" } } do
+		local b = bouton({
+			Text = infos[1],
+			AnchorPoint = Vector2.new(1, 1),
+			Position = UDim2.new(1, -12, 1, -74 - numero * 50),
+			Size = UDim2.fromOffset(200, 44),
+			BackgroundColor3 = Color3.fromRGB(90, 90, 100),
+			Parent = ecran,
+		})
+		b.Activated:Connect(function()
+			rebond(b)
+			remoteArgentTest:FireServer(infos[2])
+		end)
+	end
 end
 
 ----------------------------------------------------------------------

@@ -520,24 +520,44 @@ if Config.WEEKEND_MULTIPLICATEUR > 1 then
 end
 
 -- 🎆 Jours de fête (Noël, Nouvel An…) : revenus multipliés toute la journée (heure UTC).
+local feteDeTest: string? = nil -- 🧪 Dans Studio, le bouton « 🧪 Fête » la force.
 local function feteDuJour(): string
+	if feteDeTest then
+		return feteDeTest
+	end
 	local date = os.date("!*t")
 	return Config.JOURS_DE_FETE[date.month .. "-" .. date.day] or ""
+end
+local function verifierFete()
+	local fete = feteDuJour()
+	if workspace:GetAttribute("Fete") ~= fete then
+		workspace:SetAttribute("Fete", fete)
+		for _, player in Players:GetPlayers() do
+			Label.mettreAJour(player)
+			if fete ~= "" then
+				Label.notifier(player, fete .. " : tous les revenus sont x" .. Config.FETE_MULTIPLICATEUR .. " aujourd'hui !")
+			end
+		end
+	end
 end
 workspace:SetAttribute("Fete", feteDuJour())
 task.spawn(function()
 	while true do
 		task.wait(60)
-		local fete = feteDuJour()
-		if workspace:GetAttribute("Fete") ~= fete then
-			workspace:SetAttribute("Fete", fete)
-			for _, player in Players:GetPlayers() do
-				Label.mettreAJour(player)
-				if fete ~= "" then
-					Label.notifier(player, fete .. " : tous les revenus sont x" .. Config.FETE_MULTIPLICATEUR .. " aujourd'hui !")
-				end
-			end
-		end
+		verifierFete()
+	end
+end)
+
+-- 🧪 Boutons de test Studio : « Fête » (active ou coupe un jour de fête) et « Concert » (le réussit).
+remoteArgentTest.OnServerEvent:Connect(function(_player, quoi)
+	if not (RunService:IsStudio() and Config.BOUTON_TEST_STUDIO) then
+		return
+	end
+	if quoi == "fete" then
+		feteDeTest = if workspace:GetAttribute("Fete") ~= "" then "" else "🎄 Noël (test)"
+		verifierFete()
+	elseif quoi == "concert" then
+		Label.concertDeTest()
 	end
 end)
 

@@ -1265,6 +1265,12 @@ local function ajouterClicConcert()
 	end
 end
 
+-- 🧪 Test dans Studio : remplit la barre et réussit le concert tout de suite.
+function Label.concertDeTest()
+	concertClics = objectifConcert() - 1
+	ajouterClicConcert()
+end
+
 -- Quand un joueur arrive ou part, l'objectif change.
 Players.PlayerAdded:Connect(publierConcert)
 Players.PlayerRemoving:Connect(function()

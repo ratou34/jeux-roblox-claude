@@ -21,7 +21,7 @@ Le message jaune « [Sauvegarde] Désactivée… » est normal tant que le jeu n
 - [ ] À droite, le bouton 🎁 compte à rebours depuis 5:00.
 - [ ] Une allée en pierre va du spawn à la rangée des castings, avec des bancs, des jardinières fleuries et une fontaine à gauche du chemin.
 - [ ] Cliquer sur **🎤 PROMOUVOIR** fait monter « +X $ » et une note de musique qui s'envole.
-- [ ] Au-dessus du bouton, la barre « 🎤 Concert du serveur : x/400 » se remplit en cliquant ; pleine, elle donne 1 minute de revenus à tout le monde (pour tester vite : `CONCERT_CLICS_PAR_JOUEUR = 20` dans `Config`).
+- [ ] Au-dessus du bouton, la barre « 🎤 Concert du serveur : x/400 » se remplit en cliquant ; pleine, elle donne 1 minute de revenus à tout le monde (pour tester vite : bouton gris « 🧪 Concert (test Studio) » en bas à droite).
 - [ ] On entend un petit clic en promouvant, et un « ping » à chaque achat (l'option « Sons » les coupe). Si l'Output affiche une erreur de son, remplace la ligne concernée de `SONS` dans `Config` par "".
 
 ## 2. Les bâtiments
@@ -81,7 +81,7 @@ Le message jaune « [Sauvegarde] Désactivée… » est normal tant que le jeu n
 - [ ] 🔥 Le bouton Promouvoir devient rouge « 🔥 x3 • 60 s » et chaque clic rapporte 3 fois plus, avec un « ping » au début (pour tester tout de suite : bouton gris « 🧪 Frénésie (test Studio) » en bas à droite). À la fin, une notification donne le bilan : « 🔥 Frénésie terminée : 42 clics, +1.2K $ ! ».
 - [ ] ❄️ En décembre et en janvier, les artistes qui te suivent portent un bonnet de Noël (sauf Légendaires et Mythiques), de la neige tombe (l'option « Neige » la coupe) et un sapin lumineux se dresse à droite du spawn.
 - [ ] 🎉 Le samedi et le dimanche, un bandeau rose « Week-end : revenus x2 » s'affiche et les revenus sont doublés.
-- [ ] 🎆 Un jour de fête, le bandeau devient « 🎆 Nouvel An : revenus x3 ! » et des feux d'artifice éclatent dans le ciel (pour tester : ajoute la date du jour dans `JOURS_DE_FETE`, par exemple `["12-27"] = "🧪 Test"`).
+- [ ] 🎆 Un jour de fête, le bandeau devient « 🎆 Nouvel An : revenus x3 ! » et des feux d'artifice éclatent dans le ciel (pour tester : bouton gris « 🧪 Fête oui/non (test) » en bas à droite ; un 2e clic l'arrête).
 - [ ] 🌗 Le jour et la nuit alternent (une journée dure 15 minutes) ; la nuit, enseignes, vitrines et lampadaires s'allument.
 
 ## 7. Téléphone et multijoueur
