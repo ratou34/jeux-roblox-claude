@@ -1243,16 +1243,17 @@ local function afficherObjectifs()
 		texte({
 			Text = if infos.quotidien then "📅 " .. tostring(infos.texte) else (texteObjectif[infos.id] or infos.id),
 			TextXAlignment = Enum.TextXAlignment.Left,
-			Position = UDim2.fromOffset(12, 6),
-			Size = UDim2.new(0.68, -12, 0, 26),
+			TextWrapped = true, -- Sur petit écran, le texte passe sur deux lignes au lieu de rétrécir.
+			Position = UDim2.fromOffset(12, 4),
+			Size = UDim2.new(0.68, -12, 0, 32),
 			Parent = ligne,
-		})
+		}, { creer("UITextSizeConstraint", { MaxTextSize = 22 }) })
 		texte({
 			Text = string.format("%s / %s   •   🎁 %s", Format.nombre(infos.progres), Format.nombre(infos.cible), Format.argent(infos.recompense)),
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextColor3 = THEME.jaune,
-			Position = UDim2.fromOffset(12, 34),
-			Size = UDim2.new(0.68, -12, 0, 20),
+			Position = UDim2.fromOffset(12, 37),
+			Size = UDim2.new(0.68, -12, 0, 19),
 			Parent = ligne,
 		})
 		local action = bouton({
