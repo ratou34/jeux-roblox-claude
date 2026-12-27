@@ -1405,6 +1405,12 @@ local function majRebirth()
 	local peut = joueur:GetAttribute("PeutRebirth") == true
 	local multi = joueur:GetAttribute("Multiplicateur")
 	local emplacementsEnPlus = Calculs.emplacementsRebirth(nombre + 1) - Calculs.emplacementsRebirth(nombre)
+	local bonusEnPlus = if emplacementsEnPlus > 0 then "\n🎵 +1 emplacement d'artiste" else ""
+	for _, casting in Castings do
+		if casting.rebirthsRequis == nombre + 1 then
+			bonusEnPlus ..= "\n🔓 le " .. casting.nom .. " se débloque"
+		end
+	end
 	local argentBrut = joueur:GetAttribute("Argent")
 	local argentActuel = if type(argentBrut) == "number" then argentBrut else 0
 	texteRebirth.Text = string.format(
@@ -1418,7 +1424,7 @@ local function majRebirth()
 		tostring(Calculs.bonusRebirth(nombre)),
 		Format.nombre(if type(multi) == "number" then multi else 1),
 		tostring(Calculs.bonusRebirth(nombre + 1)),
-		if emplacementsEnPlus > 0 then "\n🎵 +1 emplacement d'artiste" else "",
+		bonusEnPlus,
 		nomBatimentRebirth,
 		Format.argent(Calculs.prixRebirth(nombre)),
 		Format.argent(argentActuel),
