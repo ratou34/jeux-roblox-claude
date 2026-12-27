@@ -1111,7 +1111,7 @@ afficherIndex = function()
 				Parent = carte,
 			})
 			texte({
-				Text = if connu then "+" .. Format.argent(artiste.revenu) .. "/s" else "À découvrir",
+				Text = if connu then "+" .. Format.argent(Calculs.revenuArtiste(artiste.id)) .. "/s" else "À découvrir",
 				TextColor3 = if connu then THEME.argent else Color3.fromRGB(150, 150, 170),
 				Position = UDim2.fromOffset(4, 92),
 				Size = UDim2.new(1, -8, 0, 18),
@@ -2125,7 +2125,9 @@ local function carteAudition(idArtiste: string, nouveau: boolean, ordre: number,
 	})
 	texte({
 		-- Un doublon vendu automatiquement affiche sa prime au lieu de son revenu.
-		Text = if vendu then "🤖 Vendu : +" .. Format.argent(vendu) else "+" .. Format.argent(artiste.revenu) .. "/s",
+		Text = if vendu
+			then "🤖 Vendu : +" .. Format.argent(vendu)
+			else (if idArtiste == Calculs.artisteDuJour() then "⭐ " else "") .. "+" .. Format.argent(Calculs.revenuArtiste(idArtiste)) .. "/s",
 		TextColor3 = if vendu then THEME.jaune else THEME.argent,
 		ZIndex = 11,
 		Position = UDim2.fromOffset(10, 266),
