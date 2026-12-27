@@ -124,6 +124,11 @@ local function bonusGroupe(player: Player): number
 end
 Label.multiplicateurGroupe = bonusGroupe
 
+-- 💎 Bonus des membres Roblox Premium.
+local function bonusPremium(player: Player): number
+	return if player.MembershipType == Enum.MembershipType.Premium then 1 + Config.BONUS_PREMIUM else 1
+end
+
 -- Tous les bonus de revenus multipliés ensemble.
 function Label.multiplicateur(player: Player): number
 	local profil = Donnees.obtenir(player)
@@ -137,7 +142,7 @@ function Label.multiplicateur(player: Player): number
 	if profil.finBoost > os.time() then
 		multi *= 2
 	end
-	return multi * Label.multiplicateurEvenement() * bonusAmis(player) * bonusGroupe(player)
+	return multi * Label.multiplicateurEvenement() * bonusAmis(player) * bonusGroupe(player) * bonusPremium(player)
 end
 
 -- 🎉 Week-end ou jour de fête : c'est le plus fort des deux qui compte (ils ne s'additionnent pas).
@@ -169,6 +174,7 @@ local function detailMultiplicateur(player: Player, profil: Donnees.Profil): str
 	ajouter(if type(fete) == "string" and fete ~= "" then fete else "Week-end", Label.multiplicateurEvenement())
 	ajouter("Amis", bonusAmis(player))
 	ajouter("Groupe", bonusGroupe(player))
+	ajouter("💎 Premium", bonusPremium(player))
 	return if #morceaux > 0 then table.concat(morceaux, " • ") else "aucun bonus pour l'instant"
 end
 

@@ -140,6 +140,11 @@ local Config = {
 	ID_GROUPE = 0,
 	BONUS_GROUPE = 0.1,
 
+	-- 💎 BONUS PREMIUM : les membres Roblox Premium gagnent ce bonus (0.1 = +10 %) ; 0 = désactivé.
+	-- Roblox te reverse de l'argent selon le temps que les membres Premium passent dans ton jeu :
+	-- leur donner un petit avantage les encourage à rester.
+	BONUS_PREMIUM = 0.1,
+
 	-- ❄️ NEIGE : il neige autour du joueur pendant ces mois-là (1 = janvier, 12 = décembre).
 	-- Mets {} pour ne jamais avoir de neige.
 	MOIS_DE_NEIGE = { 12, 1 },

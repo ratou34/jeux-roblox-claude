@@ -218,6 +218,14 @@ local function surJoueurAjoute(player: Player)
 end
 
 Players.PlayerAdded:Connect(surJoueurAjoute)
+
+-- 💎 Un joueur devient membre Premium pendant la partie : son bonus s'applique tout de suite.
+Players.PlayerMembershipChanged:Connect(function(player)
+	Label.mettreAJour(player)
+	if player.MembershipType == Enum.MembershipType.Premium and Config.BONUS_PREMIUM > 0 then
+		Label.notifier(player, string.format("💎 Merci ! Bonus Premium : +%d %% de revenus.", math.floor(Config.BONUS_PREMIUM * 100 + 0.5)))
+	end
+end)
 for _, player in Players:GetPlayers() do
 	task.spawn(surJoueurAjoute, player)
 end
