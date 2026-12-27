@@ -1171,6 +1171,48 @@ for ordre, objet in objetsBoutique do
 	end)
 end
 
+-- 💎 Dernière ligne de la boutique : le bonus des membres Roblox Premium.
+if Config.BONUS_PREMIUM > 0 then
+	do
+		local pourcentage = math.floor(Config.BONUS_PREMIUM * 100 + 0.5)
+		local ligne = creer("Frame", {
+			Size = UDim2.new(1, -12, 0, 76),
+			BackgroundColor3 = THEME.fondClair,
+			LayoutOrder = #objetsBoutique + 1,
+			Parent = listeBoutique,
+		}, { arrondi(12) })
+		texte({ Text = "💎 Roblox Premium", TextXAlignment = Enum.TextXAlignment.Left, Position = UDim2.fromOffset(12, 6), Size = UDim2.new(0.65, -12, 0, 32), Parent = ligne })
+		texte({
+			Text = "Les membres Premium gagnent +" .. pourcentage .. " % de revenus.",
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextColor3 = Color3.fromRGB(200, 200, 220),
+			TextWrapped = true,
+			Position = UDim2.fromOffset(12, 40),
+			Size = UDim2.new(0.65, -12, 0, 28),
+			Parent = ligne,
+		})
+		-- Une simple étiquette (pas d'achat ici : l'abonnement se prend sur le site de Roblox).
+		local etatPremium = texte({
+			Text = "",
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, -12, 0.5, 0),
+			Size = UDim2.new(0.3, 0, 0, 40),
+			Parent = ligne,
+		})
+		local function majPremium()
+			local estPremium = joueur.MembershipType == Enum.MembershipType.Premium
+			etatPremium.Text = if estPremium then "✅ Actif" else "💎"
+			etatPremium.TextColor3 = if estPremium then Color3.fromRGB(110, 255, 130) else Color3.fromRGB(120, 180, 255)
+		end
+		majPremium()
+		Players.PlayerMembershipChanged:Connect(function(qui)
+			if qui == joueur then
+				majPremium()
+			end
+		end)
+	end
+end
+
 ----------------------------------------------------------------------
 -- Index : tous les artistes du jeu, découverts ou non
 ----------------------------------------------------------------------

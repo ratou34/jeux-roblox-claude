@@ -60,7 +60,7 @@ et tu construis un empire jusqu'au stade géant, au jet privé et à la statue d
 - **Bonus d'amis** : chaque ami Roblox sur le même serveur donne +10 % de revenus (jusqu'à 3 amis), avec un bouton **📨 Inviter des amis** dans ⚙️ Options.
 - **Badges Roblox** (facultatif) : premier artiste, Légendaire, Mythique, premier rebirth, index complet.
 - **Bonus de groupe** (facultatif) : +10 % pour les membres de ton groupe Roblox, une fois `ID_GROUPE` réglé dans Config.
-- **💎 Bonus Premium** : +10 % de revenus pour les membres Roblox Premium (`BONUS_PREMIUM` dans Config, 0 = désactivé). Roblox reverse de l'argent aux jeux selon le temps qu'y passent les membres Premium.
+- **💎 Bonus Premium** : +10 % de revenus pour les membres Roblox Premium (`BONUS_PREMIUM` dans Config, 0 = désactivé). Roblox reverse de l'argent aux jeux selon le temps qu'y passent les membres Premium. La boutique affiche une ligne « 💎 Roblox Premium » (« ✅ Actif » pour eux). ⚠️ Roblox renomme son abonnement en « Roblox Plus » : vérifie dans Studio que le bonus marche toujours pour les abonnés.
 
 ### 🎨 Ambiance et confort
 - **Cycle jour/nuit** : la nuit, les enseignes, les vitrines et les lampadaires s'allument. Arbres, route, décor.
