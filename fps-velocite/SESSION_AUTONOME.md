@@ -598,6 +598,9 @@ le 3e duel ; 4. ensuite, le plus utile trouvé en route.
 ### 27 décembre — cadeau du jour et photos des maps (demandes du propriétaire)
 - Cadeau du jour : coffre prisme le jour 2, coffre astral le jour 7, contour qui brille, plus aucun autre coffre ; les sept jours en grand.
 - Photos des maps dans les menus : deux images à envoyer sur Roblox, ID dans `Config.PHOTOS_CARTES`.
+- Publié le 27 à 3 h 20 (heure de France). Les photos s'affichent dans Studio, **pas dans le jeu en ligne**. Cause inconnue (permission ? ancien serveur ?).
+  À faire : envoyer la version avec la miniature publique dessous (`rbxthumb`, déjà codée, pas encore livrée) ; la console (F9) dit alors quelles images arrivent.
+- Temps de jeu moyen (page Engagement) : 2,6 min, courbe arrêtée au 25 décembre. À revoir le 29.
 
 ## Problèmes connus
 

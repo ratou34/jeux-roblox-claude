@@ -17,10 +17,19 @@ PhotosCartes.FEUILLES = {
 	GRANDES = { colonnes = 3, cote = Vector2.new(340, 340), cartes = { "Neon", "Forge", "Temple", "Orbite", "Glacier", "Toits" } },
 } :: { [string]: Feuille }
 
+PhotosCartes.COTE = 1024 -- le côté des grandes images, en pixels
+PhotosCartes.MINIATURE = 420 -- celui de leur miniature
+
 local BORD = 2 -- on laisse deux pixels, pour ne pas voir un bout de la photo voisine
 
 function PhotosCartes.attribut(feuille: string): string
 	return "PhotosCartes_" .. feuille
+end
+
+-- La miniature que Roblox fabrique pour chaque image. Elle est publique, comme les portraits des joueurs.
+function PhotosCartes.miniature(adresse: string): string
+	local numero = string.match(adresse, "%d+")
+	return if numero then `rbxthumb://type=Asset&id={numero}&w={PhotosCartes.MINIATURE}&h={PhotosCartes.MINIATURE}` else ""
 end
 
 -- Où est la photo de cette carte : l'adresse de la grande image, et le morceau à montrer. Rien si elle n'est pas encore en ligne.

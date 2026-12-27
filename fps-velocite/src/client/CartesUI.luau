@@ -2,6 +2,7 @@
 -- 🗺️ LES CARTES DANS L'INTERFACE : leur photo pour choisir une carte et pour le vote, et leur plan vu du dessus pour la mini-carte
 -- (et à la place de la photo, tant que Roblox ne l'a pas chargée).
 
+local ContentProvider = game:GetService("ContentProvider")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ArenesDuel = require(ReplicatedStorage.Shared.ArenesDuel)
@@ -57,30 +58,60 @@ function CartesUI.plan(parent: Instance, id: string, cote: number, bas: Color3, 
 	return toile
 end
 
--- La photo de la carte, sur toute la tuile, posée par-dessus le plan dessiné. Tant que Roblox ne l'a pas chargée, elle est transparente
--- et on voit le plan. Elle reste donc toujours affichée : Roblox ne charge pas forcément une image cachée.
-local function photographier(tuile: Frame, id: string, hauteur: UDim2, dessous: { GuiObject })
-	local image = UI.creer("ImageLabel", { Name = "Photo", Image = "", Size = hauteur, BackgroundTransparency = 1, BorderSizePixel = 0, ScaleType = Enum.ScaleType.Crop }, tuile) :: ImageLabel
-	UI.arrondi(image)
-	local function ranger() -- (chargée : plus la peine de dessiner ce qu'elle cache)
-		for _, d in dessous do
-			d.Visible = not (image.Image ~= "" and image.IsLoaded)
-		end
+-- Écrit une seule fois dans la console (F9) si chaque grande image est arrivée : utile quand Roblox en refuse une.
+local verifiees: { [string]: boolean } = {}
+local function verifier(adresse: string)
+	if verifiees[adresse] then
+		return
 	end
-	image:GetPropertyChangedSignal("IsLoaded"):Connect(ranger)
+	verifiees[adresse] = true
+	task.spawn(function()
+		pcall(function()
+			ContentProvider:PreloadAsync({ adresse } :: { any }, function(contenu, statut)
+				print(`[HOOKSHOT] photos des maps : {contenu} : {statut.Name}`)
+			end)
+		end)
+	end)
+end
+
+-- La photo de la carte, sur toute la tuile, posée par-dessus le plan dessiné. Deux couches : la miniature publique que Roblox fait de
+-- la grande image (moins nette, mais elle marche même si le jeu n'a pas la permission d'utiliser l'image), puis l'image elle-même.
+-- Tant qu'une couche n'est pas chargée, elle est transparente et on voit celle d'en dessous. Elles restent donc toujours affichées :
+-- Roblox ne charge pas forcément une image cachée.
+local function photographier(tuile: Frame, id: string, hauteur: UDim2, dessous: { GuiObject })
+	local function couche(nom: string): ImageLabel
+		local image = UI.creer("ImageLabel", { Name = nom, Image = "", Size = hauteur, BackgroundTransparency = 1, BorderSizePixel = 0, ScaleType = Enum.ScaleType.Crop }, tuile) :: ImageLabel
+		UI.arrondi(image)
+		return image
+	end
+	local miniature, photo = couche("Miniature"), couche("Photo")
 	local function charger()
 		local adresse, coin, taille = PhotosCartes.trouver(id)
-		if adresse and image.Image ~= adresse then
-			image.ImageRectOffset, image.ImageRectSize = coin, taille
-			image.Image = adresse
-			ranger()
+		if adresse and photo.Image ~= adresse then
+			local reduction = PhotosCartes.MINIATURE / PhotosCartes.COTE
+			miniature.ImageRectOffset, miniature.ImageRectSize = coin * reduction, taille * reduction
+			miniature.Image = PhotosCartes.miniature(adresse)
+			photo.ImageRectOffset, photo.ImageRectSize = coin, taille
+			photo.Image = adresse
+			verifier(adresse)
+			verifier(miniature.Image)
 		end
 	end
+	local function ranger() -- (chargée : plus la peine de dessiner ce qu'elle cache)
+		if photo.Image ~= "" and photo.IsLoaded then
+			miniature.Visible = false
+			for _, d in dessous do
+				d.Visible = false
+			end
+		end
+	end
+	photo:GetPropertyChangedSignal("IsLoaded"):Connect(ranger)
 	local lien = ReplicatedStorage:GetAttributeChangedSignal(PhotosCartes.attribut(if ArenesDuel.liste[id] then "DUELS" else "GRANDES")):Connect(charger)
-	image.Destroying:Once(function()
+	photo.Destroying:Once(function()
 		lien:Disconnect()
 	end)
 	charger()
+	ranger()
 end
 
 -- Une teinte douce, de la couleur de l'arène, sur une tuile

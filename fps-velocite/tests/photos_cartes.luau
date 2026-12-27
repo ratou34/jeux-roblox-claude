@@ -36,6 +36,8 @@ end
 verifier(bien, "chacune a sa photo, et aucune ne sort de la grande image")
 local manque = {}
 for _, id in table.move(grandes, 1, #grandes, #Arenes.ORDRE + 1, table.clone(Arenes.ORDRE)) do if not Photos.trouver(id) then table.insert(manque, id) end end
+local dessous = photos[1].Parent:FindFirstChild("Miniature")
+verifier(dessous and dessous.Image == "rbxthumb://type=Asset&id=111&w=420&h=420" and not dessous.Visible and dessous.ImageRectSize.X < 140, "la miniature publique attend dessous, au cas où")
 verifier(#manque == 0, "toutes les cartes ont une photo " .. table.concat(manque, " "))
 
 photos, plans = partie(0, 0, nil)
