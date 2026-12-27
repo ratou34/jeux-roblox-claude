@@ -927,7 +927,7 @@ for ordre, objet in objetsBoutique do
 		Parent = listeBoutique,
 	}, { arrondi(12) })
 	texte({ Text = objet.titre, TextXAlignment = Enum.TextXAlignment.Left, Position = UDim2.fromOffset(12, 6), Size = UDim2.new(0.65, -12, 0, 32), Parent = ligne })
-	texte({
+	local description = texte({
 		Text = objet.description,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextColor3 = Color3.fromRGB(200, 200, 220),
@@ -936,6 +936,26 @@ for ordre, objet in objetsBoutique do
 		Size = UDim2.new(0.65, -12, 0, 28),
 		Parent = ligne,
 	})
+	-- ⚡ Le Boost x2 affiche son temps restant quand il est actif (un nouvel achat s'y ajoute).
+	-- (`id ~= 0` : tant que les ID valent 0, le Sac d'argent aurait le même ID que le Boost.)
+	if objet.id ~= 0 and objet.id == Config.PRODUITS.BOOST_X2 and not objet.estUnPass then
+		task.spawn(function()
+			while description.Parent do
+				if fenetreBoutique.Visible then
+					local fin = joueur:GetAttribute("FinBoost")
+					local reste = if type(fin) == "number" then fin - workspace:GetServerTimeNow() else 0
+					if reste > 0 then
+						description.Text = "⚡ Actif encore " .. Format.duree(reste) .. " : un achat ajoute " .. (Config.DUREE_BOOST_SECONDES // 60) .. " min."
+						description.TextColor3 = THEME.jaune
+					else
+						description.Text = objet.description
+						description.TextColor3 = Color3.fromRGB(200, 200, 220)
+					end
+				end
+				task.wait(1)
+			end
+		end)
+	end
 	local acheter = bouton({
 		Text = if objet.id == 0 then "Bientôt" else "Acheter",
 		AnchorPoint = Vector2.new(1, 0.5),
