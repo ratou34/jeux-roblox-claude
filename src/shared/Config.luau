@@ -79,13 +79,13 @@ local Config = {
 	-- Les anciens joueurs verront cette fenêtre une fois à leur prochaine connexion.
 	VERSION = "1.1",
 	NOUVEAUTES = {
-		"🌌 Nouveau : le Casting cosmique, après ton premier rebirth !",
-		"🔁 Auto-audition : bouton « Lancer l'auto » (touche F) près d'un casting.",
-		"🤖 Vente auto des doublons dans ⚙️ Options.",
-		"📅 3 quêtes du jour et des cadeaux 🎁 en jouant.",
-		"🎤 Tes artistes font des concerts sur ta scène !",
-		"🎉 Week-end x2 : revenus doublés le samedi et le dimanche !",
-		"❄️ Il neige sur ton label en hiver !",
+		"🎤 Concert du serveur : cliquez tous sur Promouvoir pour remplir la barre !",
+		"⭐ Artiste du jour : un artiste différent rapporte x2 chaque jour.",
+		"🏆 Complète un casting dans l'Index pour gagner une grosse prime.",
+		"👥 +10 % de revenus par ami sur ton serveur (3 maximum).",
+		"🧹 Bouton « Vendre doublons » dans tes artistes.",
+		"🌌 Le Casting cosmique, après ton premier rebirth !",
+		"❄️ Neige et bonnets de Noël sur ton label en hiver !",
 	},
 
 	-- 🎉 WEEK-END : revenus multipliés le samedi et le dimanche (heure UTC). Mets 1 pour désactiver.
