@@ -665,6 +665,29 @@ function Label.auditionner(player: Player, castingId: string, nombre: number?): 
 			Label.notifier(player, "📖 Nouvel artiste dans ton index : +" .. math.round(Config.BONUS_PAR_DECOUVERTE * 100) .. " % de revenus !")
 		end
 	end
+	-- 🏆 Collection du casting complétée : une récompense unique. Elle ne peut arriver qu'une fois,
+	-- à l'audition qui découvre le dernier artiste manquant (un artiste n'est découvert qu'une fois).
+	local nouvelleDecouverte = false
+	for _, resultat in resultats do
+		if resultat.nouveau then
+			nouvelleDecouverte = true
+		end
+	end
+	if nouvelleDecouverte then
+		local complet = true
+		for _, chance in casting.chances do
+			if not profil.decouverts[chance.artiste] then
+				complet = false
+				break
+			end
+		end
+		if complet then
+			local prime = math.max(casting.prix * 10, Label.revenuParSeconde(player) * 60 * Config.MINUTES_COLLECTION_COMPLETE)
+			Label.donnerArgent(player, prime)
+			Label.effet(player, "recompense")
+			Label.notifier(player, "🏆 Collection complète : " .. casting.nom .. " ! +" .. Format.argent(prime))
+		end
+	end
 	-- 🏅 Badges
 	donnerBadge(player, "PREMIERE_AUDITION")
 	for _, resultat in resultats do

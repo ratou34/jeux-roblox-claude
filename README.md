@@ -24,7 +24,7 @@ et tu construis un empire jusqu'au stade géant, au jet privé et à la statue d
   Ceux que tu équipes **te suivent comme des pets**, avec leur instrument (et lunettes, couronne ou auréole pour les plus rares).
 - **Fusion dorée** : 5 exemplaires du même artiste donnent 1 artiste doré qui rapporte x6.
 - **Vente d'artistes** contre une petite prime, et **vente automatique des doublons** Communs ou Peu communs (dans ⚙️ Options).
-- **Index** : chaque artiste différent découvert donne +2 % de revenus pour toujours.
+- **Index** : chaque artiste différent découvert donne +2 % de revenus pour toujours. L'index est rangé par casting, et compléter la collection d'un casting rapporte une prime unique 🏆.
 - **Concerts** : avec la Scène de concert, tes artistes équipés dansent dessus devant un public qui saute.
 
 ### 🔁 Rejouer longtemps

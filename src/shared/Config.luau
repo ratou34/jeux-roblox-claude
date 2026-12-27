@@ -49,6 +49,10 @@ local Config = {
 	CADEAUX_MINUTES = { 5, 10, 15, 25, 40, 60 },
 	CADEAU_MINIMUM = 200,
 
+	-- 🏆 Compléter la collection d'un casting (découvrir tous ses artistes) rapporte, une seule fois,
+	-- ce nombre de minutes de revenus (et au moins 10 fois le prix d'une audition de ce casting).
+	MINUTES_COLLECTION_COMPLETE = 5,
+
 	-- 🔁 AUTO-AUDITION : une audition toutes les X secondes tant que tu restes près du casting.
 	AUTO_AUDITION_SECONDES = 2.5,
 	AUTO_AUDITION_DISTANCE = 25,
