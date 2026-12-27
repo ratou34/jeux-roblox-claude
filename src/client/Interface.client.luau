@@ -48,6 +48,7 @@ local remoteDemanderInventaire = Remotes:WaitForChild("DemanderInventaire") :: R
 local remotePromouvoir = Remotes:WaitForChild("Promouvoir") :: RemoteEvent
 local remoteEquiper = Remotes:WaitForChild("Equiper") :: RemoteEvent
 local remoteEquiperMeilleurs = Remotes:WaitForChild("EquiperMeilleurs") :: RemoteEvent
+local remoteVendreDoublons = Remotes:WaitForChild("VendreDoublons") :: RemoteEvent
 local remoteRelacher = Remotes:WaitForChild("Relacher") :: RemoteEvent
 local remoteFusionner = Remotes:WaitForChild("Fusionner") :: RemoteEvent
 local remoteRebirth = Remotes:WaitForChild("Rebirth") :: RemoteEvent
@@ -642,7 +643,7 @@ local fenetreInventaire, contenuInventaire = creerFenetre("🎵 Mes artistes")
 local texteCompteur = texte({
 	Text = "",
 	TextXAlignment = Enum.TextXAlignment.Left,
-	Size = UDim2.new(0.55, 0, 0, 30),
+	Size = UDim2.new(0.27, 0, 0, 30),
 	TextColor3 = THEME.jaune,
 	Parent = contenuInventaire,
 })
@@ -658,6 +659,34 @@ local boutonMeilleurs = bouton({
 boutonMeilleurs.Activated:Connect(function()
 	rebond(boutonMeilleurs)
 	remoteEquiperMeilleurs:FireServer()
+end)
+
+-- 🧹 Vendre les doublons (Communs et Peu communs) : il faut cliquer deux fois pour confirmer.
+local TEXTE_DOUBLONS = "🧹 Vendre doublons"
+local boutonDoublons = bouton({
+	Text = TEXTE_DOUBLONS,
+	Position = UDim2.fromScale(0.28, 0),
+	Size = UDim2.new(0.28, 0, 0, 34),
+	BackgroundColor3 = Color3.fromRGB(200, 120, 40),
+	Parent = contenuInventaire,
+})
+local confirmationDoublons = 0
+boutonDoublons.Activated:Connect(function()
+	rebond(boutonDoublons)
+	if os.clock() > confirmationDoublons then
+		confirmationDoublons = os.clock() + 3
+		boutonDoublons.Text = "Sûr ? Re-clique"
+		afficherNotification("🧹 Vend les Communs et Peu communs en double (garde 1 exemplaire, ni équipés ni dorés).")
+		task.delay(3, function()
+			if os.clock() >= confirmationDoublons then
+				boutonDoublons.Text = TEXTE_DOUBLONS
+			end
+		end)
+		return
+	end
+	confirmationDoublons = 0
+	boutonDoublons.Text = TEXTE_DOUBLONS
+	remoteVendreDoublons:FireServer()
 end)
 
 local grille = creer("ScrollingFrame", {

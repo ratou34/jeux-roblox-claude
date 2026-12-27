@@ -820,6 +820,47 @@ function Label.relacher(player: Player, uid: string)
 	Label.notifier(player, "💰 " .. Calculs.nomArtiste(possede.id, possede.dore) .. " vendu : +" .. Format.argent(prime))
 end
 
+-- 🧹 Vend d'un coup les Communs et Peu communs en double : on garde toujours au moins
+-- 1 exemplaire de chaque artiste, et on ne touche ni aux artistes équipés ni aux dorés.
+function Label.vendreDoublons(player: Player)
+	local profil = Donnees.obtenir(player)
+	if not profil then
+		return
+	end
+	local gardes: { [string]: boolean } = {}
+	-- Un artiste équipé ou doré compte comme l'exemplaire gardé.
+	for _, possede in profil.artistes do
+		if possede.dore or table.find(profil.equipes, possede.uid) then
+			gardes[possede.id] = true
+		end
+	end
+	local restants = {}
+	local nombre, total = 0, 0
+	for _, possede in profil.artistes do
+		local petiteRarete = Raretes[Artistes[possede.id].rarete].ordre <= 2
+		local protege = possede.dore or table.find(profil.equipes, possede.uid) ~= nil
+		if not protege and petiteRarete and gardes[possede.id] then
+			nombre += 1
+			total += primeVente(player, possede.id, false)
+		else
+			gardes[possede.id] = true
+			table.insert(restants, possede)
+		end
+	end
+	if nombre == 0 then
+		Label.notifier(player, "🧹 Aucun doublon Commun ou Peu commun à vendre.")
+		return
+	end
+	profil.artistes = restants
+	profil.stats.ventes += nombre
+	Label.compterQuete(player, "ventes", nombre)
+	Label.donnerArgent(player, total)
+	Label.mettreAJour(player)
+	Label.envoyerInventaire(player)
+	Label.effet(player, "recompense")
+	Label.notifier(player, "🧹 " .. nombre .. " doublons vendus : +" .. Format.argent(total))
+end
+
 -- ✨ Fusionne plusieurs exemplaires normaux du même artiste en 1 version dorée.
 function Label.fusionner(player: Player, idArtiste: string)
 	local profil = Donnees.obtenir(player)

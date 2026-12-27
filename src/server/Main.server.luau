@@ -317,6 +317,7 @@ end)
 local remotePromouvoir = Remotes.Promouvoir :: RemoteEvent
 local remoteEquiper = Remotes.Equiper :: RemoteEvent
 local remoteEquiperMeilleurs = Remotes.EquiperMeilleurs :: RemoteEvent
+local remoteVendreDoublons = Remotes.VendreDoublons :: RemoteEvent
 local remoteRelacher = Remotes.Relacher :: RemoteEvent
 local remoteDemanderInventaire = Remotes.DemanderInventaire :: RemoteEvent
 local remoteFusionner = Remotes.Fusionner :: RemoteEvent
@@ -340,6 +341,19 @@ end)
 
 remoteEquiperMeilleurs.OnServerEvent:Connect(function(player)
 	Label.equiperMeilleurs(player)
+end)
+
+-- Vente groupée : au plus une fois par seconde (elle parcourt tout l'inventaire).
+local dernieresVentesGroupees: { [Player]: number } = {}
+remoteVendreDoublons.OnServerEvent:Connect(function(player)
+	if os.clock() - (dernieresVentesGroupees[player] or 0) < 1 then
+		return
+	end
+	dernieresVentesGroupees[player] = os.clock()
+	Label.vendreDoublons(player)
+end)
+Players.PlayerRemoving:Connect(function(player)
+	dernieresVentesGroupees[player] = nil
 end)
 
 remoteRelacher.OnServerEvent:Connect(function(player, uid)

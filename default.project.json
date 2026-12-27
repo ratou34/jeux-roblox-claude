@@ -29,6 +29,9 @@
         "EquiperMeilleurs": {
           "$className": "RemoteEvent"
         },
+        "VendreDoublons": {
+          "$className": "RemoteEvent"
+        },
         "Relacher": {
           "$className": "RemoteEvent"
         },
