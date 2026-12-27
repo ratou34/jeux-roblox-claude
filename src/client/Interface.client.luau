@@ -186,7 +186,7 @@ local ecran = creer("ScreenGui", {
 local zoneNotifications = creer("Frame", {
 	AnchorPoint = Vector2.new(0.5, 0),
 	Position = UDim2.new(0.5, 0, 0, 120),
-	Size = UDim2.new(0.9, 0, 0, 200),
+	Size = UDim2.new(0.9, 0, 0, 250),
 	BackgroundTransparency = 1,
 	Parent = ecran,
 }, {
@@ -195,7 +195,7 @@ local zoneNotifications = creer("Frame", {
 		SortOrder = Enum.SortOrder.LayoutOrder,
 		Padding = UDim.new(0, 6),
 	}),
-	creer("UISizeConstraint", { MaxSize = Vector2.new(480, 200) }),
+	creer("UISizeConstraint", { MaxSize = Vector2.new(480, 250) }),
 })
 
 local compteurNotifications = 0
@@ -216,9 +216,13 @@ local function afficherNotification(message: string)
 		existants[1]:Destroy()
 	end
 
+	-- Un message long passe sur deux lignes (sinon le texte deviendrait minuscule)
+	-- et reste un peu plus longtemps à l'écran, le temps de le lire.
+	local long = (utf8.len(message) or #message) > 45
 	local etiquette = texte({
 		Text = message,
-		Size = UDim2.new(1, 0, 0, 38),
+		TextWrapped = true,
+		Size = UDim2.new(1, 0, 0, if long then 56 else 38),
 		BackgroundTransparency = 0.15,
 		BackgroundColor3 = THEME.fond,
 		LayoutOrder = compteurNotifications,
@@ -226,7 +230,8 @@ local function afficherNotification(message: string)
 	})
 	arrondi(10).Parent = etiquette
 	creer("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10), PaddingTop = UDim.new(0, 5), PaddingBottom = UDim.new(0, 5), Parent = etiquette })
-	task.delay(3, function()
+	creer("UITextSizeConstraint", { MaxTextSize = 24, Parent = etiquette })
+	task.delay(if long then 4.5 else 3, function()
 		if etiquette.Parent then
 			local fondu = TweenService:Create(etiquette, TweenInfo.new(0.4), { TextTransparency = 1, BackgroundTransparency = 1 })
 			fondu.Completed:Once(function()
