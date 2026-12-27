@@ -121,6 +121,20 @@ local function bouton(proprietes: { [string]: any }): TextButton
 		PaddingRight = UDim.new(0, 8),
 		Parent = b,
 	})
+	-- Avec une souris, le bouton grossit un peu quand on passe dessus.
+	-- (Pas sur écran tactile : le doigt n'y « quitte » jamais vraiment le bouton.)
+	if UserInputService.MouseEnabled and not UserInputService.TouchEnabled then
+		local echelle = creer("UIScale", { Parent = b })
+		local survol = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+		b.MouseEnter:Connect(function()
+			b:SetAttribute("Survol", true)
+			TweenService:Create(echelle, survol, { Scale = 1.05 }):Play()
+		end)
+		b.MouseLeave:Connect(function()
+			b:SetAttribute("Survol", false)
+			TweenService:Create(echelle, survol, { Scale = 1 }):Play()
+		end)
+	end
 	return b
 end
 
@@ -128,7 +142,9 @@ end
 local function rebond(objet: GuiObject)
 	local echelle = objet:FindFirstChildOfClass("UIScale") or creer("UIScale", { Parent = objet })
 	echelle.Scale = 0.9
-	TweenService:Create(echelle, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	-- Après le rebond, un bouton encore survolé garde sa taille « survol ».
+	local fin = if objet:GetAttribute("Survol") then 1.05 else 1
+	TweenService:Create(echelle, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = fin }):Play()
 end
 
 -- ✨ Contour animé des cartes rares : doré pour les Légendaires, arc-en-ciel pour les Mythiques.
