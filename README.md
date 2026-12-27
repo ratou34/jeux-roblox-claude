@@ -74,23 +74,10 @@ Regarde aussi [GUIDE_DE_TEST.md](GUIDE_DE_TEST.md) : la liste de ce qu'il faut v
 3. Lance `rojo serve`, puis clique sur **Connect** dans le plugin Rojo de Studio.
 4. Pour fabriquer le fichier du jeu : `rojo build -o build/LabelTycoon.rbxlx`.
 
-## Publier le jeu
+## Publier le jeu et activer la boutique Robux
 
-1. Dans Studio : **File > Publish to Roblox**.
-2. **Game Settings > Security** : active **Enable Studio Access to API Services**
-   (pour que la sauvegarde et le classement marchent aussi dans Studio).
-3. Sur le Creator Hub : mets le **nombre max de joueurs à 6** (il y a 6 terrains par serveur).
-4. Ajoute une belle **icône**, des **miniatures** et une **description** : c'est ce qui donne
-   envie de cliquer sur ton jeu.
-
-## Activer la boutique Robux
-
-1. Sur le [Creator Hub](https://create.roblox.com/dashboard/creations), ouvre ton jeu, puis **Monetization** :
-   - **Passes** : Argent x2, VIP, Oreille d'or, Triple audition ;
-   - **Developer Products** : Boost x2, Sac d'argent.
-2. Copie l'**ID** de chacun dans `src/shared/Config.luau` (dans Studio :
-   ReplicatedStorage > Shared > Config), à la place des `0`.
-3. Republie le jeu.
+Tout est expliqué pas à pas dans **[PUBLIER.md](PUBLIER.md)** : publication, réglages,
+création des Game Pass (avec des prix conseillés), mise en public et premiers joueurs.
 
 ## Ajouter des sons et de la musique
 
@@ -139,8 +126,8 @@ src/
 
 ## Idées pour la suite
 
-- Des **concerts** sur ta scène avec tes artistes équipés.
 - De vrais **modèles 3D** pour les bâtiments et les artistes (Toolbox ou faits main).
-- Des **événements** (week-end x2, artiste limité de Noël…).
+- Des **événements** saisonniers (week-end x2, artiste limité de Noël…).
 - Un **échange** d'artistes entre joueurs.
 - Des **mondes** supplémentaires après la statue (ville, planète…).
+- De la **musique** et des **sons** (voir plus haut).
