@@ -2,6 +2,24 @@
 -- Tout ce qui s'affiche à l'écran : argent, bouton « Promouvoir »,
 -- inventaire d'artistes, boutique, résultat des auditions, notifications.
 -- Elle est entièrement créée en code : pas besoin de la dessiner dans Studio.
+--
+-- 📑 SOMMAIRE (dans Studio, Ctrl+F puis tape le titre pour y aller) :
+--   Petits outils pour créer l'interface plus vite
+--   Notifications
+--   Argent et revenu (avec les bandeaux et la barre du prochain bâtiment)
+--   Bouton « Promouvoir »
+--   Fenêtres
+--   Inventaire des artistes
+--   Boutique Robux
+--   Index
+--   Rebirth
+--   Codes promo
+--   Objectifs
+--   Options
+--   Écran de bienvenue
+--   Sons et effets
+--   Boutons du menu
+--   Résultat d'une audition
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
