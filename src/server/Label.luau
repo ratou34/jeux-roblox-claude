@@ -995,7 +995,16 @@ function Label.rebirth(player: Player)
 	Label.notifier(
 		player,
 		string.format("🔁 Rebirth n°%d ! Tes revenus sont maintenant x%s.", profil.rebirths, tostring(Calculs.bonusRebirth(profil.rebirths)))
-	)
+	)	-- 🔓 Un casting réservé à ce nombre de rebirths ? On le dit tout de suite.
+	for _, casting in Castings do
+		if casting.rebirthsRequis == profil.rebirths then
+			local batiment = batimentParId[casting.debloquePar]
+			Label.notifier(
+				player,
+				"🔓 Nouveau : le " .. casting.nom .. " apparaîtra quand tu auras construit : " .. (if batiment then batiment.nom else casting.debloquePar) .. " !"
+			)
+		end
+	end
 end
 
 -- 🎟️ Codes promo. Renvoie le message à afficher au joueur.
