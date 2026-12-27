@@ -10,6 +10,7 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Artistes = require(Shared:WaitForChild("Artistes"))
 local Raretes = require(Shared:WaitForChild("Raretes"))
+local Calculs = require(Shared:WaitForChild("Calculs"))
 
 local DISTANCE = 6 -- Distance entre le joueur et ses artistes.
 local OUVERTURE = math.rad(130) -- Les artistes se placent en arc de cercle derrière toi.
@@ -156,7 +157,7 @@ local function creerFigurine(idArtiste: string, dore: boolean): Model?
 	local nom = Instance.new("TextLabel")
 	nom.Size = UDim2.fromScale(1, 1)
 	nom.BackgroundTransparency = 1
-	nom.Text = if dore then "✨ " .. artiste.nom else artiste.nom
+	nom.Text = (if idArtiste == Calculs.artisteDuJour() then "⭐ " else "") .. (if dore then "✨ " .. artiste.nom else artiste.nom)
 	nom.TextColor3 = if dore then OR else rarete.couleur
 	nom.TextStrokeTransparency = 0
 	nom.TextScaled = true
@@ -213,6 +214,19 @@ local function mettreAJourJoueur(player: Player)
 	end
 	groupes[player] = { liste = liste, figurines = figurines, surScene = surScene }
 end
+
+-- ⭐ À minuit, l'artiste du jour change : on redessine les figurines (pour l'étoile sur leur nom).
+workspace:GetAttributeChangedSignal("ArtisteDuJour"):Connect(function()
+	-- On copie d'abord la liste : la reconstruction modifie `groupes` pendant qu'on le parcourt.
+	local aRefaire = {}
+	for player, groupe in groupes do
+		groupe.liste = "" -- Force la reconstruction.
+		table.insert(aRefaire, player)
+	end
+	for _, player in aRefaire do
+		mettreAJourJoueur(player)
+	end
+end)
 
 local function surJoueur(player: Player)
 	mettreAJourJoueur(player)
