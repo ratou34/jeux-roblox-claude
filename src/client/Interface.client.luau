@@ -1941,6 +1941,27 @@ local function jouerSon(id: string, volume: number?)
 	end)
 end
 
+do
+	-- 🔊 Un petit son quand une frénésie commence et quand le concert du serveur est réussi.
+	workspace:GetAttributeChangedSignal("FinFrenesie"):Connect(function()
+		local fin = workspace:GetAttribute("FinFrenesie")
+		if type(fin) == "number" and fin > workspace:GetServerTimeNow() then
+			jouerSon(Config.SONS.FRENESIE)
+		end
+	end)
+
+	local clicsAvant = tonumber(workspace:GetAttribute("ConcertClics")) or 0
+	workspace:GetAttributeChangedSignal("ConcertClics"):Connect(function()
+		local clics = tonumber(workspace:GetAttribute("ConcertClics")) or 0
+		local objectif = math.max(1, tonumber(workspace:GetAttribute("ConcertObjectif")) or 1)
+		-- Même règle que la barre du concert : elle repart à zéro alors qu'elle était bien remplie.
+		if clics < clicsAvant and clicsAvant >= objectif * 0.5 then
+			jouerSon(Config.SONS.CONCERT)
+		end
+		clicsAvant = clics
+	end)
+end
+
 if Config.SONS.MUSIQUE_DE_FOND ~= "" then
 	local musique = Instance.new("Sound")
 	musique.Name = "MusiqueDeFond"

@@ -190,6 +190,8 @@ local Config = {
 		AUDITION = "rbxasset://sounds/clickfast.wav",
 		AUDITION_RARE = "rbxasset://sounds/electronicpingshort.wav",
 		REBIRTH = "rbxasset://sounds/electronicpingshort.wav",
+		FRENESIE = "rbxasset://sounds/electronicpingshort.wav", -- 🔥 début d'une frénésie
+		CONCERT = "rbxasset://sounds/electronicpingshort.wav", -- 🎤 concert du serveur réussi
 		MUSIQUE_DE_FOND = "",
 	},
 
