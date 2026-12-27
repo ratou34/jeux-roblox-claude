@@ -205,6 +205,57 @@ local function lampadaire(parent: Instance, position: Vector3)
 	lumiere.Parent = lampe
 end
 
+-- 🎄 Un sapin de fête lumineux (seulement pendant les mois de neige, voir Config).
+local function sapin(parent: Instance, cframe: CFrame)
+	local modele = Instance.new("Model")
+	modele.Name = "Sapin"
+	modele.Parent = parent
+	nouvellePart(Vector3.new(1.6, 3, 1.6), cframe * CFrame.new(0, 1.5, 0), Color3.fromRGB(100, 65, 40), Enum.Material.Wood, modele)
+	-- Trois étages de feuillage, du plus large au plus petit.
+	local etages = { { 9, 4.5 }, { 7, 7.5 }, { 4.6, 10.2 } }
+	for _, etage in etages do
+		local largeur, hauteur = etage[1], etage[2]
+		local feuillage = nouvellePart(
+			Vector3.new(largeur, 3.4, largeur),
+			cframe * CFrame.new(0, hauteur, 0) * CFrame.Angles(0, math.rad(45 * hauteur), 0),
+			Color3.fromRGB(30, 120, 60),
+			Enum.Material.Grass,
+			modele
+		)
+		feuillage.CanCollide = false
+	end
+	-- Des boules lumineuses de toutes les couleurs.
+	local couleurs = {
+		Color3.fromRGB(255, 70, 70),
+		Color3.fromRGB(255, 210, 60),
+		Color3.fromRGB(80, 160, 255),
+		Color3.fromRGB(255, 120, 230),
+	}
+	for numero = 1, 12 do
+		local etage = etages[(numero - 1) % 3 + 1]
+		local angle = numero * 2.4
+		local rayon = etage[1] / 2 + 0.2
+		local boule = nouvellePart(
+			Vector3.new(0.8, 0.8, 0.8),
+			cframe * CFrame.new(math.cos(angle) * rayon, etage[2] - 1, math.sin(angle) * rayon),
+			couleurs[(numero - 1) % #couleurs + 1],
+			Enum.Material.Neon,
+			modele
+		)
+		boule.Shape = Enum.PartType.Ball
+		boule.CanCollide = false
+	end
+	-- L'étoile en haut, qui éclaire la nuit.
+	local etoile = nouvellePart(Vector3.new(1.4, 1.4, 0.4), cframe * CFrame.new(0, 12.6, 0) * CFrame.Angles(0, 0, math.rad(45)), Color3.fromRGB(255, 220, 80), Enum.Material.Neon, modele)
+	etoile.CanCollide = false
+	local lumiere = Instance.new("PointLight")
+	lumiere.Range = 18
+	lumiere.Brightness = 2
+	lumiere.Color = Color3.fromRGB(255, 210, 120)
+	lumiere:AddTag("LumiereNuit")
+	lumiere.Parent = etoile
+end
+
 local function construireDecor(parent: Instance)
 	local decor = Instance.new("Folder")
 	decor.Name = "Decor"
@@ -267,6 +318,11 @@ function Terrains.initialiser()
 		spawn.Neutral = true
 		spawn.Duration = 0
 		spawn.Parent = dossier
+
+		-- En hiver, un sapin lumineux à côté du point d'apparition.
+		if table.find(Config.MOIS_DE_NEIGE, (os.date("!*t") :: any).month) then
+			sapin(dossier, origine * CFrame.new(POSITION_SPAWN + Vector3.new(16, HAUTEUR_SOL, 2)))
+		end
 
 		-- Le panneau avec le nom du label, à l'entrée du terrain.
 		local poteau = nouvellePart(
