@@ -522,7 +522,8 @@ local function creerCasting(terrain: Terrain, numero: number, casting: Castings.
 
 	-- Les chances de chaque artiste, affichées au-dessus de la machine.
 	local gui = panneauFlottant(socle, Vector2.new(12, 9), 16, 60)
-	nouveauTexte(gui, "Audition : " .. Format.argent(casting.prix), Color3.fromRGB(120, 255, 140), 0, 0.16)
+	local lignePrix = nouveauTexte(gui, "Audition : " .. Format.argent(casting.prix), Color3.fromRGB(120, 255, 140), 0, 0.16)
+	lignePrix.Name = "Prix"
 	for ordre, chance in casting.chances do
 		local artiste = Artistes[chance.artiste]
 		local rarete = Raretes[artiste.rarete]
@@ -648,6 +649,21 @@ function Terrains.majDecouvertes(player: Player)
 			if artiste then
 				objet.Text = string.format("%s %s — %s%%", if profil.decouverts[id] then "✅" else "❓", artiste.nom, tostring(chanceDe[id] or 0))
 			end
+		end
+	end
+	-- 🏆 Un casting dont tous les artistes sont découverts l'affiche sous son prix.
+	for _, casting in Castings do
+		local modele = terrain.castings:FindFirstChild("Casting_" .. casting.id)
+		local lignePrix = modele and modele:FindFirstChild("Prix", true)
+		if lignePrix and lignePrix:IsA("TextLabel") then
+			local complet = true
+			for _, c in casting.chances do
+				if not profil.decouverts[c.artiste] then
+					complet = false
+					break
+				end
+			end
+			lignePrix.Text = "Audition : " .. Format.argent(casting.prix) .. (if complet then "  🏆 Complet !" else "")
 		end
 	end
 end

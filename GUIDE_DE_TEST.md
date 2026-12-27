@@ -32,7 +32,7 @@ Le message jaune « [Sauvegarde] Désactivée… » est normal tant que le jeu n
 
 ## 3. Les auditions
 - [ ] Après le garage, la machine « Casting de quartier » apparaît devant toi.
-- [ ] Les chances de chaque artiste sont écrites au-dessus : ❓ devant ceux pas encore découverts, ✅ devant les autres (mis à jour juste après l'audition).
+- [ ] Les chances de chaque artiste sont écrites au-dessus : ❓ devant ceux pas encore découverts, ✅ devant les autres (mis à jour juste après l'audition). Un casting complet affiche « 🏆 Complet ! » à côté de son prix.
 - [ ] En t'approchant, « Auditionner (40 $) » apparaît : appuie sur **E**.
 - [ ] Une carte « ? » tremble puis révèle l'artiste obtenu, au centre de l'écran.
 - [ ] L'artiste te **suit** comme un pet, avec son nom et son instrument.
