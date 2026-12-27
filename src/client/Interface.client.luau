@@ -959,7 +959,12 @@ for ordre, objet in objetsBoutique do
 	acheter.Activated:Connect(function()
 		rebond(acheter)
 		if objet.id == 0 then
-			afficherNotification("⚙️ Pas encore disponible : ajoute l'ID dans Config pour l'activer.")
+			-- Le conseil technique n'apparaît que dans Studio ; les joueurs voient juste « bientôt ».
+			afficherNotification(
+				if RunService:IsStudio()
+					then "⚙️ Pas encore disponible : ajoute l'ID dans Config pour l'activer."
+					else "🛒 Bientôt disponible !"
+			)
 		elseif acheter.Active then
 			if objet.estUnPass then
 				MarketplaceService:PromptGamePassPurchase(joueur, objet.id)
