@@ -6,40 +6,50 @@ et tu construis un empire jusqu'au stade géant, au jet privé et à la statue d
 
 ## Contenu du jeu
 
-- **Écran de bienvenue** qui explique le jeu aux nouveaux joueurs.
+### 🏗️ Construire ton empire
 - **Un terrain par joueur** (6 par serveur), avec le nom de ton label à l'entrée.
 - **12 bâtiments** à acheter dans l'ordre en marchant sur leur bouton vert :
   garage → coin micro → studio → salle de répétition → bureaux → scène → usine de vinyles
   → radio → tour du label → stade → jet privé → statue de la gloire.
-- **6 castings** (dont le Casting cosmique, réservé aux joueurs qui ont fait un rebirth) qui se débloquent avec les bâtiments. Chaque audition donne un artiste au hasard,
-  du Commun au **Mythique**. Les chances sont affichées au-dessus de chaque machine.
-- **29 artistes inventés** (Kevin du Métro, MC Pigeon, Mamie Métal, Diva Galaxia…).
-  Ceux que tu équipes **te suivent comme des pets** et augmentent tes revenus.
-- **Vente d'artistes** contre une petite prime, pour faire de la place.
+- **Flèche guide** vers le prochain bâtiment quand tu as assez d'argent, et **confettis** à chaque construction.
+- **Bouton « Promouvoir »** : chaque clic rapporte de l'argent.
+
+### 🎤 Signer des artistes (le système de « pets »)
+- **6 castings** qui se débloquent avec les bâtiments, dont le **Casting cosmique**, réservé aux joueurs qui ont fait un rebirth.
+  Chaque audition donne un artiste au hasard, du Commun au **Mythique**. Les chances sont affichées au-dessus de chaque machine.
+- **Auditions à suspense** : la carte tremble avant de révéler l'artiste.
+- **Auto-audition** (touche F au casting) : les auditions s'enchaînent tant que tu restes à côté.
+- **29 artistes inventés** (Kevin du Métro, MC Pigeon, Mamie Métal, Big Bang…).
+  Ceux que tu équipes **te suivent comme des pets**, avec leur instrument (et lunettes, couronne ou auréole pour les plus rares).
 - **Fusion dorée** : 5 exemplaires du même artiste donnent 1 artiste doré qui rapporte x6.
+- **Vente d'artistes** contre une petite prime, pour faire de la place.
 - **Index** : chaque artiste différent découvert donne +2 % de revenus pour toujours.
+- **Concerts** : avec la Scène de concert, tes artistes équipés dansent dessus devant un public qui saute.
+
+### 🔁 Rejouer longtemps
 - **Rebirth** : quand tu as le stade et assez d'argent, tu recommences à zéro (tu gardes tes artistes)
   avec +50 % de revenus pour toujours, et des emplacements d'artistes en plus.
-- **3 quêtes du jour** différentes pour chaque joueur, chaque jour (auditions, clics, ventes, fusions, temps de jeu…).
-- **23 objectifs** avec des récompenses (première audition, 10 auditions, première fusion, rebirth…).
-- **Bouton « Promouvoir »** : chaque clic rapporte de l'argent.
-- **Cadeaux de temps de jeu** à 5, 10, 15, 25, 40 et 60 minutes de jeu (bouton 🎁 à droite).
-- **Gains hors ligne** (25 % de tes revenus pendant 4 h maximum) et **récompense quotidienne** (série de jours).
-- **Codes promo** (à donner sur Discord, TikTok…).
-- **Classement mondial** des plus gros labels sur un grand panneau en face des terrains.
-- **Flèche guide** qui montre le prochain bâtiment à acheter quand tu as assez d'argent.
-- **Confettis** quand un nouveau bâtiment apparaît.
-- **Cycle jour/nuit** : la nuit, les enseignes, les vitrines et les lampadaires s'allument.
-- **Annonces** : tout le serveur est prévenu quand quelqu'un signe un artiste Légendaire ou Mythique.
-- Arbres, lampadaires, route.
-- **Concerts** : avec la Scène de concert, tes artistes équipés dansent dessus avec leur instrument, devant un public qui saute.
-- **Figurines détaillées** : guitare, micro, platines… et lunettes, couronne ou auréole pour les plus rares.
-- **Auditions à suspense** : la carte tremble avant de révéler l'artiste.
-- **Auto-audition** (touche F au casting) : les auditions s'enchaînent toutes seules tant que tu restes à côté.
+- **3 quêtes du jour** différentes pour chaque joueur, chaque jour.
+- **23 objectifs** avec des récompenses.
+- **Cadeaux de temps de jeu** à 5, 10, 15, 25, 40 et 60 minutes (bouton 🎁 à droite).
+- **Récompense quotidienne** (série de jours) et **gains hors ligne** (25 % de tes revenus, 4 h maximum).
 - **Heure de chance** : toutes les 20 minutes, les artistes rares sont 2 fois plus fréquents pendant 3 minutes.
-- **Options et statistiques** : couper les sons, la flèche guide, les concerts ou les artistes des autres joueurs.
-- **Sauvegarde automatique**.
-- **Boutique Robux prête à activer** : Argent x2, VIP, Oreille d'or, Triple audition, Boost x2, Sac d'argent.
+- **Codes promo** (à donner sur Discord, TikTok…).
+
+### 👥 Jouer avec les autres
+- **Classement mondial** des plus gros labels sur un grand panneau en face des terrains.
+- **Annonces** : tout le serveur est prévenu quand quelqu'un signe un artiste Légendaire ou Mythique.
+
+### 🎨 Ambiance et confort
+- **Cycle jour/nuit** : la nuit, les enseignes, les vitrines et les lampadaires s'allument. Arbres, route, décor.
+- **Écran de bienvenue** qui explique le jeu aux nouveaux joueurs.
+- **Options et statistiques** : couper les sons, la flèche, les concerts ou les artistes des autres joueurs ; voir ton temps de jeu, tes auditions…
+- **Menu adapté aux téléphones** (boutons compacts qui ne gênent pas le joystick).
+- **Sauvegarde automatique**, protégée contre les pertes quand on change de serveur.
+
+### 💰 Robux (prêt à activer)
+- Game Pass : Argent x2, VIP, Oreille d'or, Triple audition.
+- Produits : Boost x2, Sac d'argent.
 
 L'économie a été équilibrée par simulation : environ **1 h 30 à 2 h** pour le premier rebirth,
 puis chaque rebirth coûte 4 fois plus cher.
