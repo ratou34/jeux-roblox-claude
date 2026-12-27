@@ -1023,10 +1023,9 @@ function Label.rebirth(player: Player)
 	Label.envoyerInventaire(player)
 	Label.effet(player, "rebirth", profil.rebirths)
 	donnerBadge(player, "PREMIER_REBIRTH")
-	Label.notifier(
-		player,
-		string.format("🔁 Rebirth n°%d ! Tes revenus sont maintenant x%s.", profil.rebirths, tostring(Calculs.bonusRebirth(profil.rebirths)))
-	)	-- 🔓 Un casting réservé à ce nombre de rebirths ? On le dit tout de suite.
+	local bonus = Calculs.bonusRebirth(profil.rebirths)
+	Label.notifier(player, string.format("🔁 Rebirth n°%d ! Tes revenus sont maintenant x%s.", profil.rebirths, tostring(bonus)))
+	-- 🔓 Un casting réservé à ce nombre de rebirths ? On le dit tout de suite.
 	for _, casting in Castings do
 		if casting.rebirthsRequis == profil.rebirths then
 			local batiment = batimentParId[casting.debloquePar]
