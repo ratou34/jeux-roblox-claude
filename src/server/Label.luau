@@ -603,17 +603,7 @@ end
 
 -- 💰 Ce que rapporte la vente d'un artiste (plafonné, voir Config.VENTE_MAX_PART_DU_PRIX).
 local function primeVente(player: Player, idArtiste: string, dore: boolean): number
-	local artiste = Artistes[idArtiste]
-	local prime = Calculs.revenuArtiste(idArtiste, dore) * Config.VENTE_SECONDES_DE_REVENU * Label.multiplicateur(player)
-	local casting = castingParId[artiste.casting]
-	if casting then
-		local plafond = casting.prix
-			* Raretes[artiste.rarete].multiplicateur
-			* Config.VENTE_MAX_PART_DU_PRIX
-			* (if dore then Config.MULTIPLICATEUR_DORE else 1)
-		prime = math.min(prime, plafond)
-	end
-	return math.max(1, math.floor(prime))
+	return Calculs.primeVente(idArtiste, dore, Label.multiplicateur(player))
 end
 
 -- Dernière alerte « label presque plein » (une par minute au maximum).

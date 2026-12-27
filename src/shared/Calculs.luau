@@ -4,6 +4,8 @@
 
 local Config = require(script.Parent:WaitForChild("Config"))
 local Artistes = require(script.Parent:WaitForChild("Artistes"))
+local Raretes = require(script.Parent:WaitForChild("Raretes"))
+local Castings = require(script.Parent:WaitForChild("Castings"))
 
 local Calculs = {}
 
@@ -74,6 +76,23 @@ end
 -- Un casting est-il débloqué ? (bon bâtiment, et assez de rebirths si besoin)
 function Calculs.castingDebloque(casting: { debloquePar: string, rebirthsRequis: number? }, batiments: { [string]: boolean }, rebirths: number): boolean
 	return batiments[casting.debloquePar] == true and rebirths >= (casting.rebirthsRequis or 0)
+end
+
+-- 💰 Prime quand on vend un artiste : quelques secondes de ses revenus (avec ton multiplicateur),
+-- sans dépasser une part du prix de son casting (pour qu'acheter puis vendre ne rapporte pas).
+function Calculs.primeVente(idArtiste: string, dore: boolean, multiplicateur: number): number
+	local artiste = Artistes[idArtiste]
+	local prime = Calculs.revenuArtiste(idArtiste, dore) * Config.VENTE_SECONDES_DE_REVENU * multiplicateur
+	for _, casting in Castings do
+		if casting.id == artiste.casting then
+			local plafond = casting.prix
+				* Raretes[artiste.rarete].multiplicateur
+				* Config.VENTE_MAX_PART_DU_PRIX
+				* (if dore then Config.MULTIPLICATEUR_DORE else 1)
+			prime = math.min(prime, plafond)
+		end
+	end
+	return math.max(1, math.floor(prime))
 end
 
 return Calculs

@@ -952,8 +952,9 @@ local function carteArtiste(possede: { uid: string, id: string, dore: boolean? }
 		if reste <= 0 then
 			return
 		end
-		poubelle.Text = "Vendre ?"
-		poubelle.Size = UDim2.fromOffset(70, 28)
+		local multi = tonumber(joueur:GetAttribute("Multiplicateur")) or 1
+		poubelle.Text = "+" .. Format.argent(Calculs.primeVente(possede.id, possede.dore == true, multi)) .. " ?"
+		poubelle.Size = UDim2.fromOffset(92, 28)
 		poubelle.BackgroundColor3 = THEME.rouge
 		task.delay(reste, function()
 			if poubelle.Parent and (ventesEnAttente[possede.uid] or 0) <= os.clock() then
