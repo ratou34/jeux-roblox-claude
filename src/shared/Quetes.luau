@@ -9,6 +9,7 @@
 --   « fusions »   : faire des fusions dorées
 --   « minutes »   : jouer un certain nombre de minutes
 --   « concerts »  : réussir des concerts du serveur
+--   « frenesie »  : cliquer sur « Promouvoir » pendant les frénésies
 -- `minutes` : la récompense vaut ce nombre de minutes de tes revenus (au moins MINIMUM $),
 -- multiplié par la difficulté (x1, x2 ou x3).
 
@@ -31,6 +32,7 @@ local Quetes = {
 		{ id = "fusions", texte = "Fais %d fusion(s) dorée(s)", type = "fusions", cibles = { 1, 2, 3 }, minutes = 5 },
 		{ id = "minutes", texte = "Joue %d minutes", type = "minutes", cibles = { 10, 20, 30 }, minutes = 3 },
 		{ id = "concerts", texte = "Réussis %d concert(s) du serveur", type = "concerts", cibles = { 1, 2, 3 }, minutes = 3 },
+		{ id = "frenesie", texte = "Clique %d fois pendant les frénésies 🔥", type = "frenesie", cibles = { 50, 120, 250 }, minutes = 3 },
 	} :: { Quete },
 }
 

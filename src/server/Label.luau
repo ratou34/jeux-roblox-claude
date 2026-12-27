@@ -1272,6 +1272,7 @@ function Label.promouvoir(player: Player)
 		bilan.argent += valeur
 		bilan.clics += 1
 		gainsFrenesie[player] = bilan
+		Label.compterQuete(player, "frenesie", 1)
 	end
 	Label.donnerArgent(player, valeur)
 end
