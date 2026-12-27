@@ -15,6 +15,8 @@ Le message jaune « [Sauvegarde] Désactivée… » est normal tant que le jeu n
 - [ ] Des messages de bienvenue apparaissent en haut de l'écran.
 - [ ] Une flèche lumineuse verte va vers le bouton « Garage du label » (GRATUIT).
 
+- [ ] Avec une sauvegarde neuve, un écran « Bienvenue dans ton label ! » explique le jeu ; « C'est parti ! » le ferme.
+
 ## 2. Les bâtiments
 - [ ] Marcher sur le bouton vert construit le garage avec une petite animation.
 - [ ] L'argent augmente tout seul chaque seconde.

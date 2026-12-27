@@ -1145,6 +1145,81 @@ for ordre, option in OPTIONS do
 end
 
 ----------------------------------------------------------------------
+-- Écran de bienvenue (seulement pour les nouveaux joueurs)
+----------------------------------------------------------------------
+
+local function afficherBienvenue()
+	local fond = creer("Frame", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = Color3.new(0, 0, 0),
+		BackgroundTransparency = 0.45,
+		ZIndex = 30,
+		Parent = ecran,
+	})
+	local panneau = creer("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(0.62, 0.7),
+		BackgroundColor3 = THEME.fond,
+		ZIndex = 31,
+		Parent = fond,
+	}, {
+		arrondi(20),
+		bordure(THEME.accent, 3),
+		creer("UISizeConstraint", { MaxSize = Vector2.new(620, 480), MinSize = Vector2.new(300, 320) }),
+	})
+	texte({
+		Text = "🎵 Bienvenue dans ton label !",
+		TextColor3 = THEME.jaune,
+		ZIndex = 32,
+		Position = UDim2.new(0.05, 0, 0, 14),
+		Size = UDim2.new(0.9, 0, 0, 44),
+		Parent = panneau,
+	})
+	local etapes = {
+		"🏗️ Marche sur les boutons verts pour construire ton empire, du garage jusqu'au stade.",
+		"🎤 Passe des auditions aux castings (touche E) pour signer des artistes au hasard.",
+		"⭐ Tes artistes te suivent et te rapportent de l'argent chaque seconde.",
+		"🔁 Avec le stade, fais un rebirth : tu recommences, mais tu gagnes beaucoup plus !",
+	}
+	for numero, etape in etapes do
+		texte({
+			Text = etape,
+			TextWrapped = true,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			ZIndex = 32,
+			Position = UDim2.new(0.06, 0, 0.17 + (numero - 1) * 0.16, 0),
+			Size = UDim2.new(0.88, 0, 0.14, 0),
+			Parent = panneau,
+		})
+	end
+	local partir = bouton({
+		Text = "C'est parti ! 🚀",
+		ZIndex = 32,
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -16),
+		Size = UDim2.new(0.55, 0, 0, 56),
+		BackgroundColor3 = Color3.fromRGB(60, 160, 80),
+		Parent = panneau,
+	})
+	rebond(panneau)
+	partir.Activated:Connect(function()
+		fond:Destroy()
+	end)
+end
+
+task.spawn(function()
+	-- Le serveur indique si on est nouveau juste après le chargement de la sauvegarde.
+	local debut = os.clock()
+	while joueur:GetAttribute("NouveauJoueur") == nil and os.clock() - debut < 20 do
+		task.wait(0.5)
+	end
+	if joueur:GetAttribute("NouveauJoueur") == true then
+		afficherBienvenue()
+	end
+end)
+
+----------------------------------------------------------------------
 -- Sons et effets
 ----------------------------------------------------------------------
 

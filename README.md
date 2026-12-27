@@ -6,6 +6,7 @@ et tu construis un empire jusqu'au stade géant, au jet privé et à la statue d
 
 ## Contenu du jeu
 
+- **Écran de bienvenue** qui explique le jeu aux nouveaux joueurs.
 - **Un terrain par joueur** (6 par serveur), avec le nom de ton label à l'entrée.
 - **12 bâtiments** à acheter dans l'ordre en marchant sur leur bouton vert :
   garage → coin micro → studio → salle de répétition → bureaux → scène → usine de vinyles

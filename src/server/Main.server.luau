@@ -96,6 +96,9 @@ local function surJoueurAjoute(player: Player)
 	end
 	Boutique.chargerPasses(player)
 	Label.verifierProfil(player)
+	local profilCharge = Donnees.obtenir(player)
+	-- Pour afficher l'écran de bienvenue aux tout nouveaux joueurs.
+	player:SetAttribute("NouveauJoueur", profilCharge ~= nil and profilCharge.rebirths == 0 and next(profilCharge.batiments) == nil)
 
 	local terrain = Terrains.attribuer(player)
 
