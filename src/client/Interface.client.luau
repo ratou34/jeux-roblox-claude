@@ -1291,6 +1291,15 @@ local function afficherObjectifs()
 			enfant:Destroy()
 		end
 	end
+	-- 📅 En haut : quand arrivent les prochaines quêtes du jour (elles changent à minuit UTC, comme sur le serveur).
+	local resteJour = 86400 - math.floor(workspace:GetServerTimeNow()) % 86400
+	texte({
+		Text = string.format("📅 Nouvelles quêtes du jour dans %d h %02d min", resteJour // 3600, (resteJour % 3600) // 60),
+		TextColor3 = Color3.fromRGB(170, 200, 255),
+		Size = UDim2.new(1, -12, 0, 22),
+		LayoutOrder = -10000,
+		Parent = listeObjectifs,
+	}, { creer("UITextSizeConstraint", { MaxTextSize = 18 }) })
 	for ordre, infos in liste do
 		local termine = infos.progres >= infos.cible
 		-- Les objectifs à réclamer en premier, ceux déjà réclamés à la fin.
