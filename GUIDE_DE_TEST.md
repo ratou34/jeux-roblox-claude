@@ -14,7 +14,7 @@ Le message jaune « [Sauvegarde] Désactivée… » est normal tant que le jeu n
 - [ ] Avec une sauvegarde neuve, un écran « Bienvenue dans ton label ! » explique le jeu ; « C'est parti ! » le ferme.
 - [ ] Le panneau à l'entrée affiche « 🎵 TonPseudo Records ».
 - [ ] Au-dessus de ta tête : « 🎵 TonPseudo Records » (des ⭐ s'ajoutent après un rebirth, « 👑 VIP » avec le Game Pass VIP).
-- [ ] En haut : l'argent (💵 0 $) et le revenu (+0 $/s).
+- [ ] En haut : l'argent (💵 0 $) et le revenu (+0 $/s) ; avec des bonus, le multiplicateur s'affiche à côté (ex. « x2.5 »).
 - [ ] Des messages de bienvenue apparaissent en haut de l'écran.
 - [ ] Une flèche lumineuse verte va vers le bouton « Garage du label » (GRATUIT).
 - [ ] À droite, le bouton 🎁 compte à rebours depuis 5:00.
