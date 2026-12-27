@@ -1930,6 +1930,24 @@ do
 	end)
 end
 
+-- Quand le rebirth devient possible : un message et le bouton 🔁 rebondit
+-- (au plus une fois toutes les 2 minutes, si l'argent passe juste au-dessus et en dessous du prix).
+do
+	local precedent = joueur:GetAttribute("PeutRebirth") == true
+	local dernierMessage = -math.huge
+	joueur:GetAttributeChangedSignal("PeutRebirth"):Connect(function()
+		local peut = joueur:GetAttribute("PeutRebirth") == true
+		if peut and not precedent and os.clock() - dernierMessage > 120 then
+			dernierMessage = os.clock()
+			local raccourci = if modeTactile then "" else " (touche 4)"
+			afficherNotification("🔁 Rebirth disponible ! Ouvre 🔁 Rebirth" .. raccourci .. " pour tes revenus x" .. tostring(Calculs.bonusRebirth((tonumber(joueur:GetAttribute("Rebirths")) or 0) + 1)) .. ".")
+			jouerSon(Config.SONS.ACHAT, 0.5)
+			rebond(boutonsMenu[4])
+		end
+		precedent = peut
+	end)
+end
+
 -- 🎁 Le bouton des cadeaux de temps de jeu (à droite de l'écran).
 local remoteReclamerCadeau = Remotes:WaitForChild("ReclamerCadeau") :: RemoteEvent
 local boutonCadeau = bouton({

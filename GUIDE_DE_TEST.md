@@ -64,6 +64,7 @@ Le message jaune « [Sauvegarde] Désactivée… » est normal tant que le jeu n
       La scène (« LIVE »), l'usine (« VINYLES ») et le stade (« STADE ») ont leur enseigne.
 - [ ] Les 5 premières machines de casting apparaissent au fur et à mesure.
 - [ ] Avec la **Scène de concert**, tes artistes équipés dansent dessus, devant un public qui saute.
+- [ ] Dès que le rebirth est possible, un message « 🔁 Rebirth disponible ! » apparaît et le bouton 🔁 rebondit.
 - [ ] **🔁 Rebirth** : avec le stade et 100M $, le rebirth remet le terrain à zéro,
       tu gardes tes artistes, et un grand « REBIRTH 1 ! » s'affiche.
 - [ ] Après 1 rebirth, acheter le Jet privé fait apparaître un 6e casting rose : le **Casting cosmique**
