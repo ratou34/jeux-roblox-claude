@@ -87,6 +87,18 @@ Pour chacun : crée-le, mets une image (même simple), un prix, puis **copie son
 > que l'achat soit confirmé, et n'est jamais donnée deux fois. Si la sauvegarde est en panne,
 > Roblox redonne l'achat plus tard : le joueur ne perd jamais ses Robux.
 
+### Bonus : des badges (facultatif, mais conseillé)
+
+Les badges s'affichent sur le profil des joueurs : leurs amis les voient et découvrent ton jeu.
+1. Sur **create.roblox.com**, ouvre ton jeu > **Engagement > Badges > Create a Badge**
+   (une image carrée, un nom et une description).
+2. Crée ces 5 badges et copie leur ID dans **Config > `BADGES`** :
+   - `PREMIERE_AUDITION` : « Premier contrat » (signer son premier artiste)
+   - `LEGENDAIRE` : « Star en vue » (signer un artiste Légendaire)
+   - `MYTHIQUE` : « Légende vivante » (signer un artiste Mythique)
+   - `PREMIER_REBIRTH` : « Nouveau départ » (faire son premier rebirth)
+   - `INDEX_COMPLET` : « Collectionneur » (découvrir tous les artistes)
+
 ### Bonus : un groupe Roblox (facultatif, mais conseillé)
 
 Un groupe permet aux joueurs de suivre ton jeu (annonces, mises à jour).
@@ -135,6 +147,7 @@ Un groupe permet aux joueurs de suivre ton jeu (annonces, mises à jour).
 - [ ] Publié en privé et testé en ligne (sauvegarde OK)
 - [ ] 6 joueurs maximum par serveur
 - [ ] Game Pass et produits créés, ID mis dans `Config`, jeu republié
+- [ ] (Facultatif) Badges créés et ID mis dans `Config > BADGES`
 - [ ] (Facultatif) Groupe Roblox créé et `ID_GROUPE` réglé dans `Config`
 - [ ] Questionnaire de maturité rempli
 - [ ] Icône, miniatures et description

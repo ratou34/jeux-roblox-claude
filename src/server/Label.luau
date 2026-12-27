@@ -7,6 +7,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local MarketplaceService = game:GetService("MarketplaceService")
+local BadgeService = game:GetService("BadgeService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Batiments = require(ReplicatedStorage.Shared.Batiments)
@@ -65,6 +66,39 @@ function Label.emplacements(player: Player): number
 	local bonusVIP = if Boutique.possede(player, "VIP") then Config.EMPLACEMENTS_BONUS_VIP else 0
 	local bonusRebirth = if profil then Calculs.emplacementsRebirth(profil.rebirths) else 0
 	return Config.EMPLACEMENTS_DE_BASE + bonusVIP + bonusRebirth
+end
+
+-- 🏅 Donne un badge Roblox (une seule tentative par partie et par badge).
+local badgesTentes: { [Player]: { [string]: boolean } } = {}
+local function donnerBadge(player: Player, nom: string)
+	local id = (Config.BADGES :: any)[nom]
+	if type(id) ~= "number" or id == 0 then
+		return
+	end
+	local tentes = badgesTentes[player] or {}
+	badgesTentes[player] = tentes
+	if tentes[nom] then
+		return
+	end
+	tentes[nom] = true
+	task.spawn(function()
+		local ok, possede = pcall(function()
+			return BadgeService:UserHasBadgeAsync(player.UserId, id)
+		end)
+		if ok and not possede then
+			local okDon, erreur = pcall(function()
+				BadgeService:AwardBadgeAsync(player.UserId, id)
+			end)
+			if not okDon then
+				warn("[Badges] Impossible de donner le badge " .. nom .. " : " .. tostring(erreur))
+			end
+		end
+	end)
+end
+
+local NOMBRE_ARTISTES = 0
+for _ in Artistes do
+	NOMBRE_ARTISTES += 1
 end
 
 -- 👥 Nombre d'amis Roblox présents sur le serveur (compté par Main).
@@ -631,6 +665,19 @@ function Label.auditionner(player: Player, castingId: string, nombre: number?): 
 			Label.notifier(player, "📖 Nouvel artiste dans ton index : +" .. math.round(Config.BONUS_PAR_DECOUVERTE * 100) .. " % de revenus !")
 		end
 	end
+	-- 🏅 Badges
+	donnerBadge(player, "PREMIERE_AUDITION")
+	for _, resultat in resultats do
+		local ordre = Raretes[Artistes[resultat.id].rarete].ordre
+		if ordre == 5 then
+			donnerBadge(player, "LEGENDAIRE")
+		elseif ordre >= 6 then
+			donnerBadge(player, "MYTHIQUE")
+		end
+	end
+	if compter(profil.decouverts) >= NOMBRE_ARTISTES then
+		donnerBadge(player, "INDEX_COMPLET")
+	end
 	return #resultats
 end
 
@@ -825,6 +872,7 @@ function Label.rebirth(player: Player)
 	Label.mettreAJour(player)
 	Label.envoyerInventaire(player)
 	Label.effet(player, "rebirth", profil.rebirths)
+	donnerBadge(player, "PREMIER_REBIRTH")
 	Label.notifier(
 		player,
 		string.format("🔁 Rebirth n°%d ! Tes revenus sont maintenant x%s.", profil.rebirths, tostring(Calculs.bonusRebirth(profil.rebirths)))
@@ -994,6 +1042,7 @@ function Label.oublier(player: Player)
 	derniereMajComplete[player] = nil
 	amisPresents[player] = nil
 	membresGroupe[player] = nil
+	badgesTentes[player] = nil
 	alertesPlein[player] = nil
 	debutsSession[player] = nil
 	cadeauxOuverts[player] = nil

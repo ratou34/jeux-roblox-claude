@@ -80,6 +80,16 @@ local Config = {
 	BONUS_PAR_AMI = 0.1,
 	AMIS_MAX = 3,
 
+	-- 🏅 BADGES ROBLOX : ils s'affichent sur le profil des joueurs (et donnent envie à leurs amis
+	-- de découvrir le jeu). Crée-les sur create.roblox.com, puis mets leurs ID ici ; 0 = désactivé.
+	BADGES = {
+		PREMIERE_AUDITION = 0, -- Signer son tout premier artiste.
+		LEGENDAIRE = 0, -- Signer un artiste Légendaire.
+		MYTHIQUE = 0, -- Signer un artiste Mythique.
+		PREMIER_REBIRTH = 0, -- Faire son premier rebirth.
+		INDEX_COMPLET = 0, -- Découvrir tous les artistes.
+	},
+
 	-- 🏠 BONUS DE GROUPE : les membres de ton groupe Roblox gagnent ce bonus (0.1 = +10 %).
 	-- Mets l'ID de ton groupe (le nombre dans l'adresse de sa page) ; 0 = désactivé.
 	ID_GROUPE = 0,

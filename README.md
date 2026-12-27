@@ -43,6 +43,7 @@ et tu construis un empire jusqu'au stade géant, au jet privé et à la statue d
 - **Titre au-dessus de la tête** : nom du label, une ⭐ par rebirth et un badge 👑 VIP.
 - **Annonces** : tout le serveur est prévenu quand quelqu'un signe un artiste Légendaire ou Mythique.
 - **Bonus d'amis** : chaque ami Roblox sur le même serveur donne +10 % de revenus (jusqu'à 3 amis), avec un bouton **📨 Inviter des amis** dans ⚙️ Options.
+- **Badges Roblox** (facultatif) : premier artiste, Légendaire, Mythique, premier rebirth, index complet.
 - **Bonus de groupe** (facultatif) : +10 % pour les membres de ton groupe Roblox, une fois `ID_GROUPE` réglé dans Config.
 
 ### 🎨 Ambiance et confort
