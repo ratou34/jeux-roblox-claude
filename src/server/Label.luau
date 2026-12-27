@@ -1021,6 +1021,9 @@ function Label.utiliserCode(player: Player, texte: string): string
 	if profil.codesUtilises[code] then
 		return "Tu as déjà utilisé ce code."
 	end
+	if recompense.finLe and os.time() >= recompense.finLe then
+		return "⌛ Ce code a expiré."
+	end
 	profil.codesUtilises[code] = true
 	local montant = (recompense.argent or 0) + (recompense.minutesDeRevenus or 0) * 60 * Label.revenuParSeconde(player)
 	montant = math.max(montant, 100)

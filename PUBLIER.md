@@ -137,7 +137,7 @@ Un groupe permet aux joueurs de suivre ton jeu (annonces, mises à jour).
 ## Étape 7 : faire venir des joueurs
 
 - Donne des **codes promo** (dans `Config.luau`, partie `CODES`) sur TikTok, YouTube ou Discord.
-  Codes déjà prêts : `LANCEMENT`, `MUSIQUE`, `CONCERT` et `BONNEANNEE` (15 minutes de revenus, idéal pour le Nouvel An).
+  Codes déjà prêts : `LANCEMENT`, `MUSIQUE`, `CONCERT` et `BONNEANNEE` (15 minutes de revenus, pour le Nouvel An : il expire le 16 janvier 2027 grâce à `finLe`, que tu peux ajouter à n'importe quel code).
 - Les premiers jours, invite tes amis : plus il y a de joueurs, plus Roblox montre le jeu.
   Le jeu aide : chaque ami présent donne **+10 % de revenus**, et le bouton **📨 Inviter des amis**
   (dans ⚙️ Options) ouvre directement la fenêtre d'invitation de Roblox.

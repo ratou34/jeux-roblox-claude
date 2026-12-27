@@ -192,8 +192,9 @@ local Config = {
 		LANCEMENT = { argent = 500 },
 		MUSIQUE = { minutesDeRevenus = 10 },
 		CONCERT = { minutesDeRevenus = 5 },
-		BONNEANNEE = { minutesDeRevenus = 15 }, -- À donner pour le Nouvel An.
-	} :: { [string]: { argent: number?, minutesDeRevenus: number? } },
+		-- `finLe` (facultatif) : le code ne marche plus à partir de cette date (heure UTC).
+		BONNEANNEE = { minutesDeRevenus = 15, finLe = os.time({ year = 2027, month = 1, day = 16, hour = 0 }) }, -- Pour le Nouvel An.
+	} :: { [string]: { argent: number?, minutesDeRevenus: number?, finLe: number? } },
 
 	-- 🧪 Bouton « Argent x10 » pour tester vite. Il n'apparaît QUE dans Roblox Studio,
 	-- jamais dans le vrai jeu publié (le serveur le refuse aussi en dehors de Studio).
