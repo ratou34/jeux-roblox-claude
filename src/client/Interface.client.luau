@@ -643,7 +643,7 @@ local fenetreInventaire, contenuInventaire = creerFenetre("🎵 Mes artistes")
 local texteCompteur = texte({
 	Text = "",
 	TextXAlignment = Enum.TextXAlignment.Left,
-	Size = UDim2.new(0.27, 0, 0, 30),
+	Size = UDim2.new(0.27, 0, 0, 36),
 	TextColor3 = THEME.jaune,
 	Parent = contenuInventaire,
 })
@@ -848,7 +848,8 @@ local function afficherInventaire()
 		end
 	end
 	texteCompteur.Text = string.format(
-		"Équipés : %d/%d   •   Label : %d/%d",
+		-- Sur deux lignes courtes : la place est petite à côté des deux boutons (surtout sur téléphone).
+		"🎵 Équipés %d/%d\n🎒 Label %d/%d",
 		#inventaire.equipes,
 		inventaire.emplacements,
 		#inventaire.artistes,
