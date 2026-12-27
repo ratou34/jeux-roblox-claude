@@ -304,6 +304,7 @@ local function prochainBatiment()
 	return nil
 end
 
+local etaitAbordable = false
 local function majProchain()
 	local batiment = prochainBatiment()
 	local argent = joueur:GetAttribute("Argent")
@@ -312,6 +313,13 @@ local function majProchain()
 		return
 	end
 	local part = math.clamp(argent / batiment.prix, 0, 1)
+	-- Petit rebond de la barre au moment où le bâtiment devient abordable.
+	local abordable = part >= 1
+	if abordable and not etaitAbordable then
+		rebond(barreProchain)
+	end
+	etaitAbordable = abordable
+	remplissage.BackgroundColor3 = if abordable then THEME.jaune else THEME.argent
 	barreProchain.Visible = true
 	remplissage.Size = UDim2.fromScale(part, 1)
 	texteProchain.Text = if part >= 1

@@ -144,9 +144,13 @@ local function surJoueurAjoute(player: Player)
 		local ligne1 = gui:FindFirstChild("Ligne1") :: TextLabel
 		local ligne2 = gui:FindFirstChild("Ligne2") :: TextLabel
 		ligne1.Text = "🎵 " .. terrain.nomLabel
-		ligne2.Text = if nombre > 0 then string.rep("⭐", math.min(nombre, 5)) .. (if nombre > 5 then " x" .. nombre else "") else ""
+		local etoiles = if nombre > 0 then string.rep("⭐", math.min(nombre, 5)) .. (if nombre > 5 then " x" .. nombre else "") else ""
+		-- Les joueurs qui ont le Game Pass VIP ont un badge 👑 VIP.
+		local vip = if player:GetAttribute("VIP") == true then "👑 VIP" else ""
+		ligne2.Text = vip .. (if vip ~= "" and etoiles ~= "" then "  " else "") .. etoiles
 	end
 	player:GetAttributeChangedSignal("Rebirths"):Connect(majTitre)
+	player:GetAttributeChangedSignal("VIP"):Connect(majTitre)
 
 	player.CharacterAdded:Connect(function(personnage)
 		task.defer(function()

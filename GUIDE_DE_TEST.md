@@ -62,7 +62,8 @@ Le message jaune « [Sauvegarde] Désactivée… » est normal tant que le jeu n
 - [ ] 🎁 À zéro, le bouton cadeau devient vert « Ouvrir ! » et donne de l'argent (`CADEAUX_MINUTES = { 1, 2, 3 }`).
 - [ ] 🍀 Un bandeau « Heure de chance » apparaît sous l'argent pendant 3 minutes (`CHANCE_INTERVALLE_MINUTES = 1`).
 - [ ] ❄️ En décembre et en janvier, de la neige tombe (l'option « Neige » la coupe) et un sapin lumineux se dresse à droite du spawn.
-- [ ] 🏷️ Au-dessus de ta tête : « 🎵 Pseudo Records », et des ⭐ après un rebirth.
+- [ ] 🏷️ Au-dessus de ta tête : « 🎵 Pseudo Records », des ⭐ après un rebirth, et « 👑 VIP » avec le Game Pass VIP.
+- [ ] 🏗️ Quand tu as assez d'argent, la barre devient jaune et fait un petit rebond.
 - [ ] 🏗️ Sous l'argent, une barre montre le % vers le prochain bâtiment, puis « prêt à construire ! ».
 - [ ] 🎉 Le samedi et le dimanche, un bandeau rose « Week-end : revenus x2 » s'affiche et les revenus sont doublés.
 - [ ] 🌗 Le jour et la nuit alternent (une journée dure 15 minutes) ; la nuit, enseignes, vitrines et lampadaires s'allument.
