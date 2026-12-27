@@ -66,6 +66,11 @@
         "$path": "src/server"
       }
     },
+    "ReplicatedFirst": {
+      "Chargement": {
+        "$path": "src/first/Chargement.client.luau"
+      }
+    },
     "StarterPlayer": {
       "StarterPlayerScripts": {
         "Client": {

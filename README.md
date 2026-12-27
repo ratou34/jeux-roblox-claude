@@ -43,7 +43,7 @@ et tu construis un empire jusqu'au stade géant, au jet privé et à la statue d
 
 ### 🎨 Ambiance et confort
 - **Cycle jour/nuit** : la nuit, les enseignes, les vitrines et les lampadaires s'allument. Arbres, route, décor.
-- **Écran de bienvenue** pour les nouveaux joueurs, et fenêtre **« Quoi de neuf ? »** pour les anciens après une mise à jour.
+- **Écran de chargement** aux couleurs du jeu, **écran de bienvenue** pour les nouveaux joueurs, et fenêtre **« Quoi de neuf ? »** pour les anciens après une mise à jour.
 - **Options et statistiques** : couper les sons, la flèche, les concerts ou les artistes des autres joueurs ; voir ton temps de jeu, tes auditions…
 - **Menu adapté aux téléphones** (boutons compacts qui ne gênent pas le joystick).
 - **Sauvegarde automatique**, protégée contre les pertes quand on change de serveur.
@@ -123,6 +123,7 @@ src/
     ├── Interface.client.luau  tout l'affichage à l'écran
     ├── Suiveurs.client.luau   les artistes qui suivent les joueurs
     └── Guide.client.luau      la flèche vers le prochain bâtiment
+src/first/Chargement.client.luau  l'écran de chargement (ReplicatedFirst)
 ```
 
 ## Idées pour la suite
