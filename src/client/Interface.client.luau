@@ -607,6 +607,31 @@ local function promouvoir()
 end
 boutonPromouvoir.Activated:Connect(promouvoir)
 
+-- 🤖 Game Pass Manager : une petite étiquette sous le bouton, et une note qui s'envole chaque seconde.
+local texteManager = texte({
+	Text = "🤖 Manager : " .. Config.AUTO_PROMO_CLICS_PAR_SECONDE .. " clics/s automatiques",
+	TextColor3 = THEME.argent,
+	TextStrokeTransparency = 0.4,
+	AnchorPoint = Vector2.new(0.5, 1),
+	Position = UDim2.new(0.5, 0, 1, -3),
+	Size = UDim2.fromOffset(240, 18),
+	Visible = false,
+	Parent = ecran,
+})
+local function majManager()
+	texteManager.Visible = joueur:GetAttribute("Manager") == true
+end
+joueur:GetAttributeChangedSignal("Manager"):Connect(majManager)
+majManager()
+task.spawn(function()
+	while true do
+		task.wait(1)
+		if texteManager.Visible then
+			envolerNote()
+		end
+	end
+end)
+
 -- ⌨️ Sur ordinateur, la touche P fait aussi « Promouvoir ».
 UserInputService.InputBegan:Connect(function(entree, dejaUtilisee)
 	if not dejaUtilisee and entree.KeyCode == Enum.KeyCode.P and not UserInputService:GetFocusedTextBox() then

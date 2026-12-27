@@ -382,6 +382,7 @@ function Label.mettreAJour(player: Player)
 	player:SetAttribute("FinBoost", profil.finBoost)
 	player:SetAttribute("Rebirths", profil.rebirths)
 	player:SetAttribute("VIP", Boutique.possede(player, "VIP"))
+	player:SetAttribute("Manager", Boutique.possede(player, "MANAGER"))
 	player:SetAttribute("PrixRebirth", Calculs.prixRebirth(profil.rebirths))
 	player:SetAttribute("ObjectifsAReclamer", objectifsAReclamer(profil) + quetesAReclamer(player, profil))
 	-- 📊 Statistiques (affichées dans la fenêtre Options).
