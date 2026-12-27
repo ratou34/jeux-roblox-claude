@@ -1,0 +1,41 @@
+-- 🧮 PETITS CALCULS PARTAGÉS
+-- Utilisés à la fois par le serveur (pour donner l'argent)
+-- et par l'interface (pour afficher les bons chiffres).
+
+local Config = require(script.Parent:WaitForChild("Config"))
+local Artistes = require(script.Parent:WaitForChild("Artistes"))
+
+local Calculs = {}
+
+-- Revenu par seconde d'un artiste (x6 s'il est doré).
+function Calculs.revenuArtiste(idArtiste: string, dore: boolean?): number
+	local artiste = Artistes[idArtiste]
+	if not artiste then
+		return 0
+	end
+	return artiste.revenu * (if dore then Config.MULTIPLICATEUR_DORE else 1)
+end
+
+-- Bonus de revenus grâce aux rebirths : 1 = pas de bonus, 1.5 = +50 %…
+function Calculs.bonusRebirth(rebirths: number): number
+	return 1 + rebirths * Config.REBIRTH_BONUS_REVENU
+end
+
+-- Emplacements d'artistes gagnés grâce aux rebirths (aux rebirths 1, 3, 5…).
+function Calculs.emplacementsRebirth(rebirths: number): number
+	return math.min(Config.REBIRTH_EMPLACEMENTS_MAX, math.ceil(rebirths / 2))
+end
+
+-- Bonus de revenus grâce à l'index : +2 % par artiste différent découvert.
+function Calculs.bonusIndex(nombreDecouverts: number): number
+	return 1 + nombreDecouverts * Config.BONUS_PAR_DECOUVERTE
+end
+
+-- Nom affiché d'un artiste (avec ✨ s'il est doré).
+function Calculs.nomArtiste(idArtiste: string, dore: boolean?): string
+	local artiste = Artistes[idArtiste]
+	local nom = if artiste then artiste.nom else idArtiste
+	return if dore then "✨ " .. nom else nom
+end
+
+return Calculs

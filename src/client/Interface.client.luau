@@ -7,12 +7,17 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local MarketplaceService = game:GetService("MarketplaceService")
+local RunService = game:GetService("RunService")
+local SoundService = game:GetService("SoundService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Artistes = require(Shared:WaitForChild("Artistes"))
 local Raretes = require(Shared:WaitForChild("Raretes"))
 local Format = require(Shared:WaitForChild("Format"))
+local Calculs = require(Shared:WaitForChild("Calculs"))
+local Castings = require(Shared:WaitForChild("Castings"))
+local Batiments = require(Shared:WaitForChild("Batiments"))
 
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local remoteNotification = Remotes:WaitForChild("Notification") :: RemoteEvent
@@ -23,8 +28,14 @@ local remotePromouvoir = Remotes:WaitForChild("Promouvoir") :: RemoteEvent
 local remoteEquiper = Remotes:WaitForChild("Equiper") :: RemoteEvent
 local remoteEquiperMeilleurs = Remotes:WaitForChild("EquiperMeilleurs") :: RemoteEvent
 local remoteRelacher = Remotes:WaitForChild("Relacher") :: RemoteEvent
+local remoteFusionner = Remotes:WaitForChild("Fusionner") :: RemoteEvent
+local remoteRebirth = Remotes:WaitForChild("Rebirth") :: RemoteEvent
+local remoteArgentTest = Remotes:WaitForChild("ArgentTest") :: RemoteEvent
+local remoteEffet = Remotes:WaitForChild("Effet") :: RemoteEvent
+local remoteUtiliserCode = Remotes:WaitForChild("UtiliserCode") :: RemoteFunction
 
 local joueur = Players.LocalPlayer
+local OR = Color3.fromRGB(255, 205, 50)
 
 local THEME = {
 	fond = Color3.fromRGB(28, 18, 48),
@@ -271,6 +282,14 @@ boutonPromouvoir.Activated:Connect(function()
 	remotePromouvoir:FireServer()
 	local valeur = joueur:GetAttribute("ValeurClic")
 	afficherGain(if type(valeur) == "number" then valeur else Config.CLIC_MINIMUM)
+	if Config.SONS.CLIC ~= "" then
+		local son = Instance.new("Sound")
+		son.SoundId = Config.SONS.CLIC
+		son.Volume = 0.4
+		son.PlayOnRemove = true
+		son.Parent = SoundService
+		son:Destroy()
+	end
 end)
 
 ----------------------------------------------------------------------
@@ -336,7 +355,8 @@ end
 ----------------------------------------------------------------------
 
 type Inventaire = {
-	artistes: { { uid: string, id: string } },
+	artistes: { { uid: string, id: string, dore: boolean? } },
+	decouverts: { [string]: boolean }?,
 	equipes: { string },
 	emplacements: number,
 	max: number,
@@ -395,12 +415,16 @@ local texteVide = texte({
 	Parent = contenuInventaire,
 })
 
-local function carteArtiste(possede: { uid: string, id: string }, equipe: boolean, ordre: number)
+-- Défini plus bas, dans la partie « Index ».
+local afficherIndex: () -> () = function() end
+
+local function carteArtiste(possede: { uid: string, id: string, dore: boolean? }, equipe: boolean, ordre: number, peutFusionner: boolean)
 	local artiste = Artistes[possede.id]
 	if not artiste then
 		return
 	end
 	local rarete = Raretes[artiste.rarete]
+	local couleurBordure = if possede.dore then OR else rarete.couleur
 
 	local carte = creer("TextButton", {
 		Text = "",
@@ -408,21 +432,27 @@ local function carteArtiste(possede: { uid: string, id: string }, equipe: boolea
 		BackgroundColor3 = if equipe then Color3.fromRGB(40, 90, 60) else THEME.fondClair,
 		LayoutOrder = ordre,
 		Parent = grille,
-	}, { arrondi(12), bordure(rarete.couleur, if equipe then 4 else 2) })
+	}, { arrondi(12), bordure(couleurBordure, if equipe then 4 else 2) })
 
-	-- Le « portrait » de l'artiste : un rond de sa couleur.
+	-- Le « portrait » de l'artiste : un rond de sa couleur (en or s'il est doré).
 	creer("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, 10),
 		Size = UDim2.fromOffset(52, 52),
-		BackgroundColor3 = artiste.couleur,
+		BackgroundColor3 = if possede.dore then OR else artiste.couleur,
 		Parent = carte,
 	}, { arrondi(26), bordure(rarete.couleur, 3) })
 
-	texte({ Text = artiste.nom, Position = UDim2.fromOffset(6, 66), Size = UDim2.new(1, -12, 0, 24), Parent = carte })
+	texte({
+		Text = Calculs.nomArtiste(possede.id, possede.dore),
+		TextColor3 = if possede.dore then OR else THEME.texte,
+		Position = UDim2.fromOffset(6, 66),
+		Size = UDim2.new(1, -12, 0, 24),
+		Parent = carte,
+	})
 	texte({ Text = rarete.nom, TextColor3 = rarete.couleur, Position = UDim2.fromOffset(6, 90), Size = UDim2.new(1, -12, 0, 18), Parent = carte })
 	texte({
-		Text = "+" .. Format.argent(artiste.revenu) .. "/s",
+		Text = "+" .. Format.argent(Calculs.revenuArtiste(possede.id, possede.dore)) .. "/s",
 		TextColor3 = THEME.argent,
 		Position = UDim2.fromOffset(6, 110),
 		Size = UDim2.new(1, -12, 0, 20),
@@ -440,6 +470,24 @@ local function carteArtiste(possede: { uid: string, id: string }, equipe: boolea
 		remoteEquiper:FireServer(possede.uid, not equipe)
 	end)
 
+	-- Bouton de fusion : visible quand on a assez d'exemplaires normaux de cet artiste.
+	if peutFusionner and not possede.dore then
+		local fusion = creer("TextButton", {
+			Text = "✨" .. Config.FUSION_NOMBRE .. "→1",
+			TextScaled = true,
+			Font = THEME.police,
+			TextColor3 = Color3.new(0, 0, 0),
+			BackgroundColor3 = OR,
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, -4, 0, 4),
+			Size = UDim2.fromOffset(52, 28),
+			Parent = carte,
+		}, { arrondi(8) })
+		fusion.Activated:Connect(function()
+			remoteFusionner:FireServer(possede.id)
+		end)
+	end
+
 	-- Bouton pour relâcher l'artiste : il faut cliquer deux fois pour confirmer.
 	local poubelle = creer("TextButton", {
 		Text = "🗑",
@@ -449,6 +497,7 @@ local function carteArtiste(possede: { uid: string, id: string }, equipe: boolea
 		BackgroundColor3 = Color3.fromRGB(70, 50, 90),
 		Position = UDim2.fromOffset(4, 4),
 		Size = UDim2.fromOffset(28, 28),
+		ZIndex = 2,
 		Parent = carte,
 	}, { arrondi(8) })
 	local confirmation = false
@@ -486,6 +535,14 @@ local function afficherInventaire()
 		inventaire.max
 	)
 
+	-- Combien d'exemplaires normaux de chaque artiste (pour la fusion).
+	local exemplaires: { [string]: number } = {}
+	for _, possede in inventaire.artistes do
+		if not possede.dore then
+			exemplaires[possede.id] = (exemplaires[possede.id] or 0) + 1
+		end
+	end
+
 	-- Les artistes équipés d'abord, puis du plus rentable au moins rentable.
 	local tries = table.clone(inventaire.artistes)
 	table.sort(tries, function(a, b)
@@ -494,19 +551,20 @@ local function afficherInventaire()
 		if equipeA ~= equipeB then
 			return equipeA
 		end
-		local artisteA, artisteB = Artistes[a.id], Artistes[b.id]
-		local revenuA = if artisteA then artisteA.revenu else 0
-		local revenuB = if artisteB then artisteB.revenu else 0
+		local revenuA = Calculs.revenuArtiste(a.id, a.dore)
+		local revenuB = Calculs.revenuArtiste(b.id, b.dore)
 		if revenuA ~= revenuB then
 			return revenuA > revenuB
 		end
 		return a.uid < b.uid
 	end)
 	for ordre, possede in tries do
-		carteArtiste(possede, table.find(inventaire.equipes, possede.uid) ~= nil, ordre)
+		local equipe = table.find(inventaire.equipes, possede.uid) ~= nil
+		carteArtiste(possede, equipe, ordre, (exemplaires[possede.id] or 0) >= Config.FUSION_NOMBRE)
 	end
 
 	texteVide.Visible = #tries == 0
+	afficherIndex()
 end
 
 remoteInventaire.OnClientEvent:Connect(function(donnees)
@@ -618,42 +676,379 @@ for ordre, objet in objetsBoutique do
 end
 
 ----------------------------------------------------------------------
+-- Index : tous les artistes du jeu, découverts ou non
+----------------------------------------------------------------------
+
+local fenetreIndex, contenuIndex = creerFenetre("📖 Index des artistes")
+
+local texteIndex = texte({
+	Text = "",
+	TextColor3 = THEME.jaune,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Size = UDim2.new(1, 0, 0, 30),
+	Parent = contenuIndex,
+})
+
+local grilleIndex = creer("ScrollingFrame", {
+	Position = UDim2.fromOffset(0, 40),
+	Size = UDim2.new(1, 0, 1, -40),
+	BackgroundTransparency = 1,
+	BorderSizePixel = 0,
+	ScrollBarThickness = 8,
+	AutomaticCanvasSize = Enum.AutomaticSize.Y,
+	CanvasSize = UDim2.new(),
+	Parent = contenuIndex,
+}, {
+	creer("UIGridLayout", {
+		CellSize = UDim2.fromOffset(112, 120),
+		CellPadding = UDim2.fromOffset(8, 8),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+	}),
+	creer("UIPadding", { PaddingTop = UDim.new(0, 4), PaddingLeft = UDim.new(0, 4) }),
+})
+
+afficherIndex = function()
+	for _, enfant in grilleIndex:GetChildren() do
+		if enfant:IsA("GuiObject") then
+			enfant:Destroy()
+		end
+	end
+	local decouverts = inventaire.decouverts or {}
+	local total, trouves = 0, 0
+	local ordre = 0
+	for _, casting in Castings do
+		for _, chance in casting.chances do
+			local artiste = Artistes[chance.artiste]
+			local rarete = Raretes[artiste.rarete]
+			local connu = decouverts[artiste.id] == true
+			total += 1
+			ordre += 1
+			if connu then
+				trouves += 1
+			end
+			local carte = creer("Frame", {
+				BackgroundColor3 = if connu then THEME.fondClair else Color3.fromRGB(20, 14, 34),
+				LayoutOrder = ordre,
+				Parent = grilleIndex,
+			}, { arrondi(10), bordure(if connu then rarete.couleur else Color3.fromRGB(60, 60, 70), 2) })
+			creer("Frame", {
+				AnchorPoint = Vector2.new(0.5, 0),
+				Position = UDim2.new(0.5, 0, 0, 8),
+				Size = UDim2.fromOffset(40, 40),
+				BackgroundColor3 = if connu then artiste.couleur else Color3.fromRGB(40, 40, 50),
+				Parent = carte,
+			}, { arrondi(20) })
+			texte({
+				Text = if connu then artiste.nom else "???",
+				Position = UDim2.fromOffset(4, 52),
+				Size = UDim2.new(1, -8, 0, 22),
+				Parent = carte,
+			})
+			texte({
+				Text = rarete.nom,
+				TextColor3 = rarete.couleur,
+				Position = UDim2.fromOffset(4, 74),
+				Size = UDim2.new(1, -8, 0, 16),
+				Parent = carte,
+			})
+			texte({
+				Text = if connu then "+" .. Format.argent(artiste.revenu) .. "/s" else casting.nom,
+				TextColor3 = if connu then THEME.argent else Color3.fromRGB(150, 150, 170),
+				Position = UDim2.fromOffset(4, 92),
+				Size = UDim2.new(1, -8, 0, 18),
+				Parent = carte,
+			})
+		end
+	end
+	texteIndex.Text = string.format(
+		"Découverts : %d/%d   •   Bonus de collection : +%d %%",
+		trouves,
+		total,
+		math.round(trouves * Config.BONUS_PAR_DECOUVERTE * 100)
+	)
+end
+
+----------------------------------------------------------------------
+-- Rebirth
+----------------------------------------------------------------------
+
+local fenetreRebirth, contenuRebirth = creerFenetre("🔁 Rebirth")
+
+local texteRebirth = texte({
+	Text = "",
+	TextWrapped = true,
+	TextScaled = false,
+	TextSize = 20,
+	TextYAlignment = Enum.TextYAlignment.Top,
+	Size = UDim2.new(1, 0, 1, -80),
+	Parent = contenuRebirth,
+})
+
+local boutonRebirth = bouton({
+	Text = "🔁 FAIRE UN REBIRTH",
+	AnchorPoint = Vector2.new(0.5, 1),
+	Position = UDim2.fromScale(0.5, 1),
+	Size = UDim2.new(0.7, 0, 0, 60),
+	BackgroundColor3 = Color3.fromRGB(230, 60, 140),
+	Parent = contenuRebirth,
+})
+
+local nomBatimentRebirth = Config.REBIRTH_BATIMENT_REQUIS
+for _, batiment in Batiments do
+	if batiment.id == Config.REBIRTH_BATIMENT_REQUIS then
+		nomBatimentRebirth = batiment.nom
+	end
+end
+
+local confirmationRebirth = false
+
+local function majRebirth()
+	local rebirths = joueur:GetAttribute("Rebirths")
+	local nombre = if type(rebirths) == "number" then rebirths else 0
+	local peut = joueur:GetAttribute("PeutRebirth") == true
+	local multi = joueur:GetAttribute("Multiplicateur")
+	local emplacementsEnPlus = Calculs.emplacementsRebirth(nombre + 1) - Calculs.emplacementsRebirth(nombre)
+	texteRebirth.Text = string.format(
+		"Rebirths faits : %d\nBonus de rebirth actuel : x%s\nTous tes bonus réunis : x%s\n\n"
+			.. "En faisant un rebirth :\n"
+			.. "❌ tu perds ton argent et tes bâtiments\n"
+			.. "✅ tu GARDES tous tes artistes et ton index\n"
+			.. "⭐ tes revenus passent à x%s pour toujours%s\n\n"
+			.. "Condition : posséder « %s ».",
+		nombre,
+		tostring(Calculs.bonusRebirth(nombre)),
+		Format.nombre(if type(multi) == "number" then multi else 1),
+		tostring(Calculs.bonusRebirth(nombre + 1)),
+		if emplacementsEnPlus > 0 then "\n🎵 +1 emplacement d'artiste" else "",
+		nomBatimentRebirth
+	)
+	boutonRebirth.BackgroundColor3 = if peut then Color3.fromRGB(230, 60, 140) else Color3.fromRGB(90, 90, 100)
+	if not confirmationRebirth then
+		boutonRebirth.Text = if peut then "🔁 FAIRE UN REBIRTH" else "🔒 " .. nomBatimentRebirth .. " requis"
+	end
+end
+joueur:GetAttributeChangedSignal("Rebirths"):Connect(majRebirth)
+joueur:GetAttributeChangedSignal("PeutRebirth"):Connect(majRebirth)
+joueur:GetAttributeChangedSignal("Multiplicateur"):Connect(majRebirth)
+majRebirth()
+
+boutonRebirth.Activated:Connect(function()
+	rebond(boutonRebirth)
+	if joueur:GetAttribute("PeutRebirth") ~= true then
+		afficherNotification("🔒 Construis d'abord : " .. nomBatimentRebirth)
+		return
+	end
+	if not confirmationRebirth then
+		-- Il faut cliquer une 2e fois pour confirmer.
+		confirmationRebirth = true
+		boutonRebirth.Text = "Clique encore pour confirmer !"
+		task.delay(4, function()
+			confirmationRebirth = false
+			majRebirth()
+		end)
+		return
+	end
+	confirmationRebirth = false
+	remoteRebirth:FireServer()
+	fenetreRebirth.Visible = false
+end)
+
+----------------------------------------------------------------------
+-- Codes promo
+----------------------------------------------------------------------
+
+local fenetreCodes, contenuCodes = creerFenetre("🎟️ Codes")
+
+texte({
+	Text = "Entre un code pour recevoir une récompense !",
+	TextColor3 = Color3.fromRGB(200, 200, 220),
+	Size = UDim2.new(1, 0, 0, 30),
+	Parent = contenuCodes,
+})
+
+local champCode = creer("TextBox", {
+	PlaceholderText = "Écris ton code ici",
+	Text = "",
+	ClearTextOnFocus = false,
+	Font = THEME.police,
+	TextScaled = true,
+	TextColor3 = Color3.new(0, 0, 0),
+	BackgroundColor3 = Color3.new(1, 1, 1),
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 50),
+	Size = UDim2.new(0.8, 0, 0, 50),
+	Parent = contenuCodes,
+}, { arrondi(10) })
+
+local boutonCode = bouton({
+	Text = "Valider",
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 115),
+	Size = UDim2.new(0.5, 0, 0, 50),
+	BackgroundColor3 = Color3.fromRGB(60, 160, 80),
+	Parent = contenuCodes,
+})
+
+local resultatCode = texte({
+	Text = "",
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 180),
+	Size = UDim2.new(0.9, 0, 0, 36),
+	Parent = contenuCodes,
+})
+
+local codeEnCours = false
+boutonCode.Activated:Connect(function()
+	if codeEnCours or champCode.Text == "" then
+		return
+	end
+	rebond(boutonCode)
+	codeEnCours = true
+	local ok, message = pcall(function()
+		return remoteUtiliserCode:InvokeServer(champCode.Text)
+	end)
+	resultatCode.Text = if ok and type(message) == "string" then message else "Erreur, réessaie."
+	codeEnCours = false
+end)
+
+----------------------------------------------------------------------
+-- Sons et effets
+----------------------------------------------------------------------
+
+local function jouerSon(id: string, volume: number?)
+	if id == "" then
+		return
+	end
+	local son = Instance.new("Sound")
+	son.SoundId = id
+	son.Volume = volume or 0.6
+	son.Parent = SoundService
+	son.Ended:Once(function()
+		son:Destroy()
+	end)
+	son:Play()
+	task.delay(15, function()
+		if son.Parent then
+			son:Destroy()
+		end
+	end)
+end
+
+if Config.SONS.MUSIQUE_DE_FOND ~= "" then
+	local musique = Instance.new("Sound")
+	musique.Name = "MusiqueDeFond"
+	musique.SoundId = Config.SONS.MUSIQUE_DE_FOND
+	musique.Looped = true
+	musique.Volume = 0.3
+	musique.Parent = SoundService
+	musique:Play()
+end
+
+-- Un grand texte qui apparaît au milieu de l'écran (pour les grands moments).
+local function grandTexte(message: string, couleur: Color3)
+	local etiquette = texte({
+		Text = message,
+		TextColor3 = couleur,
+		TextStrokeTransparency = 0,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.35),
+		Size = UDim2.fromScale(0.8, 0.15),
+		ZIndex = 20,
+		Parent = ecran,
+	})
+	local echelle = creer("UIScale", { Scale = 0, Parent = etiquette })
+	TweenService:Create(echelle, TweenInfo.new(0.5, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	task.delay(2.2, function()
+		local fondu = TweenService:Create(etiquette, TweenInfo.new(0.5), { TextTransparency = 1, TextStrokeTransparency = 1 })
+		fondu.Completed:Once(function()
+			etiquette:Destroy()
+		end)
+		fondu:Play()
+	end)
+end
+
+remoteEffet.OnClientEvent:Connect(function(nom, details)
+	if nom == "achat" then
+		jouerSon(Config.SONS.ACHAT)
+	elseif nom == "rebirth" then
+		jouerSon(Config.SONS.REBIRTH)
+		grandTexte("🔁 REBIRTH " .. tostring(details) .. " !", Color3.fromRGB(255, 90, 180))
+	elseif nom == "fusion" then
+		jouerSon(Config.SONS.AUDITION_RARE)
+		grandTexte("✨ FUSION DORÉE !", OR)
+	end
+end)
+
+----------------------------------------------------------------------
 -- Boutons du menu (à gauche)
 ----------------------------------------------------------------------
 
 local menu = creer("Frame", {
 	AnchorPoint = Vector2.new(0, 0.5),
 	Position = UDim2.new(0, 12, 0.5, 0),
-	Size = UDim2.fromOffset(160, 120),
+	Size = UDim2.fromOffset(150, 0),
+	AutomaticSize = Enum.AutomaticSize.Y,
 	BackgroundTransparency = 1,
 	Parent = ecran,
 }, {
-	creer("UIListLayout", { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }),
+	creer("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }),
 })
 
-local boutonArtistes = bouton({
-	Text = "🎵 Artistes",
-	Size = UDim2.new(1, 0, 0, 52),
-	BackgroundColor3 = THEME.accent,
-	LayoutOrder = 1,
-	Parent = menu,
-})
-local boutonBoutique = bouton({
-	Text = "🛒 Boutique",
-	Size = UDim2.new(1, 0, 0, 52),
-	BackgroundColor3 = Color3.fromRGB(230, 150, 30),
-	LayoutOrder = 2,
-	Parent = menu,
-})
+local BOUTONS_MENU = {
+	{ texte = "🎵 Artistes", couleur = THEME.accent, fenetre = fenetreInventaire },
+	{ texte = "📖 Index", couleur = Color3.fromRGB(60, 130, 230), fenetre = fenetreIndex },
+	{ texte = "🔁 Rebirth", couleur = Color3.fromRGB(230, 60, 140), fenetre = fenetreRebirth },
+	{ texte = "🛒 Boutique", couleur = Color3.fromRGB(230, 150, 30), fenetre = fenetreBoutique },
+	{ texte = "🎟️ Codes", couleur = Color3.fromRGB(60, 160, 80), fenetre = fenetreCodes },
+}
 
-boutonArtistes.Activated:Connect(function()
-	rebond(boutonArtistes)
-	basculerFenetre(fenetreInventaire)
-end)
-boutonBoutique.Activated:Connect(function()
-	rebond(boutonBoutique)
-	basculerFenetre(fenetreBoutique)
-end)
+for ordre, infos in BOUTONS_MENU do
+	local b = bouton({
+		Text = infos.texte,
+		Size = UDim2.new(1, 0, 0, 46),
+		BackgroundColor3 = infos.couleur,
+		LayoutOrder = ordre,
+		Parent = menu,
+	})
+	b.Activated:Connect(function()
+		rebond(b)
+		basculerFenetre(infos.fenetre)
+	end)
+end
+
+-- Un petit point rouge à côté de « Rebirth » quand il est disponible.
+local pastilleRebirth = creer("Frame", {
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Size = UDim2.fromOffset(16, 16),
+	BackgroundColor3 = THEME.rouge,
+	Visible = false,
+	ZIndex = 3,
+	Parent = ecran,
+}, { arrondi(8), bordure(Color3.new(1, 1, 1), 2) })
+local function majPastille()
+	pastilleRebirth.Visible = joueur:GetAttribute("PeutRebirth") == true
+	-- Le bouton Rebirth est le 3e du menu (46 px de haut + 8 px d'écart).
+	pastilleRebirth.Position = UDim2.new(0, 12 + 146, 0.5, -menu.AbsoluteSize.Y / 2 + 2 * 54 + 6)
+end
+joueur:GetAttributeChangedSignal("PeutRebirth"):Connect(majPastille)
+menu:GetPropertyChangedSignal("AbsoluteSize"):Connect(majPastille)
+majPastille()
+
+-- 🧪 Bouton d'argent de test : seulement dans Roblox Studio.
+if RunService:IsStudio() and Config.BOUTON_TEST_STUDIO then
+	local test = bouton({
+		Text = "🧪 Argent x10 (test Studio)",
+		AnchorPoint = Vector2.new(1, 1),
+		Position = UDim2.new(1, -12, 1, -24),
+		Size = UDim2.fromOffset(200, 44),
+		BackgroundColor3 = Color3.fromRGB(90, 90, 100),
+		Parent = ecran,
+	})
+	test.Activated:Connect(function()
+		rebond(test)
+		remoteArgentTest:FireServer()
+	end)
+end
 
 ----------------------------------------------------------------------
 -- Résultat d'une audition (la carte qui apparaît au centre)
@@ -693,9 +1088,25 @@ local nomAudition = texte({ Text = "", ZIndex = 11, Position = UDim2.fromOffset(
 local rareteAudition = texte({ Text = "", ZIndex = 11, Position = UDim2.fromOffset(10, 232), Size = UDim2.new(1, -20, 0, 26), Parent = carteAudition })
 local revenuAudition = texte({ Text = "", ZIndex = 11, TextColor3 = THEME.argent, Position = UDim2.fromOffset(10, 266), Size = UDim2.new(1, -20, 0, 28), Parent = carteAudition })
 
+-- Petit badge « NOUVEAU » quand l'artiste n'était pas encore dans l'index.
+local badgeNouveau = texte({
+	Text = "NOUVEAU !",
+	TextColor3 = Color3.new(0, 0, 0),
+	BackgroundTransparency = 0,
+	BackgroundColor3 = OR,
+	Rotation = 12,
+	AnchorPoint = Vector2.new(1, 0),
+	Position = UDim2.new(1, 10, 0, 60),
+	Size = UDim2.fromOffset(110, 30),
+	ZIndex = 12,
+	Visible = false,
+	Parent = carteAudition,
+})
+arrondi(8).Parent = badgeNouveau
+
 local compteurAuditions = 0
 
-remoteResultatAudition.OnClientEvent:Connect(function(idArtiste)
+remoteResultatAudition.OnClientEvent:Connect(function(idArtiste, nouveau)
 	local artiste = Artistes[idArtiste]
 	if not artiste then
 		return
@@ -705,6 +1116,8 @@ remoteResultatAudition.OnClientEvent:Connect(function(idArtiste)
 	local numero = compteurAuditions
 
 	titreAudition.Text = TITRES_PAR_RARETE[artiste.rarete] or "Nouvel artiste !"
+	badgeNouveau.Visible = nouveau == true
+	jouerSon(if rarete.ordre >= 4 then Config.SONS.AUDITION_RARE else Config.SONS.AUDITION)
 	titreAudition.TextColor3 = rarete.couleur
 	portraitAudition.BackgroundColor3 = artiste.couleur
 	nomAudition.Text = artiste.nom

@@ -1,9 +1,10 @@
 -- 🎵 LA LOGIQUE DU LABEL
--- Tout ce qui touche à l'argent : revenus, achats de bâtiments,
--- auditions, artistes équipés, clics « Promouvoir ».
+-- Tout ce qui touche à l'argent : revenus, achats de bâtiments, auditions,
+-- artistes équipés, fusion, rebirth, codes, récompenses…
 -- Toutes les vérifications se font ici, sur le serveur, pour empêcher la triche.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Batiments = require(ReplicatedStorage.Shared.Batiments)
@@ -11,6 +12,7 @@ local Castings = require(ReplicatedStorage.Shared.Castings)
 local Artistes = require(ReplicatedStorage.Shared.Artistes)
 local Raretes = require(ReplicatedStorage.Shared.Raretes)
 local Format = require(ReplicatedStorage.Shared.Format)
+local Calculs = require(ReplicatedStorage.Shared.Calculs)
 local Donnees = require(script.Parent.Donnees)
 local Terrains = require(script.Parent.Terrains)
 local Boutique = require(script.Parent.Boutique)
@@ -19,6 +21,7 @@ local Remotes = ReplicatedStorage.Remotes
 local remoteNotification = Remotes.Notification :: RemoteEvent
 local remoteResultatAudition = Remotes.ResultatAudition :: RemoteEvent
 local remoteInventaire = Remotes.Inventaire :: RemoteEvent
+local remoteEffet = Remotes.Effet :: RemoteEvent
 
 local Label = {}
 
@@ -40,18 +43,37 @@ function Label.notifier(player: Player, message: string)
 	remoteNotification:FireClient(player, message)
 end
 
-function Label.emplacements(player: Player): number
-	local bonus = if Boutique.possede(player, "VIP") then Config.EMPLACEMENTS_BONUS_VIP else 0
-	return Config.EMPLACEMENTS_DE_BASE + bonus
+-- Demande à l'interface du joueur de jouer un effet (son, confettis…).
+function Label.effet(player: Player, nom: string, details: any?)
+	remoteEffet:FireClient(player, nom, details)
 end
 
+local function compter(ensemble: { [string]: boolean }): number
+	local n = 0
+	for _ in ensemble do
+		n += 1
+	end
+	return n
+end
+
+function Label.emplacements(player: Player): number
+	local profil = Donnees.obtenir(player)
+	local bonusVIP = if Boutique.possede(player, "VIP") then Config.EMPLACEMENTS_BONUS_VIP else 0
+	local bonusRebirth = if profil then Calculs.emplacementsRebirth(profil.rebirths) else 0
+	return Config.EMPLACEMENTS_DE_BASE + bonusVIP + bonusRebirth
+end
+
+-- Tous les bonus de revenus multipliés ensemble.
 function Label.multiplicateur(player: Player): number
 	local profil = Donnees.obtenir(player)
-	local multi = 1
+	if not profil then
+		return 1
+	end
+	local multi = Calculs.bonusRebirth(profil.rebirths) * Calculs.bonusIndex(compter(profil.decouverts))
 	if Boutique.possede(player, "ARGENT_X2") then
 		multi *= 2
 	end
-	if profil and profil.finBoost > os.time() then
+	if profil.finBoost > os.time() then
 		multi *= 2
 	end
 	return multi
@@ -66,7 +88,8 @@ local function trouverArtiste(profil: Donnees.Profil, uid: string): (Donnees.Art
 	return nil, nil
 end
 
-function Label.revenuParSeconde(player: Player): number
+-- Revenu par seconde AVANT les bonus (bâtiments + artistes équipés).
+function Label.revenuDeBase(player: Player): number
 	local profil = Donnees.obtenir(player)
 	if not profil then
 		return 0
@@ -80,40 +103,53 @@ function Label.revenuParSeconde(player: Player): number
 	end
 	for _, uid in profil.equipes do
 		local possede = trouverArtiste(profil, uid)
-		local artiste = possede and Artistes[possede.id]
-		if artiste then
-			total += artiste.revenu
+		if possede then
+			total += Calculs.revenuArtiste(possede.id, possede.dore)
 		end
 	end
-	return total * Label.multiplicateur(player)
+	return total
+end
+
+function Label.revenuParSeconde(player: Player): number
+	return Label.revenuDeBase(player) * Label.multiplicateur(player)
 end
 
 function Label.valeurClic(player: Player): number
 	return math.max(Config.CLIC_MINIMUM, math.floor(Label.revenuParSeconde(player) * Config.CLIC_POURCENTAGE_DU_REVENU))
 end
 
--- Met à jour tout ce que le joueur voit : argent, revenu, artistes qui le suivent.
+-- Met à jour tout ce que le joueur voit : argent, revenu, artistes qui le suivent…
 function Label.mettreAJour(player: Player)
 	local profil = Donnees.obtenir(player)
 	if not profil then
 		return
 	end
 	local leaderstats = player:FindFirstChild("leaderstats")
-	local argent = leaderstats and leaderstats:FindFirstChild("Argent")
-	if argent and argent:IsA("IntValue") then
-		argent.Value = math.floor(profil.argent)
+	if leaderstats then
+		local argent = leaderstats:FindFirstChild("Argent")
+		if argent and argent:IsA("IntValue") then
+			argent.Value = math.floor(math.min(profil.argent, 2 ^ 62))
+		end
+		local rebirths = leaderstats:FindFirstChild("Rebirths")
+		if rebirths and rebirths:IsA("IntValue") then
+			rebirths.Value = profil.rebirths
+		end
 	end
 	player:SetAttribute("Argent", profil.argent)
 	player:SetAttribute("Revenu", Label.revenuParSeconde(player))
+	player:SetAttribute("Multiplicateur", Label.multiplicateur(player))
 	player:SetAttribute("ValeurClic", Label.valeurClic(player))
 	player:SetAttribute("FinBoost", profil.finBoost)
+	player:SetAttribute("Rebirths", profil.rebirths)
+	player:SetAttribute("PeutRebirth", profil.batiments[Config.REBIRTH_BATIMENT_REQUIS] == true)
 
 	-- La liste des artistes équipés, lue par chaque joueur pour afficher les figurines.
+	-- Un artiste doré est noté « id:or ».
 	local suiveurs = {}
 	for _, uid in profil.equipes do
 		local possede = trouverArtiste(profil, uid)
 		if possede then
-			table.insert(suiveurs, possede.id)
+			table.insert(suiveurs, if possede.dore then possede.id .. ":or" else possede.id)
 		end
 	end
 	player:SetAttribute("Suiveurs", table.concat(suiveurs, ","))
@@ -129,12 +165,13 @@ function Label.envoyerInventaire(player: Player)
 		equipes = profil.equipes,
 		emplacements = Label.emplacements(player),
 		max = Config.INVENTAIRE_MAX,
+		decouverts = profil.decouverts,
 	})
 end
 
 function Label.donnerArgent(player: Player, montant: number)
 	local profil = Donnees.obtenir(player)
-	if not profil then
+	if not profil or montant ~= montant or montant <= 0 then
 		return
 	end
 	profil.argent += montant
@@ -174,11 +211,15 @@ function Label.acheterBatiment(player: Player, id: string)
 	profil.batiments[id] = true
 	Terrains.rafraichir(player, id)
 	Label.mettreAJour(player)
+	Label.effet(player, "achat")
 	Label.notifier(player, "🏗️ " .. batiment.nom .. " construit ! +" .. Format.argent(batiment.revenu) .. "/s")
 	for _, casting in Castings do
 		if casting.debloquePar == id then
 			Label.notifier(player, "🎤 Nouveau casting débloqué : " .. casting.nom .. " !")
 		end
+	end
+	if id == Config.REBIRTH_BATIMENT_REQUIS then
+		Label.notifier(player, "🔁 Tu peux maintenant faire un REBIRTH ! (bouton à gauche)")
 	end
 end
 
@@ -213,7 +254,7 @@ function Label.auditionner(player: Player, castingId: string)
 		return
 	end
 	if #profil.artistes >= Config.INVENTAIRE_MAX then
-		Label.notifier(player, "🎒 Ton label est plein ! Relâche des artistes dans ton inventaire.")
+		Label.notifier(player, "🎒 Ton label est plein ! Fusionne ou relâche des artistes dans ton inventaire.")
 		return
 	end
 	if profil.argent < casting.prix then
@@ -226,6 +267,8 @@ function Label.auditionner(player: Player, castingId: string)
 	local uid = tostring(profil.prochainUid)
 	profil.prochainUid += 1
 	table.insert(profil.artistes, { uid = uid, id = idArtiste })
+	local nouveau = not profil.decouverts[idArtiste]
+	profil.decouverts[idArtiste] = true
 
 	-- S'il reste une place, le nouvel artiste te suit directement.
 	if #profil.equipes < Label.emplacements(player) then
@@ -234,7 +277,10 @@ function Label.auditionner(player: Player, castingId: string)
 
 	Label.mettreAJour(player)
 	Label.envoyerInventaire(player)
-	remoteResultatAudition:FireClient(player, idArtiste)
+	remoteResultatAudition:FireClient(player, idArtiste, nouveau)
+	if nouveau then
+		Label.notifier(player, "📖 Nouvel artiste dans ton index : +" .. math.round(Config.BONUS_PAR_DECOUVERTE * 100) .. " % de revenus !")
+	end
 end
 
 function Label.equiper(player: Player, uid: string, equiper: boolean)
@@ -263,7 +309,7 @@ function Label.equiperMeilleurs(player: Player)
 	end
 	local tries = table.clone(profil.artistes)
 	table.sort(tries, function(a, b)
-		return Artistes[a.id].revenu > Artistes[b.id].revenu
+		return Calculs.revenuArtiste(a.id, a.dore) > Calculs.revenuArtiste(b.id, b.dore)
 	end)
 	profil.equipes = {}
 	for index = 1, math.min(Label.emplacements(player), #tries) do
@@ -289,6 +335,144 @@ function Label.relacher(player: Player, uid: string)
 	end
 	Label.mettreAJour(player)
 	Label.envoyerInventaire(player)
+end
+
+-- ✨ Fusionne plusieurs exemplaires normaux du même artiste en 1 version dorée.
+function Label.fusionner(player: Player, idArtiste: string)
+	local profil = Donnees.obtenir(player)
+	if not profil or not Artistes[idArtiste] then
+		return
+	end
+	-- On prend d'abord les exemplaires non équipés.
+	local choisis = {}
+	for _, passe in { false, true } do
+		for _, possede in profil.artistes do
+			if #choisis >= Config.FUSION_NOMBRE then
+				break
+			end
+			local equipe = table.find(profil.equipes, possede.uid) ~= nil
+			if possede.id == idArtiste and not possede.dore and equipe == passe then
+				table.insert(choisis, possede.uid)
+			end
+		end
+	end
+	if #choisis < Config.FUSION_NOMBRE then
+		Label.notifier(player, "Il faut " .. Config.FUSION_NOMBRE .. " exemplaires de cet artiste pour la fusion.")
+		return
+	end
+
+	local etaitEquipe = false
+	for _, uid in choisis do
+		local _, index = trouverArtiste(profil, uid)
+		if index then
+			table.remove(profil.artistes, index)
+		end
+		local position = table.find(profil.equipes, uid)
+		if position then
+			table.remove(profil.equipes, position)
+			etaitEquipe = true
+		end
+	end
+
+	local uid = tostring(profil.prochainUid)
+	profil.prochainUid += 1
+	table.insert(profil.artistes, { uid = uid, id = idArtiste, dore = true })
+	if etaitEquipe or #profil.equipes < Label.emplacements(player) then
+		table.insert(profil.equipes, uid)
+	end
+
+	Label.mettreAJour(player)
+	Label.envoyerInventaire(player)
+	Label.effet(player, "fusion", idArtiste)
+	Label.notifier(player, "✨ " .. Calculs.nomArtiste(idArtiste, true) .. " rejoint ton label !")
+end
+
+-- 🔁 REBIRTH : on repart de zéro (argent et bâtiments), on garde ses artistes,
+-- et on gagne un bonus de revenus pour toujours.
+function Label.rebirth(player: Player)
+	local profil = Donnees.obtenir(player)
+	if not profil then
+		return
+	end
+	if not profil.batiments[Config.REBIRTH_BATIMENT_REQUIS] then
+		local requis = batimentParId[Config.REBIRTH_BATIMENT_REQUIS]
+		Label.notifier(player, "🔒 Construis d'abord : " .. (if requis then requis.nom else Config.REBIRTH_BATIMENT_REQUIS))
+		return
+	end
+	profil.rebirths += 1
+	profil.argent = Config.ARGENT_DE_DEPART
+	profil.batiments = {}
+	Terrains.reinitialiser(player)
+	Label.verifierProfil(player)
+	Label.mettreAJour(player)
+	Label.envoyerInventaire(player)
+	Label.effet(player, "rebirth", profil.rebirths)
+	Label.notifier(
+		player,
+		string.format("🔁 Rebirth n°%d ! Tes revenus sont maintenant x%s.", profil.rebirths, tostring(Calculs.bonusRebirth(profil.rebirths)))
+	)
+end
+
+-- 🎟️ Codes promo. Renvoie le message à afficher au joueur.
+function Label.utiliserCode(player: Player, texte: string): string
+	local profil = Donnees.obtenir(player)
+	if not profil then
+		return "Réessaie dans quelques secondes."
+	end
+	local code = string.upper((string.gsub(texte, "%s", "")))
+	local recompense = Config.CODES[code]
+	if not recompense then
+		return "❌ Code invalide."
+	end
+	if profil.codesUtilises[code] then
+		return "Tu as déjà utilisé ce code."
+	end
+	profil.codesUtilises[code] = true
+	local montant = (recompense.argent or 0) + (recompense.minutesDeRevenus or 0) * 60 * Label.revenuParSeconde(player)
+	montant = math.max(montant, 100)
+	Label.donnerArgent(player, montant)
+	Label.effet(player, "achat")
+	return "🎉 Code activé : +" .. Format.argent(montant) .. " !"
+end
+
+-- 🧪 Argent de test : fonctionne UNIQUEMENT dans Roblox Studio.
+function Label.argentDeTest(player: Player)
+	if not (RunService:IsStudio() and Config.BOUTON_TEST_STUDIO) then
+		return
+	end
+	local profil = Donnees.obtenir(player)
+	if profil then
+		Label.donnerArgent(player, profil.argent * 9 + 1000)
+	end
+end
+
+-- À l'arrivée du joueur : gains hors ligne et récompense quotidienne.
+function Label.accueillir(player: Player)
+	local profil = Donnees.obtenir(player)
+	if not profil then
+		return
+	end
+	local maintenant = os.time()
+	local revenu = Label.revenuParSeconde(player)
+
+	if profil.derniereConnexion > 0 and revenu > 0 then
+		local absence = math.clamp(maintenant - profil.derniereConnexion, 0, Config.HORS_LIGNE_MAX_HEURES * 3600)
+		if absence >= 60 then
+			local gain = revenu * absence * Config.HORS_LIGNE_POURCENTAGE
+			Label.donnerArgent(player, gain)
+			Label.notifier(player, "🌙 Pendant ton absence, ton label a gagné " .. Format.argent(gain) .. " !")
+		end
+	end
+
+	local aujourdhui = maintenant // 86400
+	if aujourdhui > profil.dernierJour then
+		profil.serieJours = if aujourdhui == profil.dernierJour + 1 then profil.serieJours + 1 else 1
+		profil.dernierJour = aujourdhui
+		local serie = math.min(profil.serieJours, Config.JOURNALIER_SERIE_MAX)
+		local gain = math.max(Config.JOURNALIER_MINIMUM * serie, revenu * 60 * Config.JOURNALIER_MINUTES_PAR_JOUR * serie)
+		Label.donnerArgent(player, gain)
+		Label.notifier(player, string.format("🎁 Récompense du jour %d : +%s !", profil.serieJours, Format.argent(gain)))
+	end
 end
 
 function Label.promouvoir(player: Player)
@@ -321,6 +505,11 @@ function Label.verifierProfil(player: Player)
 		end
 	end
 	profil.artistes = valides
+	for id in profil.decouverts do
+		if not Artistes[id] then
+			profil.decouverts[id] = nil
+		end
+	end
 	local equipes = {}
 	for _, uid in profil.equipes do
 		if uidsValides[uid] and not table.find(equipes, uid) and #equipes < Label.emplacements(player) then

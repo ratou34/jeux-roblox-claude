@@ -8,14 +8,45 @@
       },
       "Remotes": {
         "$className": "Folder",
-        "Notification": { "$className": "RemoteEvent" },
-        "ResultatAudition": { "$className": "RemoteEvent" },
-        "Inventaire": { "$className": "RemoteEvent" },
-        "DemanderInventaire": { "$className": "RemoteEvent" },
-        "Promouvoir": { "$className": "RemoteEvent" },
-        "Equiper": { "$className": "RemoteEvent" },
-        "EquiperMeilleurs": { "$className": "RemoteEvent" },
-        "Relacher": { "$className": "RemoteEvent" }
+        "Notification": {
+          "$className": "RemoteEvent"
+        },
+        "ResultatAudition": {
+          "$className": "RemoteEvent"
+        },
+        "Inventaire": {
+          "$className": "RemoteEvent"
+        },
+        "DemanderInventaire": {
+          "$className": "RemoteEvent"
+        },
+        "Promouvoir": {
+          "$className": "RemoteEvent"
+        },
+        "Equiper": {
+          "$className": "RemoteEvent"
+        },
+        "EquiperMeilleurs": {
+          "$className": "RemoteEvent"
+        },
+        "Relacher": {
+          "$className": "RemoteEvent"
+        },
+        "Effet": {
+          "$className": "RemoteEvent"
+        },
+        "Fusionner": {
+          "$className": "RemoteEvent"
+        },
+        "Rebirth": {
+          "$className": "RemoteEvent"
+        },
+        "ArgentTest": {
+          "$className": "RemoteEvent"
+        },
+        "UtiliserCode": {
+          "$className": "RemoteFunction"
+        }
       }
     },
     "ServerScriptService": {

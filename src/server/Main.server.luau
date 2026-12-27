@@ -11,6 +11,7 @@ local Donnees = require(script.Parent.Donnees)
 local Terrains = require(script.Parent.Terrains)
 local Label = require(script.Parent.Label)
 local Boutique = require(script.Parent.Boutique)
+local Classement = require(script.Parent.Classement)
 
 local Remotes = ReplicatedStorage.Remotes
 
@@ -79,6 +80,9 @@ local function surJoueurAjoute(player: Player)
 	local argent = Instance.new("IntValue")
 	argent.Name = "Argent"
 	argent.Parent = leaderstats
+	local rebirths = Instance.new("IntValue")
+	rebirths.Name = "Rebirths"
+	rebirths.Parent = leaderstats
 	leaderstats.Parent = player
 
 	Donnees.charger(player)
@@ -102,13 +106,19 @@ local function surJoueurAjoute(player: Player)
 	Label.mettreAJour(player)
 	Label.envoyerInventaire(player)
 	faireApparaitre(player)
+	-- On laisse le temps à l'interface du joueur de se charger avant les messages.
+	task.wait(2)
+	if not player.Parent then
+		return
+	end
 
 	if terrain then
 		Label.notifier(player, "🎵 Bienvenue chez " .. terrain.nomLabel .. " !")
 		local profil = Donnees.obtenir(player)
 		if profil and not profil.batiments.garage then
-			Label.notifier(player, "👉 Marche sur le bouton vert « Garage du label » pour commencer !")
+			Label.notifier(player, "👉 Suis la flèche et marche sur le bouton vert « Garage du label » !")
 		end
+		Label.accueillir(player)
 	else
 		Label.notifier(player, "😕 Plus de terrain libre sur ce serveur, essaie un autre serveur.")
 	end
@@ -132,6 +142,10 @@ local remoteEquiper = Remotes.Equiper :: RemoteEvent
 local remoteEquiperMeilleurs = Remotes.EquiperMeilleurs :: RemoteEvent
 local remoteRelacher = Remotes.Relacher :: RemoteEvent
 local remoteDemanderInventaire = Remotes.DemanderInventaire :: RemoteEvent
+local remoteFusionner = Remotes.Fusionner :: RemoteEvent
+local remoteRebirth = Remotes.Rebirth :: RemoteEvent
+local remoteArgentTest = Remotes.ArgentTest :: RemoteEvent
+local remoteUtiliserCode = Remotes.UtiliserCode :: RemoteFunction
 
 remotePromouvoir.OnServerEvent:Connect(function(player)
 	Label.promouvoir(player)
@@ -156,6 +170,38 @@ end)
 remoteDemanderInventaire.OnServerEvent:Connect(function(player)
 	Label.envoyerInventaire(player)
 end)
+
+remoteFusionner.OnServerEvent:Connect(function(player, idArtiste)
+	if type(idArtiste) == "string" then
+		Label.fusionner(player, idArtiste)
+	end
+end)
+
+remoteRebirth.OnServerEvent:Connect(function(player)
+	Label.rebirth(player)
+end)
+
+remoteArgentTest.OnServerEvent:Connect(function(player)
+	Label.argentDeTest(player)
+end)
+
+local dernierCode: { [Player]: number } = {}
+remoteUtiliserCode.OnServerInvoke = function(player, texte)
+	if type(texte) ~= "string" or #texte > 40 then
+		return "❌ Code invalide."
+	end
+	-- Une tentative toutes les 2 secondes maximum, pour éviter qu'on devine les codes.
+	if (dernierCode[player] or 0) + 2 > os.clock() then
+		return "Doucement ! Réessaie dans 2 secondes."
+	end
+	dernierCode[player] = os.clock()
+	return Label.utiliserCode(player, texte)
+end
+Players.PlayerRemoving:Connect(function(player)
+	dernierCode[player] = nil
+end)
+
+Classement.demarrer()
 
 Label.demarrerRevenus(function()
 	return Players:GetPlayers()

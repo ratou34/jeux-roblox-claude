@@ -7,7 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 
-export type ArtistePossede = { uid: string, id: string }
+export type ArtistePossede = { uid: string, id: string, dore: boolean? }
 
 export type Profil = {
 	argent: number,
@@ -17,6 +17,12 @@ export type Profil = {
 	equipes: { string }, -- Liste des `uid` des artistes équipés.
 	prochainUid: number,
 	finBoost: number, -- os.time() de fin du boost x2 (0 = pas de boost).
+	rebirths: number,
+	decouverts: { [string]: boolean }, -- Artistes déjà obtenus au moins une fois (pour l'index).
+	codesUtilises: { [string]: boolean },
+	dernierJour: number, -- Jour de la dernière récompense quotidienne.
+	serieJours: number, -- Nombre de jours de connexion d'affilée.
+	derniereConnexion: number, -- os.time() de la dernière sauvegarde (pour les gains hors ligne).
 }
 
 local Donnees = {}
@@ -50,7 +56,26 @@ local function nouveauProfil(): Profil
 		equipes = {},
 		prochainUid = 1,
 		finBoost = 0,
+		rebirths = 0,
+		decouverts = {},
+		codesUtilises = {},
+		dernierJour = 0,
+		serieJours = 0,
+		derniereConnexion = 0,
 	}
+end
+
+-- Recopie une table de type { [string] = true } en ignorant les valeurs invalides.
+local function lireEnsemble(source: any): { [string]: boolean }
+	local ensemble = {}
+	if type(source) == "table" then
+		for cle, valeur in source do
+			if type(cle) == "string" and valeur == true then
+				ensemble[cle] = true
+			end
+		end
+	end
+	return ensemble
 end
 
 -- Essaie jusqu'à 3 fois, car les serveurs de Roblox échouent parfois.
@@ -78,17 +103,19 @@ local function lireSauvegarde(sauvegarde: any): Profil
 	profil.totalGagne = tonumber(sauvegarde.totalGagne) or 0
 	profil.prochainUid = tonumber(sauvegarde.prochainUid) or 1
 	profil.finBoost = tonumber(sauvegarde.finBoost) or 0
-	if type(sauvegarde.batiments) == "table" then
-		for id, possede in sauvegarde.batiments do
-			if type(id) == "string" and possede == true then
-				profil.batiments[id] = true
-			end
-		end
-	end
+	profil.rebirths = tonumber(sauvegarde.rebirths) or 0
+	profil.dernierJour = tonumber(sauvegarde.dernierJour) or 0
+	profil.serieJours = tonumber(sauvegarde.serieJours) or 0
+	profil.derniereConnexion = tonumber(sauvegarde.derniereConnexion) or 0
+	profil.batiments = lireEnsemble(sauvegarde.batiments)
+	profil.decouverts = lireEnsemble(sauvegarde.decouverts)
+	profil.codesUtilises = lireEnsemble(sauvegarde.codesUtilises)
 	if type(sauvegarde.artistes) == "table" then
 		for _, artiste in sauvegarde.artistes do
 			if type(artiste) == "table" and type(artiste.uid) == "string" and type(artiste.id) == "string" then
-				table.insert(profil.artistes, { uid = artiste.uid, id = artiste.id })
+				table.insert(profil.artistes, { uid = artiste.uid, id = artiste.id, dore = if artiste.dore == true then true else nil })
+				-- Les anciens artistes comptent aussi dans l'index.
+				profil.decouverts[artiste.id] = true
 			end
 		end
 	end
@@ -139,6 +166,12 @@ function Donnees.sauvegarder(player: Player)
 		equipes = table.clone(profil.equipes),
 		prochainUid = profil.prochainUid,
 		finBoost = profil.finBoost,
+		rebirths = profil.rebirths,
+		decouverts = table.clone(profil.decouverts),
+		codesUtilises = table.clone(profil.codesUtilises),
+		dernierJour = profil.dernierJour,
+		serieJours = profil.serieJours,
+		derniereConnexion = os.time(),
 	}
 	avecReessais(function()
 		store:SetAsync(cle(player), copie, { player.UserId })

@@ -42,7 +42,9 @@ end
 
 -- Une petite figurine : un corps, une tête, des yeux, un casque audio
 -- et un anneau de la couleur de sa rareté.
-local function creerFigurine(idArtiste: string): Model?
+local OR = Color3.fromRGB(255, 205, 50)
+
+local function creerFigurine(idArtiste: string, dore: boolean): Model?
 	local artiste = Artistes[idArtiste]
 	if not artiste then
 		return nil
@@ -52,6 +54,14 @@ local function creerFigurine(idArtiste: string): Model?
 	modele.Name = artiste.nom
 
 	local corps = piece(modele, Enum.PartType.Ball, Vector3.new(2.2, 2.2, 2.2), artiste.couleur, CFrame.new())
+	if dore then
+		-- Les artistes dorés ont un corps en or et des étincelles.
+		corps.Color = OR
+		corps.Material = Enum.Material.Foil
+		local etincelles = Instance.new("Sparkles")
+		etincelles.SparkleColor = OR
+		etincelles.Parent = corps
+	end
 	piece(modele, Enum.PartType.Ball, Vector3.new(1.8, 1.8, 1.8), Color3.fromRGB(255, 220, 180), CFrame.new(0, 1.7, 0))
 	piece(modele, Enum.PartType.Ball, Vector3.new(0.35, 0.35, 0.35), Color3.new(0, 0, 0), CFrame.new(-0.35, 1.85, -0.8))
 	piece(modele, Enum.PartType.Ball, Vector3.new(0.35, 0.35, 0.35), Color3.new(0, 0, 0), CFrame.new(0.35, 1.85, -0.8))
@@ -71,8 +81,8 @@ local function creerFigurine(idArtiste: string): Model?
 	local nom = Instance.new("TextLabel")
 	nom.Size = UDim2.fromScale(1, 1)
 	nom.BackgroundTransparency = 1
-	nom.Text = artiste.nom
-	nom.TextColor3 = rarete.couleur
+	nom.Text = if dore then "✨ " .. artiste.nom else artiste.nom
+	nom.TextColor3 = if dore then OR else rarete.couleur
 	nom.TextStrokeTransparency = 0
 	nom.TextScaled = true
 	nom.Font = Enum.Font.FredokaOne
@@ -104,8 +114,10 @@ local function mettreAJourJoueur(player: Player)
 	end
 	viderGroupe(player)
 	local figurines = {}
-	for idArtiste in string.gmatch(liste, "[^,]+") do
-		local modele = creerFigurine(idArtiste)
+	for entree in string.gmatch(liste, "[^,]+") do
+		-- Un artiste doré est noté « id:or ».
+		local idArtiste, suffixe = string.match(entree, "^([^:]+):?(.*)$")
+		local modele = idArtiste and creerFigurine(idArtiste, suffixe == "or")
 		if modele then
 			table.insert(figurines, { modele = modele, position = nil })
 		end

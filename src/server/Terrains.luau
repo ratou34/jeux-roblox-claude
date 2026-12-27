@@ -229,6 +229,8 @@ local function creerBouton(terrain: Terrain, batiment: Batiments.Batiment)
 		terrain.boutons
 	)
 	bouton.Name = "Bouton_" .. batiment.id
+	-- Lu par la flèche guide de l'interface du joueur.
+	bouton:SetAttribute("Prix", batiment.prix)
 	bouton.Shape = Enum.PartType.Cylinder
 	bouton.Size = Vector3.new(0.6, 7, 7)
 	bouton.CFrame = origine * CFrame.new(0, 0.3, 0) * CFrame.Angles(0, 0, math.rad(90))
@@ -318,6 +320,7 @@ function Terrains.attribuer(player: Player): Terrain?
 			terrain.nomLabel = player.DisplayName .. " Records"
 			terrain.panneau.Text = "🎵 " .. terrain.nomLabel
 			terrainDe[player] = terrain
+			player:SetAttribute("Terrain", terrain.index)
 			Terrains.rafraichir(player)
 			return terrain
 		end
@@ -337,6 +340,17 @@ function Terrains.liberer(player: Player)
 	terrain.batiments:ClearAllChildren()
 	terrain.boutons:ClearAllChildren()
 	terrain.castings:ClearAllChildren()
+end
+
+-- Après un rebirth : on enlève tous les bâtiments et castings, puis on remet le premier bouton.
+function Terrains.reinitialiser(player: Player)
+	local terrain = terrainDe[player]
+	if not terrain then
+		return
+	end
+	terrain.batiments:ClearAllChildren()
+	terrain.castings:ClearAllChildren()
+	Terrains.rafraichir(player)
 end
 
 function Terrains.obtenir(player: Player): Terrain?

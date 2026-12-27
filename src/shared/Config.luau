@@ -32,6 +32,49 @@ local Config = {
 		SAC_D_ARGENT = 0, -- Donne 10 minutes de revenus d'un coup.
 	},
 
+	-- 🔁 REBIRTH : on recommence à zéro (on garde ses artistes) contre un bonus permanent.
+	REBIRTH_BATIMENT_REQUIS = "stade", -- Bâtiment à posséder pour pouvoir faire un rebirth.
+	REBIRTH_BONUS_REVENU = 0.5, -- +50 % de revenus par rebirth.
+	REBIRTH_EMPLACEMENTS_MAX = 3, -- +1 emplacement aux rebirths 1, 3 et 5.
+
+	-- ✨ FUSION : X artistes identiques donnent 1 version dorée plus forte.
+	FUSION_NOMBRE = 5,
+	MULTIPLICATEUR_DORE = 6,
+
+	-- 📖 INDEX : chaque artiste différent découvert donne un bonus de revenus.
+	BONUS_PAR_DECOUVERTE = 0.02, -- +2 % par artiste découvert.
+
+	-- 🌙 Gains hors ligne : une partie de tes revenus continue quand tu n'es pas là.
+	HORS_LIGNE_POURCENTAGE = 0.25,
+	HORS_LIGNE_MAX_HEURES = 4,
+
+	-- 🎁 Récompense quotidienne : minutes de revenus offertes, plus la série est longue plus c'est gros.
+	JOURNALIER_MINUTES_PAR_JOUR = 3,
+	JOURNALIER_SERIE_MAX = 7,
+	JOURNALIER_MINIMUM = 250,
+
+	-- 🎟️ CODES PROMO : donne-les sur ton serveur Discord, TikTok, etc.
+	-- Écris-les en MAJUSCULES. `argent` = somme fixe, `minutesDeRevenus` = minutes de revenus offertes.
+	CODES = {
+		LANCEMENT = { argent = 500 },
+		MUSIQUE = { minutesDeRevenus = 10 },
+	} :: { [string]: { argent: number?, minutesDeRevenus: number? } },
+
+	-- 🧪 Bouton « +argent » pour tester vite. Il n'apparaît QUE dans Roblox Studio,
+	-- jamais dans le vrai jeu publié.
+	BOUTON_TEST_STUDIO = true,
+
+	-- 🔊 SONS : colle ici des ID de sons du Creator Store (ex : "rbxassetid://1234567").
+	-- Laisse "" pour aucun son.
+	SONS = {
+		CLIC = "",
+		ACHAT = "",
+		AUDITION = "",
+		AUDITION_RARE = "",
+		REBIRTH = "",
+		MUSIQUE_DE_FOND = "",
+	},
+
 	EMPLACEMENTS_BONUS_VIP = 2,
 	DUREE_BOOST_SECONDES = 15 * 60,
 	SAC_D_ARGENT_MINUTES = 10,
