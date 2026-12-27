@@ -185,6 +185,11 @@ constructions.studio = function(c)
 	c.boite(Vector3.new(3, 4, 0.4), Vector3.new(0, 4, -9), COULEURS.vitre, Enum.Material.Neon)
 	piedDeMicro(c, Vector3.new(-7, 0.6, -6))
 	c.enseigne(Vector3.new(9, 2.5, 0.4), Vector3.new(0, 13.6, 9.5), "ON AIR", COULEURS.rouge, COULEURS.blanc)
+	-- Sur le toit : climatiseurs et parabole.
+	c.boite(Vector3.new(4, 2, 3), Vector3.new(-8, 12.6, -5), COULEURS.beton, Enum.Material.Metal)
+	c.boite(Vector3.new(4, 2, 3), Vector3.new(-3, 12.6, -5), COULEURS.beton, Enum.Material.Metal)
+	c.cylindre(0.4, 2.5, Vector3.new(8, 12.6, -4), COULEURS.sombre, Enum.Material.Metal)
+	c.cylindre(4, 0.4, Vector3.new(8, 15.1, -4), COULEURS.blanc, Enum.Material.Metal)
 end
 
 constructions.repetition = function(c)
@@ -210,6 +215,16 @@ constructions.bureaux = function(c, nomLabel)
 	end
 	c.boite(Vector3.new(22, 1, 20), Vector3.new(0, 32.6, 0), COULEURS.blanc, Enum.Material.Concrete)
 	c.enseigne(Vector3.new(18, 3, 0.4), Vector3.new(0, 33.6, 9.6), nomLabel, COULEURS.violet, COULEURS.blanc)
+	-- L'entrée : une porte, un auvent et deux plantes.
+	c.boite(Vector3.new(5, 6, 0.4), Vector3.new(0, 0.6, 10.1), COULEURS.sombre, Enum.Material.Glass)
+	c.boite(Vector3.new(9, 0.5, 2.5), Vector3.new(0, 7, 10.4), COULEURS.violet, Enum.Material.Neon)
+	for _, x in { -8, 8 } do
+		c.cylindre(1.6, 1.4, Vector3.new(x, 0.6, 10.2), COULEURS.brique, Enum.Material.Concrete)
+		c.boule(2.4, Vector3.new(x, 3, 10.2), COULEURS.vert, Enum.Material.Grass)
+	end
+	-- Une antenne sur le toit.
+	c.cylindre(0.5, 6, Vector3.new(7, 33.6, -6), COULEURS.beton, Enum.Material.Metal)
+	c.boule(0.8, Vector3.new(7, 39.8, -6), COULEURS.rouge, Enum.Material.Neon)
 end
 
 constructions.scene = function(c)
@@ -254,6 +269,17 @@ constructions.radio = function(c)
 		c.boule(1.5, Vector3.new(4, hauteur + 0.6, -4), COULEURS.rouge, Enum.Material.Neon)
 	end
 	c.enseigne(Vector3.new(12, 2.5, 0.4), Vector3.new(0, 11.6, 8.6), "RADIO FM", COULEURS.rouge, COULEURS.blanc)
+	-- Des « ondes » lumineuses autour du haut de l'antenne.
+	for numero, diametre in { 5, 8, 11 } do
+		local onde = c.cylindre(diametre, 0.25, Vector3.new(4, 44 + numero * 2.5, -4), COULEURS.cyan, Enum.Material.Neon)
+		onde.Transparency = 0.3 + numero * 0.15
+		onde.CanCollide = false
+	end
+	-- Une parabole et un voyant « ON AIR » au-dessus de la porte.
+	c.cylindre(0.4, 2, Vector3.new(-5, 10.6, -4), COULEURS.sombre, Enum.Material.Metal)
+	c.cylindre(5, 0.4, Vector3.new(-5, 12.6, -4), COULEURS.blanc, Enum.Material.Metal)
+	c.boite(Vector3.new(4, 4.5, 0.4), Vector3.new(0, 0.6, 9.1), COULEURS.sombre, Enum.Material.Glass)
+	c.boite(Vector3.new(3, 0.8, 0.4), Vector3.new(0, 5.4, 9.2), COULEURS.rouge, Enum.Material.Neon)
 end
 
 constructions.tour = function(c, nomLabel)
@@ -266,6 +292,18 @@ constructions.tour = function(c, nomLabel)
 	c.boite(Vector3.new(14, 4, 14), Vector3.new(0, 72.6, 0), COULEURS.violet, Enum.Material.Neon)
 	c.cylindre(0.8, 16, Vector3.new(0, 76.6, 0), COULEURS.beton, Enum.Material.Metal)
 	c.enseigne(Vector3.new(17, 4, 0.4), Vector3.new(0, 64, 9.3), nomLabel, COULEURS.noir, COULEURS.or_)
+	-- Le hall d'entrée avec un grand auvent doré.
+	c.boite(Vector3.new(7, 8, 0.4), Vector3.new(0, 0.6, 9.2), COULEURS.sombre, Enum.Material.Glass)
+	c.boite(Vector3.new(12, 0.6, 3), Vector3.new(0, 9, 10), COULEURS.or_, Enum.Material.Metal)
+	for _, x in { -5.5, 5.5 } do
+		c.cylindre(0.6, 8.4, Vector3.new(x, 0.6, 10.8), COULEURS.or_, Enum.Material.Metal)
+	end
+	-- Des feux rouges aux 4 coins du toit (pour les avions !).
+	for _, x in { -6.5, 6.5 } do
+		for _, z in { -6.5, 6.5 } do
+			c.boule(1, Vector3.new(x, 77.1, z), COULEURS.rouge, Enum.Material.Neon)
+		end
+	end
 end
 
 constructions.stade = function(c)
