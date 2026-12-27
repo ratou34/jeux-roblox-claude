@@ -290,14 +290,26 @@ Players.PlayerRemoving:Connect(function(player)
 	dernierCode[player] = nil
 end)
 
+-- Anti-abus : si on redemande la liste très vite, on renvoie la même (gardée 0,5 seconde).
+local listesRecentes: { [Player]: { temps: number, liste: any } } = {}
 remoteObtenirObjectifs.OnServerInvoke = function(player)
-	return Label.listeObjectifs(player)
+	local recente = listesRecentes[player]
+	if recente and os.clock() - recente.temps < 0.5 then
+		return recente.liste
+	end
+	local liste = Label.listeObjectifs(player)
+	listesRecentes[player] = { temps = os.clock(), liste = liste }
+	return liste
 end
+Players.PlayerRemoving:Connect(function(player)
+	listesRecentes[player] = nil
+end)
 
 remoteReclamerObjectif.OnServerInvoke = function(player, id)
 	if type(id) ~= "string" then
 		return "Objectif inconnu."
 	end
+	listesRecentes[player] = nil -- La liste a changé : on la recalculera.
 	return Label.reclamerObjectif(player, id)
 end
 
