@@ -236,7 +236,17 @@ remoteRelacher.OnServerEvent:Connect(function(player, uid)
 	end
 end)
 
+-- Anti-abus : au plus une demande d'inventaire toutes les 0,5 seconde par joueur.
+local dernieresDemandes: { [Player]: number } = {}
+Players.PlayerRemoving:Connect(function(player)
+	dernieresDemandes[player] = nil
+end)
 remoteDemanderInventaire.OnServerEvent:Connect(function(player)
+	local maintenant = os.clock()
+	if (dernieresDemandes[player] or 0) + 0.5 > maintenant then
+		return
+	end
+	dernieresDemandes[player] = maintenant
 	Label.envoyerInventaire(player)
 end)
 

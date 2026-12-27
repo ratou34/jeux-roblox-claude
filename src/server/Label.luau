@@ -344,11 +344,30 @@ function Label.mettreAJour(player: Player)
 	player:SetAttribute("Suiveurs", table.concat(suiveurs, ","))
 end
 
+-- Les envois trop rapprochés sont regroupés : au plus un envoi toutes les 0,2 seconde
+-- (sinon, cliquer très vite sur « Équiper » enverrait tout l'inventaire à chaque clic).
+local dernierEnvoi: { [Player]: number } = {}
+local envoiPrevu: { [Player]: boolean } = {}
+
 function Label.envoyerInventaire(player: Player)
 	local profil = Donnees.obtenir(player)
 	if not profil then
 		return
 	end
+	local attente = (dernierEnvoi[player] or 0) + 0.2 - os.clock()
+	if attente > 0 then
+		if not envoiPrevu[player] then
+			envoiPrevu[player] = true
+			task.delay(attente, function()
+				envoiPrevu[player] = nil
+				if player.Parent then
+					Label.envoyerInventaire(player)
+				end
+			end)
+		end
+		return
+	end
+	dernierEnvoi[player] = os.clock()
 	remoteInventaire:FireClient(player, {
 		artistes = profil.artistes,
 		equipes = profil.equipes,
@@ -924,6 +943,8 @@ function Label.verifierProfil(player: Player)
 end
 
 function Label.oublier(player: Player)
+	dernierEnvoi[player] = nil
+	envoiPrevu[player] = nil
 	alertesPlein[player] = nil
 	debutsSession[player] = nil
 	cadeauxOuverts[player] = nil
