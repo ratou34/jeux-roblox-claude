@@ -44,6 +44,9 @@
         "ArgentTest": {
           "$className": "RemoteEvent"
         },
+        "ReclamerCadeau": {
+          "$className": "RemoteEvent"
+        },
         "UtiliserCode": {
           "$className": "RemoteFunction"
         },

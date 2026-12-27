@@ -47,6 +47,8 @@ Le message jaune « [Sauvegarde] Désactivée… » est normal tant que le jeu n
 - [ ] Pendant une audition, la carte « ? » tremble avant de montrer l'artiste.
 - [ ] 🍀 Toutes les 20 minutes, un bandeau « Heure de chance » apparaît sous l'argent pendant 3 minutes (pour tester plus vite, mets `CHANCE_INTERVALLE_MINUTES = 1` dans Config).
 
+- [ ] À droite, le bouton 🎁 compte 5:00 ; à zéro il devient vert « Ouvrir ! » et donne de l'argent (pour tester vite, mets `CADEAUX_MINUTES = { 1, 2, 3 }` dans Config).
+
 ## 5. Tester toute la progression vite
 - [ ] Après 1 rebirth, acheter le Jet privé fait apparaître un 6e casting rose : le **Casting cosmique** (sans rebirth, un message dit qu'il viendra après le premier rebirth).
 - [ ] Clique plusieurs fois sur **🧪 Argent x10 (test Studio)** en bas à droite.

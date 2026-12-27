@@ -736,11 +736,41 @@ function Label.argentDeTest(player: Player)
 end
 
 -- À l'arrivée du joueur : gains hors ligne et récompense quotidienne.
+-- 🎁 CADEAUX DE TEMPS DE JEU
+local debutsSession: { [Player]: number } = {}
+local cadeauxOuverts: { [Player]: number } = {}
+
+function Label.ouvrirCadeau(player: Player)
+	local debut = debutsSession[player]
+	if not debut then
+		return
+	end
+	local numero = (cadeauxOuverts[player] or 0) + 1
+	local palier = Config.CADEAUX_MINUTES[numero]
+	if not palier then
+		return
+	end
+	if os.time() - debut < palier * 60 then
+		Label.notifier(player, "🎁 Ce cadeau n'est pas encore prêt !")
+		return
+	end
+	cadeauxOuverts[player] = numero
+	player:SetAttribute("CadeauxOuverts", numero)
+	local gain = math.max(Config.CADEAU_MINIMUM * numero, Label.revenuParSeconde(player) * 60 * (numero + 1))
+	Label.donnerArgent(player, gain)
+	Label.effet(player, "achat")
+	Label.notifier(player, "🎁 Cadeau ouvert : +" .. Format.argent(gain) .. " !")
+end
+
 function Label.accueillir(player: Player)
 	local profil = Donnees.obtenir(player)
 	if not profil then
 		return
 	end
+	debutsSession[player] = os.time()
+	cadeauxOuverts[player] = 0
+	player:SetAttribute("DebutSession", os.time())
+	player:SetAttribute("CadeauxOuverts", 0)
 	local maintenant = os.time()
 	local revenu = Label.revenuParSeconde(player)
 
@@ -814,6 +844,8 @@ function Label.verifierProfil(player: Player)
 end
 
 function Label.oublier(player: Player)
+	debutsSession[player] = nil
+	cadeauxOuverts[player] = nil
 	autoAuditions[player] = nil
 	derniereAlerte[player] = nil
 	clics[player] = nil

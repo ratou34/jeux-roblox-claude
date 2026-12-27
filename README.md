@@ -23,6 +23,7 @@ et tu construis un empire jusqu'au stade géant, au jet privé et à la statue d
 - **3 quêtes du jour** différentes pour chaque joueur, chaque jour (auditions, clics, ventes, fusions, temps de jeu…).
 - **23 objectifs** avec des récompenses (première audition, 10 auditions, première fusion, rebirth…).
 - **Bouton « Promouvoir »** : chaque clic rapporte de l'argent.
+- **Cadeaux de temps de jeu** à 5, 10, 15, 25, 40 et 60 minutes de jeu (bouton 🎁 à droite).
 - **Gains hors ligne** (25 % de tes revenus pendant 4 h maximum) et **récompense quotidienne** (série de jours).
 - **Codes promo** (à donner sur Discord, TikTok…).
 - **Classement mondial** des plus gros labels sur un grand panneau en face des terrains.

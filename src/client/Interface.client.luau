@@ -1429,6 +1429,47 @@ pastille(4, function()
 	return joueur:GetAttribute("PeutRebirth") == true
 end, { "PeutRebirth" })
 
+-- 🎁 Le bouton des cadeaux de temps de jeu (à droite de l'écran).
+local remoteReclamerCadeau = Remotes:WaitForChild("ReclamerCadeau") :: RemoteEvent
+local boutonCadeau = bouton({
+	Text = "🎁",
+	Visible = false,
+	AnchorPoint = Vector2.new(1, 0.5),
+	Position = UDim2.new(1, -12, 0.5, 0),
+	Size = UDim2.fromOffset(130, 64),
+	BackgroundColor3 = Color3.fromRGB(90, 90, 110),
+	Parent = ecran,
+})
+bordure(Color3.new(1, 1, 1), 2).Parent = boutonCadeau
+boutonCadeau.Activated:Connect(function()
+	rebond(boutonCadeau)
+	remoteReclamerCadeau:FireServer()
+end)
+task.spawn(function()
+	while true do
+		task.wait(0.1)
+		local debut = joueur:GetAttribute("DebutSession")
+		local ouverts = joueur:GetAttribute("CadeauxOuverts")
+		local palier = if type(ouverts) == "number" then Config.CADEAUX_MINUTES[ouverts + 1] else nil
+		if type(debut) ~= "number" or not palier then
+			boutonCadeau.Visible = false
+			continue
+		end
+		boutonCadeau.Visible = true
+		local reste = debut + palier * 60 - workspace:GetServerTimeNow()
+		if reste > 0 then
+			boutonCadeau.Text = "🎁 " .. Format.duree(reste)
+			boutonCadeau.BackgroundColor3 = Color3.fromRGB(90, 90, 110)
+		else
+			boutonCadeau.Text = "🎁 Ouvrir !"
+			boutonCadeau.BackgroundColor3 = Color3.fromRGB(60, 160, 80)
+			-- Le bouton « respire » pour attirer l'œil.
+			local echelle = boutonCadeau:FindFirstChildOfClass("UIScale") or creer("UIScale", { Parent = boutonCadeau })
+			echelle.Scale = 1 + math.abs(math.sin(os.clock() * 3)) * 0.08
+		end
+	end
+end)
+
 -- 🧪 Bouton d'argent de test : seulement dans Roblox Studio.
 if RunService:IsStudio() and Config.BOUTON_TEST_STUDIO then
 	local test = bouton({

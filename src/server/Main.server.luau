@@ -152,6 +152,7 @@ local remoteDemanderInventaire = Remotes.DemanderInventaire :: RemoteEvent
 local remoteFusionner = Remotes.Fusionner :: RemoteEvent
 local remoteRebirth = Remotes.Rebirth :: RemoteEvent
 local remoteArgentTest = Remotes.ArgentTest :: RemoteEvent
+local remoteReclamerCadeau = Remotes.ReclamerCadeau :: RemoteEvent
 local remoteUtiliserCode = Remotes.UtiliserCode :: RemoteFunction
 local remoteObtenirObjectifs = Remotes.ObtenirObjectifs :: RemoteFunction
 local remoteReclamerObjectif = Remotes.ReclamerObjectif :: RemoteFunction
@@ -192,6 +193,10 @@ end)
 
 remoteArgentTest.OnServerEvent:Connect(function(player)
 	Label.argentDeTest(player)
+end)
+
+remoteReclamerCadeau.OnServerEvent:Connect(function(player)
+	Label.ouvrirCadeau(player)
 end)
 
 local dernierCode: { [Player]: number } = {}

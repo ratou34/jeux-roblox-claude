@@ -44,6 +44,11 @@ local Config = {
 	FUSION_NOMBRE = 5,
 	MULTIPLICATEUR_DORE = 6,
 
+	-- 🎁 CADEAUX DE TEMPS DE JEU : un cadeau à ouvrir après ces minutes de jeu (dans la même session).
+	-- Le cadeau numéro N vaut (N + 1) minutes de revenus, et au moins N × CADEAU_MINIMUM $.
+	CADEAUX_MINUTES = { 5, 10, 15, 25, 40, 60 },
+	CADEAU_MINIMUM = 200,
+
 	-- 🔁 AUTO-AUDITION : une audition toutes les X secondes tant que tu restes près du casting.
 	AUTO_AUDITION_SECONDES = 2.5,
 	AUTO_AUDITION_DISTANCE = 25,
