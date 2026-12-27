@@ -50,6 +50,7 @@ export type Terrain = {
 	spawn: SpawnLocation,
 	panneau: TextLabel,
 	connexionAuto: RBXScriptConnection?,
+	connexionDistinction: RBXScriptConnection?,
 }
 
 export type Actions = {
@@ -668,12 +669,22 @@ function Terrains.majDecouvertes(player: Player)
 	end
 end
 
+-- Le panneau d'entrée : nom du label, suivi de l'emoji de sa dernière distinction (💿…).
+local function majPanneau(terrain: Terrain, player: Player)
+	local distinction = player:GetAttribute("Distinction")
+	local icone = if type(distinction) == "string" then string.match(distinction, "^(%S+)") else nil
+	terrain.panneau.Text = "🎵 " .. terrain.nomLabel .. (if icone then " " .. icone else "")
+end
+
 function Terrains.attribuer(player: Player): Terrain?
 	for _, terrain in terrains do
 		if terrain.proprietaire == nil then
 			terrain.proprietaire = player
 			terrain.nomLabel = player.DisplayName .. " Records"
-			terrain.panneau.Text = "🎵 " .. terrain.nomLabel
+			majPanneau(terrain, player)
+			terrain.connexionDistinction = player:GetAttributeChangedSignal("Distinction"):Connect(function()
+				majPanneau(terrain, player)
+			end)
 			terrainDe[player] = terrain
 			player:SetAttribute("Terrain", terrain.index)
 			terrain.connexionAuto = player:GetAttributeChangedSignal("AutoAudition"):Connect(function()
@@ -695,6 +706,10 @@ function Terrains.liberer(player: Player)
 	if terrain.connexionAuto then
 		terrain.connexionAuto:Disconnect()
 		terrain.connexionAuto = nil
+	end
+	if terrain.connexionDistinction then
+		terrain.connexionDistinction:Disconnect()
+		terrain.connexionDistinction = nil
 	end
 	terrain.proprietaire = nil
 	terrain.nomLabel = ""
