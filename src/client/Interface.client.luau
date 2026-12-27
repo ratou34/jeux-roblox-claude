@@ -478,13 +478,14 @@ local function envolerNote()
 	vol:Play()
 end
 
-boutonPromouvoir.Activated:Connect(function()
+local function promouvoir()
 	rebond(boutonPromouvoir)
 	remotePromouvoir:FireServer()
 	local valeur = joueur:GetAttribute("ValeurClic")
 	afficherGain(if type(valeur) == "number" then valeur else Config.CLIC_MINIMUM)
 	envolerNote()
-	if Config.SONS.CLIC ~= "" then
+	-- Le son du clic respecte l'option « Sons et musique ».
+	if Config.SONS.CLIC ~= "" and joueur:GetAttribute("OptionSons") ~= false then
 		local son = Instance.new("Sound")
 		son.SoundId = Config.SONS.CLIC
 		son.Volume = 0.4
@@ -492,7 +493,18 @@ boutonPromouvoir.Activated:Connect(function()
 		son.Parent = SoundService
 		son:Destroy()
 	end
+end
+boutonPromouvoir.Activated:Connect(promouvoir)
+
+-- ⌨️ Sur ordinateur, la touche P fait aussi « Promouvoir ».
+UserInputService.InputBegan:Connect(function(entree, dejaUtilisee)
+	if not dejaUtilisee and entree.KeyCode == Enum.KeyCode.P then
+		promouvoir()
+	end
 end)
+if UserInputService.KeyboardEnabled then
+	boutonPromouvoir.Text = "🎤 PROMOUVOIR (P)"
+end
 
 ----------------------------------------------------------------------
 -- Fenêtres (inventaire et boutique)
