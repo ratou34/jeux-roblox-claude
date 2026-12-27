@@ -519,6 +519,32 @@ local function majTousLesTextesAuto(terrain: Terrain)
 	end
 end
 
+-- 🔒 À la place d'un casting pas encore débloqué : un socle gris qui dit comment l'obtenir.
+local function creerVerrou(terrain: Terrain, numero: number, casting: Castings.Casting)
+	local x = (numero - (#Castings + 1) / 2) * ecartCastings()
+	local socle = nouvellePart(
+		Vector3.new(10, 0.6, 8),
+		terrain.origine * CFrame.new(x, HAUTEUR_SOL + 0.3, Z_CASTINGS),
+		Color3.fromRGB(70, 70, 80),
+		Enum.Material.Concrete,
+		terrain.castings
+	)
+	socle.Name = "Verrou_" .. casting.id
+	local nomBatiment = casting.debloquePar
+	for _, batiment in Batiments do
+		if batiment.id == casting.debloquePar then
+			nomBatiment = batiment.nom
+		end
+	end
+	local condition = "Construis : " .. nomBatiment
+	if casting.rebirthsRequis and casting.rebirthsRequis > 0 then
+		condition ..= string.format(" (après %d rebirth%s)", casting.rebirthsRequis, if casting.rebirthsRequis > 1 then "s" else "")
+	end
+	local gui = panneauFlottant(socle, Vector2.new(11, 3), 5, 70)
+	nouveauTexte(gui, "🔒 " .. casting.nom, Color3.fromRGB(200, 200, 215), 1, 0.5)
+	nouveauTexte(gui, condition, Color3.fromRGB(255, 210, 90), 2, 0.4)
+end
+
 local function creerCasting(terrain: Terrain, numero: number, casting: Castings.Casting)
 	local x = (numero - (#Castings + 1) / 2) * ecartCastings()
 	local origine = terrain.origine * CFrame.new(x, HAUTEUR_SOL, Z_CASTINGS)
@@ -621,8 +647,16 @@ function Terrains.rafraichir(player: Player, nouveauBatiment: string?)
 	end
 
 	for numero, casting in Castings do
-		if Calculs.castingDebloque(casting, profil.batiments, profil.rebirths) and not terrain.castings:FindFirstChild("Casting_" .. casting.id) then
-			creerCasting(terrain, numero, casting)
+		local verrou = terrain.castings:FindFirstChild("Verrou_" .. casting.id)
+		if Calculs.castingDebloque(casting, profil.batiments, profil.rebirths) then
+			if verrou then
+				verrou:Destroy()
+			end
+			if not terrain.castings:FindFirstChild("Casting_" .. casting.id) then
+				creerCasting(terrain, numero, casting)
+			end
+		elseif not verrou then
+			creerVerrou(terrain, numero, casting)
 		end
 	end
 	Terrains.majDecouvertes(player)

@@ -76,6 +76,7 @@ Le message jaune « [Sauvegarde] Désactivée… » est normal tant que le jeu n
       tu gardes tes artistes, et un grand « REBIRTH 1 ! » s'affiche.
 - [ ] Après 1 rebirth, acheter le Jet privé fait apparaître un 6e casting rose : le **Casting cosmique**
 - [ ] Après 3 rebirths, acheter la Statue fait apparaître un 7e casting blanc : le **Casting du Panthéon** (2 Md). Les 7 machines tiennent sur le terrain sans dépasser des bords.
+- [ ] Les castings pas encore débloqués sont remplacés par un socle gris « 🔒 Casting … » qui dit quoi construire (et combien de rebirths). Le socle disparaît quand le vrai casting apparaît.
       (sans rebirth, un message dit qu'il viendra après le premier rebirth).
 
 ## 6. Les événements (pour tester vite, change les valeurs dans `src/shared/Config.luau`)
