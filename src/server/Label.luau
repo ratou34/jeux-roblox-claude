@@ -300,6 +300,7 @@ function Label.mettreAJour(player: Player)
 	player:SetAttribute("ObjectifsAReclamer", objectifsAReclamer(profil) + quetesAReclamer(player, profil))
 	-- 📊 Statistiques (affichées dans la fenêtre Options).
 	player:SetAttribute("StatTotalGagne", profil.totalGagne)
+	player:SetAttribute("VenteAuto", profil.venteAuto)
 	player:SetAttribute("StatAuditions", profil.stats.auditions)
 	player:SetAttribute("StatFusions", profil.stats.fusions)
 	player:SetAttribute("StatClics", profil.stats.clics)
@@ -426,6 +427,9 @@ local function tirerArtiste(player: Player, casting: Castings.Casting): string
 	return casting.chances[#casting.chances].artiste
 end
 
+-- Dernière alerte « label presque plein » (une par minute au maximum).
+local alertesPlein: { [Player]: number } = {}
+
 -- Fait passer `nombre` auditions d'un coup (1, ou 3 avec le Game Pass « Triple audition »).
 -- Renvoie le nombre d'auditions vraiment faites (0 si pas assez d'argent, etc.).
 function Label.auditionner(player: Player, castingId: string, nombre: number?): number
@@ -466,17 +470,37 @@ function Label.auditionner(player: Player, castingId: string, nombre: number?): 
 		if Raretes[Artistes[idArtiste].rarete].ordre >= 3 then
 			Label.compterQuete(player, "rares", 1)
 		end
+		local nouveau = not profil.decouverts[idArtiste]
+		profil.decouverts[idArtiste] = true
+
+		-- 🤖 Vente automatique des petites raretés (sauf la toute première fois, pour l'index).
+		if not nouveau and Raretes[Artistes[idArtiste].rarete].ordre <= profil.venteAuto then
+			local prime = Calculs.revenuArtiste(idArtiste, false) * Config.VENTE_SECONDES_DE_REVENU * Label.multiplicateur(player)
+			profil.argent += prime
+			profil.totalGagne += prime
+			profil.stats.ventes += 1
+			Label.compterQuete(player, "ventes", 1)
+			table.insert(resultats, { id = idArtiste, nouveau = false, vendu = prime })
+			continue
+		end
+
 		local uid = tostring(profil.prochainUid)
 		profil.prochainUid += 1
 		table.insert(profil.artistes, { uid = uid, id = idArtiste })
-		local nouveau = not profil.decouverts[idArtiste]
-		profil.decouverts[idArtiste] = true
 		table.insert(resultats, { id = idArtiste, nouveau = nouveau })
 
 		-- S'il reste une place, le nouvel artiste te suit directement.
 		if #profil.equipes < Label.emplacements(player) then
 			table.insert(profil.equipes, uid)
 		end
+	end
+	if
+		#profil.artistes >= Config.INVENTAIRE_MAX - 5
+		and #profil.artistes < Config.INVENTAIRE_MAX
+		and os.clock() - (alertesPlein[player] or -math.huge) > 60
+	then
+		alertesPlein[player] = os.clock()
+		Label.notifier(player, "🎒 Ton label est presque plein (" .. #profil.artistes .. "/" .. Config.INVENTAIRE_MAX .. ") : vends ou fusionne des artistes, ou active la vente auto dans ⚙️ Options.")
 	end
 	if #resultats == 0 then
 		return 0
@@ -736,6 +760,16 @@ function Label.argentDeTest(player: Player)
 end
 
 -- À l'arrivée du joueur : gains hors ligne et récompense quotidienne.
+-- 🤖 Règle la vente automatique (0 = non, 1 = Communs, 2 = Communs et Peu communs).
+function Label.reglerVenteAuto(player: Player, niveau: number)
+	local profil = Donnees.obtenir(player)
+	if not profil then
+		return
+	end
+	profil.venteAuto = math.clamp(math.floor(niveau), 0, 2)
+	Label.mettreAJour(player)
+end
+
 -- 🎁 CADEAUX DE TEMPS DE JEU
 local debutsSession: { [Player]: number } = {}
 local cadeauxOuverts: { [Player]: number } = {}
@@ -844,6 +878,7 @@ function Label.verifierProfil(player: Player)
 end
 
 function Label.oublier(player: Player)
+	alertesPlein[player] = nil
 	debutsSession[player] = nil
 	cadeauxOuverts[player] = nil
 	autoAuditions[player] = nil

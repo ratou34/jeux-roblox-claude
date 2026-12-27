@@ -44,6 +44,7 @@ Le message jaune « [Sauvegarde] Désactivée… » est normal tant que le jeu n
 - [ ] **🛒 Boutique** : les boutons affichent « Bientôt » (normal tant que les ID valent 0).
 - [ ] **🎟️ Codes** : le code `LANCEMENT` donne 500 $, une 2e fois il est refusé.
 - [ ] **⚙️ Options** : mettre « Flèche guide » sur NON cache la flèche ; « Artistes des autres joueurs » sur NON cache leurs pets.
+- [ ] **⚙️ Options** : « Vente auto des doublons » sur « Communs » : un Commun déjà découvert est vendu tout de suite (la carte affiche « 🤖 Vendu : +… »).
 - [ ] **⚙️ Options** : en bas, « Tes statistiques » affiche l'argent gagné, les auditions, le temps de jeu…
 
 ## 5. Tester toute la progression vite

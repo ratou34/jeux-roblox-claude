@@ -47,6 +47,9 @@
         "ReclamerCadeau": {
           "$className": "RemoteEvent"
         },
+        "ReglerVenteAuto": {
+          "$className": "RemoteEvent"
+        },
         "UtiliserCode": {
           "$className": "RemoteFunction"
         },

@@ -1156,6 +1156,46 @@ for ordre, option in OPTIONS do
 	maj()
 end
 
+-- 🤖 La vente automatique (réglée sur le serveur, car elle change les auditions).
+local remoteReglerVenteAuto = Remotes:WaitForChild("ReglerVenteAuto") :: RemoteEvent
+local NIVEAUX_VENTE_AUTO = { [0] = "NON", [1] = "Communs", [2] = "+ Peu communs" }
+do
+	local ligne = creer("Frame", {
+		Size = UDim2.new(1, -12, 0, 46),
+		BackgroundColor3 = THEME.fondClair,
+		LayoutOrder = 50,
+		Parent = contenuOptions,
+	}, { arrondi(10) })
+	texte({
+		Text = "🤖 Vente auto des doublons",
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Position = UDim2.fromOffset(12, 6),
+		Size = UDim2.new(1, -170, 1, -12),
+		Parent = ligne,
+	})
+	local choix = bouton({
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -8, 0.5, 0),
+		Size = UDim2.fromOffset(150, 34),
+		Parent = ligne,
+	})
+	local function niveauActuel(): number
+		local niveau = joueur:GetAttribute("VenteAuto")
+		return if type(niveau) == "number" then niveau else 0
+	end
+	local function maj()
+		local niveau = niveauActuel()
+		choix.Text = NIVEAUX_VENTE_AUTO[niveau] or "NON"
+		choix.BackgroundColor3 = if niveau > 0 then Color3.fromRGB(60, 160, 80) else Color3.fromRGB(170, 60, 60)
+	end
+	choix.Activated:Connect(function()
+		rebond(choix)
+		remoteReglerVenteAuto:FireServer((niveauActuel() + 1) % 3)
+	end)
+	joueur:GetAttributeChangedSignal("VenteAuto"):Connect(maj)
+	maj()
+end
+
 -- 📊 Les statistiques du joueur, sous les options.
 texte({
 	Text = "📊 Tes statistiques",
@@ -1542,7 +1582,7 @@ if workspace.CurrentCamera then
 	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(adapterZoneAudition)
 end
 
-local function carteAudition(idArtiste: string, nouveau: boolean, ordre: number): (Frame?, number)
+local function carteAudition(idArtiste: string, nouveau: boolean, ordre: number, vendu: number?): (Frame?, number)
 	local artiste = Artistes[idArtiste]
 	if not artiste then
 		return nil, 0
@@ -1581,8 +1621,9 @@ local function carteAudition(idArtiste: string, nouveau: boolean, ordre: number)
 		Parent = carte,
 	})
 	texte({
-		Text = "+" .. Format.argent(artiste.revenu) .. "/s",
-		TextColor3 = THEME.argent,
+		-- Un doublon vendu automatiquement affiche sa prime au lieu de son revenu.
+		Text = if vendu then "🤖 Vendu : +" .. Format.argent(vendu) else "+" .. Format.argent(artiste.revenu) .. "/s",
+		TextColor3 = if vendu then THEME.jaune else THEME.argent,
 		ZIndex = 11,
 		Position = UDim2.fromOffset(10, 266),
 		Size = UDim2.new(1, -20, 0, 28),
@@ -1661,7 +1702,8 @@ remoteResultatAudition.OnClientEvent:Connect(function(resultats)
 
 	local meilleureRarete = 0
 	for ordre, resultat in resultats do
-		local _, ordreRarete = carteAudition(resultat.id, resultat.nouveau == true, ordre)
+		local vendu = if type(resultat.vendu) == "number" then resultat.vendu else nil
+		local _, ordreRarete = carteAudition(resultat.id, resultat.nouveau == true, ordre, vendu)
 		meilleureRarete = math.max(meilleureRarete, ordreRarete)
 	end
 	jouerSon(if meilleureRarete >= 4 then Config.SONS.AUDITION_RARE else Config.SONS.AUDITION)

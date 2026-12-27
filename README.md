@@ -22,7 +22,7 @@ et tu construis un empire jusqu'au stade géant, au jet privé et à la statue d
 - **29 artistes inventés** (Kevin du Métro, MC Pigeon, Mamie Métal, Big Bang…).
   Ceux que tu équipes **te suivent comme des pets**, avec leur instrument (et lunettes, couronne ou auréole pour les plus rares).
 - **Fusion dorée** : 5 exemplaires du même artiste donnent 1 artiste doré qui rapporte x6.
-- **Vente d'artistes** contre une petite prime, pour faire de la place.
+- **Vente d'artistes** contre une petite prime, et **vente automatique des doublons** Communs ou Peu communs (dans ⚙️ Options).
 - **Index** : chaque artiste différent découvert donne +2 % de revenus pour toujours.
 - **Concerts** : avec la Scène de concert, tes artistes équipés dansent dessus devant un public qui saute.
 

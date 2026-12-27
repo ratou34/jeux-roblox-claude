@@ -153,6 +153,7 @@ local remoteFusionner = Remotes.Fusionner :: RemoteEvent
 local remoteRebirth = Remotes.Rebirth :: RemoteEvent
 local remoteArgentTest = Remotes.ArgentTest :: RemoteEvent
 local remoteReclamerCadeau = Remotes.ReclamerCadeau :: RemoteEvent
+local remoteReglerVenteAuto = Remotes.ReglerVenteAuto :: RemoteEvent
 local remoteUtiliserCode = Remotes.UtiliserCode :: RemoteFunction
 local remoteObtenirObjectifs = Remotes.ObtenirObjectifs :: RemoteFunction
 local remoteReclamerObjectif = Remotes.ReclamerObjectif :: RemoteFunction
@@ -197,6 +198,12 @@ end)
 
 remoteReclamerCadeau.OnServerEvent:Connect(function(player)
 	Label.ouvrirCadeau(player)
+end)
+
+remoteReglerVenteAuto.OnServerEvent:Connect(function(player, niveau)
+	if type(niveau) == "number" and niveau == niveau then
+		Label.reglerVenteAuto(player, niveau)
+	end
 end)
 
 local dernierCode: { [Player]: number } = {}
