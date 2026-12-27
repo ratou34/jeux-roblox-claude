@@ -2,7 +2,6 @@
 -- 🗺️ LES CARTES DANS L'INTERFACE : leur photo pour choisir une carte et pour le vote, et leur plan vu du dessus pour la mini-carte
 -- (et à la place de la photo, tant que Roblox ne l'a pas chargée).
 
-local ContentProvider = game:GetService("ContentProvider")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ArenesDuel = require(ReplicatedStorage.Shared.ArenesDuel)
@@ -58,37 +57,26 @@ function CartesUI.plan(parent: Instance, id: string, cote: number, bas: Color3, 
 	return toile
 end
 
--- La photo de la carte, sur toute la tuile. Elle remplace ce qui est dessiné dessous dès qu'elle est chargée.
+-- La photo de la carte, sur toute la tuile, posée par-dessus le plan dessiné. Tant que Roblox ne l'a pas chargée, elle est transparente
+-- et on voit le plan. Elle reste donc toujours affichée : Roblox ne charge pas forcément une image cachée.
 local function photographier(tuile: Frame, id: string, hauteur: UDim2, dessous: { GuiObject })
-	local image = UI.creer("ImageLabel", { Name = "Photo", Image = "", Size = hauteur, BackgroundTransparency = 1, BorderSizePixel = 0, ScaleType = Enum.ScaleType.Crop, Visible = false }, tuile) :: ImageLabel
+	local image = UI.creer("ImageLabel", { Name = "Photo", Image = "", Size = hauteur, BackgroundTransparency = 1, BorderSizePixel = 0, ScaleType = Enum.ScaleType.Crop }, tuile) :: ImageLabel
 	UI.arrondi(image)
-	local function montrer()
-		if image.Visible or not image.Parent then
-			return
-		end
-		image.Visible = true
+	local function ranger() -- (chargée : plus la peine de dessiner ce qu'elle cache)
 		for _, d in dessous do
-			d:Destroy()
+			d.Visible = not (image.Image ~= "" and image.IsLoaded)
 		end
 	end
-	local feuille = if ArenesDuel.liste[id] then "DUELS" else "GRANDES"
+	image:GetPropertyChangedSignal("IsLoaded"):Connect(ranger)
 	local function charger()
 		local adresse, coin, taille = PhotosCartes.trouver(id)
-		if not adresse or image.Image ~= "" then
-			return
+		if adresse and image.Image ~= adresse then
+			image.ImageRectOffset, image.ImageRectSize = coin, taille
+			image.Image = adresse
+			ranger()
 		end
-		image.ImageRectOffset, image.ImageRectSize = coin, taille
-		image.Image = adresse
-		task.spawn(function()
-			ContentProvider:PreloadAsync({ image })
-			if image.IsLoaded then
-				montrer()
-			else
-				image:GetPropertyChangedSignal("IsLoaded"):Once(montrer)
-			end
-		end)
 	end
-	local lien = ReplicatedStorage:GetAttributeChangedSignal(PhotosCartes.attribut(feuille)):Connect(charger)
+	local lien = ReplicatedStorage:GetAttributeChangedSignal(PhotosCartes.attribut(if ArenesDuel.liste[id] then "DUELS" else "GRANDES")):Connect(charger)
 	image.Destroying:Once(function()
 		lien:Disconnect()
 	end)

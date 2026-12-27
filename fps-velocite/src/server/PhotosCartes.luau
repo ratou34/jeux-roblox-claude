@@ -40,6 +40,7 @@ function PhotosCartes.demarrer()
 	for nom in Photos.FEUILLES do
 		local id = Config.PHOTOS_CARTES[nom]
 		if id and id > 0 then
+			ReplicatedStorage:SetAttribute(Photos.attribut(nom), `rbxassetid://{id}`) -- tout de suite ; corrigée ensuite si c'est un décalque
 			task.spawn(function()
 				for essai = 1, 4 do
 					local a = adresse(id)
@@ -49,7 +50,7 @@ function PhotosCartes.demarrer()
 					end
 					task.wait(4 * essai)
 				end
-				warn(`[PhotosCartes] Roblox n'a pas donné l'image {id} ({nom}) : les menus gardent les plans dessinés.`)
+				warn(`[PhotosCartes] Roblox n'a pas donné l'image {id} ({nom}) : est-ce le bon numéro ?`)
 			end)
 		end
 	end

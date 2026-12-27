@@ -143,7 +143,7 @@ function Faux.creer(chemin)
 	function proprio.AssemblyMass() return 12 end
 	function proprio.TextBounds() return roblox.Vector2.new(50, 20) end
 	function proprio.TimeLength() return 72.596 end
-	function proprio.IsLoaded() return true end
+	function proprio.IsLoaded() return not F.imagesLentes end -- F.imagesLentes : les images n'arrivent jamais
 	-- F.solTard : comme dans le vrai Roblox, un bot qu'on vient de libérer met ce temps-là (secondes) à dire qu'il touche le sol
 	function proprio.FloorMaterial(o)
 		local m = o.Parent

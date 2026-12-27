@@ -6,9 +6,9 @@ local Faux = require("./faux_roblox")
 local rate = 0
 local function verifier(ok, quoi) print((if ok then "  ✅ " else "  ❌ ") .. quoi) if not ok then rate += 1 end end
 
-local function partie(duels, grandes, decalque)
+local function partie(duels, grandes, decalque, lentes)
 	local F = Faux.creer(process.args[1])
-	F.magasin, F.decalques = {}, decalque
+	F.magasin, F.decalques, F.imagesLentes = {}, decalque, lentes
 	local RS = F.service("ReplicatedStorage")
 	local ids = F.requerirServeur(RS.Shared.Config).PHOTOS_CARTES
 	ids.DUELS, ids.GRANDES = duels, grandes
@@ -17,7 +17,7 @@ local function partie(duels, grandes, decalque)
 	J:SetAttribute("Charge", true) F.avancer(6)
 	local photos, plans = {}, 0
 	for _, o in J.PlayerGui.MenuHookshot:GetDescendants() do
-		if o.Name == "Photo" and o.Visible then table.insert(photos, o) elseif o.Name == "Plan" then plans += 1 end
+		if o.Name == "Photo" and o.Visible and o.Image ~= "" then table.insert(photos, o) elseif o.Name == "Plan" and o.Visible then plans += 1 end
 	end
 	for i, e in F.erreurs do if type(i) == "number" then print("  💥 " .. e) rate += 1 end end
 	return photos, plans, F, RS
@@ -42,7 +42,7 @@ photos, plans = partie(0, 0, nil)
 verifier(#photos == 0 and plans == #Arenes.ORDRE + #grandes, "pas encore d'ID : les plans dessinés")
 photos, plans = partie(111, 0, { [111] = "rbxassetid://999" })
 verifier(#photos == #Arenes.ORDRE and photos[1].Image == "rbxassetid://999" and plans == #grandes, "l'ID d'un décalque marche aussi (et une seule image sur deux)")
-photos, plans = partie(111, 0, { [111] = "" })
-verifier(#photos == 0, "un décalque illisible : on garde les plans")
+photos, plans = partie(111, 222, nil, true)
+verifier(#photos == #Arenes.ORDRE + #grandes and plans == #photos, "images pas encore arrivées : elles sont affichées (sinon Roblox ne les charge pas), avec le plan dessous")
 print(if rate == 0 then "Tout est bon." else `{rate} problème(s)`)
 if rate > 0 then process.exit(1) end
