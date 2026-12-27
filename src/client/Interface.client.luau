@@ -1863,14 +1863,31 @@ local function majStats()
 	local minutes = stat("StatTemps")
 	local detail = joueur:GetAttribute("DetailMultiplicateur")
 	local distinction = joueur:GetAttribute("Distinction")
+	-- 🏆 Castings dont tous les artistes sont découverts.
+	local decouverts = inventaire.decouverts or {}
+	local collectionsCompletes = 0
+	for _, casting in Castings do
+		local complet = true
+		for _, chance in casting.chances do
+			if not decouverts[chance.artiste] then
+				complet = false
+				break
+			end
+		end
+		if complet then
+			collectionsCompletes += 1
+		end
+	end
 	texteStats.Text = string.format(
-		"✖️ Multiplicateur x%s : %s\n💵 Argent gagné au total : %s%s\n📖 Artistes découverts : %d/%d\n📅 Jours de suite : %d\n🎤 Auditions : %s\n✨ Fusions dorées : %s\n📣 Clics sur Promouvoir : %s\n🎤 Concerts réussis : %s\n🔥 Record de frénésie : %s clics\n💰 Artistes vendus : %s\n⏱️ Temps de jeu : %d h %02d min",
+		"✖️ Multiplicateur x%s : %s\n💵 Argent gagné au total : %s%s\n📖 Artistes découverts : %d/%d\n🏆 Collections complètes : %d/%d\n📅 Jours de suite : %d\n🎤 Auditions : %s\n✨ Fusions dorées : %s\n📣 Clics sur Promouvoir : %s\n🎤 Concerts réussis : %s\n🔥 Record de frénésie : %s clics\n💰 Artistes vendus : %s\n⏱️ Temps de jeu : %d h %02d min",
 		string.format("%.1f", math.max(stat("Multiplicateur"), 1)),
 		if type(detail) == "string" then detail else "",
 		Format.argent(stat("StatTotalGagne")),
 		if type(distinction) == "string" and distinction ~= "" then " (" .. distinction .. ")" else "",
 		stat("StatDecouverts"),
 		NOMBRE_TOTAL_ARTISTES,
+		collectionsCompletes,
+		#Castings,
 		stat("StatSerie"),
 		Format.nombre(stat("StatAuditions")),
 		Format.nombre(stat("StatFusions")),
