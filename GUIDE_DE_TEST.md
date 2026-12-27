@@ -5,6 +5,7 @@ mais **personne n'y a encore joué dans Roblox**. Voici quoi vérifier, dans l'o
 Coche au fur et à mesure, et note tout ce qui cloche.
 
 **Avant de commencer :** ouvre la fenêtre **Output** (onglet **View > Output**).
+Les sections 1 à 7 se testent dans Studio ; la section 8 seulement une fois le jeu publié.
 Les messages **rouges** sont des erreurs : copie-les et envoie-les à Claude.
 Le message jaune « [Sauvegarde] Désactivée… » est normal tant que le jeu n'est pas publié.
 
@@ -49,7 +50,8 @@ Le message jaune « [Sauvegarde] Désactivée… » est normal tant que le jeu n
 - [ ] **🎯 Objectifs** : 3 quêtes du jour (📅, sur fond bleu) sont en haut de la liste.
 - [ ] **🎯 Objectifs** : « Réclamer » donne de l'argent ; un point rouge apparaît sur le bouton quand il y a quelque chose à réclamer.
 - [ ] **📖 Index** : les artistes découverts sont en couleur, les autres en « ??? ».
-- [ ] **🛒 Boutique** : les boutons affichent « Bientôt » (normal tant que les ID valent 0).
+- [ ] **🛒 Boutique** : les boutons affichent « Bientôt » (normal tant que les ID valent 0) ; un clic explique quoi faire (message réservé à Studio).
+      Pour tester de vrais achats, suis la liste « Pour vérifier que les achats marchent » dans [PUBLIER.md](PUBLIER.md).
 - [ ] **🎟️ Codes** : le code `LANCEMENT` donne 500 $, une 2e fois il est refusé. La touche Entrée valide aussi le code.
 - [ ] **⚙️ Options** : mettre « Flèche guide » sur NON cache la flèche ; « Artistes des autres joueurs » sur NON cache leurs pets.
 - [ ] **⚙️ Options** : « Vente auto des doublons » sur « Communs » : un Commun déjà découvert est vendu tout de suite (la carte affiche « 🤖 Vendu : +… »).
@@ -89,3 +91,5 @@ Le message jaune « [Sauvegarde] Désactivée… » est normal tant que le jeu n
 - [ ] Avec un ami Roblox sur le même serveur : chacun reçoit « 👥 Ton ami … est là : +10 % de revenus ! »,
       et les statistiques (⚙️ Options) montrent « Amis x1.1 ». (Pas testable dans Studio : les faux joueurs ne sont pas amis.)
 - [ ] ⚙️ Options > **📨 Inviter des amis** ouvre la fenêtre d'invitation de Roblox (dans Studio : « pas disponibles ici »). Seul sur le serveur, un rappel « 📨 Invite tes amis » apparaît une fois après 10 minutes.
+- [ ] (Si tu as créé les badges) Ta première audition donne le badge « Premier contrat » : une petite fenêtre Roblox l'annonce.
+- [ ] (Si tu as réglé `ID_GROUPE`) Membre du groupe : les statistiques montrent « Groupe x1.1 ». Sinon, un rappel « 🏠 Rejoins notre groupe » apparaît une fois après 5 minutes.
