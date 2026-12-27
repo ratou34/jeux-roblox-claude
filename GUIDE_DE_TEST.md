@@ -55,7 +55,7 @@ Le message jaune « [Sauvegarde] Désactivée… » est normal tant que le jeu n
 - [ ] « 🧹 Vendre doublons » : le 1er clic annonce combien d'artistes partiront et pour combien (« +X $ ? »), le 2e clic vend les Communs et Peu communs en double : il reste 1 exemplaire de chacun, et les équipés, les dorés et les Rares ou mieux ne bougent pas.
 - [ ] Avec 5 exemplaires normaux du même artiste, un bouton « ✨5→1 » apparaît et donne un artiste doré (le message dit combien il rapporte par seconde).
 - [ ] **🎯 Objectifs** : 3 quêtes du jour (📅, sur fond bleu) sont en haut de la liste, sous « 📅 Nouvelles quêtes du jour dans … » (elles changent à 1 h du matin en hiver, heure de Paris).
-- [ ] **🎯 Objectifs** : « Réclamer » donne de l'argent, avec une petite pluie de billets autour de ton argent ; un point rouge apparaît sur le bouton quand il y a quelque chose à réclamer.
+- [ ] **🎯 Objectifs** : « Réclamer » donne de l'argent, avec une petite pluie de billets autour de ton argent ; un point rouge apparaît sur le bouton quand il y a quelque chose à réclamer. Réclamer trop tôt affiche la progression (« Pas encore terminée ! (3/10) »).
 - [ ] **📖 Index** : les artistes découverts sont en couleur, les autres en « ??? ». Les artistes sont rangés par casting (« 🎤 Casting de quartier : 2/4 », ✅ quand il est complet) ; découvrir le dernier artiste d'un casting affiche « 🏆 Collection complète » et donne une prime et chaque carte montre sa rareté et sa chance (ex. « Rare • 15 % »).
 - [ ] **🛒 Boutique** : les boutons affichent « Bientôt » (normal tant que les ID valent 0) ; un clic explique quoi faire (message réservé à Studio).
       Pour tester de vrais achats, suis la liste « Pour vérifier que les achats marchent » dans [PUBLIER.md](PUBLIER.md).
@@ -82,7 +82,7 @@ Le message jaune « [Sauvegarde] Désactivée… » est normal tant que le jeu n
       (sans rebirth, un message dit qu'il viendra après le premier rebirth).
 
 ## 6. Les événements (pour tester vite, change les valeurs dans `src/shared/Config.luau`)
-- [ ] 🎁 À zéro, le bouton cadeau devient vert « Ouvrir ! » et donne de l'argent (`CADEAUX_MINUTES = { 1, 2, 3 }`).
+- [ ] 🎁 À zéro, le bouton cadeau devient vert « Ouvrir ! » et donne de l'argent (`CADEAUX_MINUTES = { 1, 2, 3 }`) ; le message dit dans combien de minutes arrive le suivant, et « le dernier de la session » après le 3e.
 - [ ] 🎡 Le bouton « 🎡 Tourner ! » (sous le cadeau, au-dessus sur téléphone) fait défiler les lots puis s'arrête ; le gain arrive avec la pluie de billets, puis le bouton affiche « 🎡 3 h 59 ». (Pour retester : `ROUE_HEURES = 0.01` dans Config, soit 36 secondes.)
 - [ ] 🍀 Un bandeau « Heure de chance » apparaît sous l'argent pendant 3 minutes (`CHANCE_INTERVALLE_MINUTES = 1`).
 - [ ] 🔥 Le bouton Promouvoir devient rouge « 🔥 x3 • 60 s » et chaque clic rapporte 3 fois plus, avec un « ping » au début (pour tester tout de suite : bouton gris « 🧪 Frénésie (test Studio) » en bas à droite). À la fin, une notification donne le bilan : « 🔥 Frénésie terminée : 42 clics, +1.2K $ ! ».
