@@ -97,6 +97,15 @@ local function surJoueurAjoute(player: Player)
 	end
 	Boutique.chargerPasses(player)
 	Label.verifierProfil(player)
+	-- Si Roblox n'a pas pu charger la sauvegarde, on prévient le joueur (après l'écran de chargement) :
+	-- sinon il jouerait une partie entière sans savoir qu'elle ne sera pas gardée.
+	if not Donnees.peutSauvegarder(player) then
+		task.delay(8, function()
+			if player.Parent then
+				Label.notifier(player, "⚠️ Ta sauvegarde n'a pas pu être chargée. Rejoins un autre serveur pour la retrouver.")
+			end
+		end)
+	end
 	local profilCharge = Donnees.obtenir(player)
 	-- Pour afficher l'écran de bienvenue aux tout nouveaux joueurs.
 	local estNouveau = profilCharge ~= nil and profilCharge.rebirths == 0 and next(profilCharge.batiments) == nil
@@ -344,7 +353,7 @@ if Config.CHANCE_INTERVALLE_MINUTES > 0 then
 			task.wait(Config.CHANCE_INTERVALLE_MINUTES * 60)
 			workspace:SetAttribute("FinChance", os.time() + Config.CHANCE_DUREE_MINUTES * 60)
 			for _, player in Players:GetPlayers() do
-				Label.notifier(player, "🍀 HEURE DE CHANCE ! Artistes rares x" .. Config.CHANCE_MULTIPLICATEUR .. " pendant " .. Config.CHANCE_DUREE_MINUTES .. " minutes, vite aux castings !")
+				Label.notifier(player, "🍀 HEURE DE CHANCE ! Artistes rares x" .. Config.CHANCE_MULTIPLICATEUR .. " pendant " .. Config.CHANCE_DUREE_MINUTES .. " min, vite !")
 			end
 		end
 	end)

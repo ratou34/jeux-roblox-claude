@@ -580,7 +580,7 @@ function Label.auditionner(player: Player, castingId: string, nombre: number?): 
 		and os.clock() - (alertesPlein[player] or -math.huge) > 60
 	then
 		alertesPlein[player] = os.clock()
-		Label.notifier(player, "🎒 Ton label est presque plein (" .. #profil.artistes .. "/" .. Config.INVENTAIRE_MAX .. ") : vends ou fusionne des artistes, ou active la vente auto dans ⚙️ Options.")
+		Label.notifier(player, "🎒 Label presque plein (" .. #profil.artistes .. "/" .. Config.INVENTAIRE_MAX .. ") : vends, fusionne ou active la vente auto (⚙️ Options).")
 	end
 	if #resultats == 0 then
 		return 0
