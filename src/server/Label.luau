@@ -390,6 +390,8 @@ function Label.mettreAJour(player: Player)
 	player:SetAttribute("StatClics", profil.stats.clics)
 	player:SetAttribute("StatVentes", profil.stats.ventes)
 	player:SetAttribute("StatTemps", math.floor(profil.stats.tempsDeJeu / 60))
+	player:SetAttribute("StatSerie", profil.serieJours)
+	player:SetAttribute("StatDecouverts", compter(profil.decouverts))
 	player:SetAttribute(
 		"PeutRebirth",
 		profil.batiments[Config.REBIRTH_BATIMENT_REQUIS] == true and profil.argent >= Calculs.prixRebirth(profil.rebirths)

@@ -56,7 +56,7 @@ Le message jaune « [Sauvegarde] Désactivée… » est normal tant que le jeu n
 - [ ] **🎟️ Codes** : le code `LANCEMENT` donne 500 $, une 2e fois il est refusé. La touche Entrée valide aussi le code.
 - [ ] **⚙️ Options** : mettre « Flèche guide » sur NON cache la flèche ; « Artistes des autres joueurs » sur NON cache leurs pets.
 - [ ] **⚙️ Options** : « Vente auto des doublons » sur « Communs » : un Commun déjà découvert est vendu tout de suite (la carte affiche « 🤖 Vendu : +… »).
-- [ ] **⚙️ Options** : en bas, « Tes statistiques » affiche le détail du multiplicateur (Rebirths, Index, Boost…), l'argent gagné, les auditions, le temps de jeu…
+- [ ] **⚙️ Options** : en bas, « Tes statistiques » affiche le détail du multiplicateur (Rebirths, Index, Boost…), l'argent gagné, les artistes découverts (x/29), les jours de suite, les auditions, le temps de jeu… (tout est lisible, rien n'est coupé en bas).
 
 ## 5. Tester toute la progression vite
 - [ ] Clique plusieurs fois sur **🧪 Argent x10 (test Studio)** en bas à droite.
