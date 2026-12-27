@@ -262,6 +262,11 @@ function Donnees.sauvegarder(player: Player, liberer: boolean?)
 				-- Un autre serveur a repris ce joueur : ses données sont plus récentes.
 				return nil
 			end
+			-- Une sauvegarde automatique en retard (par exemple après une nouvelle tentative)
+			-- ne doit pas remettre de verrou une fois que le joueur est parti.
+			if not liberer and (partants[player] or profils[player] ~= profil) then
+				return nil
+			end
 			return copie, { player.UserId }
 		end)
 	end)
