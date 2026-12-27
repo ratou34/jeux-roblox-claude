@@ -98,10 +98,10 @@ local Config = {
 	VERSION = "1.1",
 	NOUVEAUTES = {
 		"🎤 Concert du serveur : cliquez tous sur Promouvoir pour remplir la barre !",
-		"⭐ Artiste du jour : un artiste différent rapporte x2 chaque jour.",
+		"💿 Distinctions : vise le Disque d'or, de platine… jusqu'à Légende de la musique !",
 		"🏆 Complète un casting dans l'Index pour gagner une grosse prime.",
 		"🎡 Roue de la chance gratuite toutes les 4 heures (à droite) !",
-		"🔥 Frénésie : toutes les 13 min, tes clics rapportent x3 pendant 1 min !",
+		"🔥 Frénésie : toutes les 13 min, clics x3 pendant 1 min. Bats ton record !",
 		"🎆 Revenus x3 à Noël, au Réveillon et au Nouvel An !",
 		"❄️ Neige et bonnets de Noël sur ton label en hiver !",
 	},

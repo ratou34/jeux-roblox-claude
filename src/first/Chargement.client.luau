@@ -55,6 +55,7 @@ local ASTUCES = {
 	"💡 Le rebirth te fait tout recommencer, mais avec des revenus plus forts pour toujours.",
 	"💡 La roue de la chance 🎡 est gratuite toutes les 4 heures !",
 	"💡 Pendant une frénésie 🔥, chaque clic sur Promouvoir vaut x3.",
+	"💡 1 million de dollars gagnés au total = ton premier Disque d'or 💿 !",
 }
 local astuce = texte(ASTUCES[math.random(#ASTUCES)], 0.8, 0.045, Color3.fromRGB(170, 230, 255))
 
