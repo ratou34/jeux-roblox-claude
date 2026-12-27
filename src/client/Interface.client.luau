@@ -2479,7 +2479,7 @@ if RunService:IsStudio() and Config.BOUTON_TEST_STUDIO then
 		Text = "🧪 Argent x10 (test Studio)",
 		AnchorPoint = Vector2.new(1, 1),
 		Position = UDim2.new(1, -12, 1, -24),
-		Size = UDim2.fromOffset(200, 44),
+		Size = UDim2.fromOffset(190, 34),
 		BackgroundColor3 = Color3.fromRGB(90, 90, 100),
 		Parent = ecran,
 	})
@@ -2490,8 +2490,8 @@ if RunService:IsStudio() and Config.BOUTON_TEST_STUDIO then
 	local testFrenesie = bouton({
 		Text = "🧪 Frénésie (test Studio)",
 		AnchorPoint = Vector2.new(1, 1),
-		Position = UDim2.new(1, -12, 1, -74),
-		Size = UDim2.fromOffset(200, 44),
+		Position = UDim2.new(1, -12, 1, -64),
+		Size = UDim2.fromOffset(190, 34),
 		BackgroundColor3 = Color3.fromRGB(90, 90, 100),
 		Parent = ecran,
 	})
@@ -2504,8 +2504,8 @@ if RunService:IsStudio() and Config.BOUTON_TEST_STUDIO then
 		local b = bouton({
 			Text = infos[1],
 			AnchorPoint = Vector2.new(1, 1),
-			Position = UDim2.new(1, -12, 1, -74 - numero * 50),
-			Size = UDim2.fromOffset(200, 44),
+			Position = UDim2.new(1, -12, 1, -64 - numero * 40),
+			Size = UDim2.fromOffset(190, 34),
 			BackgroundColor3 = Color3.fromRGB(90, 90, 100),
 			Parent = ecran,
 		})
