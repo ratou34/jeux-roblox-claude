@@ -364,7 +364,13 @@ local function majArgent()
 	local argent = joueur:GetAttribute("Argent")
 	local revenu = joueur:GetAttribute("Revenu")
 	texteArgent.Text = "💵 " .. Format.argent(if type(argent) == "number" then argent else 0)
-	texteRevenu.Text = "+" .. Format.argent(if type(revenu) == "number" then revenu else 0) .. "/s"
+	local parSeconde = if type(revenu) == "number" then revenu else 0
+	-- 🤖 Avec le Manager, les clics automatiques comptent dans le revenu affiché.
+	local valeurClic = joueur:GetAttribute("ValeurClic")
+	if joueur:GetAttribute("Manager") == true and type(valeurClic) == "number" then
+		parSeconde += valeurClic * Config.AUTO_PROMO_CLICS_PAR_SECONDE
+	end
+	texteRevenu.Text = "+" .. Format.argent(parSeconde) .. "/s"
 	-- Le multiplicateur total (rebirths, index, Game Pass, boost, week-end…), s'il compte vraiment.
 	local multi = joueur:GetAttribute("Multiplicateur")
 	if type(multi) == "number" and multi >= 1.05 then
@@ -374,6 +380,7 @@ end
 joueur:GetAttributeChangedSignal("Argent"):Connect(majArgent)
 joueur:GetAttributeChangedSignal("Revenu"):Connect(majArgent)
 joueur:GetAttributeChangedSignal("Multiplicateur"):Connect(majArgent)
+joueur:GetAttributeChangedSignal("Manager"):Connect(majArgent)
 majArgent()
 
 -- 🏗️ La barre de progression vers le prochain bâtiment (juste sous l'argent).
