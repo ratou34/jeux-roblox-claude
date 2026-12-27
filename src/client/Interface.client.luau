@@ -1904,13 +1904,14 @@ local function afficherBienvenue()
 	})
 	-- Sur téléphone, il n'y a pas de clavier : on parle du bouton à toucher.
 	local clavier = UserInputService.KeyboardEnabled
+	local manette = UserInputService.GamepadEnabled
 	local etapes = {
 		"🏗️ Marche sur les boutons verts pour construire ton empire, du garage jusqu'au stade.",
 		"🎤 Passe des auditions aux castings ("
-			.. (if clavier then "touche E" else "touche le bouton qui apparaît")
+			.. (if clavier then "touche E" elseif manette then "bouton X" else "touche le bouton qui apparaît")
 			.. ") pour signer des artistes au hasard.",
 		"⭐ Tes artistes te suivent et rapportent de l'argent. Clique sur 🎤 PROMOUVOIR"
-			.. (if clavier then " (ou touche P)" else "")
+			.. (if clavier then " (ou touche P)" elseif manette then " (ou R1)" else "")
 			.. " pour en gagner encore plus !",
 		"🔁 Avec le stade, fais un rebirth : tu recommences, mais tu gagnes beaucoup plus !",
 	}
