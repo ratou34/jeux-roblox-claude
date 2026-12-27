@@ -1261,20 +1261,24 @@ local function majRebirth()
 	local peut = joueur:GetAttribute("PeutRebirth") == true
 	local multi = joueur:GetAttribute("Multiplicateur")
 	local emplacementsEnPlus = Calculs.emplacementsRebirth(nombre + 1) - Calculs.emplacementsRebirth(nombre)
+	local argentBrut = joueur:GetAttribute("Argent")
+	local argentActuel = if type(argentBrut) == "number" then argentBrut else 0
 	texteRebirth.Text = string.format(
 		"Rebirths faits : %d\nBonus de rebirth actuel : x%s\nTous tes bonus réunis : x%s\n\n"
 			.. "En faisant un rebirth :\n"
 			.. "❌ tu perds ton argent et tes bâtiments\n"
 			.. "✅ tu GARDES tous tes artistes et ton index\n"
 			.. "⭐ tes revenus passent à x%s pour toujours%s\n\n"
-			.. "Conditions : posséder « %s » et avoir %s.",
+			.. "Conditions : posséder « %s » et avoir %s.\n💰 Ton argent : %s (%d %%)",
 		nombre,
 		tostring(Calculs.bonusRebirth(nombre)),
 		Format.nombre(if type(multi) == "number" then multi else 1),
 		tostring(Calculs.bonusRebirth(nombre + 1)),
 		if emplacementsEnPlus > 0 then "\n🎵 +1 emplacement d'artiste" else "",
 		nomBatimentRebirth,
-		Format.argent(Calculs.prixRebirth(nombre))
+		Format.argent(Calculs.prixRebirth(nombre)),
+		Format.argent(argentActuel),
+		math.clamp(math.floor(argentActuel / math.max(Calculs.prixRebirth(nombre), 1) * 100), 0, 100)
 	)
 	boutonRebirth.BackgroundColor3 = if peut then Color3.fromRGB(230, 60, 140) else Color3.fromRGB(90, 90, 100)
 	if not confirmationRebirth then
@@ -1284,6 +1288,13 @@ end
 joueur:GetAttributeChangedSignal("Rebirths"):Connect(majRebirth)
 joueur:GetAttributeChangedSignal("PeutRebirth"):Connect(majRebirth)
 joueur:GetAttributeChangedSignal("Multiplicateur"):Connect(majRebirth)
+-- L'argent change sans arrêt : on ne met la fenêtre à jour que quand elle est ouverte.
+joueur:GetAttributeChangedSignal("Argent"):Connect(function()
+	if fenetreRebirth.Visible then
+		majRebirth()
+	end
+end)
+fenetreRebirth:GetPropertyChangedSignal("Visible"):Connect(majRebirth)
 majRebirth()
 
 boutonRebirth.Activated:Connect(function()
