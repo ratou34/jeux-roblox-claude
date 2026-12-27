@@ -528,7 +528,19 @@ local function alerterManqueArgent(player: Player, prix: number, argent: number)
 		return
 	end
 	derniereAlerte[player] = maintenant
-	Label.notifier(player, "💸 Il te manque " .. Format.argent(prix - argent) .. " !")
+	local manque = prix - argent
+	local message = "💸 Il te manque " .. Format.argent(manque) .. " !"
+	-- Une idée de l'attente, au rythme actuel (hors clics).
+	local revenu = Label.revenuParSeconde(player)
+	if revenu > 0 then
+		local secondes = math.ceil(manque / revenu)
+		local attente = if secondes < 60
+			then secondes .. " s"
+			elseif secondes < 3600 then math.ceil(secondes / 60) .. " min"
+			else math.ceil(secondes / 3600) .. " h"
+		message ..= " (environ " .. attente .. " de revenus)"
+	end
+	Label.notifier(player, message)
 end
 
 function Label.acheterBatiment(player: Player, id: string)
