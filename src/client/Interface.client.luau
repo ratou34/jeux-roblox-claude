@@ -1681,7 +1681,45 @@ for ordre, infos in BOUTONS_MENU do
 		basculerFenetre(infos.fenetre)
 	end)
 	boutonsMenu[ordre] = b
+	-- Sur ordinateur, un petit chiffre rappelle le raccourci clavier.
+	if not modeTactile then
+		texte({
+			Text = tostring(ordre),
+			TextColor3 = Color3.new(1, 1, 1),
+			TextTransparency = 0.35,
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, 4, 0.5, 0),
+			Size = UDim2.fromOffset(14, 16),
+			Parent = b,
+		})
+	end
 end
+
+-- ⌨️ Raccourcis clavier : les touches 1 à 7 ouvrent les fenêtres du menu, dans l'ordre.
+local TOUCHES_CHIFFRES = {
+	Enum.KeyCode.One,
+	Enum.KeyCode.Two,
+	Enum.KeyCode.Three,
+	Enum.KeyCode.Four,
+	Enum.KeyCode.Five,
+	Enum.KeyCode.Six,
+	Enum.KeyCode.Seven,
+}
+UserInputService.InputBegan:Connect(function(entree, dejaUtilisee)
+	-- `dejaUtilisee` est vrai quand on écrit dans le chat ou dans la case des codes promo.
+	if dejaUtilisee then
+		return
+	end
+	local numero = table.find(TOUCHES_CHIFFRES, entree.KeyCode)
+	local infos = numero and BOUTONS_MENU[numero]
+	if infos then
+		basculerFenetre(infos.fenetre)
+		local b = boutonsMenu[numero]
+		if b then
+			rebond(b)
+		end
+	end
+end)
 
 -- Si l'écran est petit, on rétrécit le menu pour qu'il tienne.
 local echelleMenu = creer("UIScale", { Parent = menu })

@@ -48,7 +48,7 @@ et tu construis un empire jusqu'au stade géant, au jet privé et à la statue d
 - **Neige en hiver** (décembre et janvier, désactivable dans les Options) et un **sapin lumineux** près du spawn.
 - **Écran de chargement** aux couleurs du jeu, **écran de bienvenue** pour les nouveaux joueurs, et fenêtre **« Quoi de neuf ? »** pour les anciens après une mise à jour.
 - **Options et statistiques** : couper les sons, la flèche, les concerts ou les artistes des autres joueurs ; voir ton temps de jeu, tes auditions…
-- **Menu adapté aux téléphones** (boutons compacts qui ne gênent pas le joystick).
+- **Menu adapté aux téléphones** (boutons compacts qui ne gênent pas le joystick), et **raccourcis clavier** 1 à 7 sur ordinateur.
 - **Sauvegarde automatique**, protégée contre les pertes quand on change de serveur.
 
 ### 💰 Robux (prêt à activer)
