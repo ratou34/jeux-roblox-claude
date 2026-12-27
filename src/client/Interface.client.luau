@@ -523,7 +523,8 @@ local function afficherGain(montant: number)
 		TextColor3 = THEME.argent,
 		TextStrokeTransparency = 0.3,
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, math.random(-90, 90), 1, -100),
+		-- Part juste au-dessus de la barre du concert (pour ne pas la cacher).
+		Position = UDim2.new(0.5, math.random(-90, 90), 1, -126),
 		Size = UDim2.fromOffset(120, 30),
 		Parent = ecran,
 	})
