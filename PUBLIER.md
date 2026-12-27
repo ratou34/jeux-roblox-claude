@@ -121,7 +121,7 @@ Un groupe permet aux joueurs de suivre ton jeu (annonces, mises à jour).
 
 1. Remplis le **questionnaire de maturité** (Creator Hub > ton jeu > **Questionnaire** / Maturity).
    Roblox l'exige avant qu'un jeu soit public. Ce jeu n'a ni violence ni contenu choquant.
-2. Ajoute une **icône** (512×512) et 2 ou 3 **miniatures** (1920×1080) : des captures d'écran
+2. Ajoute une **icône** (512×512) et 2 ou 3 **miniatures** (1920×1080). Astuce : en jeu, la touche **H** cache toute l'interface (mode photo). Prends des captures d'écran
    de ton label la nuit, d'un concert, d'une carte d'audition Mythique…
 3. Écris une **description**. Exemple :
 

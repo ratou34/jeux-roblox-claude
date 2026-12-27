@@ -1798,7 +1798,7 @@ do
 		"🎯 N'oublie pas les objectifs, les quêtes du jour, le cadeau 🎁 et la roue 🎡 : ils sont gratuits !",
 	}
 	if UserInputService.KeyboardEnabled then
-		table.insert(lignes, "⌨️ Touches : E = audition, R = triple audition, F = audition auto, P = Promouvoir, 1 à 7 = menus.")
+		table.insert(lignes, "⌨️ Touches : E = audition, R = triple audition, F = audition auto, P = Promouvoir, 1 à 7 = menus, H = cacher l'interface (photo).")
 	elseif UserInputService.GamepadEnabled then
 		table.insert(lignes, "🎮 Manette : X = audition, Y = triple audition, B = audition auto, R1 = Promouvoir.")
 	end
@@ -2748,6 +2748,32 @@ remoteResultatAudition.OnClientEvent:Connect(function(resultats)
 		end
 	end)
 end)
+
+-- 📸 Mode photo : la touche H cache toute l'interface (pratique pour les miniatures du jeu),
+-- et la réaffiche quand on appuie de nouveau.
+do
+	local cachees: { ScreenGui }? = nil
+	UserInputService.InputBegan:Connect(function(entree, dejaUtilisee)
+		if dejaUtilisee or entree.KeyCode ~= Enum.KeyCode.H or UserInputService:GetFocusedTextBox() then
+			return
+		end
+		if cachees then
+			for _, gui in cachees do
+				gui.Enabled = true
+			end
+			cachees = nil
+		else
+			local liste = {}
+			for _, gui in joueur:WaitForChild("PlayerGui"):GetChildren() do
+				if gui:IsA("ScreenGui") and gui.Enabled then
+					gui.Enabled = false
+					table.insert(liste, gui)
+				end
+			end
+			cachees = liste
+		end
+	end)
+end
 
 -- On demande l'inventaire au serveur, au cas où on l'aurait raté au démarrage.
 afficherInventaire()
