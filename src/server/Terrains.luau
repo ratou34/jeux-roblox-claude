@@ -319,6 +319,28 @@ function Terrains.initialiser()
 		spawn.Duration = 0
 		spawn.Parent = dossier
 
+		-- Une allée dallée du spawn jusqu'à la rangée des castings.
+		local couleurDalles = Color3.fromRGB(185, 180, 170)
+		local largeurAllee = (#Castings - 1) * ECART_CASTINGS + 14
+		local zAllee = Z_CASTINGS + 7.5
+		local allee = nouvellePart(
+			Vector3.new(largeurAllee, 0.06, 3),
+			origine * CFrame.new(0, HAUTEUR_SOL + 0.03, zAllee),
+			couleurDalles,
+			Enum.Material.Slate,
+			dossier
+		)
+		allee.CanCollide = false
+		local longueur = POSITION_SPAWN.Z - 4 - (zAllee + 1.5)
+		local chemin = nouvellePart(
+			Vector3.new(3, 0.06, longueur),
+			origine * CFrame.new(0, HAUTEUR_SOL + 0.03, zAllee + 1.5 + longueur / 2),
+			couleurDalles,
+			Enum.Material.Slate,
+			dossier
+		)
+		chemin.CanCollide = false
+
 		-- En hiver, un sapin lumineux à côté du point d'apparition.
 		if table.find(Config.MOIS_DE_NEIGE, (os.date("!*t") :: any).month) then
 			sapin(dossier, origine * CFrame.new(POSITION_SPAWN + Vector3.new(16, HAUTEUR_SOL, 2)))
