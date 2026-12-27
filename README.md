@@ -2,72 +2,93 @@
 
 Un tycoon Roblox où tu diriges un **label de musique** : tu pars d'un simple garage,
 tu signes des artistes grâce à des **auditions au hasard** (comme les œufs de pets),
-et tu construis un empire jusqu'au stade géant et au jet privé.
+et tu construis un empire jusqu'au stade géant, au jet privé et à la statue de la gloire.
 
-## Ce qu'il y a dans la version 1
+## Contenu du jeu
 
 - **Un terrain par joueur** (6 par serveur), avec le nom de ton label à l'entrée.
 - **12 bâtiments** à acheter dans l'ordre en marchant sur leur bouton vert :
   garage → coin micro → studio → salle de répétition → bureaux → scène → usine de vinyles
   → radio → tour du label → stade → jet privé → statue de la gloire.
-  Chaque bâtiment rapporte de l'argent par seconde, même quand tu ne fais rien.
-- **5 castings** (quartier, bars, national, international, légendes) qui se débloquent
-  avec les bâtiments. Chaque audition donne un artiste au hasard, du Commun au **Mythique**.
-  Les chances sont affichées au-dessus de chaque machine.
+- **5 castings** qui se débloquent avec les bâtiments. Chaque audition donne un artiste au hasard,
+  du Commun au **Mythique**. Les chances sont affichées au-dessus de chaque machine.
 - **24 artistes inventés** (Kevin du Métro, MC Pigeon, Mamie Métal, Diva Galaxia…).
   Ceux que tu équipes **te suivent comme des pets** et augmentent tes revenus.
-- **Bouton « Promouvoir »** : chaque clic rapporte de l'argent (plus ton label est gros, plus ça rapporte).
-- **Inventaire** : équiper, retirer, « Équiper les meilleurs », relâcher un artiste.
-- **Sauvegarde automatique** de la progression.
-- **Boutique Robux prête à activer** : Argent x2, VIP (+2 artistes équipés), Oreille d'or
-  (artistes rares 2x plus fréquents), Boost x2 pendant 15 min, Sac d'argent.
+- **Fusion dorée** : 5 exemplaires du même artiste donnent 1 artiste doré qui rapporte x6.
+- **Index** : chaque artiste différent découvert donne +2 % de revenus pour toujours.
+- **Rebirth** : quand tu as le stade et assez d'argent, tu recommences à zéro (tu gardes tes artistes)
+  avec +50 % de revenus pour toujours, et des emplacements d'artistes en plus.
+- **22 objectifs** avec des récompenses (première audition, 10 auditions, première fusion, rebirth…).
+- **Bouton « Promouvoir »** : chaque clic rapporte de l'argent.
+- **Gains hors ligne** (25 % de tes revenus pendant 4 h maximum) et **récompense quotidienne** (série de jours).
+- **Codes promo** (à donner sur Discord, TikTok…).
+- **Classement mondial** des plus gros labels sur un grand panneau en face des terrains.
+- **Flèche guide** qui montre le prochain bâtiment à acheter quand tu as assez d'argent.
+- **Cycle jour/nuit**, arbres, lampadaires.
+- **Sauvegarde automatique**.
+- **Boutique Robux prête à activer** : Argent x2, VIP, Oreille d'or, Triple audition, Boost x2, Sac d'argent.
 
-## Comment ouvrir le jeu dans Roblox Studio
+L'économie a été équilibrée par simulation : environ **1 h 30 à 2 h** pour le premier rebirth,
+puis chaque rebirth coûte 4 fois plus cher.
+
+## Ouvrir le jeu dans Roblox Studio
 
 ### Option 1 : le fichier tout prêt (le plus simple)
 
-1. Installe [Roblox Studio](https://create.roblox.com/) (gratuit).
-2. Ouvre le fichier `LabelTycoon.rbxlx` que je t'ai envoyé (double-clic, ou Fichier > Ouvrir dans Studio).
-3. Clique sur **Play** ▶️ pour tester.
+1. Installe [Roblox Studio](https://create.roblox.com/) (gratuit) et connecte-toi.
+2. Dans Studio : **File > Open from File…** et choisis `LabelTycoon.rbxlx`.
+3. Clique sur **Play** ▶️.
+
+👉 Dans Studio, un bouton **« 🧪 Argent x10 »** apparaît en bas à droite pour tester toute la
+progression rapidement. Il n'existe **pas** dans le vrai jeu publié.
+
+Regarde aussi [GUIDE_DE_TEST.md](GUIDE_DE_TEST.md) : la liste de ce qu'il faut vérifier.
 
 ### Option 2 : avec Rojo (pour suivre les mises à jour du code)
-
-Rojo synchronise les fichiers de ce dépôt avec Roblox Studio.
 
 1. Installe [Rokit](https://github.com/rojo-rbx/rokit), puis dans ce dossier : `rokit install`.
 2. Installe le plugin Rojo dans Studio (`rojo plugin install`).
 3. Lance `rojo serve`, puis clique sur **Connect** dans le plugin Rojo de Studio.
 4. Pour fabriquer le fichier du jeu : `rojo build -o build/LabelTycoon.rbxlx`.
 
-## Publier le jeu et activer la sauvegarde
+## Publier le jeu
 
 1. Dans Studio : **File > Publish to Roblox**.
 2. **Game Settings > Security** : active **Enable Studio Access to API Services**
-   (sinon la sauvegarde ne marche pas pendant les tests dans Studio).
-3. **Game Settings > Places** (ou sur le Creator Hub) : mets le **nombre max de joueurs à 6**,
-   car il y a 6 terrains par serveur.
+   (pour que la sauvegarde et le classement marchent aussi dans Studio).
+3. Sur le Creator Hub : mets le **nombre max de joueurs à 6** (il y a 6 terrains par serveur).
+4. Ajoute une belle **icône**, des **miniatures** et une **description** : c'est ce qui donne
+   envie de cliquer sur ton jeu.
 
 ## Activer la boutique Robux
 
 1. Sur le [Creator Hub](https://create.roblox.com/dashboard/creations), ouvre ton jeu, puis **Monetization** :
-   - crée les **Passes** : Argent x2, VIP, Oreille d'or ;
-   - crée les **Developer Products** : Boost x2, Sac d'argent.
+   - **Passes** : Argent x2, VIP, Oreille d'or, Triple audition ;
+   - **Developer Products** : Boost x2, Sac d'argent.
 2. Copie l'**ID** de chacun dans `src/shared/Config.luau` (dans Studio :
    ReplicatedStorage > Shared > Config), à la place des `0`.
-3. Republie le jeu. Les boutons de la boutique affichent alors le prix en Robux.
+3. Republie le jeu.
+
+## Ajouter des sons et de la musique
+
+Dans `Config`, partie `SONS`, colle des ID de sons trouvés dans le **Creator Store**
+(onglet Audio de la Toolbox de Studio), par exemple `"rbxassetid://123456789"`.
+Utilise uniquement des sons que Roblox autorise dans ton jeu.
 
 ## Où modifier quoi
 
-| Je veux changer…                               | Fichier                    |
-| ---------------------------------------------- | -------------------------- |
-| Les réglages (argent de départ, emplacements, ID Robux) | `src/shared/Config.luau`   |
-| Les artistes (noms, raretés, couleurs)         | `src/shared/Artistes.luau` |
-| Les castings (prix, chances)                   | `src/shared/Castings.luau` |
-| Les bâtiments (prix, revenus, positions)       | `src/shared/Batiments.luau`|
-| Les raretés (couleurs, multiplicateurs)        | `src/shared/Raretes.luau`  |
-| L'apparence des bâtiments                      | `src/server/Modeles.luau`  |
-| L'interface (boutons, fenêtres)                | `src/client/Interface.client.luau` |
-| L'apparence des artistes qui te suivent        | `src/client/Suiveurs.client.luau`  |
+| Je veux changer…                                     | Fichier                              |
+| ---------------------------------------------------- | ------------------------------------ |
+| Les réglages (argent, rebirth, codes, sons, ID Robux) | `src/shared/Config.luau`             |
+| Les artistes (noms, raretés, couleurs)               | `src/shared/Artistes.luau`           |
+| Les castings (prix, chances)                         | `src/shared/Castings.luau`           |
+| Les bâtiments (prix, revenus, positions)             | `src/shared/Batiments.luau`          |
+| Les objectifs et leurs récompenses                   | `src/shared/Objectifs.luau`          |
+| Les raretés (couleurs, multiplicateurs)              | `src/shared/Raretes.luau`            |
+| L'apparence des bâtiments                            | `src/server/Modeles.luau`            |
+| Le décor, les terrains                               | `src/server/Terrains.luau`           |
+| L'interface (boutons, fenêtres)                      | `src/client/Interface.client.luau`   |
+| L'apparence des artistes qui te suivent              | `src/client/Suiveurs.client.luau`    |
 
 ⚠️ Changer `NOM_SAUVEGARDE` dans la config remet la progression de **tout le monde** à zéro.
 
@@ -76,23 +97,27 @@ Rojo synchronise les fichiers de ce dépôt avec Roblox Studio.
 ```
 src/
 ├── shared/   (ReplicatedStorage > Shared) : catalogues et réglages, lus par le serveur ET les joueurs
+│   ├── Config, Artistes, Castings, Batiments, Raretes, Objectifs
+│   ├── Calculs.luau        petits calculs communs (revenus, bonus, prix du rebirth)
+│   └── Format.luau         affichage des grands nombres (1.5K, 2.3M…)
 ├── server/   (ServerScriptService > Serveur)
-│   ├── Main.server.luau   démarre tout et reçoit les demandes des joueurs
-│   ├── Label.luau         argent, achats, auditions, artistes équipés (anti-triche)
-│   ├── Terrains.luau      terrains, boutons, bâtiments, machines de casting
-│   ├── Modeles.luau       formes 3D des bâtiments
-│   ├── Donnees.luau       sauvegarde
-│   └── Boutique.luau      Game Pass et produits Robux
+│   ├── Main.server.luau    démarre tout et reçoit les demandes des joueurs
+│   ├── Label.luau          argent, achats, auditions, fusion, rebirth, objectifs (anti-triche)
+│   ├── Terrains.luau       terrains, boutons, bâtiments, castings, décor
+│   ├── Modeles.luau        formes 3D des bâtiments
+│   ├── Donnees.luau        sauvegarde
+│   ├── Boutique.luau       Game Pass et produits Robux
+│   └── Classement.luau     classement mondial
 └── client/   (StarterPlayerScripts > Client)
     ├── Interface.client.luau  tout l'affichage à l'écran
-    └── Suiveurs.client.luau   les artistes qui suivent les joueurs
+    ├── Suiveurs.client.luau   les artistes qui suivent les joueurs
+    └── Guide.client.luau      la flèche vers le prochain bâtiment
 ```
 
 ## Idées pour la suite
 
-- **Rebirth** : tout recommencer contre un bonus permanent.
-- **Fusion** : 3 artistes identiques donnent une version « Or » plus forte.
 - Des **concerts** sur ta scène avec tes artistes équipés.
-- De vrais **modèles 3D** pour les bâtiments et les artistes.
-- **Gains hors ligne**, quêtes quotidiennes, classement des plus gros labels.
-- Musique et effets sonores.
+- De vrais **modèles 3D** pour les bâtiments et les artistes (Toolbox ou faits main).
+- Des **événements** (week-end x2, artiste limité de Noël…).
+- Un **échange** d'artistes entre joueurs.
+- Des **mondes** supplémentaires après la statue (ville, planète…).
