@@ -1903,8 +1903,18 @@ local function majStats()
 			collectionsCompletes += 1
 		end
 	end
+	-- ⭐ L'artiste qui rapporte le plus (doré compris).
+	local meilleurArtiste = "aucun pour l'instant"
+	local meilleurRevenu = -1
+	for _, possede in inventaire.artistes do
+		local revenu = Calculs.revenuArtiste(possede.id, possede.dore == true)
+		if revenu > meilleurRevenu then
+			meilleurRevenu = revenu
+			meilleurArtiste = Calculs.nomArtiste(possede.id, possede.dore == true) .. " (+" .. Format.argent(revenu) .. "/s)"
+		end
+	end
 	texteStats.Text = string.format(
-		"✖️ Multiplicateur x%s : %s\n💵 Argent gagné au total : %s%s\n📖 Artistes découverts : %d/%d\n🏆 Collections complètes : %d/%d\n📅 Jours de suite : %d\n🎤 Auditions : %s\n✨ Fusions dorées : %s\n📣 Clics sur Promouvoir : %s\n🎤 Concerts réussis : %s\n🔥 Record de frénésie : %s clics\n💰 Artistes vendus : %s\n⏱️ Temps de jeu : %d h %02d min",
+		"✖️ Multiplicateur x%s : %s\n💵 Argent gagné au total : %s%s\n📖 Artistes découverts : %d/%d\n🏆 Collections complètes : %d/%d\n⭐ Meilleur artiste : %s\n📅 Jours de suite : %d\n🎤 Auditions : %s\n✨ Fusions dorées : %s\n📣 Clics sur Promouvoir : %s\n🎤 Concerts réussis : %s\n🔥 Record de frénésie : %s clics\n💰 Artistes vendus : %s\n⏱️ Temps de jeu : %d h %02d min",
 		string.format("%.1f", math.max(stat("Multiplicateur"), 1)),
 		if type(detail) == "string" then detail else "",
 		Format.argent(stat("StatTotalGagne")),
@@ -1913,6 +1923,7 @@ local function majStats()
 		NOMBRE_TOTAL_ARTISTES,
 		collectionsCompletes,
 		#Castings,
+		meilleurArtiste,
 		stat("StatSerie"),
 		Format.nombre(stat("StatAuditions")),
 		Format.nombre(stat("StatFusions")),
