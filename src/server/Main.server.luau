@@ -579,8 +579,8 @@ if Config.FRENESIE_INTERVALLE_MINUTES > 0 then
 			end
 			task.wait(Config.FRENESIE_DUREE_SECONDES + 1)
 			for _, player in Players:GetPlayers() do
+				Label.bilanFrenesie(player) -- Avant la mise à jour : le record compte pour un objectif.
 				Label.mettreAJour(player)
-				Label.bilanFrenesie(player)
 			end
 		end
 	end)
