@@ -30,7 +30,7 @@ Le message jaune « [Sauvegarde] Désactivée… » est normal tant que le jeu n
 - [ ] L'argent augmente tout seul chaque seconde.
 - [ ] Le bouton du bâtiment suivant apparaît (Coin micro, 100 $).
 - [ ] Sous l'argent, une barre montre le % vers le prochain bâtiment ; quand tu as assez, elle devient jaune, rebondit et affiche « prêt ! ✅ ».
-- [ ] S'il manque de l'argent, un message « Il te manque … » s'affiche.
+- [ ] S'il manque de l'argent, un message « Il te manque … (environ N min de revenus) » s'affiche.
 
 ## 3. Les auditions
 - [ ] Après le garage, la machine « Casting de quartier » apparaît devant toi.
