@@ -205,6 +205,27 @@ local function lampadaire(parent: Instance, position: Vector3)
 	lumiere.Parent = lampe
 end
 
+-- 🪑 Un banc en bois (le dossier du côté +Z, on s'assoit face à -Z).
+local function banc(parent: Instance, cframe: CFrame)
+	local bois = Color3.fromRGB(150, 100, 60)
+	local metal = Color3.fromRGB(40, 40, 45)
+	nouvellePart(Vector3.new(4.5, 0.35, 1.4), cframe * CFrame.new(0, 1.5, 0), bois, Enum.Material.WoodPlanks, parent)
+	nouvellePart(Vector3.new(4.5, 1.3, 0.3), cframe * CFrame.new(0, 2.5, 0.6), bois, Enum.Material.WoodPlanks, parent)
+	for _, x in { -1.9, 1.9 } do
+		nouvellePart(Vector3.new(0.3, 1.4, 1.2), cframe * CFrame.new(x, 0.7, 0), metal, Enum.Material.Metal, parent)
+	end
+end
+
+-- 🌷 Une jardinière avec des fleurs.
+local function jardiniere(parent: Instance, cframe: CFrame, couleurFleurs: Color3)
+	nouvellePart(Vector3.new(3, 1.2, 1.6), cframe * CFrame.new(0, 0.6, 0), Color3.fromRGB(165, 75, 55), Enum.Material.Brick, parent)
+	nouvellePart(Vector3.new(2.6, 0.3, 1.2), cframe * CFrame.new(0, 1.3, 0), Color3.fromRGB(70, 45, 30), Enum.Material.Ground, parent)
+	for numero = -1, 1 do
+		local fleur = nouvellePart(Vector3.new(0.7, 0.7, 0.7), cframe * CFrame.new(numero * 0.8, 1.75, 0), couleurFleurs, Enum.Material.SmoothPlastic, parent)
+		fleur.Shape = Enum.PartType.Ball
+	end
+end
+
 -- 🎄 Un sapin de fête lumineux (seulement pendant les mois de neige, voir Config).
 local function sapin(parent: Instance, cframe: CFrame)
 	local modele = Instance.new("Model")
@@ -340,6 +361,12 @@ function Terrains.initialiser()
 			dossier
 		)
 		chemin.CanCollide = false
+		-- Des bancs et des jardinières le long de l'allée, côté spawn.
+		local couleursFleurs = { Color3.fromRGB(255, 90, 150), Color3.fromRGB(255, 220, 70), Color3.fromRGB(150, 110, 255) }
+		for numero, xBanc in { -56, -28, 28, 56 } do
+			banc(dossier, origine * CFrame.new(xBanc, HAUTEUR_SOL, zAllee + 4))
+			jardiniere(dossier, origine * CFrame.new(xBanc + 5, HAUTEUR_SOL, zAllee + 4), couleursFleurs[numero % #couleursFleurs + 1])
+		end
 
 		-- En hiver, un sapin lumineux à côté du point d'apparition.
 		if table.find(Config.MOIS_DE_NEIGE, (os.date("!*t") :: any).month) then

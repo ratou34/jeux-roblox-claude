@@ -105,8 +105,8 @@ local Config = {
 		CONCERT = { minutesDeRevenus = 5 },
 	} :: { [string]: { argent: number?, minutesDeRevenus: number? } },
 
-	-- 🧪 Bouton « +argent » pour tester vite. Il n'apparaît QUE dans Roblox Studio,
-	-- jamais dans le vrai jeu publié.
+	-- 🧪 Bouton « Argent x10 » pour tester vite. Il n'apparaît QUE dans Roblox Studio,
+	-- jamais dans le vrai jeu publié (le serveur le refuse aussi en dehors de Studio).
 	BOUTON_TEST_STUDIO = true,
 
 	-- 🔊 SONS : colle ici des ID de sons du Creator Store (ex : "rbxassetid://1234567").
@@ -123,10 +123,11 @@ local Config = {
 	-- 🌗 Durée d'une journée complète (jour + nuit) en minutes. 0 = toujours en plein jour.
 	DUREE_JOURNEE_MINUTES = 15,
 
-	EMPLACEMENTS_BONUS_VIP = 2,
-	DUREE_BOOST_SECONDES = 15 * 60,
-	SAC_D_ARGENT_MINUTES = 10,
-	SAC_D_ARGENT_MINIMUM = 1000,
+	-- 🛒 Ce que donnent les achats Robux (voir GAME_PASS et PRODUITS plus haut).
+	EMPLACEMENTS_BONUS_VIP = 2, -- Emplacements d'artistes en plus avec le Game Pass VIP.
+	DUREE_BOOST_SECONDES = 15 * 60, -- Durée du produit « Boost x2 » (15 minutes).
+	SAC_D_ARGENT_MINUTES = 10, -- Le « Sac d'argent » donne ces minutes de revenus…
+	SAC_D_ARGENT_MINIMUM = 1000, -- …et au moins cette somme.
 }
 
 return Config
