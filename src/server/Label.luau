@@ -348,8 +348,9 @@ function Label.reclamerObjectif(player: Player, id: string): string
 				if profil.quotidien.reclamees[idQuete] then
 					return "Déjà réclamée !"
 				end
-				if (profil.quotidien.compteurs[choix.quete.type] or 0) < choix.cible then
-					return "Pas encore terminée !"
+				local progres = profil.quotidien.compteurs[choix.quete.type] or 0
+				if progres < choix.cible then
+					return string.format("Pas encore terminée ! (%d/%d)", math.floor(progres), choix.cible)
 				end
 				profil.quotidien.reclamees[idQuete] = true
 				local gain = recompenseQuete(player, choix.quete.minutes, choix.difficulte)
@@ -368,7 +369,7 @@ function Label.reclamerObjectif(player: Player, id: string): string
 			end
 			local progres, cible = avancement(profil, objectif)
 			if progres < cible then
-				return "Pas encore terminé !"
+				return "Pas encore terminé ! (" .. Format.nombre(math.floor(progres)) .. "/" .. Format.nombre(cible) .. ")"
 			end
 			profil.objectifsReclames[id] = true
 			local gain = recompenseObjectif(player, objectif)
