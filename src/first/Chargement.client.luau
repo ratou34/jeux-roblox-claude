@@ -58,6 +58,9 @@ local ASTUCES = {
 	"💡 1 million de dollars gagnés au total = ton premier Disque d'or 💿 !",
 	"💡 Après 3 rebirths, la Statue ouvre le Casting du Panthéon 🏛️ !",
 	"💡 Les membres Roblox Premium 💎 gagnent +10 % de revenus.",
+	"💡 Reste connecté : des cadeaux 🎁 t'attendent après 5, 10, 15… minutes de jeu !",
+	"💡 Dans ⚙️ Options, la vente auto des doublons fait le tri pour toi.",
+	"💡 Sur ordinateur, la touche H cache l'interface pour faire de belles photos 📸.",
 }
 local astuce = texte(ASTUCES[math.random(#ASTUCES)], 0.8, 0.045, Color3.fromRGB(170, 230, 255))
 
