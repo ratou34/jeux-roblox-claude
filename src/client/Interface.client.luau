@@ -2224,7 +2224,8 @@ local boutonRoue = bouton({
 	Text = "🎡",
 	Visible = Config.ROUE_HEURES > 0 and #Config.ROUE_LOTS > 0,
 	AnchorPoint = Vector2.new(1, 0.5),
-	Position = UDim2.new(1, -12, 0.5, 74),
+	-- Sur téléphone, au-dessus du cadeau : en dessous, il gênerait le bouton de saut (en bas à droite).
+	Position = UDim2.new(1, -12, 0.5, if modeTactile then -74 else 74),
 	Size = UDim2.fromOffset(130, 64),
 	BackgroundColor3 = Color3.fromRGB(90, 90, 110),
 	Parent = ecran,
