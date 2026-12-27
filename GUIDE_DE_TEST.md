@@ -18,7 +18,7 @@ Le message jaune « [Sauvegarde] Désactivée… » est normal tant que le jeu n
 - [ ] Des messages de bienvenue apparaissent en haut de l'écran.
 - [ ] Une flèche lumineuse verte va vers le bouton « Garage du label » (GRATUIT).
 - [ ] À droite, le bouton 🎁 compte à rebours depuis 5:00.
-- [ ] Une allée en pierre va du spawn à la rangée des castings, avec des bancs et des jardinières fleuries.
+- [ ] Une allée en pierre va du spawn à la rangée des castings, avec des bancs, des jardinières fleuries et une fontaine à gauche du chemin.
 - [ ] Cliquer sur **🎤 PROMOUVOIR** fait monter « +X $ » et une note de musique qui s'envole.
 
 ## 2. Les bâtiments

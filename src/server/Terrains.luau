@@ -226,6 +226,41 @@ local function jardiniere(parent: Instance, cframe: CFrame, couleurFleurs: Color
 	end
 end
 
+-- ⛲ Une fontaine en pierre avec un jet d'eau.
+local function fontaine(parent: Instance, cframe: CFrame)
+	local pierre = Color3.fromRGB(190, 185, 175)
+	local function cylindre(diametre: number, hauteur: number, bas: number, couleur: Color3, matiere: Enum.Material): Part
+		local part = nouvellePart(
+			Vector3.new(hauteur, diametre, diametre),
+			cframe * CFrame.new(0, bas + hauteur / 2, 0) * CFrame.Angles(0, 0, math.rad(90)),
+			couleur,
+			matiere,
+			parent
+		)
+		part.Shape = Enum.PartType.Cylinder
+		return part
+	end
+	cylindre(7, 1.2, 0, pierre, Enum.Material.Slate)
+	local eau = cylindre(6.2, 0.1, 1.05, Color3.fromRGB(70, 160, 230), Enum.Material.Glass)
+	eau.Transparency = 0.3
+	eau.CanCollide = false
+	cylindre(1, 3, 1.2, pierre, Enum.Material.Slate)
+	local vasque = cylindre(2.6, 0.5, 4.2, pierre, Enum.Material.Slate)
+	local jet = Instance.new("ParticleEmitter")
+	jet.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	jet.Color = ColorSequence.new(Color3.fromRGB(170, 220, 255))
+	jet.Size = NumberSequence.new(0.35, 0.1)
+	jet.Transparency = NumberSequence.new(0.2, 0.8)
+	jet.Lifetime = NumberRange.new(0.8, 1.1)
+	jet.Rate = 40
+	jet.Speed = NumberRange.new(7, 9)
+	jet.SpreadAngle = Vector2.new(12, 12)
+	jet.Acceleration = Vector3.new(0, -20, 0)
+	-- Le cylindre est couché sur X : son axe X pointe vers le haut, le jet part donc vers « Right ».
+	jet.EmissionDirection = Enum.NormalId.Right
+	jet.Parent = vasque
+end
+
 -- 🎄 Un sapin de fête lumineux (seulement pendant les mois de neige, voir Config).
 local function sapin(parent: Instance, cframe: CFrame)
 	local modele = Instance.new("Model")
@@ -367,6 +402,9 @@ function Terrains.initialiser()
 			banc(dossier, origine * CFrame.new(xBanc, HAUTEUR_SOL, zAllee + 4))
 			jardiniere(dossier, origine * CFrame.new(xBanc + 5, HAUTEUR_SOL, zAllee + 4), couleursFleurs[numero % #couleursFleurs + 1])
 		end
+
+		-- Une fontaine à gauche du chemin (le sapin d'hiver est à droite).
+		fontaine(dossier, origine * CFrame.new(-12, HAUTEUR_SOL, POSITION_SPAWN.Z - 9))
 
 		-- En hiver, un sapin lumineux à côté du point d'apparition.
 		if table.find(Config.MOIS_DE_NEIGE, (os.date("!*t") :: any).month) then
