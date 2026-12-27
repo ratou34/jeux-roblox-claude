@@ -7,6 +7,7 @@
 --   « fusions »    : faire `cible` fusions dorées
 --   « clics »      : cliquer `cible` fois sur « Promouvoir »
 --   « rebirths »   : faire `cible` rebirths
+--   « concerts »   : réussir `cible` concerts du serveur
 -- `minutes` : la récompense vaut ce nombre de minutes de tes revenus
 -- (au moins `minimum` $).
 
@@ -32,6 +33,7 @@ local Objectifs: { Objectif } = {
 	{ id = "usine", texte = "Construis l'Usine de vinyles", type = "batiment", cible = "usine", minutes = 5, minimum = 100000 },
 	{ id = "auditions_50", texte = "Fais 50 auditions", type = "auditions", cible = 50, minutes = 5, minimum = 100000 },
 	{ id = "clics_1000", texte = "Clique 1 000 fois sur Promouvoir", type = "clics", cible = 1000, minutes = 5, minimum = 100000 },
+	{ id = "concerts_3", texte = "Réussis 3 concerts du serveur", type = "concerts", cible = 3, minutes = 5, minimum = 100000 },
 	{ id = "tour", texte = "Construis la Tour du label", type = "batiment", cible = "tour", minutes = 6, minimum = 2000000 },
 	{ id = "decouverts_18", texte = "Découvre 18 artistes différents", type = "decouverts", cible = 18, minutes = 6, minimum = 2000000 },
 	{ id = "stade", texte = "Construis le Stade géant", type = "batiment", cible = "stade", minutes = 6, minimum = 10000000 },

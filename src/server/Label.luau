@@ -216,6 +216,8 @@ local function avancement(profil: Donnees.Profil, objectif: Objectifs.Objectif):
 		return compter(profil.decouverts), cible
 	elseif objectif.type == "rebirths" then
 		return profil.rebirths, cible
+	elseif objectif.type == "concerts" then
+		return profil.stats.concerts, cible
 	end
 	return 0, cible
 end
