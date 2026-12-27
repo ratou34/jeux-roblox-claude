@@ -131,6 +131,47 @@ local function rebond(objet: GuiObject)
 	TweenService:Create(echelle, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 end
 
+-- ✨ Contour animé des cartes rares : doré pour les Légendaires, arc-en-ciel pour les Mythiques.
+-- Une seule boucle fait tourner tous les dégradés (c'est plus léger qu'une boucle par carte).
+local degradesAnimes: { [UIGradient]: boolean } = {}
+RunService.RenderStepped:Connect(function()
+	for degrade in degradesAnimes do
+		if degrade.Parent then
+			degrade.Rotation = (degrade.Rotation + 4) % 360
+		else
+			degradesAnimes[degrade] = nil
+		end
+	end
+end)
+local ARC_EN_CIEL = ColorSequence.new({
+	ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 60, 60)),
+	ColorSequenceKeypoint.new(0.2, Color3.fromRGB(255, 200, 40)),
+	ColorSequenceKeypoint.new(0.4, Color3.fromRGB(80, 230, 90)),
+	ColorSequenceKeypoint.new(0.6, Color3.fromRGB(60, 180, 255)),
+	ColorSequenceKeypoint.new(0.8, Color3.fromRGB(190, 80, 255)),
+	ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 60, 60)),
+})
+local SCINTILLEMENT_DORE = ColorSequence.new({
+	ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 200, 40)),
+	ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 255, 210)),
+	ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 200, 40)),
+})
+local function contourAnime(carte: GuiObject, ordreRarete: number, epaisseur: number?)
+	local contour = carte:FindFirstChildOfClass("UIStroke")
+	if ordreRarete < 5 or not contour then
+		return
+	end
+	contour.Color = Color3.new(1, 1, 1) -- Le dégradé donne la couleur.
+	if epaisseur then
+		contour.Thickness = epaisseur
+	end
+	local degrade = creer("UIGradient", {
+		Color = if ordreRarete >= 6 then ARC_EN_CIEL else SCINTILLEMENT_DORE,
+		Parent = contour,
+	})
+	degradesAnimes[degrade] = true
+end
+
 local ecran = creer("ScreenGui", {
 	Name = "InterfaceLabel",
 	ResetOnSpawn = false,
@@ -591,6 +632,9 @@ local function carteArtiste(possede: { uid: string, id: string, dore: boolean? }
 		LayoutOrder = ordre,
 		Parent = grille,
 	}, { arrondi(12), bordure(couleurBordure, if equipe then 4 else 2) })
+	if not possede.dore then
+		contourAnime(carte, rarete.ordre)
+	end
 
 	-- Le « portrait » de l'artiste : un rond de sa couleur (en or s'il est doré).
 	creer("Frame", {
@@ -932,6 +976,9 @@ afficherIndex = function()
 				LayoutOrder = ordre,
 				Parent = grilleIndex,
 			}, { arrondi(10), bordure(if connu then rarete.couleur else Color3.fromRGB(60, 60, 70), 2) })
+			if connu then
+				contourAnime(carte, rarete.ordre)
+			end
 			creer("Frame", {
 				AnchorPoint = Vector2.new(0.5, 0),
 				Position = UDim2.new(0.5, 0, 0, 8),
@@ -1865,36 +1912,7 @@ local function carteAudition(idArtiste: string, nouveau: boolean, ordre: number,
 		Parent = cache,
 	})
 	-- ✨ Légendaire et Mythique : un contour qui tourne (doré, ou arc-en-ciel pour les Mythiques).
-	if rarete.ordre >= 5 then
-		local contour = carte:FindFirstChildOfClass("UIStroke")
-		if contour then
-			contour.Color = Color3.new(1, 1, 1) -- Le dégradé donne la couleur.
-			contour.Thickness = 6
-			local degrade = creer("UIGradient", {
-				Color = if rarete.ordre >= 6
-					then ColorSequence.new({
-						ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 60, 60)),
-						ColorSequenceKeypoint.new(0.2, Color3.fromRGB(255, 200, 40)),
-						ColorSequenceKeypoint.new(0.4, Color3.fromRGB(80, 230, 90)),
-						ColorSequenceKeypoint.new(0.6, Color3.fromRGB(60, 180, 255)),
-						ColorSequenceKeypoint.new(0.8, Color3.fromRGB(190, 80, 255)),
-						ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 60, 60)),
-					})
-					else ColorSequence.new({
-						ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 200, 40)),
-						ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 255, 210)),
-						ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 200, 40)),
-					}),
-				Parent = contour,
-			})
-			task.spawn(function()
-				while carte.Parent do
-					degrade.Rotation = (degrade.Rotation + 4) % 360
-					task.wait()
-				end
-			end)
-		end
-	end
+	contourAnime(carte, rarete.ordre, 6)
 	local echelle = creer("UIScale", { Scale = 0, Parent = carte })
 	task.spawn(function()
 		task.wait((ordre - 1) * 0.15)

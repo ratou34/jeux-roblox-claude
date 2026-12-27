@@ -18,6 +18,8 @@ Le message jaune « [Sauvegarde] Désactivée… » est normal tant que le jeu n
 - [ ] Des messages de bienvenue apparaissent en haut de l'écran.
 - [ ] Une flèche lumineuse verte va vers le bouton « Garage du label » (GRATUIT).
 - [ ] À droite, le bouton 🎁 compte à rebours depuis 5:00.
+- [ ] Une allée en pierre va du spawn à la rangée des castings, avec des bancs et des jardinières fleuries.
+- [ ] Cliquer sur **🎤 PROMOUVOIR** fait monter « +X $ » et une note de musique qui s'envole.
 
 ## 2. Les bâtiments
 - [ ] Marcher sur le bouton vert construit le garage avec une animation et des confettis.
@@ -33,6 +35,7 @@ Le message jaune « [Sauvegarde] Désactivée… » est normal tant que le jeu n
 - [ ] En t'approchant, « Auditionner (40 $) » apparaît : appuie sur **E**.
 - [ ] Une carte « ? » tremble puis révèle l'artiste obtenu, au centre de l'écran.
 - [ ] L'artiste te **suit** comme un pet, avec son nom et son instrument.
+- [ ] Un Légendaire a un contour doré qui tourne, un Mythique un contour arc-en-ciel (sur la carte, dans l'inventaire et dans l'index).
 - [ ] Touche **F** au casting : « Lancer l'auto » fait une audition toutes les 2,5 s.
       Elle s'arrête si tu t'éloignes, si tu n'as plus d'argent ou si tu réappuies sur F.
 
@@ -54,6 +57,7 @@ Le message jaune « [Sauvegarde] Désactivée… » est normal tant que le jeu n
 - [ ] Clique plusieurs fois sur **🧪 Argent x10 (test Studio)** en bas à droite.
 - [ ] Achète tous les bâtiments jusqu'au **Stade géant** : vérifie qu'ils s'affichent bien
       (pas de bâtiment qui flotte, qui traverse un autre ou qui est tourné à l'envers).
+      La scène (« LIVE »), l'usine (« VINYLES ») et le stade (« STADE ») ont leur enseigne.
 - [ ] Les 5 premières machines de casting apparaissent au fur et à mesure.
 - [ ] Avec la **Scène de concert**, tes artistes équipés dansent dessus, devant un public qui saute.
 - [ ] **🔁 Rebirth** : avec le stade et 100M $, le rebirth remet le terrain à zéro,
@@ -79,3 +83,4 @@ Le message jaune « [Sauvegarde] Désactivée… » est normal tant que le jeu n
 ## 8. Après publication
 - [ ] Quitter puis revenir : l'argent, les bâtiments et les artistes sont toujours là.
 - [ ] Revenir après une absence : message « Pendant ton absence, ton label a gagné … ».
+- [ ] Revenir le lendemain : un grand « 🎁 JOUR 2 ! » apparaît et la récompense quotidienne est donnée.
