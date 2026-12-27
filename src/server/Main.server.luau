@@ -172,10 +172,20 @@ local function surJoueurAjoute(player: Player)
 		local etoiles = if nombre > 0 then string.rep("⭐", math.min(nombre, 5)) .. (if nombre > 5 then " x" .. nombre else "") else ""
 		-- Les joueurs qui ont le Game Pass VIP ont un badge 👑 VIP.
 		local vip = if player:GetAttribute("VIP") == true then "👑 VIP" else ""
-		ligne2.Text = vip .. (if vip ~= "" and etoiles ~= "" then "  " else "") .. etoiles
+		-- 💿 La dernière distinction obtenue (juste son emoji : 📀, 💿, 💎 ou 🏆).
+		local distinction = player:GetAttribute("Distinction")
+		local icone = if type(distinction) == "string" then string.match(distinction, "^(%S+)") or "" else ""
+		local morceaux = {}
+		for _, morceau in { vip, etoiles, icone } do
+			if morceau ~= "" then
+				table.insert(morceaux, morceau)
+			end
+		end
+		ligne2.Text = table.concat(morceaux, "  ")
 	end
 	player:GetAttributeChangedSignal("Rebirths"):Connect(majTitre)
 	player:GetAttributeChangedSignal("VIP"):Connect(majTitre)
+	player:GetAttributeChangedSignal("Distinction"):Connect(majTitre)
 
 	player.CharacterAdded:Connect(function(personnage)
 		task.defer(function()
