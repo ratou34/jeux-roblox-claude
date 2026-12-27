@@ -16,8 +16,16 @@ for id, artiste in Artistes do
 end
 table.sort(candidatsDuJour) -- Même ordre partout (serveur et joueurs), donc le même tirage.
 
+local estClient = game:GetService("RunService"):IsClient()
 local jourEnCache, artisteEnCache = -1, ""
 function Calculs.artisteDuJour(): string
+	-- Côté joueur, on suit le serveur (son horloge fait foi au moment de minuit).
+	if estClient then
+		local duServeur = workspace:GetAttribute("ArtisteDuJour")
+		if type(duServeur) == "string" and Artistes[duServeur] then
+			return duServeur
+		end
+	end
 	local jour = os.time() // 86400
 	if jour ~= jourEnCache then
 		jourEnCache = jour

@@ -9,6 +9,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Shared.Format)
+local Calculs = require(ReplicatedStorage.Shared.Calculs)
+local Artistes = require(ReplicatedStorage.Shared.Artistes)
 local Donnees = require(script.Parent.Donnees)
 local Terrains = require(script.Parent.Terrains)
 local Label = require(script.Parent.Label)
@@ -441,6 +443,25 @@ if Config.WEEKEND_MULTIPLICATEUR > 1 then
 				end
 			end
 			task.wait(60)
+		end
+	end)
+end
+
+-- ⭐ Changement d'artiste du jour (à minuit UTC) pour les joueurs déjà connectés.
+if Config.MULTIPLICATEUR_ARTISTE_DU_JOUR > 1 then
+	task.spawn(function()
+		workspace:SetAttribute("ArtisteDuJour", Calculs.artisteDuJour())
+		while true do
+			task.wait(30)
+			local id = Calculs.artisteDuJour()
+			if workspace:GetAttribute("ArtisteDuJour") ~= id then
+				workspace:SetAttribute("ArtisteDuJour", id)
+				local artiste = Artistes[id]
+				for _, player in Players:GetPlayers() do
+					Label.mettreAJour(player)
+					Label.notifier(player, "⭐ Nouvel artiste du jour : " .. artiste.nom .. ", revenus x" .. Config.MULTIPLICATEUR_ARTISTE_DU_JOUR .. " !")
+				end
+			end
 		end
 	end)
 end

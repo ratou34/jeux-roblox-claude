@@ -884,6 +884,11 @@ local function surOuverture()
 	end
 end
 fenetreInventaire:GetPropertyChangedSignal("Visible"):Connect(surOuverture)
+-- ⭐ À minuit (UTC), l'artiste du jour change : les cartes et l'index se redessinent.
+workspace:GetAttributeChangedSignal("ArtisteDuJour"):Connect(function()
+	inventaireAJour = false
+	surOuverture()
+end)
 
 ----------------------------------------------------------------------
 -- Boutique Robux
