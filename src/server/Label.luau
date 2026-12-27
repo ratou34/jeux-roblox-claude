@@ -313,13 +313,21 @@ end
 -- Tire un artiste au hasard selon les chances du casting.
 local function tirerArtiste(player: Player, casting: Castings.Casting): string
 	local chanceux = Boutique.possede(player, "OREILLE_D_OR")
+	local finChance = workspace:GetAttribute("FinChance")
+	local heureDeChance = type(finChance) == "number" and finChance > os.time()
 	local poids = {}
 	local total = 0
 	for _, chance in casting.chances do
 		local valeur = chance.chance
-		-- Le Game Pass « Oreille d'or » double les chances des artistes Rare et mieux.
-		if chanceux and Raretes[Artistes[chance.artiste].rarete].ordre >= 3 then
-			valeur *= 2
+		if Raretes[Artistes[chance.artiste].rarete].ordre >= 3 then
+			-- Le Game Pass « Oreille d'or » double les chances des artistes Rare et mieux.
+			if chanceux then
+				valeur *= 2
+			end
+			-- Pendant l'heure de chance aussi (et ça s'ajoute à l'Oreille d'or).
+			if heureDeChance then
+				valeur *= Config.CHANCE_MULTIPLICATEUR
+			end
 		end
 		table.insert(poids, valeur)
 		total += valeur

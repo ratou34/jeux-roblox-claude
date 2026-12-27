@@ -217,6 +217,19 @@ end
 
 Classement.demarrer()
 
+-- 🍀 Heure de chance pour tout le serveur, à intervalles réguliers.
+if Config.CHANCE_INTERVALLE_MINUTES > 0 then
+	task.spawn(function()
+		while true do
+			task.wait(Config.CHANCE_INTERVALLE_MINUTES * 60)
+			workspace:SetAttribute("FinChance", os.time() + Config.CHANCE_DUREE_MINUTES * 60)
+			for _, player in Players:GetPlayers() do
+				Label.notifier(player, "🍀 HEURE DE CHANCE ! Artistes rares x" .. Config.CHANCE_MULTIPLICATEUR .. " pendant " .. Config.CHANCE_DUREE_MINUTES .. " minutes, vite aux castings !")
+			end
+		end
+	end)
+end
+
 -- 🌗 Cycle jour/nuit : l'heure avance doucement.
 if Config.DUREE_JOURNEE_MINUTES > 0 then
 	task.spawn(function()

@@ -47,6 +47,12 @@ local Config = {
 	-- 💰 Vendre un artiste rapporte ce nombre de secondes de ses revenus.
 	VENTE_SECONDES_DE_REVENU = 30,
 
+	-- 🍀 HEURE DE CHANCE : régulièrement, tout le serveur a 2 fois plus de chances
+	-- d'avoir des artistes Rare ou mieux pendant quelques minutes.
+	CHANCE_INTERVALLE_MINUTES = 20,
+	CHANCE_DUREE_MINUTES = 3,
+	CHANCE_MULTIPLICATEUR = 2,
+
 	-- 📖 INDEX : chaque artiste différent découvert donne un bonus de revenus.
 	BONUS_PAR_DECOUVERTE = 0.02, -- +2 % par artiste découvert.
 

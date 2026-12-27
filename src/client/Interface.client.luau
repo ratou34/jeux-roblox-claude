@@ -208,18 +208,34 @@ local texteRevenu = texte({
 	Parent = panneauArgent,
 })
 
-local texteBoost = texte({
-	Text = "",
-	Visible = false,
-	TextColor3 = THEME.jaune,
+-- Les bandeaux sous l'argent (boost, heure de chance), empilés.
+local bandeaux = creer("Frame", {
 	AnchorPoint = Vector2.new(0.5, 0),
 	Position = UDim2.new(0.5, 0, 0, 84),
-	Size = UDim2.fromOffset(240, 26),
-	BackgroundTransparency = 0.2,
-	BackgroundColor3 = THEME.fond,
+	Size = UDim2.fromOffset(260, 0),
+	AutomaticSize = Enum.AutomaticSize.Y,
+	BackgroundTransparency = 1,
 	Parent = ecran,
+}, {
+	creer("UIListLayout", { Padding = UDim.new(0, 4), HorizontalAlignment = Enum.HorizontalAlignment.Center }),
 })
-arrondi(8).Parent = texteBoost
+
+local function bandeau(couleur: Color3): TextLabel
+	local etiquette = texte({
+		Text = "",
+		Visible = false,
+		TextColor3 = couleur,
+		Size = UDim2.fromOffset(260, 26),
+		BackgroundTransparency = 0.2,
+		BackgroundColor3 = THEME.fond,
+		Parent = bandeaux,
+	})
+	arrondi(8).Parent = etiquette
+	return etiquette
+end
+
+local texteBoost = bandeau(THEME.jaune)
+local texteChance = bandeau(Color3.fromRGB(110, 255, 130))
 
 local function majArgent()
 	local argent = joueur:GetAttribute("Argent")
@@ -239,6 +255,12 @@ task.spawn(function()
 		texteBoost.Visible = reste > 0
 		if reste > 0 then
 			texteBoost.Text = "⚡ Boost x2 : " .. Format.duree(reste)
+		end
+		local finChance = workspace:GetAttribute("FinChance")
+		local resteChance = if type(finChance) == "number" then finChance - workspace:GetServerTimeNow() else 0
+		texteChance.Visible = resteChance > 0
+		if resteChance > 0 then
+			texteChance.Text = "🍀 Heure de chance : " .. Format.duree(resteChance)
 		end
 		task.wait(0.5)
 	end
