@@ -2318,6 +2318,7 @@ boutonRoue.Activated:Connect(function()
 	roueEnCours = false
 end)
 
+local rouePreteAvant: boolean? = nil
 task.spawn(function()
 	while true do
 		task.wait(0.1)
@@ -2325,6 +2326,15 @@ task.spawn(function()
 			continue
 		end
 		local reste = resteRoue()
+		-- Le tour gratuit vient de redevenir disponible pendant la partie : on prévient (une fois).
+		local prete = reste <= 0 and joueur:GetAttribute("ProchaineRoue") ~= nil
+		if prete and rouePreteAvant == false then
+			afficherNotification("🎡 Ton tour de roue gratuit est prêt (à droite) !")
+			rebond(boutonRoue)
+		end
+		if joueur:GetAttribute("ProchaineRoue") ~= nil then
+			rouePreteAvant = prete
+		end
 		local echelle = boutonRoue:FindFirstChildOfClass("UIScale") or creer("UIScale", { Parent = boutonRoue })
 		if reste > 0 and toursAchetes() <= 0 then
 			boutonRoue.Text = "🎡 " .. dureeLongue(reste)
