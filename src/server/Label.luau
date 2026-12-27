@@ -1188,7 +1188,10 @@ function Label.recompenseJournaliere(player: Player): boolean
 	local serie = math.min(profil.serieJours, Config.JOURNALIER_SERIE_MAX)
 	local gain = math.max(Config.JOURNALIER_MINIMUM * serie, Label.revenuParSeconde(player) * 60 * Config.JOURNALIER_MINUTES_PAR_JOUR * serie)
 	Label.donnerArgent(player, gain)
-	Label.notifier(player, string.format("🎁 Récompense du jour %d : +%s !", profil.serieJours, Format.argent(gain)))
+	local suite = if profil.serieJours < Config.JOURNALIER_SERIE_MAX
+		then " Reviens demain : elle sera encore plus grosse !"
+		else " Série au maximum, garde-la !"
+	Label.notifier(player, string.format("🎁 Récompense du jour %d : +%s !", profil.serieJours, Format.argent(gain)) .. suite)
 	-- Le grand « JOUR X ! » seulement à partir du 2e jour (le 1er jour, l'écran de bienvenue est affiché).
 	if profil.serieJours >= 2 then
 		Label.effet(player, "journalier", profil.serieJours)
