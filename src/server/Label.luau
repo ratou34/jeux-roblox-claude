@@ -86,6 +86,22 @@ function Label.multiplicateur(player: Player): number
 	return multi
 end
 
+-- Le détail du multiplicateur, à afficher dans les statistiques (ex : « Rebirths x1.5 • Index x1.2 »).
+local function detailMultiplicateur(player: Player, profil: Donnees.Profil): string
+	local morceaux = {}
+	local function ajouter(nom: string, valeur: number)
+		if valeur > 1.001 then
+			table.insert(morceaux, nom .. " x" .. string.format("%.2f", valeur):gsub("%.?0+$", ""))
+		end
+	end
+	ajouter("Rebirths", Calculs.bonusRebirth(profil.rebirths))
+	ajouter("Index", Calculs.bonusIndex(compter(profil.decouverts)))
+	ajouter("Game Pass", if Boutique.possede(player, "ARGENT_X2") then 2 else 1)
+	ajouter("Boost", if profil.finBoost > os.time() then 2 else 1)
+	ajouter("Week-end", if workspace:GetAttribute("WeekEnd") == true then Config.WEEKEND_MULTIPLICATEUR else 1)
+	return if #morceaux > 0 then table.concat(morceaux, " • ") else "aucun bonus pour l'instant"
+end
+
 local function trouverArtiste(profil: Donnees.Profil, uid: string): (Donnees.ArtistePossede?, number?)
 	for index, possede in profil.artistes do
 		if possede.uid == uid then
@@ -296,6 +312,7 @@ function Label.mettreAJour(player: Player)
 	player:SetAttribute("Argent", profil.argent)
 	player:SetAttribute("Revenu", Label.revenuParSeconde(player))
 	player:SetAttribute("Multiplicateur", Label.multiplicateur(player))
+	player:SetAttribute("DetailMultiplicateur", detailMultiplicateur(player, profil))
 	player:SetAttribute("ValeurClic", Label.valeurClic(player))
 	player:SetAttribute("FinBoost", profil.finBoost)
 	player:SetAttribute("Rebirths", profil.rebirths)
