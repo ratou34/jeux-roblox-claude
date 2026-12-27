@@ -21,6 +21,11 @@ function Calculs.bonusRebirth(rebirths: number): number
 	return 1 + rebirths * Config.REBIRTH_BONUS_REVENU
 end
 
+-- Prix du prochain rebirth : 100M, puis 400M, 1.6B…
+function Calculs.prixRebirth(rebirths: number): number
+	return Config.REBIRTH_PRIX_DE_BASE * Config.REBIRTH_PRIX_CROISSANCE ^ rebirths
+end
+
 -- Emplacements d'artistes gagnés grâce aux rebirths (aux rebirths 1, 3, 5…).
 function Calculs.emplacementsRebirth(rebirths: number): number
 	return math.min(Config.REBIRTH_EMPLACEMENTS_MAX, math.ceil(rebirths / 2))

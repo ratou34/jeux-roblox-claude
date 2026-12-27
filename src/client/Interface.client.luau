@@ -814,17 +814,18 @@ local function majRebirth()
 			.. "❌ tu perds ton argent et tes bâtiments\n"
 			.. "✅ tu GARDES tous tes artistes et ton index\n"
 			.. "⭐ tes revenus passent à x%s pour toujours%s\n\n"
-			.. "Condition : posséder « %s ».",
+			.. "Conditions : posséder « %s » et avoir %s.",
 		nombre,
 		tostring(Calculs.bonusRebirth(nombre)),
 		Format.nombre(if type(multi) == "number" then multi else 1),
 		tostring(Calculs.bonusRebirth(nombre + 1)),
 		if emplacementsEnPlus > 0 then "\n🎵 +1 emplacement d'artiste" else "",
-		nomBatimentRebirth
+		nomBatimentRebirth,
+		Format.argent(Calculs.prixRebirth(nombre))
 	)
 	boutonRebirth.BackgroundColor3 = if peut then Color3.fromRGB(230, 60, 140) else Color3.fromRGB(90, 90, 100)
 	if not confirmationRebirth then
-		boutonRebirth.Text = if peut then "🔁 FAIRE UN REBIRTH" else "🔒 " .. nomBatimentRebirth .. " requis"
+		boutonRebirth.Text = if peut then "🔁 FAIRE UN REBIRTH" else "🔒 " .. Format.argent(Calculs.prixRebirth(nombre)) .. " requis"
 	end
 end
 joueur:GetAttributeChangedSignal("Rebirths"):Connect(majRebirth)
@@ -835,7 +836,9 @@ majRebirth()
 boutonRebirth.Activated:Connect(function()
 	rebond(boutonRebirth)
 	if joueur:GetAttribute("PeutRebirth") ~= true then
-		afficherNotification("🔒 Construis d'abord : " .. nomBatimentRebirth)
+		local rebirths = joueur:GetAttribute("Rebirths")
+		local prix = Calculs.prixRebirth(if type(rebirths) == "number" then rebirths else 0)
+		afficherNotification("🔒 Il faut « " .. nomBatimentRebirth .. " » et " .. Format.argent(prix) .. ".")
 		return
 	end
 	if not confirmationRebirth then

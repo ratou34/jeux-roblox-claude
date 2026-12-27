@@ -141,7 +141,11 @@ function Label.mettreAJour(player: Player)
 	player:SetAttribute("ValeurClic", Label.valeurClic(player))
 	player:SetAttribute("FinBoost", profil.finBoost)
 	player:SetAttribute("Rebirths", profil.rebirths)
-	player:SetAttribute("PeutRebirth", profil.batiments[Config.REBIRTH_BATIMENT_REQUIS] == true)
+	player:SetAttribute("PrixRebirth", Calculs.prixRebirth(profil.rebirths))
+	player:SetAttribute(
+		"PeutRebirth",
+		profil.batiments[Config.REBIRTH_BATIMENT_REQUIS] == true and profil.argent >= Calculs.prixRebirth(profil.rebirths)
+	)
 
 	-- La liste des artistes équipés, lue par chaque joueur pour afficher les figurines.
 	-- Un artiste doré est noté « id:or ».
@@ -219,7 +223,7 @@ function Label.acheterBatiment(player: Player, id: string)
 		end
 	end
 	if id == Config.REBIRTH_BATIMENT_REQUIS then
-		Label.notifier(player, "🔁 Tu peux maintenant faire un REBIRTH ! (bouton à gauche)")
+		Label.notifier(player, "🔁 Le REBIRTH est débloqué ! Regarde le bouton Rebirth à gauche.")
 	end
 end
 
@@ -397,6 +401,11 @@ function Label.rebirth(player: Player)
 	if not profil.batiments[Config.REBIRTH_BATIMENT_REQUIS] then
 		local requis = batimentParId[Config.REBIRTH_BATIMENT_REQUIS]
 		Label.notifier(player, "🔒 Construis d'abord : " .. (if requis then requis.nom else Config.REBIRTH_BATIMENT_REQUIS))
+		return
+	end
+	local prix = Calculs.prixRebirth(profil.rebirths)
+	if profil.argent < prix then
+		alerterManqueArgent(player, prix, profil.argent)
 		return
 	end
 	profil.rebirths += 1

@@ -16,7 +16,7 @@ local Config = {
 	-- Bouton « Promouvoir » : chaque clic rapporte au moins ce montant…
 	CLIC_MINIMUM = 1,
 	-- …ou ce pourcentage de ton revenu par seconde, si c'est plus.
-	CLIC_POURCENTAGE_DU_REVENU = 0.15,
+	CLIC_POURCENTAGE_DU_REVENU = 0.05,
 	-- Nombre maximum de clics comptés par seconde (anti-triche).
 	CLICS_MAX_PAR_SECONDE = 12,
 
@@ -34,6 +34,8 @@ local Config = {
 
 	-- 🔁 REBIRTH : on recommence à zéro (on garde ses artistes) contre un bonus permanent.
 	REBIRTH_BATIMENT_REQUIS = "stade", -- Bâtiment à posséder pour pouvoir faire un rebirth.
+	REBIRTH_PRIX_DE_BASE = 100000000, -- Prix du 1er rebirth (100M).
+	REBIRTH_PRIX_CROISSANCE = 4, -- Chaque rebirth coûte 4 fois plus cher que le précédent.
 	REBIRTH_BONUS_REVENU = 0.5, -- +50 % de revenus par rebirth.
 	REBIRTH_EMPLACEMENTS_MAX = 3, -- +1 emplacement aux rebirths 1, 3 et 5.
 

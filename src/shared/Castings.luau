@@ -16,8 +16,8 @@ local Castings: { Casting } = {
 	{
 		id = "quartier",
 		nom = "Casting de quartier",
-		prix = 50,
-		revenuDeBase = 1,
+		prix = 40,
+		revenuDeBase = 0.5,
 		debloquePar = "garage",
 		chances = {
 			{ artiste = "kevin_du_metro", chance = 50 },
@@ -29,8 +29,8 @@ local Castings: { Casting } = {
 	{
 		id = "bars",
 		nom = "Casting des bars",
-		prix = 600,
-		revenuDeBase = 8,
+		prix = 800,
+		revenuDeBase = 4,
 		debloquePar = "studio",
 		chances = {
 			{ artiste = "dj_baguette", chance = 45 },
@@ -43,8 +43,8 @@ local Castings: { Casting } = {
 	{
 		id = "national",
 		nom = "Casting national",
-		prix = 8000,
-		revenuDeBase = 60,
+		prix = 15000,
+		revenuDeBase = 30,
 		debloquePar = "bureaux",
 		chances = {
 			{ artiste = "yung_tornado", chance = 45 },
@@ -57,8 +57,8 @@ local Castings: { Casting } = {
 	{
 		id = "international",
 		nom = "Casting international",
-		prix = 120000,
-		revenuDeBase = 450,
+		prix = 300000,
+		revenuDeBase = 220,
 		debloquePar = "usine",
 		chances = {
 			{ artiste = "nova_kid", chance = 45 },
@@ -71,8 +71,8 @@ local Castings: { Casting } = {
 	{
 		id = "legendes",
 		nom = "Casting des légendes",
-		prix = 2000000,
-		revenuDeBase = 3500,
+		prix = 6000000,
+		revenuDeBase = 1600,
 		debloquePar = "tour",
 		chances = {
 			{ artiste = "max_volume", chance = 50 },
