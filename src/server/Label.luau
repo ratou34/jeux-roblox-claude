@@ -815,7 +815,10 @@ function Label.demarrerAutoAuditions()
 					-- ⏳ Pas assez d'argent : l'auto attend au lieu de s'arrêter (un seul message).
 					if not autoEnPause[player] then
 						autoEnPause[player] = true
-						Label.notifier(player, "⏳ Auto-audition en pause : elle reprendra dès que tu auras assez d'argent.")
+						local profil = Donnees.obtenir(player)
+						local casting = castingParId[castingId]
+						local manque = if profil and casting then math.max(0, casting.prix - profil.argent) else 0
+						Label.notifier(player, "⏳ Auto-audition en pause (il manque " .. Format.argent(manque) .. ") : elle reprendra toute seule.")
 					end
 				else
 					autoEnPause[player] = nil
