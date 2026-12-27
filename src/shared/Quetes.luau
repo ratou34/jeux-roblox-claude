@@ -23,12 +23,12 @@ local Quetes = {
 	NOMBRE_PAR_JOUR = 3,
 	MINIMUM = 300,
 	liste = {
-		{ id = "auditions", texte = "Fais %d auditions", type = "auditions", cibles = { 10, 25, 50 }, minutes = 6 },
-		{ id = "rares", texte = "Obtiens %d artistes Rare ou mieux", type = "rares", cibles = { 2, 5, 10 }, minutes = 8 },
-		{ id = "clics", texte = "Clique %d fois sur Promouvoir", type = "clics", cibles = { 100, 250, 500 }, minutes = 5 },
-		{ id = "ventes", texte = "Vends %d artistes", type = "ventes", cibles = { 3, 6, 12 }, minutes = 5 },
-		{ id = "fusions", texte = "Fais %d fusion(s) dorée(s)", type = "fusions", cibles = { 1, 2, 3 }, minutes = 10 },
-		{ id = "minutes", texte = "Joue %d minutes", type = "minutes", cibles = { 10, 20, 30 }, minutes = 6 },
+		{ id = "auditions", texte = "Fais %d auditions", type = "auditions", cibles = { 10, 25, 50 }, minutes = 3 },
+		{ id = "rares", texte = "Obtiens %d artistes Rare ou mieux", type = "rares", cibles = { 2, 5, 10 }, minutes = 4 },
+		{ id = "clics", texte = "Clique %d fois sur Promouvoir", type = "clics", cibles = { 100, 250, 500 }, minutes = 2.5 },
+		{ id = "ventes", texte = "Vends %d artistes", type = "ventes", cibles = { 3, 6, 12 }, minutes = 2.5 },
+		{ id = "fusions", texte = "Fais %d fusion(s) dorée(s)", type = "fusions", cibles = { 1, 2, 3 }, minutes = 5 },
+		{ id = "minutes", texte = "Joue %d minutes", type = "minutes", cibles = { 10, 20, 30 }, minutes = 3 },
 	} :: { Quete },
 }
 

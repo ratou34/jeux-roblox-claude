@@ -793,7 +793,9 @@ function Label.ouvrirCadeau(player: Player)
 	end
 	cadeauxOuverts[player] = numero
 	player:SetAttribute("CadeauxOuverts", numero)
-	local gain = math.max(Config.CADEAU_MINIMUM * numero, Label.revenuParSeconde(player) * 60 * (numero + 1))
+	-- Équilibré par simulation : 1, 1, 1,5, 2, 2,5 puis 3 minutes de revenus.
+	local minutes = math.max(1, numero * 0.5)
+	local gain = math.max(Config.CADEAU_MINIMUM * numero, Label.revenuParSeconde(player) * 60 * minutes)
 	Label.donnerArgent(player, gain)
 	Label.effet(player, "achat")
 	Label.notifier(player, "🎁 Cadeau ouvert : +" .. Format.argent(gain) .. " !")
