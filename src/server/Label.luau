@@ -72,6 +72,9 @@ local amisPresents: { [Player]: number } = {}
 function Label.definirAmis(player: Player, nombre: number)
 	amisPresents[player] = nombre
 end
+function Label.nombreAmis(player: Player): number
+	return amisPresents[player] or 0
+end
 local function bonusAmis(player: Player): number
 	return 1 + Config.BONUS_PAR_AMI * math.min(amisPresents[player] or 0, Config.AMIS_MAX)
 end

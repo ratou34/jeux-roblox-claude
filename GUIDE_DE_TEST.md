@@ -88,4 +88,4 @@ Le message jaune « [Sauvegarde] Désactivée… » est normal tant que le jeu n
 - [ ] Revenir le lendemain : un grand « 🎁 JOUR 2 ! » apparaît et la récompense quotidienne est donnée.
 - [ ] Avec un ami Roblox sur le même serveur : chacun reçoit « 👥 Ton ami … est là : +10 % de revenus ! »,
       et les statistiques (⚙️ Options) montrent « Amis x1.1 ». (Pas testable dans Studio : les faux joueurs ne sont pas amis.)
-- [ ] ⚙️ Options > **📨 Inviter des amis** ouvre la fenêtre d'invitation de Roblox (dans Studio : « pas disponibles ici »).
+- [ ] ⚙️ Options > **📨 Inviter des amis** ouvre la fenêtre d'invitation de Roblox (dans Studio : « pas disponibles ici »). Seul sur le serveur, un rappel « 📨 Invite tes amis » apparaît une fois après 10 minutes.

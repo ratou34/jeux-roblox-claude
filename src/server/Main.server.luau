@@ -242,6 +242,13 @@ local function recompterAmis(parti: Player?)
 	end
 end
 Players.PlayerAdded:Connect(function(nouveau)
+	-- Un seul rappel par partie, après 10 minutes, s'il joue sans ami sur le serveur.
+	task.delay(600, function()
+		if nouveau.Parent and Label.nombreAmis(nouveau) == 0 then
+			local pourcent = math.round(Config.BONUS_PAR_AMI * 100)
+			Label.notifier(nouveau, "📨 Invite tes amis (⚙️ Options) : +" .. pourcent .. " % de revenus par ami présent !")
+		end
+	end)
 	task.wait(2) -- Le temps que son profil soit chargé.
 	-- Les amis déjà là sont prévenus de son arrivée.
 	for _, autre in Players:GetPlayers() do
