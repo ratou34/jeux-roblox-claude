@@ -569,8 +569,12 @@ function Label.acheterBatiment(player: Player, id: string)
 	Terrains.rafraichir(player, id)
 	Label.mettreAJour(player)
 	Label.effet(player, "achat")
-	-- Le vrai gain, bonus compris (rebirths, index, amis, boost…).
-	Label.notifier(player, "🏗️ " .. batiment.nom .. " construit ! +" .. Format.argent(batiment.revenu * Label.multiplicateur(player)) .. "/s")
+	-- Le vrai gain, bonus compris (rebirths, index, amis, boost…) : le panneau, lui, montre le revenu de base.
+	local multi = Label.multiplicateur(player)
+	Label.notifier(
+		player,
+		"🏗️ " .. batiment.nom .. " construit ! +" .. Format.argent(batiment.revenu * multi) .. "/s" .. (if multi > 1 then " avec tes bonus" else "")
+	)
 	for _, casting in Castings do
 		if casting.debloquePar == id then
 			if Calculs.castingDebloque(casting, profil.batiments, profil.rebirths) then
