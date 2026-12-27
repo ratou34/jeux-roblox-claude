@@ -151,6 +151,25 @@ local function piedDeMicro(c: Constructeur, pied: Vector3)
 	c.boule(0.9, pied + Vector3.new(0, 5.3, 0), COULEURS.sombre, Enum.Material.Metal)
 end
 
+-- Une guitare posée debout (le dos contre un mur, côté -Z).
+local function guitare(c: Constructeur, pied: Vector3, couleur: Color3)
+	c.boite(Vector3.new(1.8, 2.2, 0.5), pied, couleur)
+	c.boite(Vector3.new(0.35, 2.6, 0.3), pied + Vector3.new(0, 2.2, 0), COULEURS.bois, Enum.Material.Wood)
+	c.boite(Vector3.new(0.6, 0.5, 0.3), pied + Vector3.new(0, 4.8, 0), COULEURS.noir)
+end
+
+-- Une ampoule qui pend du plafond (allumée la nuit).
+local function ampoule(c: Constructeur, plafond: Vector3)
+	c.cylindre(0.1, 1.6, plafond - Vector3.new(0, 1.6, 0), COULEURS.noir)
+	local bulbe = c.boule(0.8, plafond - Vector3.new(0, 1.9, 0), Color3.fromRGB(255, 230, 150), Enum.Material.Neon)
+	local lumiere = Instance.new("PointLight")
+	lumiere.Range = 14
+	lumiere.Brightness = 1.2
+	lumiere.Color = Color3.fromRGB(255, 220, 150)
+	lumiere:AddTag("LumiereNuit")
+	lumiere.Parent = bulbe
+end
+
 local constructions: { [string]: (c: Constructeur, nomLabel: string) -> () } = {}
 
 constructions.garage = function(c, nomLabel)
@@ -166,6 +185,14 @@ constructions.garage = function(c, nomLabel)
 	enceinte(c, Vector3.new(6, 0.6, -6), 3.5)
 	c.cylindre(3, 1.5, Vector3.new(2, 0.6, -5), COULEURS.blanc)
 	c.enseigne(Vector3.new(14, 2.2, 0.4), Vector3.new(0, 11.6, 9.5), nomLabel, COULEURS.violet, COULEURS.blanc)
+	-- Des posters au mur du fond, une guitare, un établi et une ampoule.
+	c.boite(Vector3.new(3, 4, 0.1), Vector3.new(-6, 4.5, -8.95), COULEURS.rose)
+	c.boite(Vector3.new(3, 4, 0.1), Vector3.new(-1.5, 5, -8.95), COULEURS.cyan)
+	c.boite(Vector3.new(2.4, 3, 0.1), Vector3.new(7.5, 5.5, -8.95), COULEURS.jaune)
+	guitare(c, Vector3.new(9, 0.6, -8.4), COULEURS.rouge)
+	c.boite(Vector3.new(1, 3, 6), Vector3.new(-9.4, 0.6, 3), COULEURS.bois, Enum.Material.WoodPlanks)
+	c.boite(Vector3.new(0.6, 1, 1.4), Vector3.new(-9.4, 3.6, 2), COULEURS.vert)
+	ampoule(c, Vector3.new(0, 10.6, -1))
 end
 
 constructions.micro = function(c)
@@ -211,6 +238,22 @@ constructions.repetition = function(c)
 	enceinte(c, Vector3.new(-9, 0.6, -6), 5)
 	enceinte(c, Vector3.new(9, 0.6, -6), 5)
 	c.enseigne(Vector3.new(12, 2.5, 0.4), Vector3.new(0, 13.6, 9.5), "RÉPÈTE", COULEURS.jaune, COULEURS.noir)
+	-- Des panneaux de mousse anti-bruit sur le mur du fond.
+	for colonne = 0, 4 do
+		for ligne = 0, 1 do
+			if (colonne + ligne) % 2 == 0 then
+				c.boite(Vector3.new(2.6, 2.6, 0.3), Vector3.new(-6 + colonne * 3, 6.2 + ligne * 3, -8.85), COULEURS.sombre, Enum.Material.Fabric)
+			end
+		end
+	end
+	-- Un clavier sur son support, un micro et une guitare.
+	c.boite(Vector3.new(0.3, 2.6, 0.3), Vector3.new(-7.5, 0.6, -1), COULEURS.noir, Enum.Material.Metal)
+	c.boite(Vector3.new(0.3, 2.6, 0.3), Vector3.new(-4.5, 0.6, -1), COULEURS.noir, Enum.Material.Metal)
+	c.boite(Vector3.new(4.5, 0.5, 1.5), Vector3.new(-6, 3.2, -1), COULEURS.noir)
+	c.boite(Vector3.new(4.1, 0.1, 0.8), Vector3.new(-6, 3.7, -0.8), COULEURS.blanc)
+	piedDeMicro(c, Vector3.new(0, 0.6, -1))
+	guitare(c, Vector3.new(6, 0.6, -8.4), COULEURS.cyan)
+	ampoule(c, Vector3.new(0, 12.6, 2))
 end
 
 constructions.bureaux = function(c, nomLabel)
