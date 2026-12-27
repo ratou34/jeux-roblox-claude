@@ -108,6 +108,13 @@ function Modeles.constructeur(nom: string, origine: CFrame, parent: Instance): C
 		label.TextColor3 = couleurTexte
 		label.Parent = surface
 		surface.Parent = part
+		-- L'enseigne éclaire autour d'elle la nuit.
+		local lumiere = Instance.new("PointLight")
+		lumiere.Range = 14
+		lumiere.Brightness = 1.2
+		lumiere.Color = couleurFond
+		lumiere:AddTag("LumiereNuit")
+		lumiere.Parent = part
 		return part
 	end
 
@@ -122,6 +129,15 @@ local function batimentSimple(c: Constructeur, largeur: number, profondeur: numb
 	c.boite(Vector3.new(1, hauteur, profondeur), Vector3.new(largeur / 2 - 0.5, 0.6, 0), couleurMur, matiere)
 	local vitre = c.boite(Vector3.new(largeur - 2, hauteur - 2, 0.4), Vector3.new(0, 0.6, profondeur / 2 - 0.3), COULEURS.vitre, Enum.Material.Glass)
 	vitre.Transparency = 0.6
+	-- La nuit, de la lumière sort de la façade vitrée.
+	local lumiere = Instance.new("SurfaceLight")
+	lumiere.Face = Enum.NormalId.Back
+	lumiere.Range = 12
+	lumiere.Brightness = 1
+	lumiere.Angle = 120
+	lumiere.Color = Color3.fromRGB(255, 225, 170)
+	lumiere:AddTag("LumiereNuit")
+	lumiere.Parent = vitre
 	c.boite(Vector3.new(largeur + 1, 1, profondeur + 1), Vector3.new(0, hauteur + 0.6, 0), COULEURS.sombre)
 end
 

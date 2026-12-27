@@ -3,6 +3,7 @@
 -- artistes équipés, fusion, rebirth, codes, récompenses…
 -- Toutes les vérifications se font ici, sur le serveur, pour empêcher la triche.
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local MarketplaceService = game:GetService("MarketplaceService")
@@ -484,6 +485,19 @@ function Label.auditionner(player: Player, castingId: string, nombre: number?): 
 	Label.mettreAJour(player)
 	Label.envoyerInventaire(player)
 	remoteResultatAudition:FireClient(player, resultats)
+	-- 🌟 Les artistes Légendaires et Mythiques sont annoncés à tout le serveur.
+	for _, resultat in resultats do
+		local artiste = Artistes[resultat.id]
+		local rarete = Raretes[artiste.rarete]
+		if rarete.ordre >= 5 then
+			local message = "🌟 " .. player.DisplayName .. " vient de signer " .. artiste.nom .. " (" .. rarete.nom .. ") !"
+			for _, autre in Players:GetPlayers() do
+				if autre ~= player then
+					Label.notifier(autre, message)
+				end
+			end
+		end
+	end
 	for _, resultat in resultats do
 		if resultat.nouveau then
 			Label.notifier(player, "📖 Nouvel artiste dans ton index : +" .. math.round(Config.BONUS_PAR_DECOUVERTE * 100) .. " % de revenus !")

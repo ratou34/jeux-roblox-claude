@@ -201,6 +201,7 @@ local function lampadaire(parent: Instance, position: Vector3)
 	lumiere.Range = 24
 	lumiere.Brightness = 1.5
 	lumiere.Color = Color3.fromRGB(255, 220, 160)
+	lumiere:AddTag("LumiereNuit") -- Allumée seulement la nuit (voir Main).
 	lumiere.Parent = lampe
 end
 

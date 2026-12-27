@@ -3,6 +3,7 @@
 -- sauvegarde, terrains, logique du label et boutique.
 
 local Players = game:GetService("Players")
+local CollectionService = game:GetService("CollectionService")
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -245,6 +246,29 @@ if Config.DUREE_JOURNEE_MINUTES > 0 then
 		end
 	end)
 end
+
+-- 💡 Les lumières marquées « LumiereNuit » ne s'allument que la nuit.
+local function estLaNuit(): boolean
+	return Lighting.ClockTime < 6.3 or Lighting.ClockTime > 17.7
+end
+local nuit = estLaNuit()
+local function reglerLumiere(lumiere: Instance)
+	if lumiere:IsA("Light") then
+		lumiere.Enabled = nuit
+	end
+end
+for _, lumiere in CollectionService:GetTagged("LumiereNuit") do
+	reglerLumiere(lumiere)
+end
+CollectionService:GetInstanceAddedSignal("LumiereNuit"):Connect(reglerLumiere)
+Lighting:GetPropertyChangedSignal("ClockTime"):Connect(function()
+	if estLaNuit() ~= nuit then
+		nuit = not nuit
+		for _, lumiere in CollectionService:GetTagged("LumiereNuit") do
+			reglerLumiere(lumiere)
+		end
+	end
+end)
 
 Label.demarrerRevenus(function()
 	return Players:GetPlayers()

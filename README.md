@@ -28,7 +28,9 @@ et tu construis un empire jusqu'au stade géant, au jet privé et à la statue d
 - **Classement mondial** des plus gros labels sur un grand panneau en face des terrains.
 - **Flèche guide** qui montre le prochain bâtiment à acheter quand tu as assez d'argent.
 - **Confettis** quand un nouveau bâtiment apparaît.
-- **Cycle jour/nuit**, arbres, lampadaires.
+- **Cycle jour/nuit** : la nuit, les enseignes, les vitrines et les lampadaires s'allument.
+- **Annonces** : tout le serveur est prévenu quand quelqu'un signe un artiste Légendaire ou Mythique.
+- Arbres, lampadaires, route.
 - **Concerts** : avec la Scène de concert, tes artistes équipés dansent dessus avec leur instrument, devant un public qui saute.
 - **Figurines détaillées** : guitare, micro, platines… et lunettes, couronne ou auréole pour les plus rares.
 - **Auditions à suspense** : la carte tremble avant de révéler l'artiste.
