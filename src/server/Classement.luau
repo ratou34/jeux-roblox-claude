@@ -10,7 +10,17 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Format = require(ReplicatedStorage.Shared.Format)
 local Donnees = require(script.Parent.Donnees)
 
-local NOM_CLASSEMENT = "ClassementLabels_v1"
+local NOM_CLASSEMENT = "ClassementLabels_v2"
+-- Un classement Roblox ne garde que des nombres entiers (pas trop grands). On y range donc
+-- le logarithme du total gagné, avec beaucoup de précision : l'ordre reste le même, et même
+-- les fortunes gigantesques de fin de jeu ne sont jamais coupées.
+local PRECISION = 1e12
+local function encoder(total: number): number
+	return math.floor(math.log10(math.max(total, 1)) * PRECISION)
+end
+local function decoder(valeur: number): number
+	return 10 ^ (valeur / PRECISION)
+end
 local NOMBRE_DE_LIGNES = 10
 local INTERVALLE_SECONDES = 120
 
@@ -125,7 +135,7 @@ function Classement.enregistrer(player: Player)
 	if not store or not profil or profil.totalGagne < 1 then
 		return
 	end
-	local valeur = math.floor(math.min(profil.totalGagne, 2 ^ 52))
+	local valeur = encoder(profil.totalGagne)
 	pcall(function()
 		store:UpdateAsync(tostring(player.UserId), function(ancien)
 			if type(ancien) == "number" and ancien >= valeur then
@@ -163,7 +173,7 @@ local function afficher(lignes: { TextLabel })
 		if entree then
 			local userId = tonumber(entree.key) or 0
 			local medaille = MEDAILLES[rang] or ("#" .. rang)
-			ligne.Text = string.format("%s  %s Records — %s", medaille, nomDuJoueur(userId), Format.argent(entree.value))
+			ligne.Text = string.format("%s  %s Records — %s", medaille, nomDuJoueur(userId), Format.argent(math.round(decoder(entree.value))))
 			-- Or, argent et bronze pour le podium.
 			ligne.TextColor3 = COULEURS_PODIUM[rang] or Color3.new(1, 1, 1)
 		else
