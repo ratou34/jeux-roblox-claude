@@ -5,6 +5,7 @@
 local Players = game:GetService("Players")
 local CollectionService = game:GetService("CollectionService")
 local Lighting = game:GetService("Lighting")
+local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -423,8 +424,10 @@ remoteRebirth.OnServerEvent:Connect(function(player)
 	Label.rebirth(player)
 end)
 
-remoteArgentTest.OnServerEvent:Connect(function(player)
-	Label.argentDeTest(player)
+remoteArgentTest.OnServerEvent:Connect(function(player, quoi)
+	if quoi == nil then
+		Label.argentDeTest(player)
+	end
 end)
 
 remoteReclamerCadeau.OnServerEvent:Connect(function(player)
@@ -576,6 +579,31 @@ if Config.CHANCE_INTERVALLE_MINUTES > 0 then
 end
 
 -- 🔥 Frénésie de clics pour tout le serveur, à intervalles réguliers.
+-- Lance une frénésie et attend sa fin (rien si une frénésie est déjà en cours).
+local function lancerFrenesie()
+	local fin = workspace:GetAttribute("FinFrenesie")
+	if type(fin) == "number" and fin > os.time() then
+		return
+	end
+	workspace:SetAttribute("FinFrenesie", os.time() + Config.FRENESIE_DUREE_SECONDES)
+	for _, player in Players:GetPlayers() do
+		Label.notifier(player, "🔥 FRÉNÉSIE ! Les clics sur Promouvoir rapportent x" .. Config.FRENESIE_MULTIPLICATEUR .. " pendant " .. Config.FRENESIE_DUREE_SECONDES .. " secondes !")
+		Label.mettreAJour(player) -- Pour que le « +X $ » affiché au clic soit le bon.
+	end
+	task.wait(Config.FRENESIE_DUREE_SECONDES + 1)
+	for _, player in Players:GetPlayers() do
+		Label.bilanFrenesie(player) -- Avant la mise à jour : le record compte pour un objectif.
+		Label.mettreAJour(player)
+	end
+end
+
+-- 🧪 Dans Studio, le bouton « 🧪 Frénésie » en lance une tout de suite (pour tester).
+remoteArgentTest.OnServerEvent:Connect(function(_player, quoi)
+	if quoi == "frenesie" and RunService:IsStudio() and Config.BOUTON_TEST_STUDIO then
+		task.spawn(lancerFrenesie)
+	end
+end)
+
 if Config.FRENESIE_INTERVALLE_MINUTES > 0 then
 	task.spawn(function()
 		while true do
@@ -590,16 +618,7 @@ if Config.FRENESIE_INTERVALLE_MINUTES > 0 then
 			else
 				task.wait(attente)
 			end
-			workspace:SetAttribute("FinFrenesie", os.time() + Config.FRENESIE_DUREE_SECONDES)
-			for _, player in Players:GetPlayers() do
-				Label.notifier(player, "🔥 FRÉNÉSIE ! Les clics sur Promouvoir rapportent x" .. Config.FRENESIE_MULTIPLICATEUR .. " pendant " .. Config.FRENESIE_DUREE_SECONDES .. " secondes !")
-				Label.mettreAJour(player) -- Pour que le « +X $ » affiché au clic soit le bon.
-			end
-			task.wait(Config.FRENESIE_DUREE_SECONDES + 1)
-			for _, player in Players:GetPlayers() do
-				Label.bilanFrenesie(player) -- Avant la mise à jour : le record compte pour un objectif.
-				Label.mettreAJour(player)
-			end
+			lancerFrenesie()
 		end
 	end)
 end
