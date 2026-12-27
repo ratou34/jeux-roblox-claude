@@ -42,7 +42,7 @@ et tu construis un empire jusqu'au stade géant, au jet privé et à la statue d
 - **Rebirth** : quand tu as le stade et assez d'argent, tu recommences à zéro (tu gardes tes artistes)
   avec +50 % de revenus pour toujours, et des emplacements d'artistes en plus. Un message prévient dès que c'est possible,
   et le panneau de rebirth annonce le casting que le prochain rebirth débloque.
-- **3 quêtes du jour** différentes pour chaque joueur, chaque jour, avec un compte à rebours jusqu'aux suivantes.
+- **3 quêtes du jour** différentes pour chaque joueur, chaque jour (tirées parmi 9 types : auditions, clics, ventes, fusions, concerts, frénésies, cadeaux…), avec un compte à rebours jusqu'aux suivantes.
   À minuit (UTC), les joueurs déjà connectés reçoivent les nouvelles quêtes et leur récompense quotidienne sans se reconnecter.
 - **27 objectifs** avec des récompenses.
 - **Cadeaux de temps de jeu** à 5, 10, 15, 25, 40 et 60 minutes (bouton 🎁 à droite).
@@ -71,7 +71,7 @@ et tu construis un empire jusqu'au stade géant, au jet privé et à la statue d
 - **Écran de chargement** aux couleurs du jeu, **écran de bienvenue** pour les nouveaux joueurs, et fenêtre **« Quoi de neuf ? »** pour les anciens après une mise à jour.
 - **Récompenses qui font plaisir** : une pluie de billets 💸 jaillit de ton argent quand tu réclames un objectif, une quête, un cadeau ou un code.
 - **Messages clairs** : pas de doublons, apparition en fondu, rappels espacés (cadeau à 5 min, groupe à 7 min, amis à 10 min).
-- **Options et statistiques** : couper les sons, la flèche, les concerts, les artistes des autres joueurs ou les feux d'artifice (gardé dans la sauvegarde) ; voir ton temps de jeu, tes auditions…
+- **Options et statistiques** : couper les sons, la flèche, les concerts, les artistes des autres joueurs ou les feux d'artifice (gardé dans la sauvegarde) ; voir ton temps de jeu, tes auditions, tes collections complètes, ton meilleur artiste…
 - **Téléphone** : menu compact qui ne gêne pas le joystick, textes qui passent sur deux lignes au lieu de devenir minuscules, consignes sans « touche E » quand il n'y a pas de clavier.
 - **Ordinateur** : raccourcis clavier (1 à 7 pour les fenêtres, P pour Promouvoir, H pour cacher l'interface, Entrée pour valider un code) et boutons qui grossissent au survol de la souris.
 - **Manette** : la gâchette R1 fait « Promouvoir » (le bouton affiche « (R1) »). X = auditionner, Y = triple audition, B = audition auto, près d'une machine de casting.
