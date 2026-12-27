@@ -580,6 +580,7 @@ if Config.FRENESIE_INTERVALLE_MINUTES > 0 then
 			task.wait(Config.FRENESIE_DUREE_SECONDES + 1)
 			for _, player in Players:GetPlayers() do
 				Label.mettreAJour(player)
+				Label.bilanFrenesie(player)
 			end
 		end
 	end)

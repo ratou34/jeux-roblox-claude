@@ -43,6 +43,7 @@ end
 -- Pour ne pas répéter « il te manque X $ » 30 fois par seconde.
 local derniereAlerte: { [Player]: number } = {}
 local clics: { [Player]: { debut: number, nombre: number } } = {}
+local gainsFrenesie: { [Player]: { argent: number, clics: number } } = {} -- 🔥 Pour le bilan de fin de frénésie.
 
 function Label.notifier(player: Player, message: string)
 	remoteNotification:FireClient(player, message)
@@ -1261,7 +1262,24 @@ function Label.promouvoir(player: Player)
 		Label.compterQuete(player, "clics", 1)
 		ajouterClicConcert()
 	end
-	Label.donnerArgent(player, Label.valeurClic(player))
+	local valeur = Label.valeurClic(player)
+	local finFrenesie = workspace:GetAttribute("FinFrenesie")
+	if type(finFrenesie) == "number" and os.time() < finFrenesie then
+		local bilan = gainsFrenesie[player] or { argent = 0, clics = 0 }
+		bilan.argent += valeur
+		bilan.clics += 1
+		gainsFrenesie[player] = bilan
+	end
+	Label.donnerArgent(player, valeur)
+end
+
+-- 🔥 À la fin d'une frénésie : dit au joueur combien ses clics lui ont rapporté.
+function Label.bilanFrenesie(player: Player)
+	local bilan = gainsFrenesie[player]
+	gainsFrenesie[player] = nil
+	if bilan and bilan.clics > 0 then
+		Label.notifier(player, string.format("🔥 Frénésie terminée : %d clics, +%s !", bilan.clics, Format.argent(bilan.argent)))
+	end
 end
 
 -- Nettoie les artistes inconnus (par exemple si tu en supprimes un du catalogue)
@@ -1307,6 +1325,7 @@ function Label.oublier(player: Player)
 	autoAuditions[player] = nil
 	derniereAlerte[player] = nil
 	clics[player] = nil
+	gainsFrenesie[player] = nil
 end
 
 -- Toutes les secondes, chaque joueur gagne son revenu.
