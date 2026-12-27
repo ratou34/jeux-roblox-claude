@@ -144,6 +144,13 @@ Un groupe permet aux joueurs de suivre ton jeu (annonces, mises à jour).
 - **Profite des fêtes** : le jeu donne déjà **revenus x3** à Noël, au Réveillon (31/12) et au Nouvel An (1/1),
   et **x2** chaque week-end. Publier juste avant le 31 décembre est un bon moment : annonce-le dans tes vidéos
   (« revenus x3 pour le Nouvel An ! »). Tu peux ajouter tes propres dates dans `JOURS_DE_FETE` (Config).
+- **Joueurs du monde entier** : le jeu est en français, mais la plupart des joueurs Roblox parlent
+  d'autres langues. Dans le Creator Hub (ton jeu > **Localization**), indique le **français** comme
+  langue source et active la **traduction automatique** (anglais, espagnol, portugais…).
+  Roblox traduit alors une bonne partie des textes. Traduis aussi toi-même le **nom** et la
+  **description** du jeu en anglais (au même endroit) : c'est ce que les joueurs voient en premier.
+- Le jeu donne aussi **+10 % de revenus aux membres Roblox Premium** (`BONUS_PREMIUM`) : Roblox te reverse
+  des Robux selon le temps qu'ils passent dans ton jeu (« Engagement-Based Payouts »), même sans achat.
 - Plus tard, tu pourras faire de la **publicité** (Ads Manager du Creator Hub) avec quelques Robux.
 - Mets à jour souvent (nouveaux artistes, événements) : les joueurs reviennent pour les nouveautés.
   À chaque mise à jour, change `VERSION` et la liste `NOUVEAUTES` dans `Config.luau` :
