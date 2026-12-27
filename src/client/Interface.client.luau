@@ -239,11 +239,16 @@ local compteurNotifications = 0
 
 local function afficherNotification(message: string)
 	compteurNotifications += 1
-	-- On garde au maximum 4 messages à l'écran.
+	-- On garde au maximum 4 messages à l'écran, et jamais deux fois le même :
+	-- un message répété (ex. « Il te manque… ») remplace l'ancien au lieu de s'empiler.
 	local existants = {}
 	for _, enfant in zoneNotifications:GetChildren() do
 		if enfant:IsA("TextLabel") then
-			table.insert(existants, enfant)
+			if enfant.Text == message then
+				enfant:Destroy()
+			else
+				table.insert(existants, enfant)
+			end
 		end
 	end
 	if #existants >= 4 then
@@ -268,6 +273,10 @@ local function afficherNotification(message: string)
 	arrondi(10).Parent = etiquette
 	creer("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10), PaddingTop = UDim.new(0, 5), PaddingBottom = UDim.new(0, 5), Parent = etiquette })
 	creer("UITextSizeConstraint", { MaxTextSize = 24, Parent = etiquette })
+	-- Petite apparition en fondu.
+	etiquette.TextTransparency = 1
+	etiquette.BackgroundTransparency = 1
+	TweenService:Create(etiquette, TweenInfo.new(0.2), { TextTransparency = 0, BackgroundTransparency = 0.15 }):Play()
 	task.delay(if long then 4.5 else 3, function()
 		if etiquette.Parent then
 			local fondu = TweenService:Create(etiquette, TweenInfo.new(0.4), { TextTransparency = 1, BackgroundTransparency = 1 })

@@ -273,8 +273,8 @@ if Config.ID_GROUPE ~= 0 then
 	end
 	Players.PlayerAdded:Connect(function(player)
 		verifierGroupe(player)
-		-- Un seul rappel par partie, après 5 minutes, pour ceux qui ne sont pas membres.
-		task.delay(300, function()
+		-- Un seul rappel par partie, après 7 minutes, pour ceux qui ne sont pas membres.
+		task.delay(420, function() -- 7 min : après le premier cadeau (5 min), avant le rappel des amis (10 min).
 			if player.Parent and Label.multiplicateurGroupe(player) <= 1 then
 				local pourcent = math.round(Config.BONUS_GROUPE * 100)
 				Label.notifier(player, "🏠 Rejoins notre groupe Roblox : +" .. pourcent .. " % de revenus !")
