@@ -296,6 +296,7 @@ constructions.scene = function(c)
 	enceinte(c, Vector3.new(-12, 3, 1), 7)
 	enceinte(c, Vector3.new(12, 3, 1), 7)
 	piedDeMicro(c, Vector3.new(0, 3, 0))
+	c.enseigne(Vector3.new(12, 2.5, 0.4), Vector3.new(0, 18, 3.5), "LIVE", COULEURS.noir, COULEURS.rose)
 end
 
 constructions.usine = function(c)
@@ -325,6 +326,7 @@ constructions.usine = function(c)
 	for _, position in { Vector3.new(9, 0.6, 11.5), Vector3.new(11.6, 0.6, 11.5), Vector3.new(10.3, 2.8, 11.5) } do
 		c.boite(Vector3.new(2.4, 2.2, 2.2), position, COULEURS.bois, Enum.Material.WoodPlanks)
 	end
+	c.enseigne(Vector3.new(16, 2.5, 0.4), Vector3.new(0, 14.6, 10.3), "VINYLES", COULEURS.noir, COULEURS.rouge)
 end
 
 constructions.radio = function(c)
@@ -382,6 +384,7 @@ constructions.stade = function(c)
 	-- La grande scène et son écran géant.
 	c.boite(Vector3.new(20, 3, 8), Vector3.new(0, 0.6, -9), COULEURS.noir)
 	c.boite(Vector3.new(24, 12, 1), Vector3.new(0, 10.6, -21), COULEURS.rose, Enum.Material.Neon)
+	c.enseigne(Vector3.new(20, 3, 0.4), Vector3.new(0, 22.6, -20.4), "STADE", COULEURS.noir, COULEURS.or_)
 	-- Les projecteurs aux quatre coins.
 	for _, x in { -33, 33 } do
 		for _, z in { -21, 21 } do
