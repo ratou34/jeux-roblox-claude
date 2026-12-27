@@ -102,12 +102,23 @@ local Config = {
 		"🏆 Complète un casting dans l'Index pour gagner une grosse prime.",
 		"🎡 Roue de la chance gratuite toutes les 4 heures (à droite) !",
 		"🔥 Frénésie : toutes les 13 min, tes clics rapportent x3 pendant 1 min !",
-		"🌌 Le Casting cosmique, après ton premier rebirth !",
+		"🎆 Revenus x3 à Noël, au Réveillon et au Nouvel An !",
 		"❄️ Neige et bonnets de Noël sur ton label en hiver !",
 	},
 
 	-- 🎉 WEEK-END : revenus multipliés le samedi et le dimanche (heure UTC). Mets 1 pour désactiver.
 	WEEKEND_MULTIPLICATEUR = 2,
+
+	-- 🎆 JOURS DE FÊTE (heure UTC, format "mois-jour") : revenus multipliés toute la journée.
+	-- Ne s'ajoute pas au week-end : c'est le plus fort des deux qui compte. Mets {} pour désactiver.
+	JOURS_DE_FETE = {
+		["12-25"] = "🎄 Noël",
+		["12-31"] = "🎆 Réveillon",
+		["1-1"] = "🎆 Nouvel An",
+		["2-14"] = "💘 Saint-Valentin",
+		["10-31"] = "🎃 Halloween",
+	} :: { [string]: string },
+	FETE_MULTIPLICATEUR = 3,
 
 	-- 👥 BONUS D'AMIS : chaque ami Roblox présent sur le même serveur donne ce bonus de revenus
 	-- (0.1 = +10 %), jusqu'à AMIS_MAX amis. Ça donne envie d'inviter ses amis !

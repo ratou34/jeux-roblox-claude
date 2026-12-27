@@ -355,9 +355,18 @@ local texteChance = bandeau(Color3.fromRGB(110, 255, 130))
 local texteWeekEnd = bandeau(Color3.fromRGB(255, 130, 220))
 texteWeekEnd.Text = "🎉 Week-end : revenus x" .. Config.WEEKEND_MULTIPLICATEUR .. " !"
 local function majWeekEnd()
+	-- Un jour de fête prend la place du bandeau du week-end.
+	local fete = workspace:GetAttribute("Fete")
+	if type(fete) == "string" and fete ~= "" then
+		texteWeekEnd.Text = fete .. " : revenus x" .. Config.FETE_MULTIPLICATEUR .. " !"
+		texteWeekEnd.Visible = true
+		return
+	end
+	texteWeekEnd.Text = "🎉 Week-end : revenus x" .. Config.WEEKEND_MULTIPLICATEUR .. " !"
 	texteWeekEnd.Visible = workspace:GetAttribute("WeekEnd") == true
 end
 workspace:GetAttributeChangedSignal("WeekEnd"):Connect(majWeekEnd)
+workspace:GetAttributeChangedSignal("Fete"):Connect(majWeekEnd)
 majWeekEnd()
 
 local function majArgent()

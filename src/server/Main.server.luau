@@ -201,7 +201,10 @@ local function surJoueurAjoute(player: Player)
 
 	if terrain then
 		Label.notifier(player, "🎵 Bienvenue chez " .. terrain.nomLabel .. " !")
-		if workspace:GetAttribute("WeekEnd") == true then
+		local fete = workspace:GetAttribute("Fete")
+		if type(fete) == "string" and fete ~= "" then
+			Label.notifier(player, fete .. " : tous les revenus sont x" .. Config.FETE_MULTIPLICATEUR .. " aujourd'hui !")
+		elseif workspace:GetAttribute("WeekEnd") == true then
 			Label.notifier(player, "🎉 C'est le week-end : tous les revenus sont x" .. Config.WEEKEND_MULTIPLICATEUR .. " !")
 		end
 		local profil = Donnees.obtenir(player)
@@ -494,6 +497,28 @@ if Config.WEEKEND_MULTIPLICATEUR > 1 then
 		end
 	end)
 end
+
+-- 🎆 Jours de fête (Noël, Nouvel An…) : revenus multipliés toute la journée (heure UTC).
+local function feteDuJour(): string
+	local date = os.date("!*t")
+	return Config.JOURS_DE_FETE[date.month .. "-" .. date.day] or ""
+end
+workspace:SetAttribute("Fete", feteDuJour())
+task.spawn(function()
+	while true do
+		task.wait(60)
+		local fete = feteDuJour()
+		if workspace:GetAttribute("Fete") ~= fete then
+			workspace:SetAttribute("Fete", fete)
+			for _, player in Players:GetPlayers() do
+				Label.mettreAJour(player)
+				if fete ~= "" then
+					Label.notifier(player, fete .. " : tous les revenus sont x" .. Config.FETE_MULTIPLICATEUR .. " aujourd'hui !")
+				end
+			end
+		end
+	end
+end)
 
 -- 🌅 Minuit (UTC) pour les joueurs déjà connectés : nouvel artiste du jour, nouvelles quêtes
 -- et récompense quotidienne, sans devoir se reconnecter.

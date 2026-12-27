@@ -136,10 +136,20 @@ function Label.multiplicateur(player: Player): number
 	if profil.finBoost > os.time() then
 		multi *= 2
 	end
+	return multi * Label.multiplicateurEvenement() * bonusAmis(player) * bonusGroupe(player)
+end
+
+-- 🎉 Week-end ou jour de fête : c'est le plus fort des deux qui compte (ils ne s'additionnent pas).
+function Label.multiplicateurEvenement(): number
+	local multi = 1
 	if workspace:GetAttribute("WeekEnd") == true then
-		multi *= Config.WEEKEND_MULTIPLICATEUR
+		multi = math.max(multi, Config.WEEKEND_MULTIPLICATEUR)
 	end
-	return multi * bonusAmis(player) * bonusGroupe(player)
+	local fete = workspace:GetAttribute("Fete")
+	if type(fete) == "string" and fete ~= "" then
+		multi = math.max(multi, Config.FETE_MULTIPLICATEUR)
+	end
+	return multi
 end
 
 -- Le détail du multiplicateur, à afficher dans les statistiques (ex : « Rebirths x1.5 • Index x1.2 »).
@@ -154,7 +164,8 @@ local function detailMultiplicateur(player: Player, profil: Donnees.Profil): str
 	ajouter("Index", Calculs.bonusIndex(compter(profil.decouverts)))
 	ajouter("Game Pass", if Boutique.possede(player, "ARGENT_X2") then 2 else 1)
 	ajouter("Boost", if profil.finBoost > os.time() then 2 else 1)
-	ajouter("Week-end", if workspace:GetAttribute("WeekEnd") == true then Config.WEEKEND_MULTIPLICATEUR else 1)
+	local fete = workspace:GetAttribute("Fete")
+	ajouter(if type(fete) == "string" and fete ~= "" then fete else "Week-end", Label.multiplicateurEvenement())
 	ajouter("Amis", bonusAmis(player))
 	ajouter("Groupe", bonusGroupe(player))
 	return if #morceaux > 0 then table.concat(morceaux, " • ") else "aucun bonus pour l'instant"

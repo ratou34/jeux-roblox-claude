@@ -47,6 +47,7 @@ et tu construis un empire jusqu'au stade géant, au jet privé et à la statue d
 - **🎡 Roue de la chance** gratuite toutes les 4 heures (bouton à droite, près du cadeau) : de l'argent ou un boost x2, avec une animation qui défile.
 - **Récompense quotidienne** (série de jours) et **gains hors ligne** (25 % de tes revenus, 4 h maximum).
 - **Week-end x2** : le samedi et le dimanche, tous les revenus sont doublés.
+- **🎆 Jours de fête x3** : Noël, Réveillon, Nouvel An, Saint-Valentin et Halloween (liste modifiable dans Config).
 - **Heure de chance** : toutes les 20 minutes, les artistes rares sont 2 fois plus fréquents pendant 3 minutes.
 - **🔥 Frénésie** : toutes les 13 minutes, les clics sur « Promouvoir » rapportent x3 pendant 60 secondes (le bouton devient rouge avec un compte à rebours).
 - **Codes promo** (à donner sur Discord, TikTok…).
