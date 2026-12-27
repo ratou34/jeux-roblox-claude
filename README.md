@@ -24,12 +24,12 @@ et tu construis un empire jusqu'au stade géant, au jet privé et à la statue d
 - **Bouton « Promouvoir »** : chaque clic rapporte de l'argent.
 
 ### 🎤 Signer des artistes (le système de « pets »)
-- **6 castings** qui se débloquent avec les bâtiments, dont le **Casting cosmique**, réservé aux joueurs qui ont fait un rebirth.
+- **7 castings** qui se débloquent avec les bâtiments, dont le **Casting cosmique** (après 1 rebirth) et le **Casting du Panthéon** (après 3 rebirths, avec la Statue).
   Chaque audition donne un artiste au hasard, du Commun au **Mythique**. Les chances sont affichées au-dessus de chaque machine,
   avec ✅ devant les artistes déjà découverts et ❓ devant ceux qui manquent.
 - **Auditions à suspense** : la carte tremble avant de révéler l'artiste.
 - **Auto-audition** (touche F au casting) : les auditions s'enchaînent tant que tu restes à côté.
-- **29 artistes inventés** (Kevin du Métro, MC Pigeon, Mamie Métal, Big Bang…).
+- **34 artistes inventés** (Kevin du Métro, MC Pigeon, Mamie Métal, Big Bang, Apollo Platine…).
   Ceux que tu équipes **te suivent comme des pets**, avec leur instrument (et lunettes, couronne ou auréole pour les plus rares).
 - **Fusion dorée** : 5 exemplaires du même artiste donnent 1 artiste doré qui rapporte x6.
 - **Vente d'artistes** contre une petite prime, bouton **🧹 Vendre doublons** (garde 1 exemplaire de chacun), et **vente automatique des doublons** Communs ou Peu communs (dans ⚙️ Options).

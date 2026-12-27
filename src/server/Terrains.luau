@@ -27,6 +27,10 @@ local FOND_TERRAIN = -140
 local POSITION_SPAWN = Vector3.new(0, 0, 62)
 local Z_CASTINGS = 38
 local ECART_CASTINGS = 28
+-- L'écart entre castings se resserre s'il y en a beaucoup, pour rester sur le terrain.
+local function ecartCastings(): number
+	return math.min(ECART_CASTINGS, 150 / math.max(1, #Castings - 1))
+end
 local HAUTEUR_SOL = 0.2
 
 local COULEURS_CASTINGS = {
@@ -36,6 +40,7 @@ local COULEURS_CASTINGS = {
 	Color3.fromRGB(255, 120, 40),
 	Color3.fromRGB(255, 200, 40),
 	Color3.fromRGB(255, 90, 200),
+	Color3.fromRGB(240, 240, 255),
 }
 
 export type Terrain = {
@@ -378,7 +383,7 @@ function Terrains.initialiser()
 
 		-- Une allée dallée du spawn jusqu'à la rangée des castings.
 		local couleurDalles = Color3.fromRGB(185, 180, 170)
-		local largeurAllee = (#Castings - 1) * ECART_CASTINGS + 14
+		local largeurAllee = (#Castings - 1) * ecartCastings() + 14
 		local zAllee = Z_CASTINGS + 7.5
 		local allee = nouvellePart(
 			Vector3.new(largeurAllee, 0.06, 3),
@@ -515,7 +520,7 @@ local function majTousLesTextesAuto(terrain: Terrain)
 end
 
 local function creerCasting(terrain: Terrain, numero: number, casting: Castings.Casting)
-	local x = (numero - (#Castings + 1) / 2) * ECART_CASTINGS
+	local x = (numero - (#Castings + 1) / 2) * ecartCastings()
 	local origine = terrain.origine * CFrame.new(x, HAUTEUR_SOL, Z_CASTINGS)
 	local couleur = COULEURS_CASTINGS[numero] or Color3.new(1, 1, 1)
 	local modele, socle = Modeles.casting(casting.nom, couleur, origine, terrain.castings)

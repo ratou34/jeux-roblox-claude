@@ -59,7 +59,7 @@ Le message jaune « [Sauvegarde] Désactivée… » est normal tant que le jeu n
 - [ ] **🎟️ Codes** : le code `LANCEMENT` donne 500 $, une 2e fois il est refusé. La touche Entrée valide aussi le code.
 - [ ] **⚙️ Options** : mettre « Flèche guide » sur NON cache la flèche ; « Artistes des autres joueurs » sur NON cache leurs pets.
 - [ ] **⚙️ Options** : « Vente auto des doublons » sur « Communs » : un Commun déjà découvert est vendu tout de suite (la carte affiche « 🤖 Vendu : +… »).
-- [ ] **⚙️ Options** : en bas, « Tes statistiques » affiche le détail du multiplicateur (Rebirths, Index, Boost…), l'argent gagné, les artistes découverts (x/29), les jours de suite, les auditions, le temps de jeu… (tout est lisible, rien n'est coupé en bas).
+- [ ] **⚙️ Options** : en bas, « Tes statistiques » affiche le détail du multiplicateur (Rebirths, Index, Boost…), l'argent gagné, les artistes découverts (x/34), les jours de suite, les auditions, le temps de jeu… (tout est lisible, rien n'est coupé en bas).
 
 ## 5. Tester toute la progression vite
 - [ ] Clique plusieurs fois sur **🧪 Argent x10 (test Studio)** en bas à droite.
@@ -72,6 +72,7 @@ Le message jaune « [Sauvegarde] Désactivée… » est normal tant que le jeu n
 - [ ] **🔁 Rebirth** : avec le stade et 100M $, le rebirth remet le terrain à zéro,
       tu gardes tes artistes, et un grand « REBIRTH 1 ! » s'affiche.
 - [ ] Après 1 rebirth, acheter le Jet privé fait apparaître un 6e casting rose : le **Casting cosmique**
+- [ ] Après 3 rebirths, acheter la Statue fait apparaître un 7e casting blanc : le **Casting du Panthéon** (2 Md). Les 7 machines tiennent sur le terrain sans dépasser des bords.
       (sans rebirth, un message dit qu'il viendra après le premier rebirth).
 
 ## 6. Les événements (pour tester vite, change les valeurs dans `src/shared/Config.luau`)

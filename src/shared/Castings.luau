@@ -100,6 +100,22 @@ local Castings: { Casting } = {
 			{ artiste = "big_bang", chance = 0.5 },
 		},
 	},
+	{
+		-- 🏛️ Réservé aux joueurs qui ont fait au moins 3 rebirths : de quoi viser plus haut en fin de jeu.
+		id = "pantheon",
+		nom = "Casting du Panthéon",
+		prix = 2000000000,
+		revenuDeBase = 12000, -- Choisi par simulation : rend les rebirths 5, 6, 7… moins longs, sans toucher au début.
+		debloquePar = "statue",
+		rebirthsRequis = 3,
+		chances = {
+			{ artiste = "freres_fanfare", chance = 45 },
+			{ artiste = "diva_diamant", chance = 30 },
+			{ artiste = "maestro_lumiere", chance = 18 },
+			{ artiste = "roi_du_groove", chance = 6 },
+			{ artiste = "apollo_platine", chance = 1 },
+		},
+	},
 }
 
 return Castings

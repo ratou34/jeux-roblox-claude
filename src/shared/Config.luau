@@ -99,7 +99,7 @@ local Config = {
 	NOUVEAUTES = {
 		"🎤 Concert du serveur : cliquez tous sur Promouvoir pour remplir la barre !",
 		"💿 Distinctions : vise le Disque d'or, de platine… jusqu'à Légende de la musique !",
-		"🏆 Complète un casting dans l'Index pour gagner une grosse prime.",
+		"🏛️ Nouveau : le Casting du Panthéon, après 3 rebirths (5 artistes) !",
 		"🎡 Roue de la chance gratuite toutes les 4 heures (à droite) !",
 		"🔥 Frénésie : toutes les 13 min, clics x3 pendant 1 min. Bats ton record !",
 		"🎆 Revenus x3 à Noël, au Réveillon et au Nouvel An !",

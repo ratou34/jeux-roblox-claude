@@ -58,6 +58,13 @@ local liste = {
 	{ id = "reine_nebula", nom = "Reine Nébula", rarete = "Epique", style = "Opéra cosmique", couleur = Color3.fromRGB(200, 80, 255), instrument = "micro" },
 	{ id = "dj_trou_noir", nom = "DJ Trou Noir", rarete = "Legendaire", style = "Techno", couleur = Color3.fromRGB(20, 10, 40), instrument = "platines" },
 	{ id = "big_bang", nom = "Big Bang", rarete = "Mythique", style = "Rock de l'univers", couleur = Color3.fromRGB(255, 240, 120), instrument = "guitare" },
+
+	-- Casting du Panthéon (après 3 rebirths)
+	{ id = "freres_fanfare", nom = "Les Frères Fanfare", rarete = "PeuCommun", style = "Fanfare", couleur = Color3.fromRGB(230, 60, 60), instrument = "accordeon" },
+	{ id = "diva_diamant", nom = "Diva Diamant", rarete = "Rare", style = "Soul", couleur = Color3.fromRGB(150, 230, 255), instrument = "micro" },
+	{ id = "maestro_lumiere", nom = "Maestro Lumière", rarete = "Epique", style = "Classique", couleur = Color3.fromRGB(255, 250, 220), instrument = "violon" },
+	{ id = "roi_du_groove", nom = "Le Roi du Groove", rarete = "Legendaire", style = "Funk", couleur = Color3.fromRGB(255, 140, 0), instrument = "guitare" },
+	{ id = "apollo_platine", nom = "Apollo Platine", rarete = "Mythique", style = "Pop absolue", couleur = Color3.fromRGB(220, 220, 235), instrument = "clavier" },
 }
 
 local Artistes: { [string]: Artiste } = {}

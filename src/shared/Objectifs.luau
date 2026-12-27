@@ -45,7 +45,7 @@ local Objectifs: { Objectif } = {
 	{ id = "decouverts_24", texte = "Découvre 24 artistes différents", type = "decouverts", cible = 24, minutes = 10, minimum = 50000000 },
 	{ id = "statue", texte = "Construis la Statue de la gloire", type = "batiment", cible = "statue", minutes = 10, minimum = 100000000 },
 	{ id = "rebirth_3", texte = "Fais 3 rebirths", type = "rebirths", cible = 3, minutes = 10, minimum = 1000000 },
-	{ id = "decouverts_29", texte = "Complète tout l'index (29 artistes)", type = "decouverts", cible = 29, minutes = 12, minimum = 500000000 },
+	{ id = "index_complet", texte = "Complète tout l'index (34 artistes)", type = "decouverts", cible = 34, minutes = 12, minimum = 500000000 },
 	{ id = "rebirth_5", texte = "Fais 5 rebirths", type = "rebirths", cible = 5, minutes = 15, minimum = 10000000 },
 }
 
