@@ -1158,9 +1158,9 @@ function Label.ouvrirCadeau(player: Player)
 	-- Équilibré par simulation : 1, 1, 1,5, 2, 2,5 puis 3 minutes de revenus.
 	local minutes = math.max(1, numero * 0.5)
 	local gain = math.max(Config.CADEAU_MINIMUM * numero, Label.revenuParSeconde(player) * 60 * minutes)
+	Label.compterQuete(player, "cadeaux", 1) -- Avant l'argent : la mise à jour qui suit montre la quête.
 	Label.donnerArgent(player, gain)
 	Label.effet(player, "recompense")
-	Label.compterQuete(player, "cadeaux", 1)
 	Label.notifier(player, "🎁 Cadeau ouvert : +" .. Format.argent(gain) .. " !")
 end
 
