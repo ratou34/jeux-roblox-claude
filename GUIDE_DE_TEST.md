@@ -81,7 +81,7 @@ Le message jaune « [Sauvegarde] Désactivée… » est normal tant que le jeu n
 - [ ] 🔥 Le bouton Promouvoir devient rouge « 🔥 x3 • 60 s » et chaque clic rapporte 3 fois plus (`FRENESIE_INTERVALLE_MINUTES = 1`).
 - [ ] ❄️ En décembre et en janvier, les artistes qui te suivent portent un bonnet de Noël (sauf Légendaires et Mythiques), de la neige tombe (l'option « Neige » la coupe) et un sapin lumineux se dresse à droite du spawn.
 - [ ] 🎉 Le samedi et le dimanche, un bandeau rose « Week-end : revenus x2 » s'affiche et les revenus sont doublés.
-- [ ] 🎆 Un jour de fête, le bandeau devient « 🎆 Nouvel An : revenus x3 ! » (pour tester : ajoute la date du jour dans `JOURS_DE_FETE`, par exemple `["12-27"] = "🧪 Test"`).
+- [ ] 🎆 Un jour de fête, le bandeau devient « 🎆 Nouvel An : revenus x3 ! » et des feux d'artifice éclatent dans le ciel (pour tester : ajoute la date du jour dans `JOURS_DE_FETE`, par exemple `["12-27"] = "🧪 Test"`).
 - [ ] 🌗 Le jour et la nuit alternent (une journée dure 15 minutes) ; la nuit, enseignes, vitrines et lampadaires s'allument.
 
 ## 7. Téléphone et multijoueur
