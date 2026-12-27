@@ -32,6 +32,8 @@ local Donnees = {}
 local profils: { [Player]: Profil } = {}
 -- Si le chargement a échoué, on ne sauvegarde pas : on écraserait la vraie progression.
 local chargementRate: { [Player]: boolean } = {}
+-- Joueurs en train de partir : la sauvegarde automatique ne doit plus remettre de verrou.
+local partants: { [Player]: boolean } = {}
 
 local succes, resultat = pcall(function()
 	return DataStoreService:GetDataStore(Config.NOM_SAUVEGARDE)
@@ -43,6 +45,22 @@ if not magasin then
 		"[Sauvegarde] Désactivée : publie le jeu, puis active « Enable Studio Access to API Services »"
 			.. " dans Game Settings > Security pour tester la sauvegarde dans Studio."
 	)
+end
+
+-- 🔒 VERROU DE SESSION
+-- Quand un joueur change de serveur très vite, l'ancien serveur pourrait sauvegarder
+-- APRÈS que le nouveau a chargé : la progression récente serait écrasée.
+-- Pour l'éviter, chaque sauvegarde note quel serveur « possède » le joueur.
+-- Un serveur n'écrit jamais par-dessus le verrou d'un autre serveur.
+local DUREE_VERROU = 360 -- Un verrou plus vieux que ça vient d'un serveur planté : on l'ignore.
+local ATTENTES_MAX = 5 -- Nombre de fois qu'on attend 5 s qu'un autre serveur libère le joueur.
+
+local function verrouEtranger(donnees: any): boolean
+	if type(donnees) ~= "table" or type(donnees.verrou) ~= "table" then
+		return false
+	end
+	local verrou = donnees.verrou
+	return verrou.serveur ~= game.JobId and type(verrou.temps) == "number" and os.time() - verrou.temps < DUREE_VERROU
 end
 
 local function cle(player: Player): string
@@ -143,10 +161,32 @@ function Donnees.charger(player: Player): Profil
 	local profil = nouveauProfil()
 	local store = magasin
 	if store then
-		local ok, sauvegarde = avecReessais(function()
-			return store:GetAsync(cle(player))
-		end)
-		if ok then
+		local ok, sauvegarde = false, nil
+		local occupe = false
+		for attente = 0, ATTENTES_MAX do
+			ok, sauvegarde = avecReessais(function()
+				return store:UpdateAsync(cle(player), function(ancien)
+					occupe = false
+					-- Un autre serveur sauvegarde encore ce joueur : on attend un peu
+					-- (sauf à la dernière tentative, où on prend sa place).
+					if attente < ATTENTES_MAX and verrouEtranger(ancien) then
+						occupe = true
+						return nil
+					end
+					local donnees = if type(ancien) == "table" then ancien else {}
+					donnees.verrou = { serveur = game.JobId, temps = os.time() }
+					return donnees, { player.UserId }
+				end)
+			end)
+			if not ok or not occupe or not player.Parent then
+				break
+			end
+			task.wait(5)
+		end
+		if ok and occupe then
+			-- Le joueur est parti avant qu'on ait pu lire ses données : on ne touche à rien.
+			chargementRate[player] = true
+		elseif ok then
 			profil = lireSauvegarde(sauvegarde)
 		else
 			chargementRate[player] = true
@@ -161,14 +201,15 @@ function Donnees.obtenir(player: Player): Profil?
 	return profils[player]
 end
 
-function Donnees.sauvegarder(player: Player)
+-- `liberer` = true quand le joueur part : on retire le verrou pour le prochain serveur.
+function Donnees.sauvegarder(player: Player, liberer: boolean?)
 	local profil = profils[player]
 	local store = magasin
-	if not store or not profil or chargementRate[player] then
+	if not store or not profil or chargementRate[player] or (partants[player] and not liberer) then
 		return
 	end
 	-- On sauvegarde une copie pour ne pas être gêné si le profil change pendant l'envoi.
-	local copie = {
+	local copie: { [string]: any } = {
 		argent = profil.argent,
 		totalGagne = profil.totalGagne,
 		batiments = table.clone(profil.batiments),
@@ -185,15 +226,24 @@ function Donnees.sauvegarder(player: Player)
 		stats = table.clone(profil.stats),
 		objectifsReclames = table.clone(profil.objectifsReclames),
 	}
+	copie.verrou = if liberer then nil else { serveur = game.JobId, temps = os.time() }
 	avecReessais(function()
-		store:SetAsync(cle(player), copie, { player.UserId })
+		store:UpdateAsync(cle(player), function(ancien)
+			if verrouEtranger(ancien) then
+				-- Un autre serveur a repris ce joueur : ses données sont plus récentes.
+				return nil
+			end
+			return copie, { player.UserId }
+		end)
 	end)
 end
 
 function Donnees.liberer(player: Player)
-	Donnees.sauvegarder(player)
+	partants[player] = true
+	Donnees.sauvegarder(player, true)
 	profils[player] = nil
 	chargementRate[player] = nil
+	partants[player] = nil
 end
 
 -- Sauvegarde automatique toutes les 2 minutes.
@@ -212,7 +262,7 @@ game:BindToClose(function()
 	for player in profils do
 		enCours += 1
 		task.spawn(function()
-			Donnees.sauvegarder(player)
+			Donnees.sauvegarder(player, true)
 			enCours -= 1
 		end)
 	end
