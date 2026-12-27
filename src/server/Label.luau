@@ -1082,6 +1082,7 @@ end
 -- 🎤 Concert du serveur : une barre commune remplie par les clics de tout le monde.
 local concertClics = 0
 local concertMajPrevue = false
+local concertPresqueAnnonce = false
 
 local function objectifConcert(): number
 	return math.max(1, #Players:GetPlayers()) * Config.CONCERT_CLICS_PAR_JOUEUR
@@ -1097,8 +1098,16 @@ local function ajouterClicConcert()
 		return
 	end
 	concertClics += 1
+	-- À 80 %, on prévient tout le serveur (une fois par concert) pour que tout le monde vienne cliquer.
+	if not concertPresqueAnnonce and #Players:GetPlayers() > 1 and concertClics >= objectifConcert() * 0.8 then
+		concertPresqueAnnonce = true
+		for _, autre in Players:GetPlayers() do
+			Label.notifier(autre, "🎤 Le concert du serveur est presque prêt : tout le monde sur Promouvoir !")
+		end
+	end
 	if concertClics >= objectifConcert() then
 		concertClics = 0
+		concertPresqueAnnonce = false
 		publierConcert()
 		for _, autre in Players:GetPlayers() do
 			local profilAutre = Donnees.obtenir(autre)
