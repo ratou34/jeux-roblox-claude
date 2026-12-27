@@ -172,6 +172,10 @@ Un groupe permet aux joueurs de suivre ton jeu (annonces, mises à jour).
 - [ ] Game Pass et produits créés, ID mis dans `Config`, jeu republié
 - [ ] (Facultatif) Badges créés et ID mis dans `Config > BADGES`
 - [ ] (Facultatif) Groupe Roblox créé et `ID_GROUPE` réglé dans `Config`
+- [ ] (Facultatif) Vrais sons et musique choisis (voir « Ajouter des sons et de la musique » dans le README)
+- [ ] Bonus 💎 Premium vérifié (Roblox renomme l'abonnement « Roblox Plus » : le bonus doit toujours marcher)
+- [ ] Codes promo choisis (et `finLe` réglé pour les codes d'événement)
+- [ ] Traduction automatique activée (Creator Hub > Localization)
 - [ ] Questionnaire de maturité rempli
 - [ ] Icône, miniatures et description
 - [ ] Jeu passé en public
