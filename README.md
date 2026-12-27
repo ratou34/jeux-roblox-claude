@@ -12,6 +12,7 @@ et tu construis un empire jusqu'au stade géant, au jet privé et à la statue d
   garage → coin micro → studio → salle de répétition → bureaux → scène → usine de vinyles
   → radio → tour du label → stade → jet privé → statue de la gloire.
 - **Flèche guide** vers le prochain bâtiment quand tu as assez d'argent, et **confettis** à chaque construction.
+- **Barre de progression** sous l'argent : le % vers le prochain bâtiment.
 - **Bouton « Promouvoir »** : chaque clic rapporte de l'argent.
 
 ### 🎤 Signer des artistes (le système de « pets »)
@@ -33,19 +34,18 @@ et tu construis un empire jusqu'au stade géant, au jet privé et à la statue d
 - **23 objectifs** avec des récompenses.
 - **Cadeaux de temps de jeu** à 5, 10, 15, 25, 40 et 60 minutes (bouton 🎁 à droite).
 - **Récompense quotidienne** (série de jours) et **gains hors ligne** (25 % de tes revenus, 4 h maximum).
-- **Neige en hiver** (décembre et janvier, désactivable dans les Options) et un **sapin lumineux** près du spawn.
-- **Titre au-dessus de la tête** : nom du label, une ⭐ par rebirth et un badge 👑 VIP.
-- **Barre de progression** vers le prochain bâtiment, sous l'argent.
 - **Week-end x2** : le samedi et le dimanche, tous les revenus sont doublés.
 - **Heure de chance** : toutes les 20 minutes, les artistes rares sont 2 fois plus fréquents pendant 3 minutes.
 - **Codes promo** (à donner sur Discord, TikTok…).
 
 ### 👥 Jouer avec les autres
 - **Classement mondial** des plus gros labels sur un grand panneau en face des terrains.
+- **Titre au-dessus de la tête** : nom du label, une ⭐ par rebirth et un badge 👑 VIP.
 - **Annonces** : tout le serveur est prévenu quand quelqu'un signe un artiste Légendaire ou Mythique.
 
 ### 🎨 Ambiance et confort
 - **Cycle jour/nuit** : la nuit, les enseignes, les vitrines et les lampadaires s'allument. Arbres, route, décor.
+- **Neige en hiver** (décembre et janvier, désactivable dans les Options) et un **sapin lumineux** près du spawn.
 - **Écran de chargement** aux couleurs du jeu, **écran de bienvenue** pour les nouveaux joueurs, et fenêtre **« Quoi de neuf ? »** pour les anciens après une mise à jour.
 - **Options et statistiques** : couper les sons, la flèche, les concerts ou les artistes des autres joueurs ; voir ton temps de jeu, tes auditions…
 - **Menu adapté aux téléphones** (boutons compacts qui ne gênent pas le joystick).
@@ -55,8 +55,8 @@ et tu construis un empire jusqu'au stade géant, au jet privé et à la statue d
 - Game Pass : Argent x2, VIP, Oreille d'or, Triple audition.
 - Produits : Boost x2, Sac d'argent.
 
-L'économie a été équilibrée par simulation : environ **1 h 30 à 2 h** pour le premier rebirth,
-puis chaque rebirth coûte 4 fois plus cher.
+L'économie a été équilibrée par simulation (avec les cadeaux et les quêtes) : environ **1 h 15 à 2 h**
+pour le premier rebirth, puis chaque rebirth coûte 4 fois plus cher.
 
 ## Ouvrir le jeu dans Roblox Studio
 
@@ -98,6 +98,7 @@ Utilise uniquement des sons que Roblox autorise dans ton jeu.
 | Les castings (prix, chances)                         | `src/shared/Castings.luau`           |
 | Les bâtiments (prix, revenus, positions)             | `src/shared/Batiments.luau`          |
 | Les objectifs et leurs récompenses                   | `src/shared/Objectifs.luau`          |
+| Les quêtes du jour                                   | `src/shared/Quetes.luau`             |
 | Les raretés (couleurs, multiplicateurs)              | `src/shared/Raretes.luau`            |
 | L'apparence des bâtiments                            | `src/server/Modeles.luau`            |
 | Le décor, les terrains                               | `src/server/Terrains.luau`           |
@@ -111,7 +112,7 @@ Utilise uniquement des sons que Roblox autorise dans ton jeu.
 ```
 src/
 ├── shared/   (ReplicatedStorage > Shared) : catalogues et réglages, lus par le serveur ET les joueurs
-│   ├── Config, Artistes, Castings, Batiments, Raretes, Objectifs
+│   ├── Config, Artistes, Castings, Batiments, Raretes, Objectifs, Quetes (quêtes du jour)
 │   ├── Calculs.luau        petits calculs communs (revenus, bonus, prix du rebirth)
 │   └── Format.luau         affichage des grands nombres (1.5K, 2.3M…)
 ├── server/   (ServerScriptService > Serveur)
@@ -133,7 +134,7 @@ src/first/Chargement.client.luau  l'écran de chargement (ReplicatedFirst)
 ## Idées pour la suite
 
 - De vrais **modèles 3D** pour les bâtiments et les artistes (Toolbox ou faits main).
-- Des **événements** saisonniers (week-end x2, artiste limité de Noël…).
+- D'autres **événements** saisonniers (artiste limité de Noël, Halloween…).
 - Un **échange** d'artistes entre joueurs.
 - Des **mondes** supplémentaires après la statue (ville, planète…).
 - De la **musique** et des **sons** (voir plus haut).

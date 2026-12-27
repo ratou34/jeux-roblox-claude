@@ -9,9 +9,11 @@ Les messages **rouges** sont des erreurs : copie-les et envoie-les à Claude.
 Le message jaune « [Sauvegarde] Désactivée… » est normal tant que le jeu n'est pas publié.
 
 ## 1. Le démarrage
+- [ ] Pendant le chargement, un écran violet « LABEL TYCOON » avec une note qui se balance, puis un fondu.
 - [ ] En cliquant sur Play, tu apparais sur un terrain (pas dans le vide).
 - [ ] Avec une sauvegarde neuve, un écran « Bienvenue dans ton label ! » explique le jeu ; « C'est parti ! » le ferme.
 - [ ] Le panneau à l'entrée affiche « 🎵 TonPseudo Records ».
+- [ ] Au-dessus de ta tête : « 🎵 TonPseudo Records » (des ⭐ s'ajoutent après un rebirth, « 👑 VIP » avec le Game Pass VIP).
 - [ ] En haut : l'argent (💵 0 $) et le revenu (+0 $/s).
 - [ ] Des messages de bienvenue apparaissent en haut de l'écran.
 - [ ] Une flèche lumineuse verte va vers le bouton « Garage du label » (GRATUIT).
@@ -22,6 +24,7 @@ Le message jaune « [Sauvegarde] Désactivée… » est normal tant que le jeu n
 - [ ] Tu n'es pas coincé dans le bâtiment : tu es posé juste devant.
 - [ ] L'argent augmente tout seul chaque seconde.
 - [ ] Le bouton du bâtiment suivant apparaît (Coin micro, 100 $).
+- [ ] Sous l'argent, une barre montre le % vers le prochain bâtiment ; quand tu as assez, elle devient jaune, rebondit et affiche « prêt à construire ! ».
 - [ ] S'il manque de l'argent, un message « Il te manque … » s'affiche.
 
 ## 3. Les auditions
@@ -62,9 +65,6 @@ Le message jaune « [Sauvegarde] Désactivée… » est normal tant que le jeu n
 - [ ] 🎁 À zéro, le bouton cadeau devient vert « Ouvrir ! » et donne de l'argent (`CADEAUX_MINUTES = { 1, 2, 3 }`).
 - [ ] 🍀 Un bandeau « Heure de chance » apparaît sous l'argent pendant 3 minutes (`CHANCE_INTERVALLE_MINUTES = 1`).
 - [ ] ❄️ En décembre et en janvier, de la neige tombe (l'option « Neige » la coupe) et un sapin lumineux se dresse à droite du spawn.
-- [ ] 🏷️ Au-dessus de ta tête : « 🎵 Pseudo Records », des ⭐ après un rebirth, et « 👑 VIP » avec le Game Pass VIP.
-- [ ] 🏗️ Quand tu as assez d'argent, la barre devient jaune et fait un petit rebond.
-- [ ] 🏗️ Sous l'argent, une barre montre le % vers le prochain bâtiment, puis « prêt à construire ! ».
 - [ ] 🎉 Le samedi et le dimanche, un bandeau rose « Week-end : revenus x2 » s'affiche et les revenus sont doublés.
 - [ ] 🌗 Le jour et la nuit alternent (une journée dure 15 minutes) ; la nuit, enseignes, vitrines et lampadaires s'allument.
 
