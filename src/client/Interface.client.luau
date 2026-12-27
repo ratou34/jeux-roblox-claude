@@ -1903,6 +1903,14 @@ for _, nom in { "StatTotalGagne", "Distinction", "StatAuditions", "StatFusions",
 	joueur:GetAttributeChangedSignal(nom):Connect(majStats)
 end
 majStats()
+-- Quand l'inventaire arrive (nouvelles découvertes), les collections complètes changent aussi.
+do
+	local afficherIndexSeul = afficherIndex
+	afficherIndex = function()
+		afficherIndexSeul()
+		majStats()
+	end
+end
 
 ----------------------------------------------------------------------
 -- Écran de bienvenue (seulement pour les nouveaux joueurs)
