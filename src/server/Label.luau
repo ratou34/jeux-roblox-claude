@@ -569,7 +569,8 @@ function Label.acheterBatiment(player: Player, id: string)
 	Terrains.rafraichir(player, id)
 	Label.mettreAJour(player)
 	Label.effet(player, "achat")
-	Label.notifier(player, "🏗️ " .. batiment.nom .. " construit ! +" .. Format.argent(batiment.revenu) .. "/s")
+	-- Le vrai gain, bonus compris (rebirths, index, amis, boost…).
+	Label.notifier(player, "🏗️ " .. batiment.nom .. " construit ! +" .. Format.argent(batiment.revenu * Label.multiplicateur(player)) .. "/s")
 	for _, casting in Castings do
 		if casting.debloquePar == id then
 			if Calculs.castingDebloque(casting, profil.batiments, profil.rebirths) then
