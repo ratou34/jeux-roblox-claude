@@ -22,6 +22,7 @@
 --   Résultat d'une audition
 
 local Players = game:GetService("Players")
+local SocialService = game:GetService("SocialService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
@@ -1370,6 +1371,29 @@ local contenuOptions = creer("ScrollingFrame", {
 }, {
 	creer("UIListLayout", { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }),
 })
+
+-- 📨 Inviter des amis (en haut des options) : chaque ami présent donne un bonus de revenus.
+local boutonInviter = bouton({
+	Text = "📨 Inviter des amis (+" .. math.round(Config.BONUS_PAR_AMI * 100) .. " % chacun)",
+	Size = UDim2.new(1, -12, 0, 46),
+	BackgroundColor3 = Color3.fromRGB(60, 130, 230),
+	LayoutOrder = -1,
+	Parent = contenuOptions,
+})
+boutonInviter.Activated:Connect(function()
+	rebond(boutonInviter)
+	-- Roblox peut refuser (compte limité, Studio…) : on vérifie, et tout est protégé par pcall.
+	local okVerif, peut = pcall(function()
+		return SocialService:CanSendGameInviteAsync(joueur)
+	end)
+	if okVerif and peut then
+		pcall(function()
+			SocialService:PromptGameInvite(joueur)
+		end)
+	else
+		afficherNotification("📨 Les invitations ne sont pas disponibles ici.")
+	end
+end)
 
 -- Les autres scripts du joueur (Suiveurs, Guide) lisent ces attributs.
 -- Ils ne sont modifiés que sur ton écran : ça ne change rien pour les autres.
