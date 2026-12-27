@@ -96,8 +96,13 @@ pour le premier rebirth (le plus rapide pour ceux qui cliquent beaucoup), puis c
 2. Dans Studio : **File > Open from File…** et choisis `LabelTycoon.rbxlx`.
 3. Clique sur **Play** ▶️.
 
-👉 Dans Studio, un bouton **« 🧪 Argent x10 »** apparaît en bas à droite pour tester toute la
-progression rapidement. Il n'existe **pas** dans le vrai jeu publié.
+👉 Dans Studio, des boutons gris de test apparaissent en bas à droite. Ils n'existent **pas** dans le vrai jeu publié :
+- **🧪 Argent x10** : pour tester toute la progression rapidement ;
+- **🧪 Frénésie** : lance une frénésie tout de suite ;
+- **🧪 Concert** : réussit le concert du serveur tout de suite ;
+- **🧪 Fête oui/non** : active (ou arrête) un jour de fête, avec les feux d'artifice.
+
+(`BOUTON_TEST_STUDIO = false` dans Config les cache aussi dans Studio.)
 
 Regarde aussi [GUIDE_DE_TEST.md](GUIDE_DE_TEST.md) : la liste de ce qu'il faut vérifier.
 
