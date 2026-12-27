@@ -8,4 +8,4 @@ Résultat : `publication/photos_maps/photos_duels.png` et `photos_grandes.png` (
 2. `tests/rendu_scene.py` les calcule avec Blender. Réglages : `RENDU_TAILLE=680x436`, `RENDU_FINESSE=32`, `RENDU_LUMIERES`, `RENDU_CIEL`, `RENDU_SOLEIL`.
 3. `planche.py <dossier> <sortie>` : range les photos choisies sur les deux grandes images.
 
-Rue de l'Arène Néon et toit de Néo-Cité : vues à hauteur de joueur, prises au hasard dans la carte.
+La rue de l'Arène Néon : une vue à hauteur de joueur, prise au hasard dans la carte.
