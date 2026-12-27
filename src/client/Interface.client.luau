@@ -6,6 +6,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 local MarketplaceService = game:GetService("MarketplaceService")
 local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
@@ -1346,15 +1347,26 @@ end)
 -- Boutons du menu (à gauche)
 ----------------------------------------------------------------------
 
+-- Sur un écran tactile sans clavier (téléphone, tablette), le menu est compact :
+-- des boutons carrés avec juste l'emoji, sur 2 colonnes, en haut à gauche
+-- (pour ne pas gêner le joystick en bas à gauche).
+local modeTactile = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+
 local menu = creer("Frame", {
-	AnchorPoint = Vector2.new(0, 0.5),
-	Position = UDim2.new(0, 12, 0.5, 0),
-	Size = UDim2.fromOffset(150, 0),
+	AnchorPoint = if modeTactile then Vector2.new(0, 0) else Vector2.new(0, 0.5),
+	Position = if modeTactile then UDim2.fromOffset(12, 50) else UDim2.new(0, 12, 0.5, 0),
+	Size = UDim2.fromOffset(if modeTactile then 112 else 150, 0),
 	AutomaticSize = Enum.AutomaticSize.Y,
 	BackgroundTransparency = 1,
 	Parent = ecran,
 }, {
-	creer("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }),
+	if modeTactile
+		then creer("UIGridLayout", {
+			CellSize = UDim2.fromOffset(52, 52),
+			CellPadding = UDim2.fromOffset(6, 6),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+		})
+		else creer("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }),
 })
 
 local BOUTONS_MENU = {
@@ -1367,9 +1379,11 @@ local BOUTONS_MENU = {
 	{ texte = "⚙️ Options", couleur = Color3.fromRGB(110, 110, 130), fenetre = fenetreOptions },
 }
 
+local boutonsMenu: { TextButton } = {}
 for ordre, infos in BOUTONS_MENU do
 	local b = bouton({
-		Text = infos.texte,
+		-- En mode compact, on ne garde que l'emoji (le premier mot).
+		Text = if modeTactile then (string.match(infos.texte, "^(%S+)") or infos.texte) else infos.texte,
 		Size = UDim2.new(1, 0, 0, 46),
 		BackgroundColor3 = infos.couleur,
 		LayoutOrder = ordre,
@@ -1379,17 +1393,20 @@ for ordre, infos in BOUTONS_MENU do
 		rebond(b)
 		basculerFenetre(infos.fenetre)
 	end)
+	boutonsMenu[ordre] = b
 end
 
--- Sur les petits écrans (téléphones), on rétrécit le menu pour qu'il tienne.
+-- Si l'écran est petit, on rétrécit le menu pour qu'il tienne.
 local echelleMenu = creer("UIScale", { Parent = menu })
 local function adapterMenu()
 	local camera = workspace.CurrentCamera
 	if not camera then
 		return
 	end
-	local hauteurDisponible = camera.ViewportSize.Y - 140
-	echelleMenu.Scale = math.clamp(hauteurDisponible / math.max(menu.AbsoluteSize.Y / echelleMenu.Scale, 1), 0.55, 1)
+	local hauteurNaturelle = math.max(menu.AbsoluteSize.Y / echelleMenu.Scale, 1)
+	-- En mode tactile, le menu doit s'arrêter avant le bas de l'écran (le joystick).
+	local hauteurDisponible = if modeTactile then camera.ViewportSize.Y * 0.62 - 50 else camera.ViewportSize.Y - 140
+	echelleMenu.Scale = math.clamp(hauteurDisponible / hauteurNaturelle, if modeTactile then 0.7 else 0.55, 1)
 end
 task.defer(adapterMenu)
 if workspace.CurrentCamera then
@@ -1397,26 +1414,22 @@ if workspace.CurrentCamera then
 end
 
 -- Des petits points rouges sur les boutons du menu quand il y a quelque chose à faire.
-local HAUTEUR_BOUTON_MENU = 46 + 8
 local function pastille(rangDansLeMenu: number, estVisible: () -> boolean, attributs: { string })
 	local point = creer("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(1, -4, 0, 4),
 		Size = UDim2.fromOffset(16, 16),
 		BackgroundColor3 = THEME.rouge,
 		Visible = false,
 		ZIndex = 3,
-		Parent = ecran,
+		Parent = boutonsMenu[rangDansLeMenu],
 	}, { arrondi(8), bordure(Color3.new(1, 1, 1), 2) })
 	local function maj()
 		point.Visible = estVisible()
-		local e = echelleMenu.Scale
-		point.Position = UDim2.new(0, 12 + 146 * e, 0.5, -menu.AbsoluteSize.Y / 2 + ((rangDansLeMenu - 1) * HAUTEUR_BOUTON_MENU + 6) * e)
 	end
 	for _, attribut in attributs do
 		joueur:GetAttributeChangedSignal(attribut):Connect(maj)
 	end
-	menu:GetPropertyChangedSignal("AbsoluteSize"):Connect(maj)
-	echelleMenu:GetPropertyChangedSignal("Scale"):Connect(maj)
 	maj()
 end
 

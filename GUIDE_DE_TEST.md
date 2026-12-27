@@ -49,6 +49,8 @@ Le message jaune « [Sauvegarde] Désactivée… » est normal tant que le jeu n
 
 - [ ] À droite, le bouton 🎁 compte 5:00 ; à zéro il devient vert « Ouvrir ! » et donne de l'argent (pour tester vite, mets `CADEAUX_MINUTES = { 1, 2, 3 }` dans Config).
 
+- [ ] **Téléphone** : dans Studio, onglet Test > Device, choisis un téléphone. Le menu devient 2 colonnes d'emojis en haut à gauche et ne gêne pas le joystick.
+
 ## 5. Tester toute la progression vite
 - [ ] Après 1 rebirth, acheter le Jet privé fait apparaître un 6e casting rose : le **Casting cosmique** (sans rebirth, un message dit qu'il viendra après le premier rebirth).
 - [ ] Clique plusieurs fois sur **🧪 Argent x10 (test Studio)** en bas à droite.
