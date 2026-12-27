@@ -77,6 +77,16 @@ Pour chacun : crée-le, mets une image (même simple), un prix, puis **copie son
 
 > 💡 Les achats faits dans Studio sont des faux achats de test : tu ne paies rien.
 
+**Pour vérifier que les achats marchent** (dans Studio, avec l'accès aux API activé à l'étape 2) :
+- [ ] Achète le **Boost x2** : le message « ⚡ Boost x2 activé ! » apparaît, l'aura dorée aussi, et tes revenus doublent.
+- [ ] Achète le **Sac d'argent** : ton argent augmente d'un coup.
+- [ ] Achète un **Game Pass** (par exemple VIP) : « 🙏 Merci pour ton achat ! » et le badge 👑 VIP au-dessus de ta tête.
+- [ ] Quitte puis relance : le Game Pass est toujours actif, et l'argent du sac est toujours là.
+
+> 🛡️ Le jeu suit la méthode conseillée par Roblox : une récompense est sauvegardée **avant**
+> que l'achat soit confirmé, et n'est jamais donnée deux fois. Si la sauvegarde est en panne,
+> Roblox redonne l'achat plus tard : le joueur ne perd jamais ses Robux.
+
 ## Étape 6 : rendre le jeu public
 
 1. Remplis le **questionnaire de maturité** (Creator Hub > ton jeu > **Questionnaire** / Maturity).
