@@ -1772,6 +1772,39 @@ do
 	maj()
 end
 
+-- ❓ Un petit guide, tout en bas de la fenêtre Options.
+do
+	texte({
+		Text = "❓ Comment jouer",
+		TextColor3 = THEME.jaune,
+		Size = UDim2.new(1, 0, 0, 34),
+		LayoutOrder = 200,
+		Parent = contenuOptions,
+	})
+	local lignes = {
+		"🏗️ Marche sur les boutons verts pour construire ton label : chaque bâtiment rapporte de l'argent pour toujours.",
+		"🎤 Approche une machine de casting pour faire une audition : tu signes un artiste au hasard.",
+		"🎵 Équipe tes meilleurs artistes (🎵 Artistes) : seuls les artistes équipés rapportent.",
+		"✨ " .. Config.FUSION_NOMBRE .. " exemplaires du même artiste = 1 artiste doré, bien plus fort.",
+		"📣 Clique sur Promouvoir pour gagner de l'argent tout de suite, surtout pendant les frénésies 🔥.",
+		"🔁 Quand ton label est grand, fais un Rebirth : tu recommences, mais tes revenus sont plus forts pour toujours.",
+		"🎯 N'oublie pas les objectifs, les quêtes du jour, le cadeau 🎁 et la roue 🎡 : ils sont gratuits !",
+	}
+	texte({
+		Text = table.concat(lignes, "\n\n"),
+		TextScaled = false,
+		TextSize = 17,
+		TextWrapped = true,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextYAlignment = Enum.TextYAlignment.Top,
+		TextColor3 = Color3.fromRGB(210, 210, 230),
+		Size = UDim2.new(1, -12, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		LayoutOrder = 201,
+		Parent = contenuOptions,
+	})
+end
+
 -- 📊 Les statistiques du joueur, sous les options.
 texte({
 	Text = "📊 Tes statistiques",
