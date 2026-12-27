@@ -137,6 +137,9 @@ Un groupe permet aux joueurs de suivre ton jeu (annonces, mises à jour).
 - Les premiers jours, invite tes amis : plus il y a de joueurs, plus Roblox montre le jeu.
   Le jeu aide : chaque ami présent donne **+10 % de revenus**, et le bouton **📨 Inviter des amis**
   (dans ⚙️ Options) ouvre directement la fenêtre d'invitation de Roblox.
+- **Profite des fêtes** : le jeu donne déjà **revenus x3** à Noël, au Réveillon (31/12) et au Nouvel An (1/1),
+  et **x2** chaque week-end. Publier juste avant le 31 décembre est un bon moment : annonce-le dans tes vidéos
+  (« revenus x3 pour le Nouvel An ! »). Tu peux ajouter tes propres dates dans `JOURS_DE_FETE` (Config).
 - Plus tard, tu pourras faire de la **publicité** (Ads Manager du Creator Hub) avec quelques Robux.
 - Mets à jour souvent (nouveaux artistes, événements) : les joueurs reviennent pour les nouveautés.
   À chaque mise à jour, change `VERSION` et la liste `NOUVEAUTES` dans `Config.luau` :
