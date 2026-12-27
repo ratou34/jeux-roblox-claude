@@ -765,7 +765,17 @@ end
 -- 🔁 AUTO-AUDITION
 local autoAuditions: { [Player]: string } = {}
 
+-- Joueurs dont l'auto-audition attend de l'argent (pour ne prévenir qu'une fois).
+local autoEnPause: { [Player]: boolean } = {}
+
+local function assezPourAuto(player: Player, castingId: string): boolean
+	local profil = Donnees.obtenir(player)
+	local casting = castingParId[castingId]
+	return profil ~= nil and casting ~= nil and profil.argent >= casting.prix
+end
+
 local function arreterAuto(player: Player, raison: string?)
+	autoEnPause[player] = nil
 	if not autoAuditions[player] then
 		return
 	end
@@ -801,7 +811,14 @@ function Label.demarrerAutoAuditions()
 					arreterAuto(player, nil)
 				elseif (racine.Position - position).Magnitude > Config.AUTO_AUDITION_DISTANCE then
 					arreterAuto(player, "⏹ Auto-audition arrêtée : tu t'es trop éloigné du casting.")
+				elseif not assezPourAuto(player, castingId) then
+					-- ⏳ Pas assez d'argent : l'auto attend au lieu de s'arrêter (un seul message).
+					if not autoEnPause[player] then
+						autoEnPause[player] = true
+						Label.notifier(player, "⏳ Auto-audition en pause : elle reprendra dès que tu auras assez d'argent.")
+					end
 				else
+					autoEnPause[player] = nil
 					-- Avec la Triple audition, l'auto en fait 3 à la fois.
 					local nombre = if Boutique.possede(player, "TRIPLE_AUDITION") then 3 else 1
 					task.spawn(function()
@@ -1411,6 +1428,7 @@ function Label.oublier(player: Player)
 	debutsSession[player] = nil
 	cadeauxOuverts[player] = nil
 	autoAuditions[player] = nil
+	autoEnPause[player] = nil
 	derniereAlerte[player] = nil
 	clics[player] = nil
 	gainsFrenesie[player] = nil
