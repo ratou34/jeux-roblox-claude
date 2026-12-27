@@ -561,7 +561,17 @@ end
 if Config.FRENESIE_INTERVALLE_MINUTES > 0 then
 	task.spawn(function()
 		while true do
-			task.wait(Config.FRENESIE_INTERVALLE_MINUTES * 60)
+			local attente = Config.FRENESIE_INTERVALLE_MINUTES * 60
+			-- Une annonce 30 secondes avant, pour que les joueurs se tiennent prêts.
+			if attente > 60 then
+				task.wait(attente - 30)
+				for _, player in Players:GetPlayers() do
+					Label.notifier(player, "🔥 Frénésie dans 30 secondes : prépare-toi à cliquer sur Promouvoir !")
+				end
+				task.wait(30)
+			else
+				task.wait(attente)
+			end
 			workspace:SetAttribute("FinFrenesie", os.time() + Config.FRENESIE_DUREE_SECONDES)
 			for _, player in Players:GetPlayers() do
 				Label.notifier(player, "🔥 FRÉNÉSIE ! Les clics sur Promouvoir rapportent x" .. Config.FRENESIE_MULTIPLICATEUR .. " pendant " .. Config.FRENESIE_DUREE_SECONDES .. " secondes !")
