@@ -577,7 +577,7 @@ task.spawn(function()
 				Label.mettreAJour(player) -- Recalcule les revenus et remet les quêtes du jour à zéro.
 				Label.notifier(player, "🌅 Nouveau jour : 3 nouvelles quêtes du jour t'attendent (🎯 Objectifs) !")
 				if Config.MULTIPLICATEUR_ARTISTE_DU_JOUR > 1 then
-					Label.notifier(player, "⭐ Nouvel artiste du jour : " .. Artistes[id].nom .. ", revenus x" .. Config.MULTIPLICATEUR_ARTISTE_DU_JOUR .. " !")
+					Label.notifier(player, "⭐ Nouvel artiste du jour : " .. Artistes[id].nom .. " (" .. (Calculs.castingDe(id) or "?") .. "), revenus x" .. Config.MULTIPLICATEUR_ARTISTE_DU_JOUR .. " !")
 				end
 				Label.recompenseJournaliere(player)
 			end

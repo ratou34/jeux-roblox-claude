@@ -51,7 +51,7 @@ Le message jaune « [Sauvegarde] Désactivée… » est normal tant que le jeu n
 - [ ] 📸 La touche **H** cache toute l'interface (mode photo) ; un 2e appui la réaffiche.
 - [ ] **🎵 Artistes** : tes artistes ; cliquer sur une carte équipe/retire l'artiste.
 - [ ] « ⭐ Équiper les meilleurs » marche.
-- [ ] ⭐ Artiste du jour : 20 s après l'arrivée, un message l'annonce ; s'il est dans ton label, sa carte affiche « ⭐ » et un revenu doublé (dans l'Index aussi, son nom a une ⭐).
+- [ ] ⭐ Artiste du jour : 20 s après l'arrivée, un message l'annonce ; le message dit dans quel casting le trouver ; s'il est dans ton label, sa carte affiche « ⭐ » et un revenu doublé (dans l'Index aussi, son nom a une ⭐).
 - [ ] 💰 puis « +X $ ? » vend un artiste et donne exactement la somme affichée.
 - [ ] « 🧹 Vendre doublons » : le 1er clic annonce combien d'artistes partiront et pour combien (« +X $ ? »), le 2e clic vend les Communs et Peu communs en double : il reste 1 exemplaire de chacun, et les équipés, les dorés et les Rares ou mieux ne bougent pas.
 - [ ] Avec 5 exemplaires normaux du même artiste, un bouton « ✨5→1 » apparaît et donne un artiste doré (le message dit combien il rapporte par seconde).

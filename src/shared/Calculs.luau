@@ -67,6 +67,18 @@ function Calculs.bonusIndex(nombreDecouverts: number): number
 end
 
 -- Nom affiché d'un artiste (avec ✨ s'il est doré).
+-- Le nom du casting où l'on peut trouver cet artiste (le premier qui le propose).
+function Calculs.castingDe(idArtiste: string): string?
+	for _, casting in Castings do
+		for _, chance in casting.chances do
+			if chance.artiste == idArtiste then
+				return casting.nom
+			end
+		end
+	end
+	return nil
+end
+
 function Calculs.nomArtiste(idArtiste: string, dore: boolean?): string
 	local artiste = Artistes[idArtiste]
 	local nom = if artiste then artiste.nom else idArtiste

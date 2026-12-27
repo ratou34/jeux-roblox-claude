@@ -1266,8 +1266,9 @@ function Label.accueillir(player: Player)
 	if Config.MULTIPLICATEUR_ARTISTE_DU_JOUR > 1 then
 		task.delay(20, function()
 			if player.Parent then
-				local artiste = Artistes[Calculs.artisteDuJour()]
-				Label.notifier(player, string.format("⭐ Artiste du jour : %s (%s), revenus x%d aujourd'hui !", artiste.nom, Raretes[artiste.rarete].nom, Config.MULTIPLICATEUR_ARTISTE_DU_JOUR))
+				local idDuJour = Calculs.artisteDuJour()
+				local artiste = Artistes[idDuJour]
+				Label.notifier(player, string.format("⭐ Artiste du jour : %s (%s, %s), revenus x%d aujourd'hui !", artiste.nom, Raretes[artiste.rarete].nom, Calculs.castingDe(idDuJour) or "?", Config.MULTIPLICATEUR_ARTISTE_DU_JOUR))
 			end
 		end)
 	end
