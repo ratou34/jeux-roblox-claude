@@ -324,16 +324,27 @@ local function animerConcert(player: Player, groupe: Groupe, temps: number)
 	end
 end
 
+-- Au-delà de cette distance (en studs), on n'anime plus les artistes des autres joueurs :
+-- on ne les verrait pas, et ça économise des calculs quand le serveur est plein.
+local DISTANCE_SUIVEURS_VISIBLES = 250
+
 RunService.RenderStepped:Connect(function(dt)
 	local temps = os.clock()
 	local lissage = 1 - math.exp(-dt * VITESSE_DE_SUIVI)
+	local camera = workspace.CurrentCamera
+	local positionCamera = if camera then camera.CFrame.Position else Vector3.zero
+	local autresVisibles = option("OptionAutresArtistes")
 	for player, groupe in groupes do
 		animerConcert(player, groupe, temps)
 		local personnage = player.Character
 		local racine = personnage and personnage:FindFirstChild("HumanoidRootPart")
 		local nombre = #groupe.figurines
+		local tropLoin = player ~= moi
+			and racine ~= nil
+			and racine:IsA("BasePart")
+			and (racine.Position - positionCamera).Magnitude > DISTANCE_SUIVEURS_VISIBLES
 		for index, figurine in groupe.figurines do
-			if not racine or not racine:IsA("BasePart") or (player ~= moi and not option("OptionAutresArtistes")) then
+			if not racine or not racine:IsA("BasePart") or (player ~= moi and not autresVisibles) or tropLoin then
 				-- On ne la déplace au loin qu'une fois (inutile de recommencer à chaque image).
 				if not figurine.cachee then
 					figurine.modele:PivotTo(LOIN)
