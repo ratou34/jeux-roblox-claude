@@ -99,7 +99,8 @@ création des Game Pass (avec des prix conseillés), mise en public et premiers 
 
 ## Ajouter des sons et de la musique
 
-Dans `Config`, partie `SONS`, colle des ID de sons trouvés dans le **Creator Store**
+Le jeu utilise pour l'instant deux petits sons fournis avec Roblox (un clic et un « ping »).
+Pour de vrais sons, dans `Config`, partie `SONS`, colle des ID de sons trouvés dans le **Creator Store**
 (onglet Audio de la Toolbox de Studio), par exemple `"rbxassetid://123456789"`.
 Utilise uniquement des sons que Roblox autorise dans ton jeu.
 

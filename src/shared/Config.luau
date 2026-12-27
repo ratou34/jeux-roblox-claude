@@ -138,13 +138,14 @@ local Config = {
 	BOUTON_TEST_STUDIO = true,
 
 	-- 🔊 SONS : colle ici des ID de sons du Creator Store (ex : "rbxassetid://1234567").
-	-- Laisse "" pour aucun son.
+	-- Laisse "" pour aucun son. Les « rbxasset://sounds/… » sont de petits sons fournis avec
+	-- Roblox, en attendant mieux : remplace-les par des sons plus « musique » quand tu veux.
 	SONS = {
-		CLIC = "",
-		ACHAT = "",
-		AUDITION = "",
-		AUDITION_RARE = "",
-		REBIRTH = "",
+		CLIC = "rbxasset://sounds/clickfast.wav",
+		ACHAT = "rbxasset://sounds/electronicpingshort.wav",
+		AUDITION = "rbxasset://sounds/clickfast.wav",
+		AUDITION_RARE = "rbxasset://sounds/electronicpingshort.wav",
+		REBIRTH = "rbxasset://sounds/electronicpingshort.wav",
 		MUSIQUE_DE_FOND = "",
 	},
 

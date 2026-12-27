@@ -21,6 +21,7 @@ Le message jaune « [Sauvegarde] Désactivée… » est normal tant que le jeu n
 - [ ] À droite, le bouton 🎁 compte à rebours depuis 5:00.
 - [ ] Une allée en pierre va du spawn à la rangée des castings, avec des bancs, des jardinières fleuries et une fontaine à gauche du chemin.
 - [ ] Cliquer sur **🎤 PROMOUVOIR** fait monter « +X $ » et une note de musique qui s'envole.
+- [ ] On entend un petit clic en promouvant, et un « ping » à chaque achat (l'option « Sons » les coupe). Si l'Output affiche une erreur de son, remplace la ligne concernée de `SONS` dans `Config` par "".
 
 ## 2. Les bâtiments
 - [ ] Marcher sur le bouton vert construit le garage avec une animation et des confettis.
