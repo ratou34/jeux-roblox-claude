@@ -1009,6 +1009,16 @@ function Label.accueillir(player: Player)
 			Label.effet(player, "journalier", profil.serieJours)
 		end
 	end
+
+	-- ⭐ L'artiste du jour (rappelé un peu plus tard, pour ne pas noyer les messages d'arrivée).
+	if Config.MULTIPLICATEUR_ARTISTE_DU_JOUR > 1 then
+		task.delay(20, function()
+			if player.Parent then
+				local artiste = Artistes[Calculs.artisteDuJour()]
+				Label.notifier(player, string.format("⭐ Artiste du jour : %s (%s), revenus x%d aujourd'hui !", artiste.nom, Raretes[artiste.rarete].nom, Config.MULTIPLICATEUR_ARTISTE_DU_JOUR))
+			end
+		end)
+	end
 end
 
 function Label.promouvoir(player: Player)

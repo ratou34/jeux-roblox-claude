@@ -45,6 +45,7 @@ Le message jaune « [Sauvegarde] Désactivée… » est normal tant que le jeu n
 - [ ] Sur ordinateur, les touches **1 à 7** ouvrent/ferment les fenêtres du menu (le chiffre est écrit sur chaque bouton), mais pas quand tu écris dans le chat. La touche **P** fait « Promouvoir ».
 - [ ] **🎵 Artistes** : tes artistes ; cliquer sur une carte équipe/retire l'artiste.
 - [ ] « ⭐ Équiper les meilleurs » marche.
+- [ ] ⭐ Artiste du jour : 20 s après l'arrivée, un message l'annonce ; s'il est dans ton label, sa carte affiche « ⭐ » et un revenu doublé (dans l'Index aussi, son nom a une ⭐).
 - [ ] 💰 puis « Vendre ? » vend un artiste et donne un peu d'argent.
 - [ ] Avec 5 exemplaires normaux du même artiste, un bouton « ✨5→1 » apparaît et donne un artiste doré.
 - [ ] **🎯 Objectifs** : 3 quêtes du jour (📅, sur fond bleu) sont en haut de la liste, sous « 📅 Nouvelles quêtes du jour dans … » (elles changent à 1 h du matin en hiver, heure de Paris).

@@ -734,7 +734,7 @@ local function carteArtiste(possede: { uid: string, id: string, dore: boolean? }
 	}, { creer("UITextSizeConstraint", { MaxTextSize = 18 }) })
 	texte({ Text = rarete.nom, TextColor3 = rarete.couleur, Position = UDim2.fromOffset(6, 90), Size = UDim2.new(1, -12, 0, 18), Parent = carte })
 	texte({
-		Text = "+" .. Format.argent(Calculs.revenuArtiste(possede.id, possede.dore)) .. "/s",
+		Text = (if possede.id == Calculs.artisteDuJour() then "⭐ " else "") .. "+" .. Format.argent(Calculs.revenuArtiste(possede.id, possede.dore)) .. "/s",
 		TextColor3 = THEME.argent,
 		Position = UDim2.fromOffset(6, 110),
 		Size = UDim2.new(1, -12, 0, 20),
@@ -1091,7 +1091,7 @@ afficherIndex = function()
 				Parent = carte,
 			}, { arrondi(17) })
 			texte({
-				Text = if connu then artiste.nom else "???",
+				Text = (if artiste.id == Calculs.artisteDuJour() then "⭐ " else "") .. (if connu then artiste.nom else "???"),
 				TextWrapped = true,
 				Position = UDim2.fromOffset(4, 42),
 				Size = UDim2.new(1, -8, 0, 32),

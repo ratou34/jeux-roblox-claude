@@ -44,6 +44,10 @@ local Config = {
 	FUSION_NOMBRE = 5,
 	MULTIPLICATEUR_DORE = 6,
 
+	-- ⭐ Chaque jour, un artiste (tiré au hasard, jamais Mythique) rapporte plus : ses revenus sont
+	-- multipliés par ce nombre jusqu'à minuit UTC. 1 = désactivé.
+	MULTIPLICATEUR_ARTISTE_DU_JOUR = 2,
+
 	-- 🎁 CADEAUX DE TEMPS DE JEU : un cadeau à ouvrir après ces minutes de jeu (dans la même session).
 	-- Le cadeau numéro N vaut N/2 minutes de revenus (au moins 1), et au moins N × CADEAU_MINIMUM $.
 	CADEAUX_MINUTES = { 5, 10, 15, 25, 40, 60 },

@@ -7,13 +7,33 @@ local Artistes = require(script.Parent:WaitForChild("Artistes"))
 
 local Calculs = {}
 
--- Revenu par seconde d'un artiste (x6 s'il est doré).
+-- ⭐ L'artiste du jour : le même pour tout le monde, il change chaque jour à minuit UTC.
+local candidatsDuJour: { string } = {}
+for id, artiste in Artistes do
+	if artiste.rarete ~= "Mythique" then
+		table.insert(candidatsDuJour, id)
+	end
+end
+table.sort(candidatsDuJour) -- Même ordre partout (serveur et joueurs), donc le même tirage.
+
+local jourEnCache, artisteEnCache = -1, ""
+function Calculs.artisteDuJour(): string
+	local jour = os.time() // 86400
+	if jour ~= jourEnCache then
+		jourEnCache = jour
+		artisteEnCache = candidatsDuJour[Random.new(jour):NextInteger(1, #candidatsDuJour)]
+	end
+	return artisteEnCache
+end
+
+-- Revenu par seconde d'un artiste (x6 s'il est doré, x2 si c'est l'artiste du jour).
 function Calculs.revenuArtiste(idArtiste: string, dore: boolean?): number
 	local artiste = Artistes[idArtiste]
 	if not artiste then
 		return 0
 	end
-	return artiste.revenu * (if dore then Config.MULTIPLICATEUR_DORE else 1)
+	local bonusDuJour = if idArtiste == Calculs.artisteDuJour() then Config.MULTIPLICATEUR_ARTISTE_DU_JOUR else 1
+	return artiste.revenu * (if dore then Config.MULTIPLICATEUR_DORE else 1) * bonusDuJour
 end
 
 -- Bonus de revenus grâce aux rebirths : 1 = pas de bonus, 1.5 = +50 %…
