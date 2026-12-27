@@ -1168,14 +1168,15 @@ local boutonCode = bouton({
 
 local resultatCode = texte({
 	Text = "",
+	TextWrapped = true,
 	AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, 0, 0, 180),
-	Size = UDim2.new(0.9, 0, 0, 36),
+	Position = UDim2.new(0.5, 0, 0, 178),
+	Size = UDim2.new(0.9, 0, 0, 50),
 	Parent = contenuCodes,
-})
+}, { creer("UITextSizeConstraint", { MaxTextSize = 24 }) })
 
 local codeEnCours = false
-boutonCode.Activated:Connect(function()
+local function validerCode()
 	if codeEnCours or champCode.Text == "" then
 		return
 	end
@@ -1186,6 +1187,13 @@ boutonCode.Activated:Connect(function()
 	end)
 	resultatCode.Text = if ok and type(message) == "string" then message else "Erreur, réessaie."
 	codeEnCours = false
+end
+boutonCode.Activated:Connect(validerCode)
+-- Appuyer sur Entrée dans la case valide aussi le code.
+champCode.FocusLost:Connect(function(entreeAppuyee)
+	if entreeAppuyee then
+		validerCode()
+	end
 end)
 
 ----------------------------------------------------------------------

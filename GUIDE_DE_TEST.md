@@ -49,7 +49,7 @@ Le message jaune « [Sauvegarde] Désactivée… » est normal tant que le jeu n
 - [ ] **🎯 Objectifs** : « Réclamer » donne de l'argent ; un point rouge apparaît sur le bouton quand il y a quelque chose à réclamer.
 - [ ] **📖 Index** : les artistes découverts sont en couleur, les autres en « ??? ».
 - [ ] **🛒 Boutique** : les boutons affichent « Bientôt » (normal tant que les ID valent 0).
-- [ ] **🎟️ Codes** : le code `LANCEMENT` donne 500 $, une 2e fois il est refusé.
+- [ ] **🎟️ Codes** : le code `LANCEMENT` donne 500 $, une 2e fois il est refusé. La touche Entrée valide aussi le code.
 - [ ] **⚙️ Options** : mettre « Flèche guide » sur NON cache la flèche ; « Artistes des autres joueurs » sur NON cache leurs pets.
 - [ ] **⚙️ Options** : « Vente auto des doublons » sur « Communs » : un Commun déjà découvert est vendu tout de suite (la carte affiche « 🤖 Vendu : +… »).
 - [ ] **⚙️ Options** : en bas, « Tes statistiques » affiche le détail du multiplicateur (Rebirths, Index, Boost…), l'argent gagné, les auditions, le temps de jeu…
