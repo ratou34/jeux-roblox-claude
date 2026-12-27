@@ -343,11 +343,12 @@ local function tirerArtiste(player: Player, casting: Castings.Casting): string
 end
 
 -- Fait passer `nombre` auditions d'un coup (1, ou 3 avec le Game Pass « Triple audition »).
-function Label.auditionner(player: Player, castingId: string, nombre: number?)
+-- Renvoie le nombre d'auditions vraiment faites (0 si pas assez d'argent, etc.).
+function Label.auditionner(player: Player, castingId: string, nombre: number?): number
 	local profil = Donnees.obtenir(player)
 	local casting = castingParId[castingId]
 	if not profil or not casting or not profil.batiments[casting.debloquePar] then
-		return
+		return 0
 	end
 	local combien = nombre or 1
 	if combien > 1 then
@@ -356,7 +357,7 @@ function Label.auditionner(player: Player, castingId: string, nombre: number?)
 			if Config.GAME_PASS.TRIPLE_AUDITION ~= 0 then
 				MarketplaceService:PromptGamePassPurchase(player, Config.GAME_PASS.TRIPLE_AUDITION)
 			end
-			return
+			return 0
 		end
 		combien = 3
 	end
@@ -390,7 +391,7 @@ function Label.auditionner(player: Player, castingId: string, nombre: number?)
 		end
 	end
 	if #resultats == 0 then
-		return
+		return 0
 	end
 
 	Label.mettreAJour(player)
@@ -401,6 +402,60 @@ function Label.auditionner(player: Player, castingId: string, nombre: number?)
 			Label.notifier(player, "📖 Nouvel artiste dans ton index : +" .. math.round(Config.BONUS_PAR_DECOUVERTE * 100) .. " % de revenus !")
 		end
 	end
+	return #resultats
+end
+
+-- 🔁 AUTO-AUDITION
+local autoAuditions: { [Player]: string } = {}
+
+local function arreterAuto(player: Player, raison: string?)
+	if not autoAuditions[player] then
+		return
+	end
+	autoAuditions[player] = nil
+	player:SetAttribute("AutoAudition", nil)
+	if raison then
+		Label.notifier(player, raison)
+	end
+end
+
+function Label.basculerAutoAudition(player: Player, castingId: string)
+	if autoAuditions[player] == castingId then
+		arreterAuto(player, "⏹ Auto-audition arrêtée.")
+		return
+	end
+	if not castingParId[castingId] then
+		return
+	end
+	autoAuditions[player] = castingId
+	player:SetAttribute("AutoAudition", castingId)
+	Label.notifier(player, "🔁 Auto-audition lancée ! Reste près du casting.")
+end
+
+function Label.demarrerAutoAuditions()
+	task.spawn(function()
+		while true do
+			task.wait(Config.AUTO_AUDITION_SECONDES)
+			for player, castingId in autoAuditions do
+				local position = Terrains.positionCasting(player, castingId)
+				local personnage = player.Character
+				local racine = personnage and personnage:FindFirstChild("HumanoidRootPart")
+				if not position or not racine or not racine:IsA("BasePart") then
+					arreterAuto(player, nil)
+				elseif (racine.Position - position).Magnitude > Config.AUTO_AUDITION_DISTANCE then
+					arreterAuto(player, "⏹ Auto-audition arrêtée : tu t'es trop éloigné du casting.")
+				else
+					-- Avec la Triple audition, l'auto en fait 3 à la fois.
+					local nombre = if Boutique.possede(player, "TRIPLE_AUDITION") then 3 else 1
+					task.spawn(function()
+						if Label.auditionner(player, castingId, nombre) == 0 then
+							arreterAuto(player, "⏹ Auto-audition arrêtée.")
+						end
+					end)
+				end
+			end
+		end
+	end)
 end
 
 function Label.equiper(player: Player, uid: string, equiper: boolean)
@@ -654,6 +709,7 @@ function Label.verifierProfil(player: Player)
 end
 
 function Label.oublier(player: Player)
+	autoAuditions[player] = nil
 	derniereAlerte[player] = nil
 	clics[player] = nil
 end

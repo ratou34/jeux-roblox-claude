@@ -27,6 +27,7 @@ Le message jaune « [Sauvegarde] Désactivée… » est normal tant que le jeu n
 - [ ] En t'approchant, « Auditionner (40 $) » apparaît : appuie sur **E**.
 - [ ] Une carte avec l'artiste obtenu s'affiche au centre de l'écran.
 - [ ] L'artiste te **suit** comme un pet, avec son nom au-dessus.
+- [ ] Touche **F** au casting : « Lancer l'auto » fait une audition toutes les 2,5 s. Elle s'arrête si tu t'éloignes, si tu n'as plus d'argent ou si tu réappuies sur F.
 
 ## 4. Le menu à gauche
 - [ ] **🎵 Artistes** : tes artistes, cliquer sur une carte équipe/retire l'artiste.

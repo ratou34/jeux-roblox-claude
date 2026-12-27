@@ -44,6 +44,10 @@ local Config = {
 	FUSION_NOMBRE = 5,
 	MULTIPLICATEUR_DORE = 6,
 
+	-- 🔁 AUTO-AUDITION : une audition toutes les X secondes tant que tu restes près du casting.
+	AUTO_AUDITION_SECONDES = 2.5,
+	AUTO_AUDITION_DISTANCE = 25,
+
 	-- 💰 Vendre un artiste rapporte ce nombre de secondes de ses revenus.
 	VENTE_SECONDES_DE_REVENU = 30,
 

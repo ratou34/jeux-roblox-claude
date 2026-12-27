@@ -29,6 +29,7 @@ et tu construis un empire jusqu'au stade géant, au jet privé et à la statue d
 - **Concerts** : avec la Scène de concert, tes artistes équipés dansent dessus avec leur instrument.
 - **Figurines détaillées** : guitare, micro, platines… et lunettes, couronne ou auréole pour les plus rares.
 - **Auditions à suspense** : la carte tremble avant de révéler l'artiste.
+- **Auto-audition** (touche F au casting) : les auditions s'enchaînent toutes seules tant que tu restes à côté.
 - **Heure de chance** : toutes les 20 minutes, les artistes rares sont 2 fois plus fréquents pendant 3 minutes.
 - **Options** : couper les sons, la flèche guide, les concerts ou les artistes des autres joueurs.
 - **Sauvegarde automatique**.

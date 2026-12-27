@@ -46,11 +46,13 @@ export type Terrain = {
 	castings: Folder,
 	spawn: SpawnLocation,
 	panneau: TextLabel,
+	connexionAuto: RBXScriptConnection?,
 }
 
 export type Actions = {
 	acheterBatiment: (player: Player, id: string) -> (),
-	auditionner: (player: Player, castingId: string, nombre: number?) -> (),
+	auditionner: (player: Player, castingId: string, nombre: number?) -> number,
+	basculerAutoAudition: (player: Player, castingId: string) -> (),
 }
 
 local Terrains = {}
@@ -312,6 +314,21 @@ local function creerBouton(terrain: Terrain, batiment: Batiments.Batiment)
 	end)
 end
 
+-- Le texte du bouton d'auto-audition dépend de si elle est en marche sur ce casting.
+local function majTexteAuto(terrain: Terrain, invite: ProximityPrompt)
+	local proprietaire = terrain.proprietaire
+	local enCours = proprietaire and proprietaire:GetAttribute("AutoAudition")
+	invite.ActionText = if enCours == invite:GetAttribute("CastingId") then "⏹ Arrêter l'auto" else "🔁 Lancer l'auto"
+end
+
+local function majTousLesTextesAuto(terrain: Terrain)
+	for _, objet in terrain.castings:GetDescendants() do
+		if objet:IsA("ProximityPrompt") and objet.Name == "PromptAuto" then
+			majTexteAuto(terrain, objet)
+		end
+	end
+end
+
 local function creerCasting(terrain: Terrain, numero: number, casting: Castings.Casting)
 	local x = (numero - (#Castings + 1) / 2) * ECART_CASTINGS
 	local origine = terrain.origine * CFrame.new(x, HAUTEUR_SOL, Z_CASTINGS)
@@ -353,6 +370,7 @@ local function creerCasting(terrain: Terrain, numero: number, casting: Castings.
 		triple.RequiresLineOfSight = false
 		triple.Exclusivity = Enum.ProximityPromptExclusivity.AlwaysShow
 		triple.UIOffset = Vector2.new(0, 90)
+		triple.GamepadKeyCode = Enum.KeyCode.ButtonY
 		triple.Parent = socle
 		triple.Triggered:Connect(function(player)
 			if actions and player == terrain.proprietaire then
@@ -360,6 +378,26 @@ local function creerCasting(terrain: Terrain, numero: number, casting: Castings.
 			end
 		end)
 	end
+
+	-- 🔁 L'auto-audition (touche F) : une audition toutes les quelques secondes.
+	local auto = Instance.new("ProximityPrompt")
+	auto.Name = "PromptAuto"
+	auto:SetAttribute("CastingId", casting.id)
+	auto.ObjectText = "Auto-audition"
+	auto.KeyboardKeyCode = Enum.KeyCode.F
+	auto.GamepadKeyCode = Enum.KeyCode.ButtonB
+	auto.HoldDuration = 0.2
+	auto.MaxActivationDistance = 12
+	auto.RequiresLineOfSight = false
+	auto.Exclusivity = Enum.ProximityPromptExclusivity.AlwaysShow
+	auto.UIOffset = Vector2.new(0, if Config.GAME_PASS.TRIPLE_AUDITION ~= 0 then 180 else 90)
+	auto.Parent = socle
+	majTexteAuto(terrain, auto)
+	auto.Triggered:Connect(function(player)
+		if actions and player == terrain.proprietaire then
+			actions.basculerAutoAudition(player, casting.id)
+		end
+	end)
 end
 
 -- Met le terrain à jour selon la progression du joueur.
@@ -411,6 +449,9 @@ function Terrains.attribuer(player: Player): Terrain?
 			terrain.panneau.Text = "🎵 " .. terrain.nomLabel
 			terrainDe[player] = terrain
 			player:SetAttribute("Terrain", terrain.index)
+			terrain.connexionAuto = player:GetAttributeChangedSignal("AutoAudition"):Connect(function()
+				majTousLesTextesAuto(terrain)
+			end)
 			Terrains.rafraichir(player)
 			return terrain
 		end
@@ -424,6 +465,10 @@ function Terrains.liberer(player: Player)
 		return
 	end
 	terrainDe[player] = nil
+	if terrain.connexionAuto then
+		terrain.connexionAuto:Disconnect()
+		terrain.connexionAuto = nil
+	end
 	terrain.proprietaire = nil
 	terrain.nomLabel = ""
 	terrain.panneau.Text = "Terrain libre"
@@ -441,6 +486,13 @@ function Terrains.reinitialiser(player: Player)
 	terrain.batiments:ClearAllChildren()
 	terrain.castings:ClearAllChildren()
 	Terrains.rafraichir(player)
+end
+
+-- Position de la machine d'un casting sur le terrain du joueur (nil s'il n'existe pas).
+function Terrains.positionCasting(player: Player, castingId: string): Vector3?
+	local terrain = terrainDe[player]
+	local modele = terrain and terrain.castings:FindFirstChild("Casting_" .. castingId)
+	return if modele and modele:IsA("Model") then modele:GetPivot().Position else nil
 end
 
 function Terrains.obtenir(player: Player): Terrain?

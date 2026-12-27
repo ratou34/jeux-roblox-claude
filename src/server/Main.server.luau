@@ -23,7 +23,9 @@ Terrains.initialiser()
 Terrains.definirActions({
 	acheterBatiment = Label.acheterBatiment,
 	auditionner = Label.auditionner,
+	basculerAutoAudition = Label.basculerAutoAudition,
 })
+Label.demarrerAutoAuditions()
 
 -- 💰 Ce que donne chaque produit Robux une fois acheté.
 local produits: { [number]: (player: Player) -> boolean } = {}
