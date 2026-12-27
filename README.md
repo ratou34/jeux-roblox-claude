@@ -72,7 +72,7 @@ et tu construis un empire jusqu'au stade géant, au jet privé et à la statue d
 - **Options et statistiques** : couper les sons, la flèche, les concerts, les artistes des autres joueurs ou les feux d'artifice (gardé dans la sauvegarde) ; voir ton temps de jeu, tes auditions…
 - **Téléphone** : menu compact qui ne gêne pas le joystick, textes qui passent sur deux lignes au lieu de devenir minuscules, consignes sans « touche E » quand il n'y a pas de clavier.
 - **Ordinateur** : raccourcis clavier (1 à 7 pour les fenêtres, P pour Promouvoir, Entrée pour valider un code) et boutons qui grossissent au survol de la souris.
-- **Manette** : le bouton X fait « Promouvoir » (le bouton affiche « (X) »).
+- **Manette** : la gâchette R1 fait « Promouvoir » (le bouton affiche « (R1) »). X = auditionner, Y = triple audition, B = audition auto, près d'une machine de casting.
 - **❓ Comment jouer** : un petit guide en 7 points tout en bas de la fenêtre ⚙️ Options.
 - **Sauvegarde automatique**, protégée contre les pertes quand on change de serveur.
 
