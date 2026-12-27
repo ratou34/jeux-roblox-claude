@@ -1337,7 +1337,13 @@ afficherIndex = function()
 			})
 		end
 		local complet = trouvesIci == #casting.chances
-		titreSection.Text = string.format("🎤 %s : %d/%d%s", casting.nom, trouvesIci, #casting.chances, if complet then "  ✅" else "")
+		-- 🔒 Casting réservé aux joueurs qui ont fait assez de rebirths : on le précise.
+		local rebirthsFaits = tonumber(joueur:GetAttribute("Rebirths")) or 0
+		local requis = casting.rebirthsRequis or 0
+		local verrou = if rebirthsFaits < requis
+			then string.format("  🔒 après %d rebirth%s", requis, if requis > 1 then "s" else "")
+			else ""
+		titreSection.Text = string.format("🎤 %s : %d/%d%s%s", casting.nom, trouvesIci, #casting.chances, if complet then "  ✅" else "", verrou)
 		titreSection.TextColor3 = if complet then THEME.argent else THEME.texte
 	end
 	texteIndex.Text = string.format(
