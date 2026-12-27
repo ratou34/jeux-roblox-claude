@@ -174,6 +174,7 @@ local Config = {
 		LANCEMENT = { argent = 500 },
 		MUSIQUE = { minutesDeRevenus = 10 },
 		CONCERT = { minutesDeRevenus = 5 },
+		BONNEANNEE = { minutesDeRevenus = 15 }, -- À donner pour le Nouvel An.
 	} :: { [string]: { argent: number?, minutesDeRevenus: number? } },
 
 	-- 🧪 Bouton « Argent x10 » pour tester vite. Il n'apparaît QUE dans Roblox Studio,
