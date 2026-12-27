@@ -100,12 +100,12 @@ local function bordure(couleur: Color3, epaisseur: number): UIStroke
 	return creer("UIStroke", { Color = couleur, Thickness = epaisseur, ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
 end
 
-local function texte(proprietes: { [string]: any }): TextLabel
+local function texte(proprietes: { [string]: any }, enfants: { Instance }?): TextLabel
 	proprietes.BackgroundTransparency = proprietes.BackgroundTransparency or 1
 	proprietes.Font = proprietes.Font or THEME.police
 	proprietes.TextColor3 = proprietes.TextColor3 or THEME.texte
 	proprietes.TextScaled = if proprietes.TextScaled == nil then true else proprietes.TextScaled
-	return creer("TextLabel", proprietes)
+	return creer("TextLabel", proprietes, enfants)
 end
 
 local function bouton(proprietes: { [string]: any }): TextButton
@@ -662,19 +662,21 @@ local function carteArtiste(possede: { uid: string, id: string, dore: boolean? }
 	-- Le « portrait » de l'artiste : un rond de sa couleur (en or s'il est doré).
 	creer("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 10),
-		Size = UDim2.fromOffset(52, 52),
+		Position = UDim2.new(0.5, 0, 0, 8),
+		Size = UDim2.fromOffset(46, 46),
 		BackgroundColor3 = if possede.dore then OR else artiste.couleur,
 		Parent = carte,
-	}, { arrondi(26), bordure(rarete.couleur, 3) })
+	}, { arrondi(23), bordure(rarete.couleur, 3) })
 
+	-- Le nom peut passer sur deux lignes : les noms longs restent lisibles.
 	texte({
 		Text = Calculs.nomArtiste(possede.id, possede.dore),
 		TextColor3 = if possede.dore then OR else THEME.texte,
-		Position = UDim2.fromOffset(6, 66),
-		Size = UDim2.new(1, -12, 0, 24),
+		TextWrapped = true,
+		Position = UDim2.fromOffset(6, 56),
+		Size = UDim2.new(1, -12, 0, 34),
 		Parent = carte,
-	})
+	}, { creer("UITextSizeConstraint", { MaxTextSize = 18 }) })
 	texte({ Text = rarete.nom, TextColor3 = rarete.couleur, Position = UDim2.fromOffset(6, 90), Size = UDim2.new(1, -12, 0, 18), Parent = carte })
 	texte({
 		Text = "+" .. Format.argent(Calculs.revenuArtiste(possede.id, possede.dore)) .. "/s",
@@ -1004,17 +1006,18 @@ afficherIndex = function()
 			end
 			creer("Frame", {
 				AnchorPoint = Vector2.new(0.5, 0),
-				Position = UDim2.new(0.5, 0, 0, 8),
-				Size = UDim2.fromOffset(40, 40),
+				Position = UDim2.new(0.5, 0, 0, 6),
+				Size = UDim2.fromOffset(34, 34),
 				BackgroundColor3 = if connu then artiste.couleur else Color3.fromRGB(40, 40, 50),
 				Parent = carte,
-			}, { arrondi(20) })
+			}, { arrondi(17) })
 			texte({
 				Text = if connu then artiste.nom else "???",
-				Position = UDim2.fromOffset(4, 52),
-				Size = UDim2.new(1, -8, 0, 22),
+				TextWrapped = true,
+				Position = UDim2.fromOffset(4, 42),
+				Size = UDim2.new(1, -8, 0, 32),
 				Parent = carte,
-			})
+			}, { creer("UITextSizeConstraint", { MaxTextSize = 16 }) })
 			texte({
 				Text = rarete.nom,
 				TextColor3 = rarete.couleur,
