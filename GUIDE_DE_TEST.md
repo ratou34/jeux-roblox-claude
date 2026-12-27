@@ -26,7 +26,7 @@ Le message jaune « [Sauvegarde] Désactivée… » est normal tant que le jeu n
 - [ ] Tu n'es pas coincé dans le bâtiment : tu es posé juste devant.
 - [ ] L'argent augmente tout seul chaque seconde.
 - [ ] Le bouton du bâtiment suivant apparaît (Coin micro, 100 $).
-- [ ] Sous l'argent, une barre montre le % vers le prochain bâtiment ; quand tu as assez, elle devient jaune, rebondit et affiche « prêt à construire ! ».
+- [ ] Sous l'argent, une barre montre le % vers le prochain bâtiment ; quand tu as assez, elle devient jaune, rebondit et affiche « prêt ! ✅ ».
 - [ ] S'il manque de l'argent, un message « Il te manque … » s'affiche.
 
 ## 3. Les auditions

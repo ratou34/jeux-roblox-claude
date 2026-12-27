@@ -393,7 +393,7 @@ local function majProchain()
 	barreProchain.Visible = true
 	remplissage.Size = UDim2.fromScale(part, 1)
 	texteProchain.Text = if part >= 1
-		then "🏗️ " .. batiment.nom .. " : prêt à construire !"
+		then "🏗️ " .. batiment.nom .. " : prêt ! ✅" -- Court, pour rester lisible dans la petite barre.
 		else "🏗️ " .. batiment.nom .. " : " .. math.floor(part * 100) .. " %"
 end
 joueur:GetAttributeChangedSignal("Argent"):Connect(majProchain)
