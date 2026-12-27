@@ -6,6 +6,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 
 local Batiments = require(ReplicatedStorage.Shared.Batiments)
@@ -109,7 +110,44 @@ local function panneauFlottant(part: BasePart, tailleEnStuds: Vector2, hauteur: 
 end
 
 -- Fait « pousser » un modèle, de tout petit à sa vraie taille.
+-- 🎉 Une explosion de confettis à un endroit (quand un bâtiment apparaît).
+local function confettis(position: Vector3, largeur: number)
+	local support = Instance.new("Part")
+	support.Name = "Confettis"
+	support.Anchored = true
+	support.CanCollide = false
+	support.CanQuery = false
+	support.CanTouch = false
+	support.Transparency = 1
+	support.Size = Vector3.new(largeur, 1, largeur)
+	support.Position = position
+	local emetteur = Instance.new("ParticleEmitter")
+	emetteur.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	emetteur.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 80, 160)),
+		ColorSequenceKeypoint.new(0.33, Color3.fromRGB(255, 220, 60)),
+		ColorSequenceKeypoint.new(0.66, Color3.fromRGB(80, 220, 255)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(140, 255, 120)),
+	})
+	emetteur.Size = NumberSequence.new(1.2, 0.3)
+	emetteur.Lifetime = NumberRange.new(1.5, 2.5)
+	emetteur.Speed = NumberRange.new(25, 40)
+	emetteur.SpreadAngle = Vector2.new(35, 35)
+	emetteur.Acceleration = Vector3.new(0, -30, 0)
+	emetteur.Rotation = NumberRange.new(0, 360)
+	emetteur.RotSpeed = NumberRange.new(-200, 200)
+	emetteur.LightEmission = 0.6
+	emetteur.EmissionDirection = Enum.NormalId.Top
+	emetteur.Enabled = false
+	emetteur.Parent = support
+	support.Parent = workspace
+	emetteur:Emit(120)
+	Debris:AddItem(support, 4)
+end
+
 local function animerApparition(modele: Model)
+	local _, taille = modele:GetBoundingBox()
+	confettis(modele:GetPivot().Position + Vector3.new(0, 1, 0), math.max(taille.X, taille.Z) * 0.6)
 	local valeur = Instance.new("NumberValue")
 	valeur.Value = 0.05
 	modele:ScaleTo(0.05)

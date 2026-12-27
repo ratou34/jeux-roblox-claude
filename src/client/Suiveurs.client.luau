@@ -24,7 +24,7 @@ dossier.Name = "SuiveursLocaux"
 dossier.Parent = workspace
 
 type Figurine = { modele: Model, position: CFrame? }
-type Groupe = { liste: string, figurines: { Figurine }, surScene: { Model } }
+type Groupe = { liste: string, figurines: { Figurine }, surScene: { Model }, public: { Model }? }
 
 local groupes: { [Player]: Groupe } = {}
 local moi = Players.LocalPlayer
@@ -176,6 +176,9 @@ local function viderGroupe(player: Player)
 		for _, modele in groupe.surScene do
 			modele:Destroy()
 		end
+		for _, fan in groupe.public or {} do
+			fan:Destroy()
+		end
 		groupes[player] = nil
 	end
 end
@@ -235,9 +238,67 @@ local function sceneDuJoueur(player: Player): Model?
 	return if scene and scene:IsA("Model") then scene else nil
 end
 
+-- 🙌 Un fan du public : un corps, une tête et un bâton lumineux.
+local COULEURS_FANS = {
+	Color3.fromRGB(230, 70, 70),
+	Color3.fromRGB(70, 130, 230),
+	Color3.fromRGB(250, 200, 60),
+	Color3.fromRGB(90, 200, 110),
+	Color3.fromRGB(180, 90, 220),
+	Color3.fromRGB(240, 140, 60),
+}
+local POSITIONS_PUBLIC = {
+	Vector2.new(-9, 7), Vector2.new(-4.5, 6.5), Vector2.new(0, 7.2), Vector2.new(4.5, 6.6), Vector2.new(9, 7),
+	Vector2.new(-6.8, 10), Vector2.new(-2.2, 10.4), Vector2.new(2.3, 10), Vector2.new(6.8, 10.3),
+}
+
+local function creerFan(numero: number): Model
+	local modele = Instance.new("Model")
+	modele.Name = "Fan"
+	local couleur = COULEURS_FANS[(numero - 1) % #COULEURS_FANS + 1]
+	local corps = piece(modele, Enum.PartType.Block, Vector3.new(1.6, 2.2, 1), couleur, CFrame.new(0, 1.1, 0))
+	piece(modele, Enum.PartType.Ball, Vector3.new(1.3, 1.3, 1.3), Color3.fromRGB(255, 215, 175), CFrame.new(0, 2.85, 0))
+	local baton = piece(modele, Enum.PartType.Block, Vector3.new(0.25, 1.4, 0.25), COULEURS_FANS[numero % #COULEURS_FANS + 1], CFrame.new(0.95, 3.2, 0) * CFrame.Angles(0, 0, math.rad(-15)), Enum.Material.Neon)
+	baton.Name = "Baton"
+	-- Le point de repère du fan est à ses pieds, pas au milieu du corps.
+	corps.PivotOffset = CFrame.new(0, -1.1, 0)
+	modele.PrimaryPart = corps
+	modele.Parent = dossier
+	return modele
+end
+
+-- Le public saute et agite ses bâtons lumineux devant la scène.
+local function animerPublic(groupe: Groupe, scene: Model?, temps: number)
+	if not scene then
+		if groupe.public then
+			for _, fan in groupe.public do
+				fan:Destroy()
+			end
+			groupe.public = nil
+		end
+		return
+	end
+	local public = groupe.public
+	if not public then
+		public = {}
+		for numero = 1, #POSITIONS_PUBLIC do
+			table.insert(public, creerFan(numero))
+		end
+		groupe.public = public
+	end
+	for numero, fan in public do
+		local place = POSITIONS_PUBLIC[numero]
+		local saut = math.max(0, math.sin(temps * 6 + numero * 2.1)) * 1.3
+		local balance = math.sin(temps * 3 + numero) * 0.25
+		-- Les fans regardent la scène (vers -Z, comme les figurines par défaut).
+		fan:PivotTo(scene.WorldPivot * CFrame.new(place.X, saut, place.Y) * CFrame.Angles(0, 0, balance))
+	end
+end
+
 -- Fait danser les artistes équipés sur la scène, face au public.
 local function animerConcert(player: Player, groupe: Groupe, temps: number)
 	local scene = if option("OptionConcerts") then sceneDuJoueur(player) else nil
+	animerPublic(groupe, scene, temps)
 	local nombre = #groupe.surScene
 	for index, chanteur in groupe.surScene do
 		if not scene then
