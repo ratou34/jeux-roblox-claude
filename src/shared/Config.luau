@@ -75,6 +75,11 @@ local Config = {
 	-- 🎉 WEEK-END : revenus multipliés le samedi et le dimanche (heure UTC). Mets 1 pour désactiver.
 	WEEKEND_MULTIPLICATEUR = 2,
 
+	-- 👥 BONUS D'AMIS : chaque ami Roblox présent sur le même serveur donne ce bonus de revenus
+	-- (0.1 = +10 %), jusqu'à AMIS_MAX amis. Ça donne envie d'inviter ses amis !
+	BONUS_PAR_AMI = 0.1,
+	AMIS_MAX = 3,
+
 	-- ❄️ NEIGE : il neige autour du joueur pendant ces mois-là (1 = janvier, 12 = décembre).
 	-- Mets {} pour ne jamais avoir de neige.
 	MOIS_DE_NEIGE = { 12, 1 },

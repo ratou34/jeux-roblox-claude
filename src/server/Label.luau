@@ -67,6 +67,15 @@ function Label.emplacements(player: Player): number
 	return Config.EMPLACEMENTS_DE_BASE + bonusVIP + bonusRebirth
 end
 
+-- 👥 Nombre d'amis Roblox présents sur le serveur (compté par Main).
+local amisPresents: { [Player]: number } = {}
+function Label.definirAmis(player: Player, nombre: number)
+	amisPresents[player] = nombre
+end
+local function bonusAmis(player: Player): number
+	return 1 + Config.BONUS_PAR_AMI * math.min(amisPresents[player] or 0, Config.AMIS_MAX)
+end
+
 -- Tous les bonus de revenus multipliés ensemble.
 function Label.multiplicateur(player: Player): number
 	local profil = Donnees.obtenir(player)
@@ -83,7 +92,7 @@ function Label.multiplicateur(player: Player): number
 	if workspace:GetAttribute("WeekEnd") == true then
 		multi *= Config.WEEKEND_MULTIPLICATEUR
 	end
-	return multi
+	return multi * bonusAmis(player)
 end
 
 -- Le détail du multiplicateur, à afficher dans les statistiques (ex : « Rebirths x1.5 • Index x1.2 »).
@@ -99,6 +108,7 @@ local function detailMultiplicateur(player: Player, profil: Donnees.Profil): str
 	ajouter("Game Pass", if Boutique.possede(player, "ARGENT_X2") then 2 else 1)
 	ajouter("Boost", if profil.finBoost > os.time() then 2 else 1)
 	ajouter("Week-end", if workspace:GetAttribute("WeekEnd") == true then Config.WEEKEND_MULTIPLICATEUR else 1)
+	ajouter("Amis", bonusAmis(player))
 	return if #morceaux > 0 then table.concat(morceaux, " • ") else "aucun bonus pour l'instant"
 end
 
@@ -968,6 +978,7 @@ function Label.oublier(player: Player)
 	dernierEnvoi[player] = nil
 	envoiPrevu[player] = nil
 	derniereMajComplete[player] = nil
+	amisPresents[player] = nil
 	alertesPlein[player] = nil
 	debutsSession[player] = nil
 	cadeauxOuverts[player] = nil

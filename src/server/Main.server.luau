@@ -203,6 +203,64 @@ for _, player in Players:GetPlayers() do
 	task.spawn(surJoueurAjoute, player)
 end
 
+-- 👥 BONUS D'AMIS : on compte les amis Roblox de chaque joueur présents sur le serveur.
+-- `amities[a][b]` garde la réponse de Roblox (une seule question par paire de joueurs).
+local amities: { [Player]: { [Player]: boolean } } = {}
+local function sontAmis(a: Player, b: Player): boolean
+	local connus = amities[a] or {}
+	amities[a] = connus
+	if connus[b] == nil then
+		local ok, amis = pcall(function()
+			return a:IsFriendsWithAsync(b.UserId)
+		end)
+		if not ok then
+			return false -- On redemandera au prochain comptage.
+		end
+		connus[b] = amis == true
+		local inverse = amities[b] or {}
+		amities[b] = inverse
+		inverse[a] = amis == true
+	end
+	return connus[b]
+end
+-- `parti` : le joueur en train de quitter (encore dans la liste pendant PlayerRemoving).
+local function recompterAmis(parti: Player?)
+	for _, player in Players:GetPlayers() do
+		if player == parti then
+			continue
+		end
+		local nombre = 0
+		for _, autre in Players:GetPlayers() do
+			if autre ~= player and autre ~= parti and autre.Parent and sontAmis(player, autre) then
+				nombre += 1
+			end
+		end
+		Label.definirAmis(player, nombre)
+		if player.Parent then
+			Label.mettreAJour(player)
+		end
+	end
+end
+Players.PlayerAdded:Connect(function(nouveau)
+	task.wait(2) -- Le temps que son profil soit chargé.
+	-- Les amis déjà là sont prévenus de son arrivée.
+	for _, autre in Players:GetPlayers() do
+		if autre ~= nouveau and nouveau.Parent and sontAmis(autre, nouveau) then
+			local pourcent = math.round(Config.BONUS_PAR_AMI * 100)
+			Label.notifier(autre, "👥 Ton ami " .. nouveau.DisplayName .. " est là : +" .. pourcent .. " % de revenus !")
+			Label.notifier(nouveau, "👥 Ton ami " .. autre.DisplayName .. " est là : +" .. pourcent .. " % de revenus !")
+		end
+	end
+	recompterAmis()
+end)
+Players.PlayerRemoving:Connect(function(parti)
+	amities[parti] = nil
+	for _, connus in amities do
+		connus[parti] = nil
+	end
+	task.spawn(recompterAmis, parti)
+end)
+
 Players.PlayerRemoving:Connect(function(player)
 	Terrains.liberer(player)
 	Label.oublier(player)
