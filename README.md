@@ -29,7 +29,7 @@ et tu construis un empire jusqu'au stade géant, au jet privé et à la statue d
   avec ✅ devant les artistes déjà découverts et ❓ devant ceux qui manquent.
   Un casting pas encore débloqué est remplacé par un socle gris « 🔒 » qui dit quoi construire (et combien de rebirths).
 - **Auditions à suspense** : la carte tremble avant de révéler l'artiste.
-- **Auto-audition** (touche F au casting) : les auditions s'enchaînent tant que tu restes à côté.
+- **Auto-audition** (touche F au casting) : les auditions s'enchaînent tant que tu restes à côté ; sans assez d'argent, elle se met en pause et reprend toute seule.
 - **34 artistes inventés** (Kevin du Métro, MC Pigeon, Mamie Métal, Big Bang, Apollo Platine…).
   Ceux que tu équipes **te suivent comme des pets**, avec leur instrument (et lunettes, couronne ou auréole pour les plus rares).
 - **Fusion dorée** : 5 exemplaires du même artiste donnent 1 artiste doré qui rapporte x6.
