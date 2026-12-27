@@ -1029,11 +1029,8 @@ local grilleIndex = creer("ScrollingFrame", {
 	CanvasSize = UDim2.new(),
 	Parent = contenuIndex,
 }, {
-	creer("UIGridLayout", {
-		CellSize = UDim2.fromOffset(112, 120),
-		CellPadding = UDim2.fromOffset(8, 8),
-		SortOrder = Enum.SortOrder.LayoutOrder,
-	}),
+	-- Une section par casting : un titre (avec la progression), puis la grille de ses artistes.
+	creer("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
 	creer("UIPadding", { PaddingTop = UDim.new(0, 4), PaddingLeft = UDim.new(0, 4) }),
 })
 
@@ -1046,7 +1043,28 @@ afficherIndex = function()
 	local decouverts = inventaire.decouverts or {}
 	local total, trouves = 0, 0
 	local ordre = 0
-	for _, casting in Castings do
+	for numeroCasting, casting in Castings do
+		local titreSection = texte({
+			Text = "",
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Size = UDim2.new(1, -12, 0, 24),
+			LayoutOrder = numeroCasting * 2 - 1,
+			Parent = grilleIndex,
+		}, { creer("UITextSizeConstraint", { MaxTextSize = 20 }) })
+		local section = creer("Frame", {
+			BackgroundTransparency = 1,
+			Size = UDim2.new(1, -12, 0, 0),
+			AutomaticSize = Enum.AutomaticSize.Y,
+			LayoutOrder = numeroCasting * 2,
+			Parent = grilleIndex,
+		}, {
+			creer("UIGridLayout", {
+				CellSize = UDim2.fromOffset(112, 120),
+				CellPadding = UDim2.fromOffset(8, 8),
+				SortOrder = Enum.SortOrder.LayoutOrder,
+			}),
+		})
+		local trouvesIci = 0
 		for _, chance in casting.chances do
 			local artiste = Artistes[chance.artiste]
 			local rarete = Raretes[artiste.rarete]
@@ -1055,11 +1073,12 @@ afficherIndex = function()
 			ordre += 1
 			if connu then
 				trouves += 1
+				trouvesIci += 1
 			end
 			local carte = creer("Frame", {
 				BackgroundColor3 = if connu then THEME.fondClair else Color3.fromRGB(20, 14, 34),
 				LayoutOrder = ordre,
-				Parent = grilleIndex,
+				Parent = section,
 			}, { arrondi(10), bordure(if connu then rarete.couleur else Color3.fromRGB(60, 60, 70), 2) })
 			if connu then
 				contourAnime(carte, rarete.ordre)
@@ -1087,13 +1106,16 @@ afficherIndex = function()
 				Parent = carte,
 			})
 			texte({
-				Text = if connu then "+" .. Format.argent(artiste.revenu) .. "/s" else casting.nom,
+				Text = if connu then "+" .. Format.argent(artiste.revenu) .. "/s" else "À découvrir",
 				TextColor3 = if connu then THEME.argent else Color3.fromRGB(150, 150, 170),
 				Position = UDim2.fromOffset(4, 92),
 				Size = UDim2.new(1, -8, 0, 18),
 				Parent = carte,
 			})
 		end
+		local complet = trouvesIci == #casting.chances
+		titreSection.Text = string.format("🎤 %s : %d/%d%s", casting.nom, trouvesIci, #casting.chances, if complet then "  ✅" else "")
+		titreSection.TextColor3 = if complet then THEME.argent else THEME.texte
 	end
 	texteIndex.Text = string.format(
 		"Découverts : %d/%d   •   Bonus de collection : +%d %%",
