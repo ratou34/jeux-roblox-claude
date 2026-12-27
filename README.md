@@ -42,7 +42,7 @@ et tu construis un empire jusqu'au stade géant, au jet privé et à la statue d
   avec +50 % de revenus pour toujours, et des emplacements d'artistes en plus. Un message prévient dès que c'est possible.
 - **3 quêtes du jour** différentes pour chaque joueur, chaque jour, avec un compte à rebours jusqu'aux suivantes.
   À minuit (UTC), les joueurs déjà connectés reçoivent les nouvelles quêtes et leur récompense quotidienne sans se reconnecter.
-- **25 objectifs** avec des récompenses.
+- **27 objectifs** avec des récompenses.
 - **Cadeaux de temps de jeu** à 5, 10, 15, 25, 40 et 60 minutes (bouton 🎁 à droite).
 - **🎡 Roue de la chance** gratuite toutes les 4 heures (bouton à droite, près du cadeau) : de l'argent ou un boost x2, avec une animation qui défile.
 - **Récompense quotidienne** (série de jours) et **gains hors ligne** (25 % de tes revenus, 4 h maximum).
