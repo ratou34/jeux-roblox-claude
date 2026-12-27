@@ -27,6 +27,7 @@ et tu construis un empire jusqu'au stade géant, au jet privé et à la statue d
 - **7 castings** qui se débloquent avec les bâtiments, dont le **Casting cosmique** (après 1 rebirth) et le **Casting du Panthéon** (après 3 rebirths, avec la Statue).
   Chaque audition donne un artiste au hasard, du Commun au **Mythique**. Les chances sont affichées au-dessus de chaque machine,
   avec ✅ devant les artistes déjà découverts et ❓ devant ceux qui manquent.
+  Un casting pas encore débloqué est remplacé par un socle gris « 🔒 » qui dit quoi construire (et combien de rebirths).
 - **Auditions à suspense** : la carte tremble avant de révéler l'artiste.
 - **Auto-audition** (touche F au casting) : les auditions s'enchaînent tant que tu restes à côté.
 - **34 artistes inventés** (Kevin du Métro, MC Pigeon, Mamie Métal, Big Bang, Apollo Platine…).
@@ -39,7 +40,8 @@ et tu construis un empire jusqu'au stade géant, au jet privé et à la statue d
 
 ### 🔁 Rejouer longtemps
 - **Rebirth** : quand tu as le stade et assez d'argent, tu recommences à zéro (tu gardes tes artistes)
-  avec +50 % de revenus pour toujours, et des emplacements d'artistes en plus. Un message prévient dès que c'est possible.
+  avec +50 % de revenus pour toujours, et des emplacements d'artistes en plus. Un message prévient dès que c'est possible,
+  et le panneau de rebirth annonce le casting que le prochain rebirth débloque.
 - **3 quêtes du jour** différentes pour chaque joueur, chaque jour, avec un compte à rebours jusqu'aux suivantes.
   À minuit (UTC), les joueurs déjà connectés reçoivent les nouvelles quêtes et leur récompense quotidienne sans se reconnecter.
 - **27 objectifs** avec des récompenses.
@@ -50,7 +52,7 @@ et tu construis un empire jusqu'au stade géant, au jet privé et à la statue d
 - **🎆 Jours de fête x3** : Noël, Réveillon, Nouvel An, Saint-Valentin et Halloween (liste modifiable dans Config), avec des feux d'artifice dans le ciel.
 - **Heure de chance** : toutes les 20 minutes, les artistes rares sont 2 fois plus fréquents pendant 3 minutes.
 - **🔥 Frénésie** : toutes les 13 minutes, les clics sur « Promouvoir » rapportent x3 pendant 60 secondes (le bouton devient rouge avec un compte à rebours).
-- **Codes promo** (à donner sur Discord, TikTok…).
+- **Codes promo** (à donner sur Discord, TikTok…), avec une date de fin facultative (`finLe`).
 
 ### 👥 Jouer avec les autres
 - **Classement mondial** des plus gros labels sur un grand panneau en face des terrains.
@@ -58,7 +60,7 @@ et tu construis un empire jusqu'au stade géant, au jet privé et à la statue d
 - **Annonces** : tout le serveur est prévenu quand quelqu'un signe un artiste Légendaire ou Mythique.
 - **🎤 Concert du serveur** : les clics sur « Promouvoir » de tous les joueurs remplissent une barre commune ; pleine, elle donne 1 minute de revenus à chacun.
 - **Bonus d'amis** : chaque ami Roblox sur le même serveur donne +10 % de revenus (jusqu'à 3 amis), avec un bouton **📨 Inviter des amis** dans ⚙️ Options.
-- **Badges Roblox** (facultatif) : premier artiste, Légendaire, Mythique, premier rebirth, index complet.
+- **Badges Roblox** (facultatif) : premier artiste, Légendaire, Mythique, premier rebirth, index complet, Disque d'or, Légende de la musique.
 - **Bonus de groupe** (facultatif) : +10 % pour les membres de ton groupe Roblox, une fois `ID_GROUPE` réglé dans Config.
 - **💿 Distinctions** : Premier disque, Disque d'or, de platine, de diamant, Légende de la musique, fêtées quand l'argent gagné au total dépasse 10K, 1M, 100M, 10B et 1T $ (`DISTINCTIONS` dans Config). La dernière s'affiche dans les stats et, en emoji, au-dessus de la tête du joueur.
 - **💎 Bonus Premium** : +10 % de revenus pour les membres Roblox Premium (`BONUS_PREMIUM` dans Config, 0 = désactivé). Roblox reverse de l'argent aux jeux selon le temps qu'y passent les membres Premium. La boutique affiche une ligne « 💎 Roblox Premium » (« ✅ Actif » pour eux). ⚠️ Roblox renomme son abonnement en « Roblox Plus » : vérifie dans Studio que le bonus marche toujours pour les abonnés.
