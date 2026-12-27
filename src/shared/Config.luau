@@ -65,6 +65,7 @@ local Config = {
 		"🤖 Vente auto des doublons dans ⚙️ Options.",
 		"📅 3 quêtes du jour et des cadeaux 🎁 en jouant.",
 		"🎤 Tes artistes font des concerts sur ta scène !",
+		"🎉 Week-end x2 : revenus doublés le samedi et le dimanche !",
 	},
 
 	-- 🎉 WEEK-END : revenus multipliés le samedi et le dimanche (heure UTC). Mets 1 pour désactiver.
@@ -93,6 +94,7 @@ local Config = {
 	CODES = {
 		LANCEMENT = { argent = 500 },
 		MUSIQUE = { minutesDeRevenus = 10 },
+		CONCERT = { minutesDeRevenus = 5 },
 	} :: { [string]: { argent: number?, minutesDeRevenus: number? } },
 
 	-- 🧪 Bouton « +argent » pour tester vite. Il n'apparaît QUE dans Roblox Studio,

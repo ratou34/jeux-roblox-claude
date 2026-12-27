@@ -96,7 +96,7 @@ Pour chacun : crée-le, mets une image (même simple), un prix, puis **copie son
 ## Étape 7 : faire venir des joueurs
 
 - Donne des **codes promo** (dans `Config.luau`, partie `CODES`) sur TikTok, YouTube ou Discord.
-  Codes déjà prêts : `LANCEMENT` et `MUSIQUE`.
+  Codes déjà prêts : `LANCEMENT`, `MUSIQUE` et `CONCERT`.
 - Les premiers jours, invite tes amis : plus il y a de joueurs, plus Roblox montre le jeu.
 - Plus tard, tu pourras faire de la **publicité** (Ads Manager du Creator Hub) avec quelques Robux.
 - Mets à jour souvent (nouveaux artistes, événements) : les joueurs reviennent pour les nouveautés.

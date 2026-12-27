@@ -351,3 +351,39 @@ RunService.RenderStepped:Connect(function(dt)
 		end
 	end
 end)
+
+-- ⚡ Une aura dorée autour des joueurs qui ont un Boost x2 actif (tout le monde la voit).
+local function majAura(player: Player)
+	local personnage = player.Character
+	local racine = personnage and personnage:FindFirstChild("HumanoidRootPart")
+	if not racine then
+		return
+	end
+	local fin = player:GetAttribute("FinBoost")
+	local actif = type(fin) == "number" and fin > workspace:GetServerTimeNow()
+	local aura = racine:FindFirstChild("AuraBoost")
+	if actif and not aura then
+		local emetteur = Instance.new("ParticleEmitter")
+		emetteur.Name = "AuraBoost"
+		emetteur.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+		emetteur.Color = ColorSequence.new(Color3.fromRGB(255, 220, 80), Color3.fromRGB(255, 150, 40))
+		emetteur.Size = NumberSequence.new(0.6, 0)
+		emetteur.Lifetime = NumberRange.new(0.8, 1.4)
+		emetteur.Rate = 18
+		emetteur.Speed = NumberRange.new(1, 3)
+		emetteur.SpreadAngle = Vector2.new(180, 180)
+		emetteur.LightEmission = 1
+		emetteur.Parent = racine
+	elseif not actif and aura then
+		aura:Destroy()
+	end
+end
+
+task.spawn(function()
+	while true do
+		for _, player in Players:GetPlayers() do
+			majAura(player)
+		end
+		task.wait(1)
+	end
+end)

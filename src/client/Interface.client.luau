@@ -856,12 +856,12 @@ local fenetreRebirth, contenuRebirth = creerFenetre("🔁 Rebirth")
 local texteRebirth = texte({
 	Text = "",
 	TextWrapped = true,
-	TextScaled = false,
-	TextSize = 20,
+	-- Le texte rétrécit sur les petits écrans, sans dépasser la taille 20.
 	TextYAlignment = Enum.TextYAlignment.Top,
 	Size = UDim2.new(1, 0, 1, -80),
 	Parent = contenuRebirth,
 })
+creer("UITextSizeConstraint", { MaxTextSize = 20, Parent = texteRebirth })
 
 local boutonRebirth = bouton({
 	Text = "🔁 FAIRE UN REBIRTH",
