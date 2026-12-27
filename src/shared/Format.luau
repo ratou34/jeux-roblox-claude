@@ -2,7 +2,7 @@
 
 local Format = {}
 
-local SUFFIXES = { "", "K", "M", "B", "T", "Qa", "Qi", "Sx" }
+local SUFFIXES = { "", "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc" }
 
 function Format.nombre(n: number): string
 	if n < 1000 then
@@ -31,6 +31,10 @@ end
 
 function Format.duree(secondes: number): string
 	secondes = math.max(0, math.floor(secondes))
+	-- Au-delà d'une heure (boosts cumulés…) : « 1:05:30 » plutôt que « 65:30 ».
+	if secondes >= 3600 then
+		return string.format("%d:%02d:%02d", secondes // 3600, secondes % 3600 // 60, secondes % 60)
+	end
 	return string.format("%d:%02d", secondes // 60, secondes % 60)
 end
 
