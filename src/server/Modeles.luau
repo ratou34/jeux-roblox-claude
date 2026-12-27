@@ -493,8 +493,20 @@ function Modeles.casting(nom: string, couleur: Color3, origine: CFrame, parent: 
 	c.boite(Vector3.new(12, 10, 0.5), Vector3.new(0, 1, -3.8), COULEURS.rouge, Enum.Material.Fabric)
 	c.boite(Vector3.new(1, 12, 1), Vector3.new(-6.5, 1, -4), COULEURS.sombre)
 	c.boite(Vector3.new(1, 12, 1), Vector3.new(6.5, 1, -4), COULEURS.sombre)
-	c.cylindre(5, 0.3, Vector3.new(0, 1, 0), COULEURS.or_, Enum.Material.Neon)
+	local rond = c.cylindre(5, 0.3, Vector3.new(0, 1, 0), COULEURS.or_, Enum.Material.Neon)
 	piedDeMicro(c, Vector3.new(0, 1.3, 0))
+	-- Deux projecteurs au sol, tournés vers le micro, et une lumière la nuit.
+	for _, x in { -5, 5 } do
+		local projecteur = c.boite(Vector3.new(1.2, 1, 1.2), Vector3.new(x, 1, 3.6), COULEURS.noir, Enum.Material.Metal)
+		projecteur.CFrame *= CFrame.Angles(math.rad(25), math.rad(if x < 0 then -35 else 35), 0)
+		c.boule(0.8, Vector3.new(x, 1.6, 3.1), couleur, Enum.Material.Neon)
+	end
+	local lumiere = Instance.new("PointLight")
+	lumiere.Range = 14
+	lumiere.Color = couleur
+	lumiere.Brightness = 1.5
+	lumiere:AddTag("LumiereNuit")
+	lumiere.Parent = rond
 	local socle = c.boite(Vector3.new(4, 1, 4), Vector3.new(0, 1, 3), COULEURS.sombre)
 	socle.Transparency = 1
 	socle.CanCollide = false

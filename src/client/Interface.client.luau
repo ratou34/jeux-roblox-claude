@@ -389,11 +389,36 @@ local function afficherGain(montant: number)
 	monter:Play()
 end
 
+-- 🎶 Une note de musique s'envole du bouton en tournant.
+local NOTES = { "🎵", "🎶", "♪", "♫" }
+local COULEURS_NOTES = { THEME.jaune, Color3.fromRGB(255, 120, 220), Color3.fromRGB(120, 220, 255), Color3.new(1, 1, 1) }
+local function envolerNote()
+	local note = texte({
+		Text = NOTES[math.random(1, #NOTES)],
+		TextColor3 = COULEURS_NOTES[math.random(1, #COULEURS_NOTES)],
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.5, math.random(-60, 60), 1, -60),
+		Size = UDim2.fromOffset(28, 28),
+		Rotation = math.random(-20, 20),
+		Parent = ecran,
+	})
+	local vol = TweenService:Create(note, TweenInfo.new(1, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), {
+		Position = note.Position + UDim2.fromOffset(math.random(-50, 50), -math.random(90, 140)),
+		Rotation = math.random(-45, 45),
+		TextTransparency = 1,
+	})
+	vol.Completed:Once(function()
+		note:Destroy()
+	end)
+	vol:Play()
+end
+
 boutonPromouvoir.Activated:Connect(function()
 	rebond(boutonPromouvoir)
 	remotePromouvoir:FireServer()
 	local valeur = joueur:GetAttribute("ValeurClic")
 	afficherGain(if type(valeur) == "number" then valeur else Config.CLIC_MINIMUM)
+	envolerNote()
 	if Config.SONS.CLIC ~= "" then
 		local son = Instance.new("Sound")
 		son.SoundId = Config.SONS.CLIC
