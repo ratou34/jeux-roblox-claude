@@ -10,7 +10,7 @@ Les messages **rouges** sont des erreurs : copie-les et envoie-les à Claude.
 Le message jaune « [Sauvegarde] Désactivée… » est normal tant que le jeu n'est pas publié.
 
 ## 1. Le démarrage
-- [ ] Pendant le chargement, un écran violet « LABEL TYCOON » avec une note qui se balance, puis un fondu.
+- [ ] Pendant le chargement, un écran violet « LABEL TYCOON » avec une note qui se balance et une astuce 💡 en bas, puis un fondu.
 - [ ] En cliquant sur Play, tu apparais sur un terrain (pas dans le vide).
 - [ ] Avec une sauvegarde neuve, un écran « Bienvenue dans ton label ! » explique le jeu ; « C'est parti ! » le ferme.
 - [ ] Le panneau à l'entrée affiche « 🎵 TonPseudo Records ».

@@ -42,6 +42,19 @@ local note = texte("🎵", 0.36, 0.16, Color3.new(1, 1, 1))
 local titre = texte("LABEL TYCOON", 0.52, 0.1, Color3.fromRGB(255, 205, 50))
 local sousTitre = texte("Chargement de ton label…", 0.63, 0.05, Color3.fromRGB(210, 200, 235))
 
+-- 💡 Une astuce au hasard, pour patienter.
+-- (Les chiffres sont écrits ici à la main : si tu changes ces réglages dans Config, pense à les changer ici aussi.)
+local ASTUCES = {
+	"💡 5 exemplaires du même artiste = 1 artiste doré qui rapporte x6 !",
+	"💡 Chaque nouvel artiste découvert donne +2 % de revenus pour toujours.",
+	"💡 Joue avec tes amis : +10 % de revenus par ami présent !",
+	"💡 Le week-end, tous les revenus sont doublés.",
+	"💡 Chaque jour, un artiste du jour rapporte x2.",
+	"💡 Complète un casting pour gagner une prime 🏆.",
+	"💡 Le rebirth te fait tout recommencer, mais avec des revenus plus forts pour toujours.",
+}
+local astuce = texte(ASTUCES[math.random(#ASTUCES)], 0.8, 0.045, Color3.fromRGB(170, 230, 255))
+
 ecran.Parent = joueur:WaitForChild("PlayerGui")
 ReplicatedFirst:RemoveDefaultLoadingScreen()
 
@@ -68,7 +81,7 @@ task.wait(0.5)
 enCours = false
 local infos = TweenInfo.new(0.6)
 TweenService:Create(fond, infos, { BackgroundTransparency = 1 }):Play()
-for _, etiquette in { note, titre, sousTitre } do
+for _, etiquette in { note, titre, sousTitre, astuce } do
 	TweenService:Create(etiquette, infos, { TextTransparency = 1 }):Play()
 end
 task.wait(0.7)
