@@ -1161,7 +1161,15 @@ function Label.ouvrirCadeau(player: Player)
 	Label.compterQuete(player, "cadeaux", 1) -- Avant l'argent : la mise à jour qui suit montre la quête.
 	Label.donnerArgent(player, gain)
 	Label.effet(player, "recompense")
-	Label.notifier(player, "🎁 Cadeau ouvert : +" .. Format.argent(gain) .. " !")
+	local suivant = Config.CADEAUX_MINUTES[numero + 1]
+	local message = "🎁 Cadeau ouvert : +" .. Format.argent(gain) .. " !"
+	if suivant then
+		local resteMinutes = math.max(1, math.ceil((debut + suivant * 60 - os.time()) / 60))
+		message ..= " Le prochain dans " .. resteMinutes .. " min."
+	else
+		message ..= " C'était le dernier de la session, bravo !"
+	end
+	Label.notifier(player, message)
 end
 
 -- 🎁 Récompense quotidienne : à l'arrivée, et à minuit (UTC) pour ceux qui jouent déjà.
