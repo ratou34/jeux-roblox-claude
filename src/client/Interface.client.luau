@@ -30,6 +30,12 @@ local MarketplaceService = game:GetService("MarketplaceService")
 local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
 
+-- 🎒 Le jeu n'utilise pas d'outils : on cache l'inventaire de Roblox. Ainsi les touches 1 à 7
+-- (menu) et R1 à la manette (Promouvoir) ne servent qu'au jeu.
+pcall(function()
+	game:GetService("StarterGui"):SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
+end)
+
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Artistes = require(Shared:WaitForChild("Artistes"))
