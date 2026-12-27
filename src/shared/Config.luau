@@ -23,7 +23,8 @@ local Config = {
 	-- 🎤 CONCERT DU SERVEUR : tous les clics sur « Promouvoir » des joueurs du serveur remplissent
 	-- une barre commune. Pleine, elle donne à chaque joueur présent des minutes de revenus.
 	-- L'objectif grandit avec le nombre de joueurs. 0 = désactivé.
-	CONCERT_CLICS_PAR_JOUEUR = 300,
+	-- (Équilibré : seul, à 4 clics par seconde, environ +60 % de revenus tant qu'on clique.)
+	CONCERT_CLICS_PAR_JOUEUR = 400,
 	CONCERT_MINUTES = 1,
 	CONCERT_MINIMUM = 200,
 

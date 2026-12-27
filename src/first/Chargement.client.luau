@@ -51,6 +51,7 @@ local ASTUCES = {
 	"💡 Le week-end, tous les revenus sont doublés.",
 	"💡 Chaque jour, un artiste du jour rapporte x2.",
 	"💡 Complète un casting pour gagner une prime 🏆.",
+	"💡 Cliquez tous sur Promouvoir : le concert du serveur récompense tout le monde !",
 	"💡 Le rebirth te fait tout recommencer, mais avec des revenus plus forts pour toujours.",
 }
 local astuce = texte(ASTUCES[math.random(#ASTUCES)], 0.8, 0.045, Color3.fromRGB(170, 230, 255))
