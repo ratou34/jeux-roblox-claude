@@ -1076,6 +1076,54 @@ function Label.accueillir(player: Player)
 	end
 end
 
+-- 🎤 Concert du serveur : une barre commune remplie par les clics de tout le monde.
+local concertClics = 0
+local concertMajPrevue = false
+
+local function objectifConcert(): number
+	return math.max(1, #Players:GetPlayers()) * Config.CONCERT_CLICS_PAR_JOUEUR
+end
+
+local function publierConcert()
+	workspace:SetAttribute("ConcertClics", concertClics)
+	workspace:SetAttribute("ConcertObjectif", objectifConcert())
+end
+
+local function ajouterClicConcert()
+	if Config.CONCERT_CLICS_PAR_JOUEUR <= 0 then
+		return
+	end
+	concertClics += 1
+	if concertClics >= objectifConcert() then
+		concertClics = 0
+		publierConcert()
+		for _, autre in Players:GetPlayers() do
+			if Donnees.obtenir(autre) then
+				local gain = math.max(Config.CONCERT_MINIMUM, Label.revenuParSeconde(autre) * 60 * Config.CONCERT_MINUTES)
+				Label.donnerArgent(autre, gain)
+				Label.effet(autre, "recompense")
+				Label.notifier(autre, "🎤 CONCERT DU SERVEUR réussi ! Tout le monde gagne +" .. Format.argent(gain) .. " !")
+			end
+		end
+		return
+	end
+	-- La barre est mise à jour au plus 4 fois par seconde (pas à chaque clic).
+	if not concertMajPrevue then
+		concertMajPrevue = true
+		task.delay(0.25, function()
+			concertMajPrevue = false
+			publierConcert()
+		end)
+	end
+end
+
+-- Quand un joueur arrive ou part, l'objectif change.
+Players.PlayerAdded:Connect(publierConcert)
+Players.PlayerRemoving:Connect(function()
+	task.defer(publierConcert)
+end)
+publierConcert()
+
 function Label.promouvoir(player: Player)
 	local maintenant = os.clock()
 	local compteur = clics[player]
@@ -1091,6 +1139,7 @@ function Label.promouvoir(player: Player)
 	if profil then
 		profil.stats.clics += 1
 		Label.compterQuete(player, "clics", 1)
+		ajouterClicConcert()
 	end
 	Label.donnerArgent(player, Label.valeurClic(player))
 end

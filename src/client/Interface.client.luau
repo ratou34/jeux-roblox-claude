@@ -484,6 +484,38 @@ local boutonPromouvoir = bouton({
 })
 bordure(Color3.new(1, 1, 1), 2).Parent = boutonPromouvoir
 
+-- 🎤 La barre du concert du serveur, juste au-dessus du bouton Promouvoir.
+local barreConcert = creer("Frame", {
+	AnchorPoint = Vector2.new(0.5, 1),
+	Position = UDim2.new(0.5, 0, 1, -102),
+	Size = UDim2.fromOffset(240, 20),
+	BackgroundColor3 = THEME.fond,
+	BackgroundTransparency = 0.2,
+	Visible = Config.CONCERT_CLICS_PAR_JOUEUR > 0,
+	Parent = ecran,
+}, { arrondi(10) })
+local remplissageConcert = creer("Frame", {
+	Size = UDim2.fromScale(0, 1),
+	BackgroundColor3 = Color3.fromRGB(255, 120, 200),
+	Parent = barreConcert,
+}, { arrondi(10) })
+local texteConcert = texte({
+	Text = "",
+	Size = UDim2.fromScale(1, 1),
+	ZIndex = 2,
+	TextStrokeTransparency = 0.4,
+	Parent = barreConcert,
+}, { creer("UIPadding", { PaddingTop = UDim.new(0, 2), PaddingBottom = UDim.new(0, 2) }) })
+local function majConcert()
+	local clics = tonumber(workspace:GetAttribute("ConcertClics")) or 0
+	local objectif = math.max(1, tonumber(workspace:GetAttribute("ConcertObjectif")) or 1)
+	TweenService:Create(remplissageConcert, TweenInfo.new(0.2), { Size = UDim2.fromScale(math.clamp(clics / objectif, 0, 1), 1) }):Play()
+	texteConcert.Text = string.format("🎤 Concert du serveur : %d/%d", clics, objectif)
+end
+workspace:GetAttributeChangedSignal("ConcertClics"):Connect(majConcert)
+workspace:GetAttributeChangedSignal("ConcertObjectif"):Connect(majConcert)
+majConcert()
+
 -- Fait monter un petit « +X $ » au-dessus du bouton.
 local function afficherGain(montant: number)
 	local gain = texte({

@@ -20,6 +20,13 @@ local Config = {
 	-- Nombre maximum de clics comptés par seconde (anti-triche).
 	CLICS_MAX_PAR_SECONDE = 12,
 
+	-- 🎤 CONCERT DU SERVEUR : tous les clics sur « Promouvoir » des joueurs du serveur remplissent
+	-- une barre commune. Pleine, elle donne à chaque joueur présent des minutes de revenus.
+	-- L'objectif grandit avec le nombre de joueurs. 0 = désactivé.
+	CONCERT_CLICS_PAR_JOUEUR = 300,
+	CONCERT_MINUTES = 1,
+	CONCERT_MINIMUM = 200,
+
 	-- 💰 ROBUX : remplace les 0 par les ID créés sur le Creator Hub.
 	-- Tant qu'un ID vaut 0, l'objet est simplement désactivé dans la boutique.
 	GAME_PASS = {
