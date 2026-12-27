@@ -443,6 +443,9 @@ local texteVide = texte({
 -- Défini plus bas, dans la partie « Index ».
 local afficherIndex: () -> () = function() end
 
+-- uid → moment où la confirmation « Vendre ? » expire.
+local ventesEnAttente: { [string]: number } = {}
+
 local function carteArtiste(possede: { uid: string, id: string, dore: boolean? }, equipe: boolean, ordre: number, peutFusionner: boolean)
 	local artiste = Artistes[possede.id]
 	if not artiste then
@@ -525,24 +528,33 @@ local function carteArtiste(possede: { uid: string, id: string, dore: boolean? }
 		ZIndex = 2,
 		Parent = carte,
 	}, { arrondi(8) })
-	local confirmation = false
-	poubelle.Activated:Connect(function()
-		if confirmation then
-			remoteRelacher:FireServer(possede.uid)
+	-- La confirmation est gardée même si l'inventaire est redessiné entre les deux clics
+	-- (ça arrive souvent pendant l'auto-audition).
+	local function afficherConfirmation()
+		local reste = (ventesEnAttente[possede.uid] or 0) - os.clock()
+		if reste <= 0 then
 			return
 		end
-		confirmation = true
 		poubelle.Text = "Vendre ?"
 		poubelle.Size = UDim2.fromOffset(70, 28)
 		poubelle.BackgroundColor3 = THEME.rouge
-		task.delay(3, function()
-			if poubelle.Parent then
-				confirmation = false
+		task.delay(reste, function()
+			if poubelle.Parent and (ventesEnAttente[possede.uid] or 0) <= os.clock() then
 				poubelle.Text = "💰"
 				poubelle.Size = UDim2.fromOffset(28, 28)
 				poubelle.BackgroundColor3 = Color3.fromRGB(70, 50, 90)
 			end
 		end)
+	end
+	afficherConfirmation()
+	poubelle.Activated:Connect(function()
+		if (ventesEnAttente[possede.uid] or 0) > os.clock() then
+			ventesEnAttente[possede.uid] = nil
+			remoteRelacher:FireServer(possede.uid)
+			return
+		end
+		ventesEnAttente[possede.uid] = os.clock() + 3
+		afficherConfirmation()
 	end)
 end
 
@@ -592,12 +604,32 @@ local function afficherInventaire()
 	afficherIndex()
 end
 
+-- On ne redessine l'inventaire que s'il est ouvert (sinon, à sa prochaine ouverture).
+local inventaireAJour = false
+local fenetreIndexRef: Frame? = nil -- Remplie plus bas, dans la partie « Index ».
+
+local function inventaireVisible(): boolean
+	return fenetreInventaire.Visible or (fenetreIndexRef ~= nil and fenetreIndexRef.Visible)
+end
+
 remoteInventaire.OnClientEvent:Connect(function(donnees)
 	if type(donnees) == "table" then
 		inventaire = donnees
-		afficherInventaire()
+		inventaireAJour = false
+		if inventaireVisible() then
+			afficherInventaire()
+			inventaireAJour = true
+		end
 	end
 end)
+
+local function surOuverture()
+	if not inventaireAJour and inventaireVisible() then
+		afficherInventaire()
+		inventaireAJour = true
+	end
+end
+fenetreInventaire:GetPropertyChangedSignal("Visible"):Connect(surOuverture)
 
 ----------------------------------------------------------------------
 -- Boutique Robux
@@ -706,6 +738,8 @@ end
 ----------------------------------------------------------------------
 
 local fenetreIndex, contenuIndex = creerFenetre("📖 Index des artistes")
+fenetreIndexRef = fenetreIndex
+fenetreIndex:GetPropertyChangedSignal("Visible"):Connect(surOuverture)
 
 local texteIndex = texte({
 	Text = "",
