@@ -88,8 +88,8 @@ local Castings: { Casting } = {
 		-- 🌌 Réservé aux joueurs qui ont fait au moins 1 rebirth.
 		id = "cosmique",
 		nom = "Casting cosmique",
-		prix = 60000000,
-		revenuDeBase = 12000,
+		prix = 100000000,
+		revenuDeBase = 4000, -- Équilibré par simulation : plus fort, les rebirths devenaient trop rapides.
 		debloquePar = "jet",
 		rebirthsRequis = 1,
 		chances = {
