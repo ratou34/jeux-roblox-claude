@@ -709,6 +709,17 @@ for ordre, objet in objetsBoutique do
 		end)
 	end
 
+	if objet.estUnPass and objet.id ~= 0 then
+		-- Dès que le pass est acheté, le bouton l'indique.
+		MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(qui, idPass, achete)
+			if qui == joueur and idPass == objet.id and achete then
+				acheter.Text = "✅ Acheté"
+				acheter.Active = false
+				acheter.AutoButtonColor = false
+			end
+		end)
+	end
+
 	acheter.Activated:Connect(function()
 		rebond(acheter)
 		if objet.id == 0 then
