@@ -1482,6 +1482,20 @@ pastille(4, function()
 	return joueur:GetAttribute("PeutRebirth") == true
 end, { "PeutRebirth" })
 
+-- Quand un nouvel objectif devient réclamable : un message et le bouton 🎯 rebondit.
+do
+	local precedent = joueur:GetAttribute("ObjectifsAReclamer")
+	joueur:GetAttributeChangedSignal("ObjectifsAReclamer"):Connect(function()
+		local nombre = joueur:GetAttribute("ObjectifsAReclamer")
+		if type(nombre) == "number" and type(precedent) == "number" and nombre > precedent then
+			afficherNotification("🎯 Objectif terminé ! Ouvre 🎯 Objectifs pour réclamer ta récompense.")
+			jouerSon(Config.SONS.ACHAT, 0.4)
+			rebond(boutonsMenu[2])
+		end
+		precedent = nombre
+	end)
+end
+
 -- 🎁 Le bouton des cadeaux de temps de jeu (à droite de l'écran).
 local remoteReclamerCadeau = Remotes:WaitForChild("ReclamerCadeau") :: RemoteEvent
 local boutonCadeau = bouton({

@@ -452,7 +452,10 @@ function Label.auditionner(player: Player, castingId: string, nombre: number?): 
 
 	local resultats = {}
 	for _ = 1, combien do
-		if #profil.artistes >= Config.INVENTAIRE_MAX then
+		-- Avec la vente auto, on peut continuer : la plupart des artistes seront vendus,
+		-- et un artiste gardé peut dépasser un peu la limite (5 places de marge).
+		local limite = if profil.venteAuto > 0 then Config.INVENTAIRE_MAX + 5 else Config.INVENTAIRE_MAX
+		if #profil.artistes >= limite then
 			Label.notifier(player, "🎒 Ton label est plein ! Fusionne ou vends des artistes dans ton inventaire.")
 			break
 		end
