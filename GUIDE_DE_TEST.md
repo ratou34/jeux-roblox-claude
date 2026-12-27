@@ -34,6 +34,7 @@ Le message jaune « [Sauvegarde] Désactivée… » est normal tant que le jeu n
 - [ ] « ⭐ Équiper les meilleurs » marche.
 - [ ] 💰 puis « Vendre ? » vend un artiste et donne un peu d'argent.
 - [ ] Avec 5 exemplaires normaux du même artiste, un bouton « ✨5→1 » apparaît et donne un artiste doré.
+- [ ] **🎯 Objectifs** : 3 quêtes du jour (📅, sur fond bleu) sont en haut de la liste, et changent chaque jour.
 - [ ] **🎯 Objectifs** : « Réclamer » donne de l'argent ; un point rouge apparaît quand un objectif est fini.
 - [ ] **📖 Index** : les artistes découverts sont en couleur, les autres en « ??? ».
 - [ ] **🛒 Boutique** : les boutons affichent « Bientôt » (normal tant que les ID valent 0).

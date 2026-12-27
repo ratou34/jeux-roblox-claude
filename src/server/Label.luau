@@ -15,6 +15,7 @@ local Raretes = require(ReplicatedStorage.Shared.Raretes)
 local Format = require(ReplicatedStorage.Shared.Format)
 local Calculs = require(ReplicatedStorage.Shared.Calculs)
 local Objectifs = require(ReplicatedStorage.Shared.Objectifs)
+local Quetes = require(ReplicatedStorage.Shared.Quetes)
 local Donnees = require(script.Parent.Donnees)
 local Terrains = require(script.Parent.Terrains)
 local Boutique = require(script.Parent.Boutique)
@@ -141,6 +142,46 @@ local function avancement(profil: Donnees.Profil, objectif: Objectifs.Objectif):
 	return 0, cible
 end
 
+-- 📅 QUÊTES DU JOUR
+-- Remet les compteurs à zéro quand on change de jour.
+local function quotidienAJour(profil: Donnees.Profil)
+	local aujourdhui = os.time() // 86400
+	if profil.quotidien.jour ~= aujourdhui then
+		profil.quotidien = { jour = aujourdhui, compteurs = {}, reclamees = {} }
+	end
+end
+
+-- Ajoute `n` au compteur d'un type de quête (auditions, clics, ventes…).
+function Label.compterQuete(player: Player, typeQuete: string, n: number)
+	local profil = Donnees.obtenir(player)
+	if not profil then
+		return
+	end
+	quotidienAJour(profil)
+	local compteurs = profil.quotidien.compteurs
+	compteurs[typeQuete] = (compteurs[typeQuete] or 0) + n
+end
+
+local function quetesDuJoueur(player: Player, profil: Donnees.Profil)
+	quotidienAJour(profil)
+	return Quetes.duJour(player.UserId, profil.quotidien.jour)
+end
+
+local function recompenseQuete(player: Player, minutes: number, difficulte: number): number
+	return math.max(Quetes.MINIMUM * difficulte, Label.revenuParSeconde(player) * 60 * minutes * difficulte)
+end
+
+local function quetesAReclamer(player: Player, profil: Donnees.Profil): number
+	local n = 0
+	for _, choix in quetesDuJoueur(player, profil) do
+		local progres = profil.quotidien.compteurs[choix.quete.type] or 0
+		if progres >= choix.cible and not profil.quotidien.reclamees[choix.quete.id] then
+			n += 1
+		end
+	end
+	return n
+end
+
 local function objectifsAReclamer(profil: Donnees.Profil): number
 	local n = 0
 	for _, objectif in Objectifs do
@@ -163,6 +204,18 @@ function Label.listeObjectifs(player: Player): { any }
 	if not profil then
 		return liste
 	end
+	for _, choix in quetesDuJoueur(player, profil) do
+		local progres = profil.quotidien.compteurs[choix.quete.type] or 0
+		table.insert(liste, {
+			id = "q_" .. choix.quete.id,
+			texte = string.format(choix.quete.texte, choix.cible),
+			quotidien = true,
+			progres = math.floor(math.min(progres, choix.cible)),
+			cible = choix.cible,
+			reclame = profil.quotidien.reclamees[choix.quete.id] == true,
+			recompense = recompenseQuete(player, choix.quete.minutes, choix.difficulte),
+		})
+	end
 	for _, objectif in Objectifs do
 		local progres, cible = avancement(profil, objectif)
 		table.insert(liste, {
@@ -180,6 +233,25 @@ function Label.reclamerObjectif(player: Player, id: string): string
 	local profil = Donnees.obtenir(player)
 	if not profil then
 		return "Réessaie dans quelques secondes."
+	end
+	if string.sub(id, 1, 2) == "q_" then
+		local idQuete = string.sub(id, 3)
+		for _, choix in quetesDuJoueur(player, profil) do
+			if choix.quete.id == idQuete then
+				if profil.quotidien.reclamees[idQuete] then
+					return "Déjà réclamée !"
+				end
+				if (profil.quotidien.compteurs[choix.quete.type] or 0) < choix.cible then
+					return "Pas encore terminée !"
+				end
+				profil.quotidien.reclamees[idQuete] = true
+				local gain = recompenseQuete(player, choix.quete.minutes, choix.difficulte)
+				Label.donnerArgent(player, gain)
+				Label.effet(player, "achat")
+				return "📅 Quête du jour réussie : +" .. Format.argent(gain) .. " !"
+			end
+		end
+		return "Cette quête n'est plus disponible (nouveau jour !)."
 	end
 	for _, objectif in Objectifs do
 		if objectif.id == id then
@@ -224,7 +296,7 @@ function Label.mettreAJour(player: Player)
 	player:SetAttribute("FinBoost", profil.finBoost)
 	player:SetAttribute("Rebirths", profil.rebirths)
 	player:SetAttribute("PrixRebirth", Calculs.prixRebirth(profil.rebirths))
-	player:SetAttribute("ObjectifsAReclamer", objectifsAReclamer(profil))
+	player:SetAttribute("ObjectifsAReclamer", objectifsAReclamer(profil) + quetesAReclamer(player, profil))
 	player:SetAttribute(
 		"PeutRebirth",
 		profil.batiments[Config.REBIRTH_BATIMENT_REQUIS] == true and profil.argent >= Calculs.prixRebirth(profil.rebirths)
@@ -378,6 +450,10 @@ function Label.auditionner(player: Player, castingId: string, nombre: number?): 
 		profil.stats.auditions += 1
 
 		local idArtiste = tirerArtiste(player, casting)
+		Label.compterQuete(player, "auditions", 1)
+		if Raretes[Artistes[idArtiste].rarete].ordre >= 3 then
+			Label.compterQuete(player, "rares", 1)
+		end
 		local uid = tostring(profil.prochainUid)
 		profil.prochainUid += 1
 		table.insert(profil.artistes, { uid = uid, id = idArtiste })
@@ -508,6 +584,7 @@ function Label.relacher(player: Player, uid: string)
 	if position then
 		table.remove(profil.equipes, position)
 	end
+	Label.compterQuete(player, "ventes", 1)
 	-- L'artiste part avec une petite prime pour ton label.
 	local prime = Calculs.revenuArtiste(possede.id, possede.dore) * Config.VENTE_SECONDES_DE_REVENU * Label.multiplicateur(player)
 	Label.donnerArgent(player, prime)
@@ -557,6 +634,7 @@ function Label.fusionner(player: Player, idArtiste: string)
 	profil.prochainUid += 1
 	table.insert(profil.artistes, { uid = uid, id = idArtiste, dore = true })
 	profil.stats.fusions += 1
+	Label.compterQuete(player, "fusions", 1)
 	if etaitEquipe or #profil.equipes < Label.emplacements(player) then
 		table.insert(profil.equipes, uid)
 	end
@@ -674,6 +752,7 @@ function Label.promouvoir(player: Player)
 	local profil = Donnees.obtenir(player)
 	if profil then
 		profil.stats.clics += 1
+		Label.compterQuete(player, "clics", 1)
 	end
 	Label.donnerArgent(player, Label.valeurClic(player))
 end
@@ -725,6 +804,7 @@ function Label.demarrerRevenus(joueurs: () -> { Player })
 			precedent = maintenant
 			for _, player in joueurs() do
 				if Donnees.obtenir(player) then
+					Label.compterQuete(player, "minutes", ecoule / 60)
 					Label.donnerArgent(player, Label.revenuParSeconde(player) * ecoule)
 				end
 			end

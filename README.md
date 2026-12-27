@@ -19,6 +19,7 @@ et tu construis un empire jusqu'au stade géant, au jet privé et à la statue d
 - **Index** : chaque artiste différent découvert donne +2 % de revenus pour toujours.
 - **Rebirth** : quand tu as le stade et assez d'argent, tu recommences à zéro (tu gardes tes artistes)
   avec +50 % de revenus pour toujours, et des emplacements d'artistes en plus.
+- **3 quêtes du jour** différentes pour chaque joueur, chaque jour (auditions, clics, ventes, fusions, temps de jeu…).
 - **22 objectifs** avec des récompenses (première audition, 10 auditions, première fusion, rebirth…).
 - **Bouton « Promouvoir »** : chaque clic rapporte de l'argent.
 - **Gains hors ligne** (25 % de tes revenus pendant 4 h maximum) et **récompense quotidienne** (série de jours).

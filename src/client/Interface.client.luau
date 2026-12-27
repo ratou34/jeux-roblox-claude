@@ -978,15 +978,22 @@ local function afficherObjectifs()
 	for ordre, infos in liste do
 		local termine = infos.progres >= infos.cible
 		-- Les objectifs à réclamer en premier, ceux déjà réclamés à la fin.
+		-- Les quêtes du jour passent avant les objectifs normaux.
 		local rang = if infos.reclame then 1000 + ordre elseif termine then ordre - 1000 else ordre
+		if infos.quotidien and not infos.reclame then
+			rang -= 2000
+		end
 		local ligne = creer("Frame", {
 			Size = UDim2.new(1, -12, 0, 60),
-			BackgroundColor3 = if infos.reclame then Color3.fromRGB(35, 50, 40) else THEME.fondClair,
+			BackgroundColor3 = if infos.reclame
+				then Color3.fromRGB(35, 50, 40)
+				elseif infos.quotidien then Color3.fromRGB(45, 60, 95)
+				else THEME.fondClair,
 			LayoutOrder = rang,
 			Parent = listeObjectifs,
 		}, { arrondi(10) })
 		texte({
-			Text = (texteObjectif[infos.id] or infos.id),
+			Text = if infos.quotidien then "📅 " .. tostring(infos.texte) else (texteObjectif[infos.id] or infos.id),
 			TextXAlignment = Enum.TextXAlignment.Left,
 			Position = UDim2.fromOffset(12, 6),
 			Size = UDim2.new(0.68, -12, 0, 26),

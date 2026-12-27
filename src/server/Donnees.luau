@@ -25,6 +25,8 @@ export type Profil = {
 	derniereConnexion: number, -- os.time() de la dernière sauvegarde (pour les gains hors ligne).
 	stats: { auditions: number, fusions: number, clics: number },
 	objectifsReclames: { [string]: boolean },
+	-- Quêtes du jour : le jour (os.time() // 86400), les compteurs et les quêtes réclamées.
+	quotidien: { jour: number, compteurs: { [string]: number }, reclamees: { [string]: boolean } },
 }
 
 local Donnees = {}
@@ -84,6 +86,7 @@ local function nouveauProfil(): Profil
 		derniereConnexion = 0,
 		stats = { auditions = 0, fusions = 0, clics = 0 },
 		objectifsReclames = {},
+		quotidien = { jour = 0, compteurs = {}, reclamees = {} },
 	}
 end
 
@@ -133,6 +136,17 @@ local function lireSauvegarde(sauvegarde: any): Profil
 	profil.decouverts = lireEnsemble(sauvegarde.decouverts)
 	profil.codesUtilises = lireEnsemble(sauvegarde.codesUtilises)
 	profil.objectifsReclames = lireEnsemble(sauvegarde.objectifsReclames)
+	if type(sauvegarde.quotidien) == "table" then
+		profil.quotidien.jour = tonumber(sauvegarde.quotidien.jour) or 0
+		profil.quotidien.reclamees = lireEnsemble(sauvegarde.quotidien.reclamees)
+		if type(sauvegarde.quotidien.compteurs) == "table" then
+			for nom, valeur in sauvegarde.quotidien.compteurs do
+				if type(nom) == "string" and type(valeur) == "number" then
+					profil.quotidien.compteurs[nom] = valeur
+				end
+			end
+		end
+	end
 	if type(sauvegarde.stats) == "table" then
 		profil.stats.auditions = tonumber(sauvegarde.stats.auditions) or 0
 		profil.stats.fusions = tonumber(sauvegarde.stats.fusions) or 0
@@ -225,6 +239,11 @@ function Donnees.sauvegarder(player: Player, liberer: boolean?)
 		derniereConnexion = os.time(),
 		stats = table.clone(profil.stats),
 		objectifsReclames = table.clone(profil.objectifsReclames),
+		quotidien = {
+			jour = profil.quotidien.jour,
+			compteurs = table.clone(profil.quotidien.compteurs),
+			reclamees = table.clone(profil.quotidien.reclamees),
+		},
 	}
 	copie.verrou = if liberer then nil else { serveur = game.JobId, temps = os.time() }
 	avecReessais(function()
