@@ -519,55 +519,57 @@ task.spawn(function()
 	end
 end)
 
--- 🎤 La barre du concert du serveur, juste au-dessus du bouton Promouvoir.
-local barreConcert = creer("Frame", {
-	AnchorPoint = Vector2.new(0.5, 1),
-	Position = UDim2.new(0.5, 0, 1, -102),
-	Size = UDim2.fromOffset(240, 20),
-	BackgroundColor3 = THEME.fond,
-	BackgroundTransparency = 0.2,
-	Visible = Config.CONCERT_CLICS_PAR_JOUEUR > 0,
-	Parent = ecran,
-}, { arrondi(10) })
-local remplissageConcert = creer("Frame", {
-	Size = UDim2.fromScale(0, 1),
-	BackgroundColor3 = Color3.fromRGB(255, 120, 200),
-	Parent = barreConcert,
-}, { arrondi(10) })
-local texteConcert = texte({
-	Text = "",
-	Size = UDim2.fromScale(1, 1),
-	ZIndex = 2,
-	TextStrokeTransparency = 0.4,
-	Parent = barreConcert,
-}, { creer("UIPadding", { PaddingTop = UDim.new(0, 2), PaddingBottom = UDim.new(0, 2) }) })
-local clicsConcertAvant = 0
-local feteConcertJusqua = 0
-local function majConcert()
-	local clics = tonumber(workspace:GetAttribute("ConcertClics")) or 0
-	local objectif = math.max(1, tonumber(workspace:GetAttribute("ConcertObjectif")) or 1)
-	-- La barre vient de repartir à zéro alors qu'elle était bien remplie : le concert est réussi !
-	if clics < clicsConcertAvant and clicsConcertAvant >= objectif * 0.5 then
-		feteConcertJusqua = os.clock() + 3
-		remplissageConcert.Size = UDim2.fromScale(1, 1)
-		texteConcert.Text = "🎉 Concert réussi ! 🎉"
-		rebond(barreConcert)
-		task.delay(3, function()
-			if os.clock() >= feteConcertJusqua then
-				majConcert()
-			end
-		end)
+do
+	-- 🎤 La barre du concert du serveur, juste au-dessus du bouton Promouvoir.
+	local barreConcert = creer("Frame", {
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -102),
+		Size = UDim2.fromOffset(240, 20),
+		BackgroundColor3 = THEME.fond,
+		BackgroundTransparency = 0.2,
+		Visible = Config.CONCERT_CLICS_PAR_JOUEUR > 0,
+		Parent = ecran,
+	}, { arrondi(10) })
+	local remplissageConcert = creer("Frame", {
+		Size = UDim2.fromScale(0, 1),
+		BackgroundColor3 = Color3.fromRGB(255, 120, 200),
+		Parent = barreConcert,
+	}, { arrondi(10) })
+	local texteConcert = texte({
+		Text = "",
+		Size = UDim2.fromScale(1, 1),
+		ZIndex = 2,
+		TextStrokeTransparency = 0.4,
+		Parent = barreConcert,
+	}, { creer("UIPadding", { PaddingTop = UDim.new(0, 2), PaddingBottom = UDim.new(0, 2) }) })
+	local clicsConcertAvant = 0
+	local feteConcertJusqua = 0
+	local function majConcert()
+		local clics = tonumber(workspace:GetAttribute("ConcertClics")) or 0
+		local objectif = math.max(1, tonumber(workspace:GetAttribute("ConcertObjectif")) or 1)
+		-- La barre vient de repartir à zéro alors qu'elle était bien remplie : le concert est réussi !
+		if clics < clicsConcertAvant and clicsConcertAvant >= objectif * 0.5 then
+			feteConcertJusqua = os.clock() + 3
+			remplissageConcert.Size = UDim2.fromScale(1, 1)
+			texteConcert.Text = "🎉 Concert réussi ! 🎉"
+			rebond(barreConcert)
+			task.delay(3, function()
+				if os.clock() >= feteConcertJusqua then
+					majConcert()
+				end
+			end)
+		end
+		clicsConcertAvant = clics
+		if os.clock() < feteConcertJusqua then
+			return
+		end
+		TweenService:Create(remplissageConcert, TweenInfo.new(0.2), { Size = UDim2.fromScale(math.clamp(clics / objectif, 0, 1), 1) }):Play()
+		texteConcert.Text = string.format("🎤 Concert du serveur : %d/%d", clics, objectif)
 	end
-	clicsConcertAvant = clics
-	if os.clock() < feteConcertJusqua then
-		return
-	end
-	TweenService:Create(remplissageConcert, TweenInfo.new(0.2), { Size = UDim2.fromScale(math.clamp(clics / objectif, 0, 1), 1) }):Play()
-	texteConcert.Text = string.format("🎤 Concert du serveur : %d/%d", clics, objectif)
+	workspace:GetAttributeChangedSignal("ConcertClics"):Connect(majConcert)
+	workspace:GetAttributeChangedSignal("ConcertObjectif"):Connect(majConcert)
+	majConcert()
 end
-workspace:GetAttributeChangedSignal("ConcertClics"):Connect(majConcert)
-workspace:GetAttributeChangedSignal("ConcertObjectif"):Connect(majConcert)
-majConcert()
 
 -- Fait monter un petit « +X $ » au-dessus du bouton.
 local function afficherGain(montant: number)
@@ -648,30 +650,32 @@ local function promouvoir()
 end
 boutonPromouvoir.Activated:Connect(promouvoir)
 
--- 🤖 Game Pass Manager : une petite étiquette sous le bouton, et une note qui s'envole chaque seconde.
-local texteManager = texte({
-	Text = "🤖 Manager : " .. Config.AUTO_PROMO_CLICS_PAR_SECONDE .. " clics/s automatiques",
-	TextColor3 = THEME.argent,
-	TextStrokeTransparency = 0.4,
-	AnchorPoint = Vector2.new(0.5, 1),
-	Position = UDim2.new(0.5, 0, 1, -3),
-	Size = UDim2.fromOffset(240, 18),
-	Visible = false,
-	Parent = ecran,
-})
-local function majManager()
-	texteManager.Visible = joueur:GetAttribute("Manager") == true
-end
-joueur:GetAttributeChangedSignal("Manager"):Connect(majManager)
-majManager()
-task.spawn(function()
-	while true do
-		task.wait(1)
-		if texteManager.Visible then
-			envolerNote()
-		end
+do
+	-- 🤖 Game Pass Manager : une petite étiquette sous le bouton, et une note qui s'envole chaque seconde.
+	local texteManager = texte({
+		Text = "🤖 Manager : " .. Config.AUTO_PROMO_CLICS_PAR_SECONDE .. " clics/s automatiques",
+		TextColor3 = THEME.argent,
+		TextStrokeTransparency = 0.4,
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -3),
+		Size = UDim2.fromOffset(240, 18),
+		Visible = false,
+		Parent = ecran,
+	})
+	local function majManager()
+		texteManager.Visible = joueur:GetAttribute("Manager") == true
 	end
-end)
+	joueur:GetAttributeChangedSignal("Manager"):Connect(majManager)
+	majManager()
+	task.spawn(function()
+		while true do
+			task.wait(1)
+			if texteManager.Visible then
+				envolerNote()
+			end
+		end
+	end)
+end
 
 -- ⌨️ Sur ordinateur, la touche P fait aussi « Promouvoir ».
 UserInputService.InputBegan:Connect(function(entree, dejaUtilisee)
@@ -2229,135 +2233,137 @@ task.spawn(function()
 	end
 end)
 
--- 🎡 ROUE DE LA CHANCE : un tour gratuit toutes les quelques heures (bouton sous le cadeau).
-local remoteTournerRoue = Remotes:WaitForChild("TournerRoue") :: RemoteFunction
-local boutonRoue = bouton({
-	Text = "🎡",
-	Visible = Config.ROUE_HEURES > 0 and #Config.ROUE_LOTS > 0,
-	AnchorPoint = Vector2.new(1, 0.5),
-	-- Sur téléphone, au-dessus du cadeau : en dessous, il gênerait le bouton de saut (en bas à droite).
-	Position = UDim2.new(1, -12, 0.5, if modeTactile then -74 else 74),
-	Size = UDim2.fromOffset(130, 64),
-	BackgroundColor3 = Color3.fromRGB(90, 90, 110),
-	Parent = ecran,
-})
-bordure(Color3.new(1, 1, 1), 2).Parent = boutonRoue
+do
+	-- 🎡 ROUE DE LA CHANCE : un tour gratuit toutes les quelques heures (bouton sous le cadeau).
+	local remoteTournerRoue = Remotes:WaitForChild("TournerRoue") :: RemoteFunction
+	local boutonRoue = bouton({
+		Text = "🎡",
+		Visible = Config.ROUE_HEURES > 0 and #Config.ROUE_LOTS > 0,
+		AnchorPoint = Vector2.new(1, 0.5),
+		-- Sur téléphone, au-dessus du cadeau : en dessous, il gênerait le bouton de saut (en bas à droite).
+		Position = UDim2.new(1, -12, 0.5, if modeTactile then -74 else 74),
+		Size = UDim2.fromOffset(130, 64),
+		BackgroundColor3 = Color3.fromRGB(90, 90, 110),
+		Parent = ecran,
+	})
+	bordure(Color3.new(1, 1, 1), 2).Parent = boutonRoue
 
-local panneauRoue = creer("Frame", {
-	AnchorPoint = Vector2.new(0.5, 0.5),
-	Position = UDim2.fromScale(0.5, 0.4),
-	Size = UDim2.fromOffset(380, 150),
-	BackgroundColor3 = THEME.fond,
-	Visible = false,
-	ZIndex = 20,
-	Parent = ecran,
-}, { arrondi(18), bordure(OR, 3) })
-texte({
-	Text = "🎡 Roue de la chance",
-	Position = UDim2.new(0, 12, 0, 10),
-	Size = UDim2.new(1, -24, 0, 34),
-	ZIndex = 21,
-	Parent = panneauRoue,
-})
-local texteLot = texte({
-	Text = "",
-	TextColor3 = OR,
-	Position = UDim2.new(0, 12, 0, 56),
-	Size = UDim2.new(1, -24, 0, 70),
-	ZIndex = 21,
-	Parent = panneauRoue,
-})
+	local panneauRoue = creer("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.4),
+		Size = UDim2.fromOffset(380, 150),
+		BackgroundColor3 = THEME.fond,
+		Visible = false,
+		ZIndex = 20,
+		Parent = ecran,
+	}, { arrondi(18), bordure(OR, 3) })
+	texte({
+		Text = "🎡 Roue de la chance",
+		Position = UDim2.new(0, 12, 0, 10),
+		Size = UDim2.new(1, -24, 0, 34),
+		ZIndex = 21,
+		Parent = panneauRoue,
+	})
+	local texteLot = texte({
+		Text = "",
+		TextColor3 = OR,
+		Position = UDim2.new(0, 12, 0, 56),
+		Size = UDim2.new(1, -24, 0, 70),
+		ZIndex = 21,
+		Parent = panneauRoue,
+	})
 
-local function resteRoue(): number
-	local prochaine = joueur:GetAttribute("ProchaineRoue")
-	return if type(prochaine) == "number" then prochaine - workspace:GetServerTimeNow() else 0
-end
-
-local function dureeLongue(secondes: number): string
-	if secondes >= 3600 then
-		return string.format("%d h %02d", secondes // 3600, math.floor(secondes % 3600 / 60))
+	local function resteRoue(): number
+		local prochaine = joueur:GetAttribute("ProchaineRoue")
+		return if type(prochaine) == "number" then prochaine - workspace:GetServerTimeNow() else 0
 	end
-	return Format.duree(secondes)
-end
 
-local function toursAchetes(): number
-	local tours = joueur:GetAttribute("ToursRoue")
-	return if type(tours) == "number" then tours else 0
-end
-
-local roueEnCours = false
-boutonRoue.Activated:Connect(function()
-	rebond(boutonRoue)
-	if roueEnCours then
-		return
-	end
-	local reste = resteRoue()
-	if reste > 0 and toursAchetes() <= 0 then
-		afficherNotification("🎡 Prochain tour gratuit dans " .. dureeLongue(reste) .. ".")
-		-- Si le produit existe, on propose d'acheter un tour tout de suite.
-		if Config.PRODUITS.TOUR_DE_ROUE ~= 0 then
-			MarketplaceService:PromptProductPurchase(joueur, Config.PRODUITS.TOUR_DE_ROUE)
+	local function dureeLongue(secondes: number): string
+		if secondes >= 3600 then
+			return string.format("%d h %02d", secondes // 3600, math.floor(secondes % 3600 / 60))
 		end
-		return
+		return Format.duree(secondes)
 	end
-	roueEnCours = true
-	local ok, numero = pcall(function()
-		return remoteTournerRoue:InvokeServer()
-	end)
-	if not ok or type(numero) ~= "number" or not Config.ROUE_LOTS[numero] then
-		roueEnCours = false
-		afficherNotification("🎡 La roue n'est pas disponible pour l'instant.")
-		return
-	end
-	-- La roue défile de plus en plus lentement, puis s'arrête sur le lot gagné.
-	local lots = Config.ROUE_LOTS
-	local etapes = 24
-	panneauRoue.Visible = true
-	rebond(panneauRoue)
-	for etape = 0, etapes do
-		local index = ((numero - 1 - (etapes - etape)) % #lots) + 1
-		texteLot.Text = lots[index].texte
-		texteLot.TextColor3 = if etape == etapes then Color3.fromRGB(110, 255, 130) else OR
-		jouerSon(Config.SONS.CLIC, 0.25)
-		task.wait(0.03 + 0.008 * etape)
-	end
-	jouerSon(Config.SONS.ACHAT)
-	rebond(panneauRoue)
-	task.wait(2)
-	panneauRoue.Visible = false
-	roueEnCours = false
-end)
 
-local rouePreteAvant: boolean? = nil
-task.spawn(function()
-	while true do
-		task.wait(0.1)
-		if not boutonRoue.Visible then
-			continue
+	local function toursAchetes(): number
+		local tours = joueur:GetAttribute("ToursRoue")
+		return if type(tours) == "number" then tours else 0
+	end
+
+	local roueEnCours = false
+	boutonRoue.Activated:Connect(function()
+		rebond(boutonRoue)
+		if roueEnCours then
+			return
 		end
 		local reste = resteRoue()
-		-- Le tour gratuit vient de redevenir disponible pendant la partie : on prévient (une fois).
-		local prete = reste <= 0 and joueur:GetAttribute("ProchaineRoue") ~= nil
-		if prete and rouePreteAvant == false then
-			afficherNotification("🎡 Ton tour de roue gratuit est prêt (à droite) !")
-			rebond(boutonRoue)
-		end
-		if joueur:GetAttribute("ProchaineRoue") ~= nil then
-			rouePreteAvant = prete
-		end
-		local echelle = boutonRoue:FindFirstChildOfClass("UIScale") or creer("UIScale", { Parent = boutonRoue })
 		if reste > 0 and toursAchetes() <= 0 then
-			boutonRoue.Text = "🎡 " .. dureeLongue(reste)
-			boutonRoue.BackgroundColor3 = Color3.fromRGB(90, 90, 110)
-			echelle.Scale = 1
-		else
-			local tours = toursAchetes() + (if reste <= 0 then 1 else 0)
-			boutonRoue.Text = if tours > 1 then "🎡 Tourner ! (x" .. tours .. ")" else "🎡 Tourner !"
-			boutonRoue.BackgroundColor3 = Color3.fromRGB(200, 120, 30)
-			echelle.Scale = 1 + math.abs(math.sin(os.clock() * 3)) * 0.06
+			afficherNotification("🎡 Prochain tour gratuit dans " .. dureeLongue(reste) .. ".")
+			-- Si le produit existe, on propose d'acheter un tour tout de suite.
+			if Config.PRODUITS.TOUR_DE_ROUE ~= 0 then
+				MarketplaceService:PromptProductPurchase(joueur, Config.PRODUITS.TOUR_DE_ROUE)
+			end
+			return
 		end
-	end
-end)
+		roueEnCours = true
+		local ok, numero = pcall(function()
+			return remoteTournerRoue:InvokeServer()
+		end)
+		if not ok or type(numero) ~= "number" or not Config.ROUE_LOTS[numero] then
+			roueEnCours = false
+			afficherNotification("🎡 La roue n'est pas disponible pour l'instant.")
+			return
+		end
+		-- La roue défile de plus en plus lentement, puis s'arrête sur le lot gagné.
+		local lots = Config.ROUE_LOTS
+		local etapes = 24
+		panneauRoue.Visible = true
+		rebond(panneauRoue)
+		for etape = 0, etapes do
+			local index = ((numero - 1 - (etapes - etape)) % #lots) + 1
+			texteLot.Text = lots[index].texte
+			texteLot.TextColor3 = if etape == etapes then Color3.fromRGB(110, 255, 130) else OR
+			jouerSon(Config.SONS.CLIC, 0.25)
+			task.wait(0.03 + 0.008 * etape)
+		end
+		jouerSon(Config.SONS.ACHAT)
+		rebond(panneauRoue)
+		task.wait(2)
+		panneauRoue.Visible = false
+		roueEnCours = false
+	end)
+
+	local rouePreteAvant: boolean? = nil
+	task.spawn(function()
+		while true do
+			task.wait(0.1)
+			if not boutonRoue.Visible then
+				continue
+			end
+			local reste = resteRoue()
+			-- Le tour gratuit vient de redevenir disponible pendant la partie : on prévient (une fois).
+			local prete = reste <= 0 and joueur:GetAttribute("ProchaineRoue") ~= nil
+			if prete and rouePreteAvant == false then
+				afficherNotification("🎡 Ton tour de roue gratuit est prêt (à droite) !")
+				rebond(boutonRoue)
+			end
+			if joueur:GetAttribute("ProchaineRoue") ~= nil then
+				rouePreteAvant = prete
+			end
+			local echelle = boutonRoue:FindFirstChildOfClass("UIScale") or creer("UIScale", { Parent = boutonRoue })
+			if reste > 0 and toursAchetes() <= 0 then
+				boutonRoue.Text = "🎡 " .. dureeLongue(reste)
+				boutonRoue.BackgroundColor3 = Color3.fromRGB(90, 90, 110)
+				echelle.Scale = 1
+			else
+				local tours = toursAchetes() + (if reste <= 0 then 1 else 0)
+				boutonRoue.Text = if tours > 1 then "🎡 Tourner ! (x" .. tours .. ")" else "🎡 Tourner !"
+				boutonRoue.BackgroundColor3 = Color3.fromRGB(200, 120, 30)
+				echelle.Scale = 1 + math.abs(math.sin(os.clock() * 3)) * 0.06
+			end
+		end
+	end)
+end
 
 -- 🧪 Bouton d'argent de test : seulement dans Roblox Studio.
 if RunService:IsStudio() and Config.BOUTON_TEST_STUDIO then
