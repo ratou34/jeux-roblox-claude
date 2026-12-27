@@ -51,6 +51,13 @@ local liste = {
 	{ id = "roi_du_synthe", nom = "Le Roi du Synthé", rarete = "Epique", style = "Synthé", couleur = Color3.fromRGB(255, 215, 0), instrument = "clavier" },
 	{ id = "orchestre_cosmique", nom = "L'Orchestre Cosmique", rarete = "Legendaire", style = "Symphonique", couleur = Color3.fromRGB(20, 20, 80), instrument = "violon" },
 	{ id = "echo_eternel", nom = "L'Écho Éternel", rarete = "Mythique", style = "???", couleur = Color3.fromRGB(255, 255, 255), instrument = "micro" },
+
+	-- Casting cosmique (après un rebirth)
+	{ id = "astro_lou", nom = "Astro Lou", rarete = "Commun", style = "Pop spatiale", couleur = Color3.fromRGB(180, 200, 255), instrument = "micro" },
+	{ id = "jumelles_comete", nom = "Les Jumelles Comète", rarete = "PeuCommun", style = "Synthpop", couleur = Color3.fromRGB(255, 170, 90), instrument = "clavier" },
+	{ id = "reine_nebula", nom = "Reine Nébula", rarete = "Epique", style = "Opéra cosmique", couleur = Color3.fromRGB(200, 80, 255), instrument = "micro" },
+	{ id = "dj_trou_noir", nom = "DJ Trou Noir", rarete = "Legendaire", style = "Techno", couleur = Color3.fromRGB(20, 10, 40), instrument = "platines" },
+	{ id = "big_bang", nom = "Big Bang", rarete = "Mythique", style = "Rock de l'univers", couleur = Color3.fromRGB(255, 240, 120), instrument = "guitare" },
 }
 
 local Artistes: { [string]: Artiste } = {}

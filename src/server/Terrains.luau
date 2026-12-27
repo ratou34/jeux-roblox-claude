@@ -14,6 +14,7 @@ local Castings = require(ReplicatedStorage.Shared.Castings)
 local Artistes = require(ReplicatedStorage.Shared.Artistes)
 local Raretes = require(ReplicatedStorage.Shared.Raretes)
 local Format = require(ReplicatedStorage.Shared.Format)
+local Calculs = require(ReplicatedStorage.Shared.Calculs)
 local Modeles = require(script.Parent.Modeles)
 local Donnees = require(script.Parent.Donnees)
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -34,6 +35,7 @@ local COULEURS_CASTINGS = {
 	Color3.fromRGB(180, 90, 255),
 	Color3.fromRGB(255, 120, 40),
 	Color3.fromRGB(255, 200, 40),
+	Color3.fromRGB(255, 90, 200),
 }
 
 export type Terrain = {
@@ -467,7 +469,7 @@ function Terrains.rafraichir(player: Player, nouveauBatiment: string?)
 	end
 
 	for numero, casting in Castings do
-		if profil.batiments[casting.debloquePar] and not terrain.castings:FindFirstChild("Casting_" .. casting.id) then
+		if Calculs.castingDebloque(casting, profil.batiments, profil.rebirths) and not terrain.castings:FindFirstChild("Casting_" .. casting.id) then
 			creerCasting(terrain, numero, casting)
 		end
 	end

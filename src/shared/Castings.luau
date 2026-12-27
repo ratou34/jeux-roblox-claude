@@ -1,7 +1,8 @@
 -- 🎤 LES CASTINGS (les « œufs » du jeu)
 -- Chaque casting coûte de l'argent et fait apparaître un artiste au hasard.
 -- `chances` : plus le nombre est grand, plus l'artiste est fréquent (en %).
--- Un casting apparaît sur ton terrain quand tu achètes le bâtiment `debloquePar`.
+-- Un casting apparaît sur ton terrain quand tu achètes le bâtiment `debloquePar`
+-- (et, si `rebirthsRequis` est indiqué, seulement après ce nombre de rebirths).
 
 export type Casting = {
 	id: string,
@@ -9,6 +10,7 @@ export type Casting = {
 	prix: number,
 	revenuDeBase: number, -- Revenu par seconde d'un artiste « Commun » de ce casting.
 	debloquePar: string,
+	rebirthsRequis: number?,
 	chances: { { artiste: string, chance: number } },
 }
 
@@ -80,6 +82,22 @@ local Castings: { Casting } = {
 			{ artiste = "roi_du_synthe", chance = 15 },
 			{ artiste = "orchestre_cosmique", chance = 4.5 },
 			{ artiste = "echo_eternel", chance = 0.5 },
+		},
+	},
+	{
+		-- 🌌 Réservé aux joueurs qui ont fait au moins 1 rebirth.
+		id = "cosmique",
+		nom = "Casting cosmique",
+		prix = 60000000,
+		revenuDeBase = 12000,
+		debloquePar = "jet",
+		rebirthsRequis = 1,
+		chances = {
+			{ artiste = "astro_lou", chance = 50 },
+			{ artiste = "jumelles_comete", chance = 30 },
+			{ artiste = "reine_nebula", chance = 15 },
+			{ artiste = "dj_trou_noir", chance = 4.5 },
+			{ artiste = "big_bang", chance = 0.5 },
 		},
 	},
 }

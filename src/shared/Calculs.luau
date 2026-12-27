@@ -43,4 +43,9 @@ function Calculs.nomArtiste(idArtiste: string, dore: boolean?): string
 	return if dore then "✨ " .. nom else nom
 end
 
+-- Un casting est-il débloqué ? (bon bâtiment, et assez de rebirths si besoin)
+function Calculs.castingDebloque(casting: { debloquePar: string, rebirthsRequis: number? }, batiments: { [string]: boolean }, rebirths: number): boolean
+	return batiments[casting.debloquePar] == true and rebirths >= (casting.rebirthsRequis or 0)
+end
+
 return Calculs

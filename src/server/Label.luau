@@ -374,7 +374,11 @@ function Label.acheterBatiment(player: Player, id: string)
 	Label.notifier(player, "🏗️ " .. batiment.nom .. " construit ! +" .. Format.argent(batiment.revenu) .. "/s")
 	for _, casting in Castings do
 		if casting.debloquePar == id then
-			Label.notifier(player, "🎤 Nouveau casting débloqué : " .. casting.nom .. " !")
+			if Calculs.castingDebloque(casting, profil.batiments, profil.rebirths) then
+				Label.notifier(player, "🎤 Nouveau casting débloqué : " .. casting.nom .. " !")
+			else
+				Label.notifier(player, "🌌 Le " .. casting.nom .. " apparaîtra ici après ton premier rebirth !")
+			end
 		end
 	end
 	if id == Config.REBIRTH_BATIMENT_REQUIS then
@@ -419,7 +423,7 @@ end
 function Label.auditionner(player: Player, castingId: string, nombre: number?): number
 	local profil = Donnees.obtenir(player)
 	local casting = castingParId[castingId]
-	if not profil or not casting or not profil.batiments[casting.debloquePar] then
+	if not profil or not casting or not Calculs.castingDebloque(casting, profil.batiments, profil.rebirths) then
 		return 0
 	end
 	local combien = nombre or 1

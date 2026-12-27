@@ -10,9 +10,9 @@ et tu construis un empire jusqu'au stade géant, au jet privé et à la statue d
 - **12 bâtiments** à acheter dans l'ordre en marchant sur leur bouton vert :
   garage → coin micro → studio → salle de répétition → bureaux → scène → usine de vinyles
   → radio → tour du label → stade → jet privé → statue de la gloire.
-- **5 castings** qui se débloquent avec les bâtiments. Chaque audition donne un artiste au hasard,
+- **6 castings** (dont le Casting cosmique, réservé aux joueurs qui ont fait un rebirth) qui se débloquent avec les bâtiments. Chaque audition donne un artiste au hasard,
   du Commun au **Mythique**. Les chances sont affichées au-dessus de chaque machine.
-- **24 artistes inventés** (Kevin du Métro, MC Pigeon, Mamie Métal, Diva Galaxia…).
+- **29 artistes inventés** (Kevin du Métro, MC Pigeon, Mamie Métal, Diva Galaxia…).
   Ceux que tu équipes **te suivent comme des pets** et augmentent tes revenus.
 - **Vente d'artistes** contre une petite prime, pour faire de la place.
 - **Fusion dorée** : 5 exemplaires du même artiste donnent 1 artiste doré qui rapporte x6.
@@ -20,7 +20,7 @@ et tu construis un empire jusqu'au stade géant, au jet privé et à la statue d
 - **Rebirth** : quand tu as le stade et assez d'argent, tu recommences à zéro (tu gardes tes artistes)
   avec +50 % de revenus pour toujours, et des emplacements d'artistes en plus.
 - **3 quêtes du jour** différentes pour chaque joueur, chaque jour (auditions, clics, ventes, fusions, temps de jeu…).
-- **22 objectifs** avec des récompenses (première audition, 10 auditions, première fusion, rebirth…).
+- **23 objectifs** avec des récompenses (première audition, 10 auditions, première fusion, rebirth…).
 - **Bouton « Promouvoir »** : chaque clic rapporte de l'argent.
 - **Gains hors ligne** (25 % de tes revenus pendant 4 h maximum) et **récompense quotidienne** (série de jours).
 - **Codes promo** (à donner sur Discord, TikTok…).
