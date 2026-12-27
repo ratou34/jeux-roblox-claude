@@ -70,8 +70,8 @@ et tu construis un empire jusqu'au stade géant, au jet privé et à la statue d
 - Produits : Boost x2 (le temps restant s'affiche dans la boutique, un nouvel achat s'y ajoute), Sac d'argent.
 - Achats protégés : une récompense est sauvegardée avant que l'achat soit confirmé, et n'est jamais donnée deux fois.
 
-L'économie a été équilibrée par simulation (avec les cadeaux et les quêtes) : environ **1 h 15 à 2 h**
-pour le premier rebirth, puis chaque rebirth coûte 4 fois plus cher.
+L'économie a été équilibrée par simulation (avec les cadeaux, les quêtes et le concert du serveur) : environ **1 h à 2 h**
+pour le premier rebirth (le plus rapide pour ceux qui cliquent beaucoup), puis chaque rebirth coûte 4 fois plus cher.
 
 ## Ouvrir le jeu dans Roblox Studio
 
