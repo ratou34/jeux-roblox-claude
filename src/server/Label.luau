@@ -975,6 +975,30 @@ function Label.ouvrirCadeau(player: Player)
 	Label.notifier(player, "🎁 Cadeau ouvert : +" .. Format.argent(gain) .. " !")
 end
 
+-- 🎁 Récompense quotidienne : à l'arrivée, et à minuit (UTC) pour ceux qui jouent déjà.
+-- Renvoie vrai si elle a été donnée (une seule fois par jour).
+function Label.recompenseJournaliere(player: Player): boolean
+	local profil = Donnees.obtenir(player)
+	if not profil then
+		return false
+	end
+	local aujourdhui = os.time() // 86400
+	if aujourdhui <= profil.dernierJour then
+		return false
+	end
+	profil.serieJours = if aujourdhui == profil.dernierJour + 1 then profil.serieJours + 1 else 1
+	profil.dernierJour = aujourdhui
+	local serie = math.min(profil.serieJours, Config.JOURNALIER_SERIE_MAX)
+	local gain = math.max(Config.JOURNALIER_MINIMUM * serie, Label.revenuParSeconde(player) * 60 * Config.JOURNALIER_MINUTES_PAR_JOUR * serie)
+	Label.donnerArgent(player, gain)
+	Label.notifier(player, string.format("🎁 Récompense du jour %d : +%s !", profil.serieJours, Format.argent(gain)))
+	-- Le grand « JOUR X ! » seulement à partir du 2e jour (le 1er jour, l'écran de bienvenue est affiché).
+	if profil.serieJours >= 2 then
+		Label.effet(player, "journalier", profil.serieJours)
+	end
+	return true
+end
+
 function Label.accueillir(player: Player)
 	local profil = Donnees.obtenir(player)
 	if not profil then
@@ -996,19 +1020,7 @@ function Label.accueillir(player: Player)
 		end
 	end
 
-	local aujourdhui = maintenant // 86400
-	if aujourdhui > profil.dernierJour then
-		profil.serieJours = if aujourdhui == profil.dernierJour + 1 then profil.serieJours + 1 else 1
-		profil.dernierJour = aujourdhui
-		local serie = math.min(profil.serieJours, Config.JOURNALIER_SERIE_MAX)
-		local gain = math.max(Config.JOURNALIER_MINIMUM * serie, revenu * 60 * Config.JOURNALIER_MINUTES_PAR_JOUR * serie)
-		Label.donnerArgent(player, gain)
-		Label.notifier(player, string.format("🎁 Récompense du jour %d : +%s !", profil.serieJours, Format.argent(gain)))
-		-- Le grand « JOUR X ! » seulement à partir du 2e jour (le 1er jour, l'écran de bienvenue est affiché).
-		if profil.serieJours >= 2 then
-			Label.effet(player, "journalier", profil.serieJours)
-		end
-	end
+	Label.recompenseJournaliere(player)
 
 	-- ⭐ L'artiste du jour (rappelé un peu plus tard, pour ne pas noyer les messages d'arrivée).
 	if Config.MULTIPLICATEUR_ARTISTE_DU_JOUR > 1 then

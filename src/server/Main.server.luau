@@ -447,24 +447,29 @@ if Config.WEEKEND_MULTIPLICATEUR > 1 then
 	end)
 end
 
--- ⭐ Changement d'artiste du jour (à minuit UTC) pour les joueurs déjà connectés.
-if Config.MULTIPLICATEUR_ARTISTE_DU_JOUR > 1 then
-	task.spawn(function()
-		workspace:SetAttribute("ArtisteDuJour", Calculs.artisteDuJour())
-		while true do
-			task.wait(30)
+-- 🌅 Minuit (UTC) pour les joueurs déjà connectés : nouvel artiste du jour, nouvelles quêtes
+-- et récompense quotidienne, sans devoir se reconnecter.
+workspace:SetAttribute("ArtisteDuJour", Calculs.artisteDuJour())
+task.spawn(function()
+	local jour = os.time() // 86400
+	while true do
+		task.wait(30)
+		local maintenant = os.time() // 86400
+		if maintenant ~= jour then
+			jour = maintenant
 			local id = Calculs.artisteDuJour()
-			if workspace:GetAttribute("ArtisteDuJour") ~= id then
-				workspace:SetAttribute("ArtisteDuJour", id)
-				local artiste = Artistes[id]
-				for _, player in Players:GetPlayers() do
-					Label.mettreAJour(player)
-					Label.notifier(player, "⭐ Nouvel artiste du jour : " .. artiste.nom .. ", revenus x" .. Config.MULTIPLICATEUR_ARTISTE_DU_JOUR .. " !")
+			workspace:SetAttribute("ArtisteDuJour", id)
+			for _, player in Players:GetPlayers() do
+				Label.mettreAJour(player) -- Recalcule les revenus et remet les quêtes du jour à zéro.
+				Label.notifier(player, "🌅 Nouveau jour : 3 nouvelles quêtes du jour t'attendent (🎯 Objectifs) !")
+				if Config.MULTIPLICATEUR_ARTISTE_DU_JOUR > 1 then
+					Label.notifier(player, "⭐ Nouvel artiste du jour : " .. Artistes[id].nom .. ", revenus x" .. Config.MULTIPLICATEUR_ARTISTE_DU_JOUR .. " !")
 				end
+				Label.recompenseJournaliere(player)
 			end
 		end
-	end)
-end
+	end
+end)
 
 -- 🍀 Heure de chance pour tout le serveur, à intervalles réguliers.
 if Config.CHANCE_INTERVALLE_MINUTES > 0 then
