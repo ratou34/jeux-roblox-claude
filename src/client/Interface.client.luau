@@ -133,13 +133,28 @@ end
 
 -- ✨ Contour animé des cartes rares : doré pour les Légendaires, arc-en-ciel pour les Mythiques.
 -- Une seule boucle fait tourner tous les dégradés (c'est plus léger qu'une boucle par carte).
-local degradesAnimes: { [UIGradient]: boolean } = {}
+local degradesAnimes: { [UIGradient]: GuiObject } = {}
+
+-- Vrai si l'objet est vraiment affiché (lui et toutes ses fenêtres parentes visibles).
+local function estAffiche(objet: Instance): boolean
+	local actuel: Instance? = objet
+	while actuel and actuel:IsA("GuiObject") do
+		if not actuel.Visible then
+			return false
+		end
+		actuel = actuel.Parent
+	end
+	return actuel ~= nil
+end
+
 RunService.RenderStepped:Connect(function()
-	for degrade in degradesAnimes do
-		if degrade.Parent then
-			degrade.Rotation = (degrade.Rotation + 4) % 360
-		else
+	-- L'angle dépend du temps, pas du nombre d'images : même vitesse à 30 ou à 240 images/s.
+	local angle = (os.clock() * 240) % 360
+	for degrade, carte in degradesAnimes do
+		if not degrade.Parent then
 			degradesAnimes[degrade] = nil
+		elseif estAffiche(carte) then -- Inutile d'animer les cartes d'une fenêtre fermée.
+			degrade.Rotation = angle
 		end
 	end
 end)
@@ -169,7 +184,7 @@ local function contourAnime(carte: GuiObject, ordreRarete: number, epaisseur: nu
 		Color = if ordreRarete >= 6 then ARC_EN_CIEL else SCINTILLEMENT_DORE,
 		Parent = contour,
 	})
-	degradesAnimes[degrade] = true
+	degradesAnimes[degrade] = carte
 end
 
 local ecran = creer("ScreenGui", {
