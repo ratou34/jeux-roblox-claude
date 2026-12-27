@@ -55,6 +55,22 @@ local function creerPanneau(): { TextLabel }
 	poser(Vector3.new(2, 30, 2), CFrame.new(position + Vector3.new(-21, 15, 0)), Color3.fromRGB(40, 40, 45), Enum.Material.Metal)
 	poser(Vector3.new(2, 30, 2), CFrame.new(position + Vector3.new(21, 15, 0)), Color3.fromRGB(40, 40, 45), Enum.Material.Metal)
 	local panneau = poser(Vector3.new(40, 24, 1), CFrame.new(position + Vector3.new(0, 17, 0)), Color3.fromRGB(28, 18, 48), Enum.Material.SmoothPlastic)
+	-- Un cadre lumineux doré autour du panneau, et un trophée au sommet.
+	local dore = Color3.fromRGB(255, 200, 40)
+	poser(Vector3.new(41, 0.6, 1.2), CFrame.new(position + Vector3.new(0, 29.2, 0)), dore, Enum.Material.Neon)
+	poser(Vector3.new(41, 0.6, 1.2), CFrame.new(position + Vector3.new(0, 4.8, 0)), dore, Enum.Material.Neon)
+	poser(Vector3.new(0.6, 24.4, 1.2), CFrame.new(position + Vector3.new(-20.2, 17, 0)), dore, Enum.Material.Neon)
+	poser(Vector3.new(0.6, 24.4, 1.2), CFrame.new(position + Vector3.new(20.2, 17, 0)), dore, Enum.Material.Neon)
+	poser(Vector3.new(3, 1, 3), CFrame.new(position + Vector3.new(0, 30, 0)), Color3.fromRGB(40, 40, 45), Enum.Material.Metal)
+	poser(Vector3.new(0.8, 2, 0.8), CFrame.new(position + Vector3.new(0, 31.5, 0)), dore, Enum.Material.Metal)
+	local coupe = poser(Vector3.new(3, 3, 3), CFrame.new(position + Vector3.new(0, 33.8, 0)), dore, Enum.Material.Metal)
+	coupe.Shape = Enum.PartType.Ball
+	local lumiere = Instance.new("PointLight")
+	lumiere.Range = 20
+	lumiere.Brightness = 2
+	lumiere.Color = dore
+	lumiere:AddTag("LumiereNuit")
+	lumiere.Parent = coupe
 
 	-- Le panneau regarde vers les terrains (vers -Z) : on écrit sur sa face avant.
 	local surface = Instance.new("SurfaceGui")
@@ -128,12 +144,15 @@ local function afficher(lignes: { TextLabel })
 	end
 	local entrees = pages:GetCurrentPage()
 	local MEDAILLES = { "🥇", "🥈", "🥉" }
+	local COULEURS_PODIUM = { Color3.fromRGB(255, 215, 80), Color3.fromRGB(220, 225, 235), Color3.fromRGB(230, 160, 100) }
 	for rang, ligne in lignes do
 		local entree = entrees[rang]
 		if entree then
 			local userId = tonumber(entree.key) or 0
 			local medaille = MEDAILLES[rang] or ("#" .. rang)
 			ligne.Text = string.format("%s  %s Records — %s", medaille, nomDuJoueur(userId), Format.argent(entree.value))
+			-- Or, argent et bronze pour le podium.
+			ligne.TextColor3 = COULEURS_PODIUM[rang] or Color3.new(1, 1, 1)
 		else
 			ligne.Text = if rang == 1 then "Aucun label pour l'instant !" else ""
 		end
