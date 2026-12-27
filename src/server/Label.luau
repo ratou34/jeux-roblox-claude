@@ -674,6 +674,7 @@ function Label.auditionner(player: Player, castingId: string, nombre: number?): 
 		end
 	end
 	if nouvelleDecouverte then
+		Terrains.majDecouvertes(player)
 		local complet = true
 		for _, chance in casting.chances do
 			if not profil.decouverts[chance.artiste] then

@@ -526,7 +526,8 @@ local function creerCasting(terrain: Terrain, numero: number, casting: Castings.
 	for ordre, chance in casting.chances do
 		local artiste = Artistes[chance.artiste]
 		local rarete = Raretes[artiste.rarete]
-		nouveauTexte(gui, string.format("%s — %s%%", artiste.nom, tostring(chance.chance)), rarete.couleur, ordre, 0.13)
+		local ligne = nouveauTexte(gui, string.format("%s — %s%%", artiste.nom, tostring(chance.chance)), rarete.couleur, ordre, 0.13)
+		ligne.Name = "Chance_" .. artiste.id
 	end
 
 	local invite = Instance.new("ProximityPrompt")
@@ -617,11 +618,37 @@ function Terrains.rafraichir(player: Player, nouveauBatiment: string?)
 			creerCasting(terrain, numero, casting)
 		end
 	end
+	Terrains.majDecouvertes(player)
 
 	terrain.boutons:ClearAllChildren()
 	local prochain = prochainBatiment(profil.batiments)
 	if prochain then
 		creerBouton(terrain, prochain)
+	end
+end
+
+-- ✅ Au-dessus des castings, les artistes déjà découverts sont cochés (et les autres marqués ❓).
+local chanceDe: { [string]: number } = {}
+for _, casting in Castings do
+	for _, c in casting.chances do
+		chanceDe[c.artiste] = c.chance
+	end
+end
+
+function Terrains.majDecouvertes(player: Player)
+	local terrain = terrainDe[player]
+	local profil = Donnees.obtenir(player)
+	if not terrain or not profil then
+		return
+	end
+	for _, objet in terrain.castings:GetDescendants() do
+		if objet:IsA("TextLabel") and string.sub(objet.Name, 1, 7) == "Chance_" then
+			local id = string.sub(objet.Name, 8)
+			local artiste = Artistes[id]
+			if artiste then
+				objet.Text = string.format("%s %s — %s%%", if profil.decouverts[id] then "✅" else "❓", artiste.nom, tostring(chanceDe[id] or 0))
+			end
+		end
 	end
 end
 
