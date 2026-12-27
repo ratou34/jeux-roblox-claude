@@ -506,9 +506,27 @@ local texteConcert = texte({
 	TextStrokeTransparency = 0.4,
 	Parent = barreConcert,
 }, { creer("UIPadding", { PaddingTop = UDim.new(0, 2), PaddingBottom = UDim.new(0, 2) }) })
+local clicsConcertAvant = 0
+local feteConcertJusqua = 0
 local function majConcert()
 	local clics = tonumber(workspace:GetAttribute("ConcertClics")) or 0
 	local objectif = math.max(1, tonumber(workspace:GetAttribute("ConcertObjectif")) or 1)
+	-- La barre vient de repartir à zéro alors qu'elle était bien remplie : le concert est réussi !
+	if clics < clicsConcertAvant and clicsConcertAvant >= objectif * 0.5 then
+		feteConcertJusqua = os.clock() + 3
+		remplissageConcert.Size = UDim2.fromScale(1, 1)
+		texteConcert.Text = "🎉 Concert réussi ! 🎉"
+		rebond(barreConcert)
+		task.delay(3, function()
+			if os.clock() >= feteConcertJusqua then
+				majConcert()
+			end
+		end)
+	end
+	clicsConcertAvant = clics
+	if os.clock() < feteConcertJusqua then
+		return
+	end
 	TweenService:Create(remplissageConcert, TweenInfo.new(0.2), { Size = UDim2.fromScale(math.clamp(clics / objectif, 0, 1), 1) }):Play()
 	texteConcert.Text = string.format("🎤 Concert du serveur : %d/%d", clics, objectif)
 end
