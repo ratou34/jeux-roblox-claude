@@ -386,8 +386,25 @@ constructions.stade = function(c)
 	for _, x in { -33, 33 } do
 		for _, z in { -21, 21 } do
 			c.cylindre(1.2, 28, Vector3.new(x, 0.6, z), COULEURS.beton, Enum.Material.Metal)
-			c.boite(Vector3.new(5, 3, 1.5), Vector3.new(x, 28.6, z), COULEURS.blanc, Enum.Material.Neon)
+			local projecteur = c.boite(Vector3.new(5, 3, 1.5), Vector3.new(x, 28.6, z), COULEURS.blanc, Enum.Material.Neon)
+			-- La nuit, les projecteurs éclairent la pelouse.
+			local lumiere = Instance.new("PointLight")
+			lumiere.Range = 45
+			lumiere.Brightness = 1.5
+			lumiere:AddTag("LumiereNuit")
+			lumiere.Parent = projecteur
 		end
+	end
+	-- Les lignes blanches du terrain : ligne du milieu et rond central.
+	c.boite(Vector3.new(0.4, 0.05, 17), Vector3.new(0, 0.9, 3.5), COULEURS.blanc)
+	c.cylindre(8, 0.05, Vector3.new(0, 0.9, 4), COULEURS.blanc)
+	c.cylindre(7.2, 0.06, Vector3.new(0, 0.9, 4), COULEURS.vert, Enum.Material.Grass)
+	-- Des drapeaux colorés en haut des gradins.
+	local couleursDrapeaux = { COULEURS.rose, COULEURS.cyan, COULEURS.jaune, COULEURS.violet }
+	for numero, x in { -24, -8, 8, 24 } do
+		-- Le mât s'enfonce un peu dans le haut des gradins (qui sont en pente).
+		c.cylindre(0.3, 7, Vector3.new(x, 9.6, 21.6), COULEURS.beton, Enum.Material.Metal)
+		c.boite(Vector3.new(3, 2, 0.2), Vector3.new(x + 1.6, 14.4, 21.6), couleursDrapeaux[numero], Enum.Material.Fabric)
 	end
 end
 
@@ -401,7 +418,28 @@ constructions.jet = function(c)
 	c.boite(Vector3.new(22, 0.5, 5), Vector3.new(0, 3.5, 1), COULEURS.blanc, Enum.Material.Metal)
 	c.boite(Vector3.new(0.5, 5, 4), Vector3.new(0, 6, -9), COULEURS.violet)
 	c.boite(Vector3.new(8, 0.4, 3), Vector3.new(0, 6, -9.5), COULEURS.blanc, Enum.Material.Metal)
-	c.boite(Vector3.new(4.2, 0.6, 1.5), Vector3.new(0, 5.5, 9), COULEURS.sombre, Enum.Material.Glass)
+	-- Le cockpit (il dépasse un peu du dessus de l'avion).
+	c.boule(2.6, Vector3.new(0, 6, 9.2), COULEURS.sombre, Enum.Material.Glass)
+	-- Les hublots des deux côtés.
+	for _, x in { -1.95, 1.95 } do
+		for z = -6, 6, 2 do
+			c.boule(0.7, Vector3.new(x, 5, z), COULEURS.vitre, Enum.Material.Neon)
+		end
+	end
+	-- Deux réacteurs sous les ailes, avec une lueur à l'arrière.
+	for _, x in { -4.5, 4.5 } do
+		local reacteur = c.cylindre(1.6, 4, Vector3.zero, COULEURS.beton, Enum.Material.Metal)
+		reacteur.CFrame = origine * CFrame.new(x, 2.6, -2.6) * CFrame.Angles(0, math.rad(90), 0)
+		c.boule(1.2, Vector3.new(x, 2.6, -4.6), COULEURS.cyan, Enum.Material.Neon)
+	end
+	-- Les feux au bout des ailes : rouge à gauche, vert à droite.
+	c.boule(0.8, Vector3.new(-11, 3.75, 1), COULEURS.rouge, Enum.Material.Neon)
+	c.boule(0.8, Vector3.new(11, 3.75, 1), COULEURS.vert, Enum.Material.Neon)
+	-- La porte et l'escalier pour monter à bord.
+	c.boite(Vector3.new(0.3, 2.4, 1.4), Vector3.new(-1.95, 3.6, 6), COULEURS.sombre)
+	c.coin(Vector3.new(1.6, 3.4, 4), Vector3.new(-4, 0.6, 6), 90, COULEURS.blanc, Enum.Material.DiamondPlate)
+	-- Un tapis rouge au pied de l'escalier.
+	c.boite(Vector3.new(6, 0.1, 1.6), Vector3.new(-9, 0.6, 6), COULEURS.rouge, Enum.Material.Fabric)
 	for _, x in { -4, 4 } do
 		c.cylindre(0.4, 2.5, Vector3.new(x, 0.6, 0), COULEURS.noir)
 	end
