@@ -98,6 +98,7 @@ Les badges s'affichent sur le profil des joueurs : leurs amis les voient et déc
    - `MYTHIQUE` : « Légende vivante » (signer un artiste Mythique)
    - `PREMIER_REBIRTH` : « Nouveau départ » (faire son premier rebirth)
    - `INDEX_COMPLET` : « Collectionneur » (découvrir tous les artistes)
+3. **File > Publish to Roblox** pour mettre à jour le jeu.
 
 ### Bonus : un groupe Roblox (facultatif, mais conseillé)
 
@@ -106,6 +107,7 @@ Un groupe permet aux joueurs de suivre ton jeu (annonces, mises à jour).
 2. Copie l'ID du groupe : c'est le nombre dans l'adresse de sa page.
 3. Mets-le dans **Config > `ID_GROUPE`** : les membres gagnent alors **+10 % de revenus**,
    et les autres joueurs voient une fois « 🏠 Rejoins notre groupe Roblox ».
+4. **File > Publish to Roblox** pour mettre à jour le jeu.
 
 ## Étape 6 : rendre le jeu public
 
@@ -119,6 +121,7 @@ Un groupe permet aux joueurs de suivre ton jeu (annonces, mises à jour).
    > 🏗️ Construis ton empire, du garage jusqu'au stade géant.
    > 🎤 Passe des auditions et signe des artistes, du Commun au MYTHIQUE.
    > ✨ Fusionne tes artistes en version dorée, fais des rebirths et grimpe au classement !
+   > 👥 Joue avec tes amis : +10 % de revenus par ami !
    > 🎟️ Code : LANCEMENT
 
 4. Dans les réglages d'accès (**Access** / Permissions), passe le jeu en **Public**.
@@ -128,6 +131,8 @@ Un groupe permet aux joueurs de suivre ton jeu (annonces, mises à jour).
 - Donne des **codes promo** (dans `Config.luau`, partie `CODES`) sur TikTok, YouTube ou Discord.
   Codes déjà prêts : `LANCEMENT`, `MUSIQUE` et `CONCERT`.
 - Les premiers jours, invite tes amis : plus il y a de joueurs, plus Roblox montre le jeu.
+  Le jeu aide : chaque ami présent donne **+10 % de revenus**, et le bouton **📨 Inviter des amis**
+  (dans ⚙️ Options) ouvre directement la fenêtre d'invitation de Roblox.
 - Plus tard, tu pourras faire de la **publicité** (Ads Manager du Creator Hub) avec quelques Robux.
 - Mets à jour souvent (nouveaux artistes, événements) : les joueurs reviennent pour les nouveautés.
   À chaque mise à jour, change `VERSION` et la liste `NOUVEAUTES` dans `Config.luau` :
