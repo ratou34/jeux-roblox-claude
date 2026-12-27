@@ -18,13 +18,14 @@ local ECHELLE_SCENE = 1.5 -- Les artistes en concert sont un peu plus grands.
 local LARGEUR_SCENE = 20
 local HAUTEUR_SCENE = 3 -- Hauteur de l'estrade de la scène (voir Modeles.luau).
 local LOIN = CFrame.new(0, -1000, 0)
+local DISTANCE_CONCERT_VISIBLE = 220 -- Au-delà, on n'anime pas le concert.
 
 local dossier = Instance.new("Folder")
 dossier.Name = "SuiveursLocaux"
 dossier.Parent = workspace
 
 type Figurine = { modele: Model, position: CFrame? }
-type Groupe = { liste: string, figurines: { Figurine }, surScene: { Model }, public: { Model }? }
+type Groupe = { liste: string, figurines: { Figurine }, surScene: { Model }, public: { Model }?, concertVisible: boolean? }
 
 local groupes: { [Player]: Groupe } = {}
 local moi = Players.LocalPlayer
@@ -268,16 +269,7 @@ local function creerFan(numero: number): Model
 end
 
 -- Le public saute et agite ses bâtons lumineux devant la scène.
-local function animerPublic(groupe: Groupe, scene: Model?, temps: number)
-	if not scene then
-		if groupe.public then
-			for _, fan in groupe.public do
-				fan:Destroy()
-			end
-			groupe.public = nil
-		end
-		return
-	end
+local function animerPublic(groupe: Groupe, scene: Model, temps: number)
 	local public = groupe.public
 	if not public then
 		public = {}
@@ -298,13 +290,28 @@ end
 -- Fait danser les artistes équipés sur la scène, face au public.
 local function animerConcert(player: Player, groupe: Groupe, temps: number)
 	local scene = if option("OptionConcerts") then sceneDuJoueur(player) else nil
+	-- Un concert trop loin de la caméra ne se voit pas : on ne l'anime pas (moins de calculs).
+	local camera = workspace.CurrentCamera
+	if scene and camera and (camera.CFrame.Position - scene.WorldPivot.Position).Magnitude > DISTANCE_CONCERT_VISIBLE then
+		scene = nil
+	end
+	if not scene then
+		-- On range le concert une seule fois, au lieu de le déplacer à chaque image.
+		if groupe.concertVisible ~= false then
+			groupe.concertVisible = false
+			for _, chanteur in groupe.surScene do
+				chanteur:PivotTo(LOIN)
+			end
+			for _, fan in groupe.public or {} do
+				fan:PivotTo(LOIN)
+			end
+		end
+		return
+	end
+	groupe.concertVisible = true
 	animerPublic(groupe, scene, temps)
 	local nombre = #groupe.surScene
 	for index, chanteur in groupe.surScene do
-		if not scene then
-			chanteur:PivotTo(LOIN)
-			continue
-		end
 		local x = -LARGEUR_SCENE / 2 + LARGEUR_SCENE * (index - 0.5) / nombre
 		local saut = math.abs(math.sin(temps * 5 + index * 1.3)) * 1.2
 		local balance = math.sin(temps * 2.5 + index) * 0.35
