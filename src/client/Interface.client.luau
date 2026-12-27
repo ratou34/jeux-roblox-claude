@@ -1568,6 +1568,9 @@ remoteEffet.OnClientEvent:Connect(function(nom, details)
 	elseif nom == "fusion" then
 		jouerSon(Config.SONS.AUDITION_RARE)
 		grandTexte("✨ FUSION DORÉE !", OR)
+	elseif nom == "journalier" then
+		jouerSon(Config.SONS.ACHAT)
+		grandTexte("🎁 JOUR " .. tostring(details) .. " !", Color3.fromRGB(110, 255, 130))
 	end
 end)
 
@@ -1861,6 +1864,37 @@ local function carteAudition(idArtiste: string, nouveau: boolean, ordre: number,
 		TextColor3 = THEME.texte,
 		Parent = cache,
 	})
+	-- ✨ Légendaire et Mythique : un contour qui tourne (doré, ou arc-en-ciel pour les Mythiques).
+	if rarete.ordre >= 5 then
+		local contour = carte:FindFirstChildOfClass("UIStroke")
+		if contour then
+			contour.Color = Color3.new(1, 1, 1) -- Le dégradé donne la couleur.
+			contour.Thickness = 6
+			local degrade = creer("UIGradient", {
+				Color = if rarete.ordre >= 6
+					then ColorSequence.new({
+						ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 60, 60)),
+						ColorSequenceKeypoint.new(0.2, Color3.fromRGB(255, 200, 40)),
+						ColorSequenceKeypoint.new(0.4, Color3.fromRGB(80, 230, 90)),
+						ColorSequenceKeypoint.new(0.6, Color3.fromRGB(60, 180, 255)),
+						ColorSequenceKeypoint.new(0.8, Color3.fromRGB(190, 80, 255)),
+						ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 60, 60)),
+					})
+					else ColorSequence.new({
+						ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 200, 40)),
+						ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 255, 210)),
+						ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 200, 40)),
+					}),
+				Parent = contour,
+			})
+			task.spawn(function()
+				while carte.Parent do
+					degrade.Rotation = (degrade.Rotation + 4) % 360
+					task.wait()
+				end
+			end)
+		end
+	end
 	local echelle = creer("UIScale", { Scale = 0, Parent = carte })
 	task.spawn(function()
 		task.wait((ordre - 1) * 0.15)

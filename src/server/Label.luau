@@ -850,6 +850,10 @@ function Label.accueillir(player: Player)
 		local gain = math.max(Config.JOURNALIER_MINIMUM * serie, revenu * 60 * Config.JOURNALIER_MINUTES_PAR_JOUR * serie)
 		Label.donnerArgent(player, gain)
 		Label.notifier(player, string.format("🎁 Récompense du jour %d : +%s !", profil.serieJours, Format.argent(gain)))
+		-- Le grand « JOUR X ! » seulement à partir du 2e jour (le 1er jour, l'écran de bienvenue est affiché).
+		if profil.serieJours >= 2 then
+			Label.effet(player, "journalier", profil.serieJours)
+		end
 	end
 end
 
