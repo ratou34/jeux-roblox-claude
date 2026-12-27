@@ -267,6 +267,7 @@ function Label.reclamerObjectif(player: Player, id: string): string
 				profil.quotidien.reclamees[idQuete] = true
 				local gain = recompenseQuete(player, choix.quete.minutes, choix.difficulte)
 				Label.donnerArgent(player, gain)
+				Label.mettreAJour(player) -- Le badge des objectifs change tout de suite.
 				Label.effet(player, "achat")
 				return "📅 Quête du jour réussie : +" .. Format.argent(gain) .. " !"
 			end
@@ -285,6 +286,7 @@ function Label.reclamerObjectif(player: Player, id: string): string
 			profil.objectifsReclames[id] = true
 			local gain = recompenseObjectif(player, objectif)
 			Label.donnerArgent(player, gain)
+			Label.mettreAJour(player) -- Le badge des objectifs change tout de suite.
 			Label.effet(player, "achat")
 			return "🎯 Objectif réussi : +" .. Format.argent(gain) .. " !"
 		end
@@ -293,11 +295,14 @@ function Label.reclamerObjectif(player: Player, id: string): string
 end
 
 -- Met à jour tout ce que le joueur voit : argent, revenu, artistes qui le suivent…
+local derniereMajComplete: { [Player]: number } = {}
+
 function Label.mettreAJour(player: Player)
 	local profil = Donnees.obtenir(player)
 	if not profil then
 		return
 	end
+	derniereMajComplete[player] = os.clock()
 	local leaderstats = player:FindFirstChild("leaderstats")
 	if leaderstats then
 		local argent = leaderstats:FindFirstChild("Argent")
@@ -384,7 +389,24 @@ function Label.donnerArgent(player: Player, montant: number)
 	end
 	profil.argent += montant
 	profil.totalGagne += montant
-	Label.mettreAJour(player)
+	-- La mise à jour complète (objectifs, quêtes, multiplicateur…) coûte cher : avec les clics,
+	-- elle pourrait tourner 12 fois par seconde. On la fait au plus toutes les 0,5 seconde,
+	-- et entre-temps on met seulement à jour l'argent.
+	if os.clock() - (derniereMajComplete[player] or 0) >= 0.5 then
+		Label.mettreAJour(player)
+		return
+	end
+	local leaderstats = player:FindFirstChild("leaderstats")
+	local argent = leaderstats and leaderstats:FindFirstChild("Argent")
+	if argent and argent:IsA("IntValue") then
+		argent.Value = math.floor(math.min(profil.argent, 2 ^ 62))
+	end
+	player:SetAttribute("Argent", profil.argent)
+	player:SetAttribute("StatTotalGagne", profil.totalGagne)
+	player:SetAttribute(
+		"PeutRebirth",
+		profil.batiments[Config.REBIRTH_BATIMENT_REQUIS] == true and profil.argent >= Calculs.prixRebirth(profil.rebirths)
+	)
 end
 
 local function alerterManqueArgent(player: Player, prix: number, argent: number)
@@ -945,6 +967,7 @@ end
 function Label.oublier(player: Player)
 	dernierEnvoi[player] = nil
 	envoiPrevu[player] = nil
+	derniereMajComplete[player] = nil
 	alertesPlein[player] = nil
 	debutsSession[player] = nil
 	cadeauxOuverts[player] = nil
