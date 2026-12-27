@@ -14,6 +14,7 @@ et tu construis un empire jusqu'au stade géant, au jet privé et à la statue d
   du Commun au **Mythique**. Les chances sont affichées au-dessus de chaque machine.
 - **24 artistes inventés** (Kevin du Métro, MC Pigeon, Mamie Métal, Diva Galaxia…).
   Ceux que tu équipes **te suivent comme des pets** et augmentent tes revenus.
+- **Vente d'artistes** contre une petite prime, pour faire de la place.
 - **Fusion dorée** : 5 exemplaires du même artiste donnent 1 artiste doré qui rapporte x6.
 - **Index** : chaque artiste différent découvert donne +2 % de revenus pour toujours.
 - **Rebirth** : quand tu as le stade et assez d'argent, tu recommences à zéro (tu gardes tes artistes)

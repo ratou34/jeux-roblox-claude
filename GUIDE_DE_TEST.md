@@ -31,7 +31,7 @@ Le message jaune « [Sauvegarde] Désactivée… » est normal tant que le jeu n
 ## 4. Le menu à gauche
 - [ ] **🎵 Artistes** : tes artistes, cliquer sur une carte équipe/retire l'artiste.
 - [ ] « ⭐ Équiper les meilleurs » marche.
-- [ ] 🗑 puis « Sûr ? » relâche un artiste.
+- [ ] 💰 puis « Vendre ? » vend un artiste et donne un peu d'argent.
 - [ ] Avec 5 exemplaires normaux du même artiste, un bouton « ✨5→1 » apparaît et donne un artiste doré.
 - [ ] **🎯 Objectifs** : « Réclamer » donne de l'argent ; un point rouge apparaît quand un objectif est fini.
 - [ ] **📖 Index** : les artistes découverts sont en couleur, les autres en « ??? ».

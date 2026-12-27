@@ -491,9 +491,9 @@ local function carteArtiste(possede: { uid: string, id: string, dore: boolean? }
 		end)
 	end
 
-	-- Bouton pour relâcher l'artiste : il faut cliquer deux fois pour confirmer.
+	-- Bouton pour vendre l'artiste : il faut cliquer deux fois pour confirmer.
 	local poubelle = creer("TextButton", {
-		Text = "🗑",
+		Text = "💰",
 		TextScaled = true,
 		Font = THEME.police,
 		TextColor3 = THEME.texte,
@@ -510,13 +510,13 @@ local function carteArtiste(possede: { uid: string, id: string, dore: boolean? }
 			return
 		end
 		confirmation = true
-		poubelle.Text = "Sûr ?"
-		poubelle.Size = UDim2.fromOffset(56, 28)
+		poubelle.Text = "Vendre ?"
+		poubelle.Size = UDim2.fromOffset(70, 28)
 		poubelle.BackgroundColor3 = THEME.rouge
 		task.delay(3, function()
 			if poubelle.Parent then
 				confirmation = false
-				poubelle.Text = "🗑"
+				poubelle.Text = "💰"
 				poubelle.Size = UDim2.fromOffset(28, 28)
 				poubelle.BackgroundColor3 = Color3.fromRGB(70, 50, 90)
 			end
@@ -1292,9 +1292,42 @@ local function carteAudition(idArtiste: string, nouveau: boolean, ordre: number)
 		})
 		arrondi(8).Parent = badge
 	end
+	-- Le cache « ? » qui tremble avant de révéler l'artiste (comme un œuf qui éclot).
+	local cache = creer("Frame", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = THEME.fondClair,
+		ZIndex = 20,
+		Parent = carte,
+	}, { arrondi(20) })
+	local pointInterrogation = texte({
+		Text = "🎤\n?",
+		ZIndex = 21,
+		Size = UDim2.fromScale(1, 1),
+		TextColor3 = THEME.texte,
+		Parent = cache,
+	})
 	local echelle = creer("UIScale", { Scale = 0, Parent = carte })
-	task.delay((ordre - 1) * 0.15, function()
-		TweenService:Create(echelle, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	task.spawn(function()
+		task.wait((ordre - 1) * 0.15)
+		TweenService:Create(echelle, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+		task.wait(0.35)
+		-- La carte tremble de plus en plus fort.
+		for i = 1, 6 do
+			if not carte.Parent then
+				return
+			end
+			local angle = (if i % 2 == 0 then 1 else -1) * (3 + i * 1.5)
+			TweenService:Create(carte, TweenInfo.new(0.09), { Rotation = angle }):Play()
+			task.wait(0.1)
+		end
+		carte.Rotation = 0
+		-- Révélation ! Le cache disparaît et la carte rebondit.
+		TweenService:Create(cache, TweenInfo.new(0.2), { BackgroundTransparency = 1 }):Play()
+		TweenService:Create(pointInterrogation, TweenInfo.new(0.2), { TextTransparency = 1 }):Play()
+		echelle.Scale = 1.15
+		TweenService:Create(echelle, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+		task.wait(0.2)
+		cache:Destroy()
 	end)
 	return carte, rarete.ordre
 end
@@ -1322,7 +1355,7 @@ remoteResultatAudition.OnClientEvent:Connect(function(resultats)
 	jouerSon(if meilleureRarete >= 4 then Config.SONS.AUDITION_RARE else Config.SONS.AUDITION)
 
 	-- Les artistes rares restent affichés un peu plus longtemps.
-	task.delay(1.8 + meilleureRarete * 0.4, function()
+	task.delay(2.8 + meilleureRarete * 0.4 + #resultats * 0.15, function()
 		if numero ~= compteurAuditions then
 			return
 		end

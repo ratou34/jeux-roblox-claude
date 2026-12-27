@@ -44,6 +44,9 @@ local Config = {
 	FUSION_NOMBRE = 5,
 	MULTIPLICATEUR_DORE = 6,
 
+	-- 💰 Vendre un artiste rapporte ce nombre de secondes de ses revenus.
+	VENTE_SECONDES_DE_REVENU = 30,
+
 	-- 📖 INDEX : chaque artiste différent découvert donne un bonus de revenus.
 	BONUS_PAR_DECOUVERTE = 0.02, -- +2 % par artiste découvert.
 

@@ -356,7 +356,7 @@ function Label.auditionner(player: Player, castingId: string, nombre: number?)
 	local resultats = {}
 	for _ = 1, combien do
 		if #profil.artistes >= Config.INVENTAIRE_MAX then
-			Label.notifier(player, "🎒 Ton label est plein ! Fusionne ou relâche des artistes dans ton inventaire.")
+			Label.notifier(player, "🎒 Ton label est plein ! Fusionne ou vends des artistes dans ton inventaire.")
 			break
 		end
 		if profil.argent < casting.prix then
@@ -436,8 +436,8 @@ function Label.relacher(player: Player, uid: string)
 	if not profil then
 		return
 	end
-	local _, index = trouverArtiste(profil, uid)
-	if not index then
+	local possede, index = trouverArtiste(profil, uid)
+	if not possede or not index then
 		return
 	end
 	table.remove(profil.artistes, index)
@@ -445,8 +445,12 @@ function Label.relacher(player: Player, uid: string)
 	if position then
 		table.remove(profil.equipes, position)
 	end
+	-- L'artiste part avec une petite prime pour ton label.
+	local prime = Calculs.revenuArtiste(possede.id, possede.dore) * Config.VENTE_SECONDES_DE_REVENU * Label.multiplicateur(player)
+	Label.donnerArgent(player, prime)
 	Label.mettreAJour(player)
 	Label.envoyerInventaire(player)
+	Label.notifier(player, "💰 " .. Calculs.nomArtiste(possede.id, possede.dore) .. " vendu : +" .. Format.argent(prime))
 end
 
 -- ✨ Fusionne plusieurs exemplaires normaux du même artiste en 1 version dorée.
