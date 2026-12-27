@@ -1799,11 +1799,13 @@ end
 local function majStats()
 	local minutes = stat("StatTemps")
 	local detail = joueur:GetAttribute("DetailMultiplicateur")
+	local distinction = joueur:GetAttribute("Distinction")
 	texteStats.Text = string.format(
-		"✖️ Multiplicateur x%s : %s\n💵 Argent gagné au total : %s\n📖 Artistes découverts : %d/%d\n📅 Jours de suite : %d\n🎤 Auditions : %s\n✨ Fusions dorées : %s\n📣 Clics sur Promouvoir : %s\n🎤 Concerts réussis : %s\n🔥 Record de frénésie : %s clics\n💰 Artistes vendus : %s\n⏱️ Temps de jeu : %d h %02d min",
+		"✖️ Multiplicateur x%s : %s\n💵 Argent gagné au total : %s%s\n📖 Artistes découverts : %d/%d\n📅 Jours de suite : %d\n🎤 Auditions : %s\n✨ Fusions dorées : %s\n📣 Clics sur Promouvoir : %s\n🎤 Concerts réussis : %s\n🔥 Record de frénésie : %s clics\n💰 Artistes vendus : %s\n⏱️ Temps de jeu : %d h %02d min",
 		string.format("%.1f", math.max(stat("Multiplicateur"), 1)),
 		if type(detail) == "string" then detail else "",
 		Format.argent(stat("StatTotalGagne")),
+		if type(distinction) == "string" and distinction ~= "" then " (" .. distinction .. ")" else "",
 		stat("StatDecouverts"),
 		NOMBRE_TOTAL_ARTISTES,
 		stat("StatSerie"),
@@ -1817,7 +1819,7 @@ local function majStats()
 		minutes % 60
 	)
 end
-for _, nom in { "StatTotalGagne", "StatAuditions", "StatFusions", "StatClics", "StatConcerts", "StatRecordFrenesie", "StatVentes", "StatTemps", "StatSerie", "StatDecouverts", "DetailMultiplicateur" } do
+for _, nom in { "StatTotalGagne", "Distinction", "StatAuditions", "StatFusions", "StatClics", "StatConcerts", "StatRecordFrenesie", "StatVentes", "StatTemps", "StatSerie", "StatDecouverts", "DetailMultiplicateur" } do
 	joueur:GetAttributeChangedSignal(nom):Connect(majStats)
 end
 majStats()
@@ -2080,6 +2082,9 @@ remoteEffet.OnClientEvent:Connect(function(nom, details)
 	elseif nom == "fusion" then
 		jouerSon(Config.SONS.AUDITION_RARE)
 		grandTexte("✨ FUSION DORÉE !", OR)
+	elseif nom == "distinction" then
+		jouerSon(Config.SONS.REBIRTH)
+		grandTexte(tostring(details) .. " !", OR)
 	elseif nom == "journalier" then
 		jouerSon(Config.SONS.ACHAT)
 		grandTexte("🎁 JOUR " .. tostring(details) .. " !", Color3.fromRGB(110, 255, 130))

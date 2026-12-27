@@ -43,6 +43,7 @@ end
 -- Pour ne pas répéter « il te manque X $ » 30 fois par seconde.
 local derniereAlerte: { [Player]: number } = {}
 local clics: { [Player]: { debut: number, nombre: number } } = {}
+local distinctionsVues: { [Player]: number } = {} -- 💿 Dernière distinction déjà fêtée (cette session).
 local gainsFrenesie: { [Player]: { argent: number, clics: number } } = {} -- 🔥 Pour le bilan de fin de frénésie.
 
 function Label.notifier(player: Player, message: string)
@@ -389,6 +390,21 @@ function Label.mettreAJour(player: Player)
 		return
 	end
 	derniereMajComplete[player] = os.clock()
+	-- 💿 Distinctions : à l'arrivée on note juste la dernière obtenue ; ensuite chaque nouvelle est fêtée.
+	local niveau = 0
+	for index, distinction in Config.DISTINCTIONS do
+		if profil.totalGagne >= distinction.seuil then
+			niveau = index
+		end
+	end
+	local dejaVue = distinctionsVues[player]
+	distinctionsVues[player] = niveau
+	player:SetAttribute("Distinction", if niveau > 0 then Config.DISTINCTIONS[niveau].nom else "")
+	if dejaVue and niveau > dejaVue then
+		local nom = Config.DISTINCTIONS[niveau].nom
+		Label.effet(player, "distinction", nom)
+		Label.notifier(player, nom .. " ! Ton label a gagné plus de " .. Format.argent(Config.DISTINCTIONS[niveau].seuil) .. " au total.")
+	end
 	local leaderstats = player:FindFirstChild("leaderstats")
 	if leaderstats then
 		local argent = leaderstats:FindFirstChild("Argent")
@@ -1346,6 +1362,7 @@ function Label.oublier(player: Player)
 	derniereAlerte[player] = nil
 	clics[player] = nil
 	gainsFrenesie[player] = nil
+	distinctionsVues[player] = nil
 end
 
 -- Toutes les secondes, chaque joueur gagne son revenu.

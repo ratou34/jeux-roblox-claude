@@ -145,6 +145,16 @@ local Config = {
 	-- leur donner un petit avantage les encourage à rester.
 	BONUS_PREMIUM = 0.1,
 
+	-- 💿 DISTINCTIONS : célébrées quand l'argent gagné au total (depuis le début) dépasse ces seuils.
+	-- Juste pour la fierté : un grand texte, un message, et la distinction s'affiche dans les stats.
+	DISTINCTIONS = {
+		{ seuil = 10000, nom = "📀 Premier disque" },
+		{ seuil = 1000000, nom = "💿 Disque d'or" },
+		{ seuil = 100000000, nom = "💿 Disque de platine" },
+		{ seuil = 10000000000, nom = "💎 Disque de diamant" },
+		{ seuil = 1000000000000, nom = "🏆 Légende de la musique" },
+	},
+
 	-- ❄️ NEIGE : il neige autour du joueur pendant ces mois-là (1 = janvier, 12 = décembre).
 	-- Mets {} pour ne jamais avoir de neige.
 	MOIS_DE_NEIGE = { 12, 1 },
