@@ -44,9 +44,67 @@ local function piece(modele: Model, forme: Enum.PartType, taille: Vector3, coule
 	return part
 end
 
--- Une petite figurine : un corps, une tête, des yeux, un casque audio
--- et un anneau de la couleur de sa rareté.
 local OR = Color3.fromRGB(255, 205, 50)
+local NOIR = Color3.fromRGB(25, 25, 25)
+local BOIS = Color3.fromRGB(150, 90, 45)
+local BLANC = Color3.fromRGB(240, 240, 240)
+
+-- 🎸 L'instrument que tient chaque artiste (voir le champ `instrument` dans Artistes).
+local instruments: { [string]: (modele: Model) -> () } = {
+	guitare = function(modele)
+		local tenue = CFrame.new(0.7, -0.1, -1.05) * CFrame.Angles(0, 0, math.rad(-35))
+		piece(modele, Enum.PartType.Block, Vector3.new(1, 1.2, 0.3), BOIS, tenue)
+		piece(modele, Enum.PartType.Block, Vector3.new(0.22, 1.6, 0.18), NOIR, tenue * CFrame.new(0, 1.3, 0))
+	end,
+	micro = function(modele)
+		piece(modele, Enum.PartType.Block, Vector3.new(0.22, 0.9, 0.22), NOIR, CFrame.new(0.85, 0.7, -0.95))
+		piece(modele, Enum.PartType.Ball, Vector3.new(0.45, 0.45, 0.45), Color3.fromRGB(160, 160, 170), CFrame.new(0.85, 1.25, -0.95), Enum.Material.Metal)
+	end,
+	platines = function(modele)
+		piece(modele, Enum.PartType.Block, Vector3.new(1.8, 0.3, 1), NOIR, CFrame.new(0, 0.2, -1.5))
+		piece(modele, Enum.PartType.Cylinder, Vector3.new(0.05, 0.75, 0.75), Color3.fromRGB(60, 60, 60), CFrame.new(-0.4, 0.38, -1.5) * CFrame.Angles(0, 0, math.rad(90)))
+		piece(modele, Enum.PartType.Cylinder, Vector3.new(0.05, 0.75, 0.75), Color3.fromRGB(60, 60, 60), CFrame.new(0.45, 0.38, -1.5) * CFrame.Angles(0, 0, math.rad(90)))
+	end,
+	accordeon = function(modele)
+		piece(modele, Enum.PartType.Block, Vector3.new(1.5, 1, 0.6), Color3.fromRGB(200, 40, 40), CFrame.new(0, 0, -1.2))
+		piece(modele, Enum.PartType.Block, Vector3.new(0.3, 0.9, 0.62), BLANC, CFrame.new(-0.55, 0, -1.2))
+	end,
+	clavier = function(modele)
+		piece(modele, Enum.PartType.Block, Vector3.new(2.2, 0.2, 0.7), BLANC, CFrame.new(0, 0.3, -1.45))
+		piece(modele, Enum.PartType.Block, Vector3.new(2.2, 0.22, 0.25), NOIR, CFrame.new(0, 0.32, -1.7))
+	end,
+	violon = function(modele)
+		local tenue = CFrame.new(-0.6, 0.6, -0.9) * CFrame.Angles(0, 0, math.rad(40))
+		piece(modele, Enum.PartType.Block, Vector3.new(0.6, 0.9, 0.25), BOIS, tenue)
+		piece(modele, Enum.PartType.Block, Vector3.new(0.12, 0.8, 0.12), NOIR, tenue * CFrame.new(0, 0.8, 0))
+		piece(modele, Enum.PartType.Block, Vector3.new(1.6, 0.06, 0.06), BLANC, CFrame.new(0.2, 0.4, -1.1) * CFrame.Angles(0, 0, math.rad(-20)))
+	end,
+}
+
+-- 👑 Les accessoires des artistes très rares.
+local function accessoireDeRarete(modele: Model, rarete: string)
+	if rarete == "Epique" then
+		-- Des lunettes de soleil.
+		piece(modele, Enum.PartType.Block, Vector3.new(1.3, 0.32, 0.12), NOIR, CFrame.new(0, 1.85, -0.86))
+	elseif rarete == "Legendaire" then
+		-- Une couronne.
+		piece(modele, Enum.PartType.Cylinder, Vector3.new(0.45, 1.2, 1.2), OR, CFrame.new(0, 2.95, 0) * CFrame.Angles(0, 0, math.rad(90)), Enum.Material.Foil)
+		for i = 0, 3 do
+			local angle = i * math.pi / 2
+			piece(modele, Enum.PartType.Ball, Vector3.new(0.3, 0.3, 0.3), Color3.fromRGB(255, 60, 90), CFrame.new(math.cos(angle) * 0.55, 3.25, math.sin(angle) * 0.55), Enum.Material.Neon)
+		end
+	elseif rarete == "Mythique" then
+		-- Une auréole lumineuse.
+		local aureole = piece(modele, Enum.PartType.Cylinder, Vector3.new(0.1, 1.8, 1.8), BLANC, CFrame.new(0, 3.4, 0) * CFrame.Angles(0, 0, math.rad(90)), Enum.Material.Neon)
+		local lumiere = Instance.new("PointLight")
+		lumiere.Range = 10
+		lumiere.Color = Color3.fromRGB(255, 200, 255)
+		lumiere.Parent = aureole
+	end
+end
+
+-- Une petite figurine : un corps, une tête, des yeux, un casque audio,
+-- son instrument, et un anneau de la couleur de sa rareté.
 
 local function creerFigurine(idArtiste: string, dore: boolean): Model?
 	local artiste = Artistes[idArtiste]
@@ -74,6 +132,12 @@ local function creerFigurine(idArtiste: string, dore: boolean): Model?
 	piece(modele, Enum.PartType.Block, Vector3.new(0.4, 0.8, 0.8), rarete.couleur, CFrame.new(1, 1.8, 0), Enum.Material.Neon)
 	local anneau = piece(modele, Enum.PartType.Cylinder, Vector3.new(0.15, 3, 3), rarete.couleur, CFrame.new(0, -1.2, 0) * CFrame.Angles(0, 0, math.rad(90)), Enum.Material.Neon)
 	anneau.Transparency = 0.3
+
+	local instrument = instruments[artiste.instrument]
+	if instrument then
+		instrument(modele)
+	end
+	accessoireDeRarete(modele, artiste.rarete)
 
 	modele.PrimaryPart = corps
 

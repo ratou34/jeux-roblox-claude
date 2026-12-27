@@ -12,44 +12,45 @@ export type Artiste = {
 	rarete: string, -- Clé dans Raretes (Commun, PeuCommun, Rare…)
 	style: string, -- Juste pour l'affichage.
 	couleur: Color3, -- Couleur de la figurine qui te suit.
+	instrument: string, -- guitare, micro, platines, accordeon, clavier ou violon.
 	revenu: number, -- Calculé plus bas.
 	casting: string, -- Calculé plus bas.
 }
 
 local liste = {
 	-- Casting de quartier
-	{ id = "kevin_du_metro", nom = "Kevin du Métro", rarete = "Commun", style = "Guitare de rue", couleur = Color3.fromRGB(150, 110, 80) },
-	{ id = "lulu_karaoke", nom = "Lulu Karaoké", rarete = "Commun", style = "Karaoké", couleur = Color3.fromRGB(255, 150, 200) },
-	{ id = "tonton_accordeon", nom = "Tonton Accordéon", rarete = "PeuCommun", style = "Musette", couleur = Color3.fromRGB(200, 60, 60) },
-	{ id = "mc_pigeon", nom = "MC Pigeon", rarete = "Rare", style = "Rap", couleur = Color3.fromRGB(130, 130, 160) },
+	{ id = "kevin_du_metro", nom = "Kevin du Métro", rarete = "Commun", style = "Guitare de rue", couleur = Color3.fromRGB(150, 110, 80), instrument = "guitare" },
+	{ id = "lulu_karaoke", nom = "Lulu Karaoké", rarete = "Commun", style = "Karaoké", couleur = Color3.fromRGB(255, 150, 200), instrument = "micro" },
+	{ id = "tonton_accordeon", nom = "Tonton Accordéon", rarete = "PeuCommun", style = "Musette", couleur = Color3.fromRGB(200, 60, 60), instrument = "accordeon" },
+	{ id = "mc_pigeon", nom = "MC Pigeon", rarete = "Rare", style = "Rap", couleur = Color3.fromRGB(130, 130, 160), instrument = "micro" },
 
 	-- Casting des bars
-	{ id = "dj_baguette", nom = "DJ Baguette", rarete = "Commun", style = "Électro", couleur = Color3.fromRGB(230, 180, 90) },
-	{ id = "sonia_slam", nom = "Sonia Slam", rarete = "Commun", style = "Slam", couleur = Color3.fromRGB(120, 200, 180) },
-	{ id = "rocco_turbo", nom = "Rocco Turbo", rarete = "PeuCommun", style = "Rock", couleur = Color3.fromRGB(40, 40, 40) },
-	{ id = "lila_neon", nom = "Lila Néon", rarete = "Rare", style = "Pop", couleur = Color3.fromRGB(255, 80, 220) },
-	{ id = "mamie_metal", nom = "Mamie Métal", rarete = "Epique", style = "Métal", couleur = Color3.fromRGB(90, 0, 0) },
+	{ id = "dj_baguette", nom = "DJ Baguette", rarete = "Commun", style = "Électro", couleur = Color3.fromRGB(230, 180, 90), instrument = "platines" },
+	{ id = "sonia_slam", nom = "Sonia Slam", rarete = "Commun", style = "Slam", couleur = Color3.fromRGB(120, 200, 180), instrument = "micro" },
+	{ id = "rocco_turbo", nom = "Rocco Turbo", rarete = "PeuCommun", style = "Rock", couleur = Color3.fromRGB(40, 40, 40), instrument = "guitare" },
+	{ id = "lila_neon", nom = "Lila Néon", rarete = "Rare", style = "Pop", couleur = Color3.fromRGB(255, 80, 220), instrument = "micro" },
+	{ id = "mamie_metal", nom = "Mamie Métal", rarete = "Epique", style = "Métal", couleur = Color3.fromRGB(90, 0, 0), instrument = "guitare" },
 
 	-- Casting national
-	{ id = "yung_tornado", nom = "Yung Tornado", rarete = "Commun", style = "Trap", couleur = Color3.fromRGB(100, 160, 255) },
-	{ id = "freres_grelot", nom = "Les Frères Grelot", rarete = "PeuCommun", style = "Folk", couleur = Color3.fromRGB(110, 170, 70) },
-	{ id = "kassandra_vortex", nom = "Kassandra Vortex", rarete = "Rare", style = "R&B", couleur = Color3.fromRGB(150, 60, 200) },
-	{ id = "captain_bass", nom = "Captain Bass", rarete = "Epique", style = "Dubstep", couleur = Color3.fromRGB(0, 220, 255) },
-	{ id = "zephyr", nom = "Zéphyr", rarete = "Legendaire", style = "Chanson", couleur = Color3.fromRGB(240, 240, 255) },
+	{ id = "yung_tornado", nom = "Yung Tornado", rarete = "Commun", style = "Trap", couleur = Color3.fromRGB(100, 160, 255), instrument = "micro" },
+	{ id = "freres_grelot", nom = "Les Frères Grelot", rarete = "PeuCommun", style = "Folk", couleur = Color3.fromRGB(110, 170, 70), instrument = "guitare" },
+	{ id = "kassandra_vortex", nom = "Kassandra Vortex", rarete = "Rare", style = "R&B", couleur = Color3.fromRGB(150, 60, 200), instrument = "micro" },
+	{ id = "captain_bass", nom = "Captain Bass", rarete = "Epique", style = "Dubstep", couleur = Color3.fromRGB(0, 220, 255), instrument = "platines" },
+	{ id = "zephyr", nom = "Zéphyr", rarete = "Legendaire", style = "Chanson", couleur = Color3.fromRGB(240, 240, 255), instrument = "guitare" },
 
 	-- Casting international
-	{ id = "nova_kid", nom = "Nova Kid", rarete = "Commun", style = "Hyperpop", couleur = Color3.fromRGB(255, 120, 60) },
-	{ id = "lady_turquoise", nom = "Lady Turquoise", rarete = "PeuCommun", style = "Soul", couleur = Color3.fromRGB(64, 224, 208) },
-	{ id = "big_mango", nom = "Big Mango", rarete = "Rare", style = "Reggae", couleur = Color3.fromRGB(255, 190, 30) },
-	{ id = "dj_comete", nom = "DJ Comète", rarete = "Epique", style = "House", couleur = Color3.fromRGB(80, 80, 255) },
-	{ id = "diva_galaxia", nom = "Diva Galaxia", rarete = "Legendaire", style = "Opéra pop", couleur = Color3.fromRGB(200, 120, 255) },
+	{ id = "nova_kid", nom = "Nova Kid", rarete = "Commun", style = "Hyperpop", couleur = Color3.fromRGB(255, 120, 60), instrument = "clavier" },
+	{ id = "lady_turquoise", nom = "Lady Turquoise", rarete = "PeuCommun", style = "Soul", couleur = Color3.fromRGB(64, 224, 208), instrument = "micro" },
+	{ id = "big_mango", nom = "Big Mango", rarete = "Rare", style = "Reggae", couleur = Color3.fromRGB(255, 190, 30), instrument = "guitare" },
+	{ id = "dj_comete", nom = "DJ Comète", rarete = "Epique", style = "House", couleur = Color3.fromRGB(80, 80, 255), instrument = "platines" },
+	{ id = "diva_galaxia", nom = "Diva Galaxia", rarete = "Legendaire", style = "Opéra pop", couleur = Color3.fromRGB(200, 120, 255), instrument = "micro" },
 
 	-- Casting des légendes
-	{ id = "max_volume", nom = "Max Volume", rarete = "PeuCommun", style = "Stadium rock", couleur = Color3.fromRGB(220, 30, 30) },
-	{ id = "electra_prime", nom = "Électra Prime", rarete = "Rare", style = "Synthwave", couleur = Color3.fromRGB(255, 0, 200) },
-	{ id = "roi_du_synthe", nom = "Le Roi du Synthé", rarete = "Epique", style = "Synthé", couleur = Color3.fromRGB(255, 215, 0) },
-	{ id = "orchestre_cosmique", nom = "L'Orchestre Cosmique", rarete = "Legendaire", style = "Symphonique", couleur = Color3.fromRGB(20, 20, 80) },
-	{ id = "echo_eternel", nom = "L'Écho Éternel", rarete = "Mythique", style = "???", couleur = Color3.fromRGB(255, 255, 255) },
+	{ id = "max_volume", nom = "Max Volume", rarete = "PeuCommun", style = "Stadium rock", couleur = Color3.fromRGB(220, 30, 30), instrument = "guitare" },
+	{ id = "electra_prime", nom = "Électra Prime", rarete = "Rare", style = "Synthwave", couleur = Color3.fromRGB(255, 0, 200), instrument = "clavier" },
+	{ id = "roi_du_synthe", nom = "Le Roi du Synthé", rarete = "Epique", style = "Synthé", couleur = Color3.fromRGB(255, 215, 0), instrument = "clavier" },
+	{ id = "orchestre_cosmique", nom = "L'Orchestre Cosmique", rarete = "Legendaire", style = "Symphonique", couleur = Color3.fromRGB(20, 20, 80), instrument = "violon" },
+	{ id = "echo_eternel", nom = "L'Écho Éternel", rarete = "Mythique", style = "???", couleur = Color3.fromRGB(255, 255, 255), instrument = "micro" },
 }
 
 local Artistes: { [string]: Artiste } = {}
