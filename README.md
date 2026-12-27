@@ -34,6 +34,7 @@ et tu construis un empire jusqu'au stade géant, au jet privé et à la statue d
 - **Cadeaux de temps de jeu** à 5, 10, 15, 25, 40 et 60 minutes (bouton 🎁 à droite).
 - **Récompense quotidienne** (série de jours) et **gains hors ligne** (25 % de tes revenus, 4 h maximum).
 - **Neige en hiver** (décembre et janvier, désactivable dans les Options) et un **sapin lumineux** près du spawn.
+- **Titre au-dessus de la tête** : nom du label et une ⭐ par rebirth.
 - **Barre de progression** vers le prochain bâtiment, sous l'argent.
 - **Week-end x2** : le samedi et le dimanche, tous les revenus sont doublés.
 - **Heure de chance** : toutes les 20 minutes, les artistes rares sont 2 fois plus fréquents pendant 3 minutes.

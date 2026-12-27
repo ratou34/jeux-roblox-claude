@@ -109,8 +109,53 @@ local function surJoueurAjoute(player: Player)
 
 	local terrain = Terrains.attribuer(player)
 
+	-- 🏷️ Le titre au-dessus de la tête : le nom du label et les rebirths (⭐).
+	local function majTitre()
+		local personnage = player.Character
+		local tete = personnage and personnage:FindFirstChild("Head")
+		if not tete or not terrain then
+			return
+		end
+		local gui = tete:FindFirstChild("Titre") :: BillboardGui?
+		if not gui then
+			local nouveau = Instance.new("BillboardGui")
+			nouveau.Name = "Titre"
+			nouveau.Size = UDim2.fromOffset(200, 44)
+			nouveau.StudsOffset = Vector3.new(0, 2.4, 0)
+			nouveau.MaxDistance = 80
+			nouveau.Parent = tete
+			for numero, couleur in { Color3.fromRGB(255, 205, 50), Color3.fromRGB(255, 255, 255) } do
+				local ligne = Instance.new("TextLabel")
+				ligne.Name = "Ligne" .. numero
+				ligne.BackgroundTransparency = 1
+				ligne.Position = UDim2.fromScale(0, (numero - 1) * 0.55)
+				ligne.Size = UDim2.fromScale(1, if numero == 1 then 0.55 else 0.45)
+				ligne.Font = Enum.Font.FredokaOne
+				ligne.TextScaled = true
+				ligne.TextColor3 = couleur
+				ligne.TextStrokeTransparency = 0.4
+				ligne.Parent = nouveau
+			end
+			gui = nouveau
+		end
+		assert(gui)
+		local rebirths = player:GetAttribute("Rebirths")
+		local nombre = if type(rebirths) == "number" then rebirths else 0
+		local ligne1 = gui:FindFirstChild("Ligne1") :: TextLabel
+		local ligne2 = gui:FindFirstChild("Ligne2") :: TextLabel
+		ligne1.Text = "🎵 " .. terrain.nomLabel
+		ligne2.Text = if nombre > 0 then string.rep("⭐", math.min(nombre, 5)) .. (if nombre > 5 then " x" .. nombre else "") else ""
+	end
+	player:GetAttributeChangedSignal("Rebirths"):Connect(majTitre)
+
 	player.CharacterAdded:Connect(function(personnage)
+		task.defer(function()
+			personnage:WaitForChild("Head", 10)
+			majTitre()
+		end)
 		local humanoid = personnage:WaitForChild("Humanoid") :: Humanoid
+		-- Notre titre affiche déjà « Pseudo Records » : on cache le nom Roblox par défaut.
+		humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 		humanoid.Died:Connect(function()
 			task.delay(Players.RespawnTime, faireApparaitre, player)
 		end)
