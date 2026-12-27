@@ -489,7 +489,7 @@ end
 
 -- La machine de casting : une cabine avec un rideau, un micro et une enseigne.
 -- Renvoie le modèle et la pièce où placer le ProximityPrompt.
-function Modeles.casting(nom: string, couleur: Color3, origine: CFrame, parent: Instance): (Model, BasePart)
+function Modeles.casting(nom: string, couleur: Color3, origine: CFrame, parent: Instance, decor: string?): (Model, BasePart)
 	local c = Modeles.constructeur("Casting", origine, parent)
 	c.boite(Vector3.new(14, 1, 10), Vector3.zero, COULEURS.sombre)
 	c.boite(Vector3.new(14, 12, 1), Vector3.new(0, 1, -4.5), couleur, Enum.Material.Neon)
@@ -514,6 +514,20 @@ function Modeles.casting(nom: string, couleur: Color3, origine: CFrame, parent: 
 	socle.Transparency = 1
 	socle.CanCollide = false
 	c.enseigne(Vector3.new(14, 2.5, 0.4), Vector3.new(0, 13, -4), nom, COULEURS.noir, couleur)
+	if decor == "colonnes" then
+		-- 🏛️ Deux colonnes de marbre avec un chapiteau doré, de chaque côté.
+		local marbre = Color3.fromRGB(235, 232, 225)
+		for _, x in { -8.5, 8.5 } do
+			c.boite(Vector3.new(2.6, 0.8, 2.6), Vector3.new(x, 0, -3.5), marbre, Enum.Material.Marble)
+			c.cylindre(1.8, 12, Vector3.new(x, 0.8, -3.5), marbre, Enum.Material.Marble)
+			c.boite(Vector3.new(2.8, 0.8, 2.8), Vector3.new(x, 12.8, -3.5), COULEURS.or_, Enum.Material.Neon)
+		end
+	elseif decor == "etoiles" then
+		-- 🌌 Des étoiles qui brillent autour de l'enseigne.
+		for i, position in { Vector3.new(-8, 14, -4), Vector3.new(8, 15, -4), Vector3.new(-7, 9, -4), Vector3.new(7.5, 8, -4) } do
+			c.boule(if i <= 2 then 1.4 else 1, position, Color3.fromRGB(255, 250, 200), Enum.Material.Neon)
+		end
+	end
 	return c.modele, socle
 end
 

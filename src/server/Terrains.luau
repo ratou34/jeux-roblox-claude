@@ -549,7 +549,8 @@ local function creerCasting(terrain: Terrain, numero: number, casting: Castings.
 	local x = (numero - (#Castings + 1) / 2) * ecartCastings()
 	local origine = terrain.origine * CFrame.new(x, HAUTEUR_SOL, Z_CASTINGS)
 	local couleur = COULEURS_CASTINGS[numero] or Color3.new(1, 1, 1)
-	local modele, socle = Modeles.casting(casting.nom, couleur, origine, terrain.castings)
+	local decor = if casting.id == "pantheon" then "colonnes" elseif casting.id == "cosmique" then "etoiles" else nil
+	local modele, socle = Modeles.casting(casting.nom, couleur, origine, terrain.castings, decor)
 	modele.Name = "Casting_" .. casting.id
 
 	-- Les chances de chaque artiste, affichées au-dessus de la machine.
