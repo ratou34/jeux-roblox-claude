@@ -99,7 +99,13 @@ local function surJoueurAjoute(player: Player)
 	Label.verifierProfil(player)
 	local profilCharge = Donnees.obtenir(player)
 	-- Pour afficher l'écran de bienvenue aux tout nouveaux joueurs.
-	player:SetAttribute("NouveauJoueur", profilCharge ~= nil and profilCharge.rebirths == 0 and next(profilCharge.batiments) == nil)
+	local estNouveau = profilCharge ~= nil and profilCharge.rebirths == 0 and next(profilCharge.batiments) == nil
+	player:SetAttribute("NouveauJoueur", estNouveau)
+	-- 📰 Les anciens joueurs voient les nouveautés une fois par version.
+	if profilCharge then
+		player:SetAttribute("AfficherNouveautes", not estNouveau and profilCharge.versionVue ~= Config.VERSION)
+		profilCharge.versionVue = Config.VERSION
+	end
 
 	local terrain = Terrains.attribuer(player)
 

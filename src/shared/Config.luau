@@ -56,6 +56,17 @@ local Config = {
 	-- 💰 Vendre un artiste rapporte ce nombre de secondes de ses revenus.
 	VENTE_SECONDES_DE_REVENU = 30,
 
+	-- 📰 QUOI DE NEUF : change VERSION à chaque mise à jour, et écris les nouveautés.
+	-- Les anciens joueurs verront cette fenêtre une fois à leur prochaine connexion.
+	VERSION = "1.1",
+	NOUVEAUTES = {
+		"🌌 Nouveau : le Casting cosmique, après ton premier rebirth !",
+		"🔁 Auto-audition : touche F près d'un casting.",
+		"🤖 Vente auto des doublons dans ⚙️ Options.",
+		"📅 3 quêtes du jour et des cadeaux 🎁 en jouant.",
+		"🎤 Tes artistes font des concerts sur ta scène !",
+	},
+
 	-- 🍀 HEURE DE CHANCE : régulièrement, tout le serveur a 2 fois plus de chances
 	-- d'avoir des artistes Rare ou mieux pendant quelques minutes.
 	CHANCE_INTERVALLE_MINUTES = 20,

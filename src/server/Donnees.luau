@@ -26,6 +26,7 @@ export type Profil = {
 	stats: { auditions: number, fusions: number, clics: number, ventes: number, tempsDeJeu: number },
 	objectifsReclames: { [string]: boolean },
 	-- Quêtes du jour : le jour (os.time() // 86400), les compteurs et les quêtes réclamées.
+	versionVue: string, -- Dernière version dont le joueur a vu les nouveautés.
 	venteAuto: number, -- 0 = non, 1 = vend les Communs, 2 = Communs et Peu communs.
 	quotidien: { jour: number, compteurs: { [string]: number }, reclamees: { [string]: boolean } },
 }
@@ -89,6 +90,7 @@ local function nouveauProfil(): Profil
 		objectifsReclames = {},
 		quotidien = { jour = 0, compteurs = {}, reclamees = {} },
 		venteAuto = 0,
+		versionVue = "",
 	}
 end
 
@@ -138,6 +140,7 @@ local function lireSauvegarde(sauvegarde: any): Profil
 	profil.decouverts = lireEnsemble(sauvegarde.decouverts)
 	profil.codesUtilises = lireEnsemble(sauvegarde.codesUtilises)
 	profil.objectifsReclames = lireEnsemble(sauvegarde.objectifsReclames)
+	profil.versionVue = if type(sauvegarde.versionVue) == "string" then sauvegarde.versionVue else ""
 	profil.venteAuto = math.clamp(math.floor(tonumber(sauvegarde.venteAuto) or 0), 0, 2)
 	if type(sauvegarde.quotidien) == "table" then
 		profil.quotidien.jour = tonumber(sauvegarde.quotidien.jour) or 0
@@ -245,6 +248,7 @@ function Donnees.sauvegarder(player: Player, liberer: boolean?)
 		stats = table.clone(profil.stats),
 		objectifsReclames = table.clone(profil.objectifsReclames),
 		venteAuto = profil.venteAuto,
+		versionVue = profil.versionVue,
 		quotidien = {
 			jour = profil.quotidien.jour,
 			compteurs = table.clone(profil.quotidien.compteurs),

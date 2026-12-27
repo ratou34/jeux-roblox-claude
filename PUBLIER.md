@@ -100,6 +100,8 @@ Pour chacun : crée-le, mets une image (même simple), un prix, puis **copie son
 - Les premiers jours, invite tes amis : plus il y a de joueurs, plus Roblox montre le jeu.
 - Plus tard, tu pourras faire de la **publicité** (Ads Manager du Creator Hub) avec quelques Robux.
 - Mets à jour souvent (nouveaux artistes, événements) : les joueurs reviennent pour les nouveautés.
+  À chaque mise à jour, change `VERSION` et la liste `NOUVEAUTES` dans `Config.luau` :
+  les anciens joueurs verront une fenêtre « 📰 Quoi de neuf ? » à leur retour.
 
 ## 💸 Et l'argent ?
 

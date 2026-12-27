@@ -42,7 +42,7 @@ et tu construis un empire jusqu'au stade géant, au jet privé et à la statue d
 
 ### 🎨 Ambiance et confort
 - **Cycle jour/nuit** : la nuit, les enseignes, les vitrines et les lampadaires s'allument. Arbres, route, décor.
-- **Écran de bienvenue** qui explique le jeu aux nouveaux joueurs.
+- **Écran de bienvenue** pour les nouveaux joueurs, et fenêtre **« Quoi de neuf ? »** pour les anciens après une mise à jour.
 - **Options et statistiques** : couper les sons, la flèche, les concerts ou les artistes des autres joueurs ; voir ton temps de jeu, tes auditions…
 - **Menu adapté aux téléphones** (boutons compacts qui ne gênent pas le joystick).
 - **Sauvegarde automatique**, protégée contre les pertes quand on change de serveur.
