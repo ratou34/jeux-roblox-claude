@@ -1020,6 +1020,7 @@ local OPTIONS_SAUVEGARDEES = {
 	OptionAutresArtistes = true,
 	OptionConcerts = true,
 	OptionNeige = true,
+	OptionFeux = true,
 }
 
 function Label.reglerOption(player: Player, nom: string, active: boolean)

@@ -18,7 +18,8 @@ local COULEURS = {
 
 local function estUnJourDeFete(): boolean
 	local fete = workspace:GetAttribute("Fete")
-	return type(fete) == "string" and fete ~= ""
+	-- L'option « Feux d'artifice » de la fenêtre Options peut les couper.
+	return type(fete) == "string" and fete ~= "" and joueur:GetAttribute("OptionFeux") ~= false
 end
 
 local function lancerFeu(centre: Vector3)

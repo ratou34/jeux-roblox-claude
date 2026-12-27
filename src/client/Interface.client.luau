@@ -1638,6 +1638,7 @@ local OPTIONS = {
 	{ attribut = "OptionAutresArtistes", texte = "👥 Artistes des autres joueurs" },
 	{ attribut = "OptionConcerts", texte = "🎤 Concerts sur la scène" },
 	{ attribut = "OptionNeige", texte = "❄️ Neige (en hiver)" },
+	{ attribut = "OptionFeux", texte = "🎆 Feux d'artifice (jours de fête)" },
 }
 
 local function optionActive(attribut: string): boolean
