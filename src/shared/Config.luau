@@ -86,7 +86,7 @@ local Config = {
 		"⭐ Artiste du jour : un artiste différent rapporte x2 chaque jour.",
 		"🏆 Complète un casting dans l'Index pour gagner une grosse prime.",
 		"👥 +10 % de revenus par ami sur ton serveur (3 maximum).",
-		"🧹 Bouton « Vendre doublons » dans tes artistes.",
+		"🔥 Frénésie : toutes les 13 min, tes clics rapportent x3 pendant 1 min !",
 		"🌌 Le Casting cosmique, après ton premier rebirth !",
 		"❄️ Neige et bonnets de Noël sur ton label en hiver !",
 	},
@@ -123,6 +123,12 @@ local Config = {
 	CHANCE_INTERVALLE_MINUTES = 20,
 	CHANCE_DUREE_MINUTES = 3,
 	CHANCE_MULTIPLICATEUR = 2,
+
+	-- 🔥 FRÉNÉSIE : régulièrement, les clics sur « Promouvoir » rapportent plus pendant quelques secondes.
+	-- Mets FRENESIE_INTERVALLE_MINUTES = 0 pour désactiver.
+	FRENESIE_INTERVALLE_MINUTES = 13,
+	FRENESIE_DUREE_SECONDES = 60,
+	FRENESIE_MULTIPLICATEUR = 3,
 
 	-- 📖 INDEX : chaque artiste différent découvert donne un bonus de revenus.
 	BONUS_PAR_DECOUVERTE = 0.02, -- +2 % par artiste découvert.

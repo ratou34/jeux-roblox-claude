@@ -47,6 +47,7 @@ et tu construis un empire jusqu'au stade géant, au jet privé et à la statue d
 - **Récompense quotidienne** (série de jours) et **gains hors ligne** (25 % de tes revenus, 4 h maximum).
 - **Week-end x2** : le samedi et le dimanche, tous les revenus sont doublés.
 - **Heure de chance** : toutes les 20 minutes, les artistes rares sont 2 fois plus fréquents pendant 3 minutes.
+- **🔥 Frénésie** : toutes les 13 minutes, les clics sur « Promouvoir » rapportent x3 pendant 60 secondes (le bouton devient rouge avec un compte à rebours).
 - **Codes promo** (à donner sur Discord, TikTok…).
 
 ### 👥 Jouer avec les autres

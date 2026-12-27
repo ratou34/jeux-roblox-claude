@@ -498,6 +498,24 @@ if Config.CHANCE_INTERVALLE_MINUTES > 0 then
 	end)
 end
 
+-- 🔥 Frénésie de clics pour tout le serveur, à intervalles réguliers.
+if Config.FRENESIE_INTERVALLE_MINUTES > 0 then
+	task.spawn(function()
+		while true do
+			task.wait(Config.FRENESIE_INTERVALLE_MINUTES * 60)
+			workspace:SetAttribute("FinFrenesie", os.time() + Config.FRENESIE_DUREE_SECONDES)
+			for _, player in Players:GetPlayers() do
+				Label.notifier(player, "🔥 FRÉNÉSIE ! Les clics sur Promouvoir rapportent x" .. Config.FRENESIE_MULTIPLICATEUR .. " pendant " .. Config.FRENESIE_DUREE_SECONDES .. " secondes !")
+				Label.mettreAJour(player) -- Pour que le « +X $ » affiché au clic soit le bon.
+			end
+			task.wait(Config.FRENESIE_DUREE_SECONDES + 1)
+			for _, player in Players:GetPlayers() do
+				Label.mettreAJour(player)
+			end
+		end
+	end)
+end
+
 -- 🌗 Cycle jour/nuit : l'heure avance doucement.
 if Config.DUREE_JOURNEE_MINUTES > 0 then
 	task.spawn(function()

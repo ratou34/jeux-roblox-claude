@@ -196,7 +196,13 @@ function Label.revenuParSeconde(player: Player): number
 end
 
 function Label.valeurClic(player: Player): number
-	return math.max(Config.CLIC_MINIMUM, math.floor(Label.revenuParSeconde(player) * Config.CLIC_POURCENTAGE_DU_REVENU))
+	local valeur = math.max(Config.CLIC_MINIMUM, math.floor(Label.revenuParSeconde(player) * Config.CLIC_POURCENTAGE_DU_REVENU))
+	-- 🔥 Pendant une frénésie, chaque clic rapporte plus.
+	local finFrenesie = workspace:GetAttribute("FinFrenesie")
+	if type(finFrenesie) == "number" and os.time() < finFrenesie then
+		valeur *= Config.FRENESIE_MULTIPLICATEUR
+	end
+	return valeur
 end
 
 -- 🎯 Avancement d'un objectif : (progrès actuel, valeur à atteindre).

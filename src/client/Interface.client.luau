@@ -491,6 +491,25 @@ local boutonPromouvoir = bouton({
 })
 bordure(Color3.new(1, 1, 1), 2).Parent = boutonPromouvoir
 
+-- 🔥 Pendant une frénésie, le bouton Promouvoir change de texte et de couleur.
+task.spawn(function()
+	while true do
+		local finFrenesie = workspace:GetAttribute("FinFrenesie")
+		local resteFrenesie = if type(finFrenesie) == "number" then finFrenesie - workspace:GetServerTimeNow() else 0
+		if resteFrenesie > 0 then
+			boutonPromouvoir.Text = string.format("🔥 x%d  •  %d s", Config.FRENESIE_MULTIPLICATEUR, math.ceil(resteFrenesie))
+			boutonPromouvoir.BackgroundColor3 = THEME.rouge
+		else
+			local texteNormal = if UserInputService.KeyboardEnabled then "🎤 PROMOUVOIR (P)" else "🎤 PROMOUVOIR"
+			if boutonPromouvoir.Text ~= texteNormal then
+				boutonPromouvoir.Text = texteNormal
+				boutonPromouvoir.BackgroundColor3 = THEME.accent
+			end
+		end
+		task.wait(0.5)
+	end
+end)
+
 -- 🎤 La barre du concert du serveur, juste au-dessus du bouton Promouvoir.
 local barreConcert = creer("Frame", {
 	AnchorPoint = Vector2.new(0.5, 1),
