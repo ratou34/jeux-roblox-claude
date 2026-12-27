@@ -78,7 +78,7 @@ Le message jaune « [Sauvegarde] Désactivée… » est normal tant que le jeu n
 - [ ] 🎁 À zéro, le bouton cadeau devient vert « Ouvrir ! » et donne de l'argent (`CADEAUX_MINUTES = { 1, 2, 3 }`).
 - [ ] 🎡 Le bouton « 🎡 Tourner ! » (sous le cadeau, au-dessus sur téléphone) fait défiler les lots puis s'arrête ; le gain arrive avec la pluie de billets, puis le bouton affiche « 🎡 3 h 59 ». (Pour retester : `ROUE_HEURES = 0.01` dans Config, soit 36 secondes.)
 - [ ] 🍀 Un bandeau « Heure de chance » apparaît sous l'argent pendant 3 minutes (`CHANCE_INTERVALLE_MINUTES = 1`).
-- [ ] 🔥 Le bouton Promouvoir devient rouge « 🔥 x3 • 60 s » et chaque clic rapporte 3 fois plus (`FRENESIE_INTERVALLE_MINUTES = 1`).
+- [ ] 🔥 Le bouton Promouvoir devient rouge « 🔥 x3 • 60 s » et chaque clic rapporte 3 fois plus, avec un « ping » au début (`FRENESIE_INTERVALLE_MINUTES = 1`).
 - [ ] ❄️ En décembre et en janvier, les artistes qui te suivent portent un bonnet de Noël (sauf Légendaires et Mythiques), de la neige tombe (l'option « Neige » la coupe) et un sapin lumineux se dresse à droite du spawn.
 - [ ] 🎉 Le samedi et le dimanche, un bandeau rose « Week-end : revenus x2 » s'affiche et les revenus sont doublés.
 - [ ] 🎆 Un jour de fête, le bandeau devient « 🎆 Nouvel An : revenus x3 ! » et des feux d'artifice éclatent dans le ciel (pour tester : ajoute la date du jour dans `JOURS_DE_FETE`, par exemple `["12-27"] = "🧪 Test"`).
