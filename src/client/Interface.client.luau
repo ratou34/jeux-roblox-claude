@@ -1797,6 +1797,11 @@ do
 		"🔁 Quand ton label est grand, fais un Rebirth : tu recommences, mais tes revenus sont plus forts pour toujours.",
 		"🎯 N'oublie pas les objectifs, les quêtes du jour, le cadeau 🎁 et la roue 🎡 : ils sont gratuits !",
 	}
+	if UserInputService.KeyboardEnabled then
+		table.insert(lignes, "⌨️ Touches : E = audition, R = triple audition, F = audition auto, P = Promouvoir, 1 à 7 = menus.")
+	elseif UserInputService.GamepadEnabled then
+		table.insert(lignes, "🎮 Manette : X = audition, Y = triple audition, B = audition auto, R1 = Promouvoir.")
+	end
 	texte({
 		Text = table.concat(lignes, "\n\n"),
 		TextScaled = false,
