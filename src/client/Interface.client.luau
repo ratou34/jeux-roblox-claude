@@ -218,7 +218,11 @@ local bandeaux = creer("Frame", {
 	BackgroundTransparency = 1,
 	Parent = ecran,
 }, {
-	creer("UIListLayout", { Padding = UDim.new(0, 4), HorizontalAlignment = Enum.HorizontalAlignment.Center }),
+	creer("UIListLayout", {
+		Padding = UDim.new(0, 4),
+		HorizontalAlignment = Enum.HorizontalAlignment.Center,
+		SortOrder = Enum.SortOrder.LayoutOrder,
+	}),
 })
 
 local function bandeau(couleur: Color3): TextLabel
@@ -254,6 +258,73 @@ end
 joueur:GetAttributeChangedSignal("Argent"):Connect(majArgent)
 joueur:GetAttributeChangedSignal("Revenu"):Connect(majArgent)
 majArgent()
+
+-- 🏗️ La barre de progression vers le prochain bâtiment (juste sous l'argent).
+local barreProchain = creer("Frame", {
+	Size = UDim2.fromOffset(260, 22),
+	BackgroundColor3 = THEME.fond,
+	BackgroundTransparency = 0.2,
+	LayoutOrder = -1,
+	Visible = false,
+	Parent = bandeaux,
+}, { arrondi(8) })
+local remplissage = creer("Frame", {
+	Size = UDim2.fromScale(0, 1),
+	BackgroundColor3 = THEME.argent,
+	BackgroundTransparency = 0.35,
+	BorderSizePixel = 0,
+	Parent = barreProchain,
+}, { arrondi(8) })
+local texteProchain = texte({
+	Text = "",
+	Position = UDim2.fromOffset(6, 2),
+	Size = UDim2.new(1, -12, 1, -4),
+	ZIndex = 2,
+	Parent = barreProchain,
+})
+
+local batimentParId = {}
+for _, batiment in Batiments do
+	batimentParId[batiment.id] = batiment
+end
+
+-- Le prochain bâtiment est celui dont le bouton est posé sur notre terrain.
+local function prochainBatiment()
+	local index = joueur:GetAttribute("Terrain")
+	local terrain = type(index) == "number" and workspace:FindFirstChild("Terrain" .. index)
+	local boutons = terrain and terrain:FindFirstChild("Boutons")
+	if not boutons then
+		return nil
+	end
+	for _, enfant in boutons:GetChildren() do
+		if string.sub(enfant.Name, 1, 7) == "Bouton_" then
+			return batimentParId[string.sub(enfant.Name, 8)]
+		end
+	end
+	return nil
+end
+
+local function majProchain()
+	local batiment = prochainBatiment()
+	local argent = joueur:GetAttribute("Argent")
+	if not batiment or batiment.prix <= 0 or type(argent) ~= "number" then
+		barreProchain.Visible = false
+		return
+	end
+	local part = math.clamp(argent / batiment.prix, 0, 1)
+	barreProchain.Visible = true
+	remplissage.Size = UDim2.fromScale(part, 1)
+	texteProchain.Text = if part >= 1
+		then "🏗️ " .. batiment.nom .. " : prêt à construire !"
+		else "🏗️ " .. batiment.nom .. " : " .. math.floor(part * 100) .. " %"
+end
+joueur:GetAttributeChangedSignal("Argent"):Connect(majProchain)
+task.spawn(function()
+	while true do
+		majProchain() -- Aussi quand un bâtiment vient d'être construit.
+		task.wait(1)
+	end
+end)
 
 -- Le compte à rebours du boost x2.
 task.spawn(function()

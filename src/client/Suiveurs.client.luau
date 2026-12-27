@@ -24,7 +24,7 @@ local dossier = Instance.new("Folder")
 dossier.Name = "SuiveursLocaux"
 dossier.Parent = workspace
 
-type Figurine = { modele: Model, position: CFrame? }
+type Figurine = { modele: Model, position: CFrame?, cachee: boolean? }
 type Groupe = { liste: string, figurines: { Figurine }, surScene: { Model }, public: { Model }?, concertVisible: boolean? }
 
 local groupes: { [Player]: Groupe } = {}
@@ -334,7 +334,11 @@ RunService.RenderStepped:Connect(function(dt)
 		local nombre = #groupe.figurines
 		for index, figurine in groupe.figurines do
 			if not racine or not racine:IsA("BasePart") or (player ~= moi and not option("OptionAutresArtistes")) then
-				figurine.modele:PivotTo(LOIN)
+				-- On ne la déplace au loin qu'une fois (inutile de recommencer à chaque image).
+				if not figurine.cachee then
+					figurine.modele:PivotTo(LOIN)
+					figurine.cachee = true
+				end
 				figurine.position = nil
 				continue
 			end
@@ -347,6 +351,7 @@ RunService.RenderStepped:Connect(function(dt)
 			local actuelle = figurine.position or cible
 			local nouvelle = actuelle:Lerp(cible, lissage)
 			figurine.position = nouvelle
+			figurine.cachee = false
 			figurine.modele:PivotTo(nouvelle)
 		end
 	end
