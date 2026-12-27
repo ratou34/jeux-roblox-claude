@@ -509,7 +509,10 @@ task.spawn(function()
 			boutonPromouvoir.Text = string.format("🔥 x%d  •  %d s", Config.FRENESIE_MULTIPLICATEUR, math.ceil(resteFrenesie))
 			boutonPromouvoir.BackgroundColor3 = THEME.rouge
 		else
-			local texteNormal = if UserInputService.KeyboardEnabled then "🎤 PROMOUVOIR (P)" else "🎤 PROMOUVOIR"
+			local texteNormal = if UserInputService.KeyboardEnabled
+				then "🎤 PROMOUVOIR (P)"
+				elseif UserInputService.GamepadEnabled then "🎤 PROMOUVOIR (X)"
+				else "🎤 PROMOUVOIR"
 			if boutonPromouvoir.Text ~= texteNormal then
 				boutonPromouvoir.Text = texteNormal
 				boutonPromouvoir.BackgroundColor3 = THEME.accent
@@ -677,14 +680,17 @@ do
 	end)
 end
 
--- ⌨️ Sur ordinateur, la touche P fait aussi « Promouvoir ».
+-- ⌨️🎮 Sur ordinateur, la touche P fait aussi « Promouvoir » ; à la manette, c'est le bouton X.
 UserInputService.InputBegan:Connect(function(entree, dejaUtilisee)
-	if not dejaUtilisee and entree.KeyCode == Enum.KeyCode.P and not UserInputService:GetFocusedTextBox() then
+	local touche = entree.KeyCode == Enum.KeyCode.P or entree.KeyCode == Enum.KeyCode.ButtonX
+	if not dejaUtilisee and touche and not UserInputService:GetFocusedTextBox() then
 		promouvoir()
 	end
 end)
 if UserInputService.KeyboardEnabled then
 	boutonPromouvoir.Text = "🎤 PROMOUVOIR (P)"
+elseif UserInputService.GamepadEnabled then
+	boutonPromouvoir.Text = "🎤 PROMOUVOIR (X)"
 end
 
 ----------------------------------------------------------------------
