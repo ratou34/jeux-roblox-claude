@@ -48,7 +48,7 @@ Le message jaune « [Sauvegarde] Désactivée… » est normal tant que le jeu n
 - [ ] 💰 puis « Vendre ? » vend un artiste et donne un peu d'argent.
 - [ ] Avec 5 exemplaires normaux du même artiste, un bouton « ✨5→1 » apparaît et donne un artiste doré.
 - [ ] **🎯 Objectifs** : 3 quêtes du jour (📅, sur fond bleu) sont en haut de la liste.
-- [ ] **🎯 Objectifs** : « Réclamer » donne de l'argent ; un point rouge apparaît sur le bouton quand il y a quelque chose à réclamer.
+- [ ] **🎯 Objectifs** : « Réclamer » donne de l'argent, avec une petite pluie de billets autour de ton argent ; un point rouge apparaît sur le bouton quand il y a quelque chose à réclamer.
 - [ ] **📖 Index** : les artistes découverts sont en couleur, les autres en « ??? ».
 - [ ] **🛒 Boutique** : les boutons affichent « Bientôt » (normal tant que les ID valent 0) ; un clic explique quoi faire (message réservé à Studio).
       Pour tester de vrais achats, suis la liste « Pour vérifier que les achats marchent » dans [PUBLIER.md](PUBLIER.md).

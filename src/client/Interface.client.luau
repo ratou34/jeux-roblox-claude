@@ -1733,9 +1733,39 @@ local function grandTexte(message: string, couleur: Color3)
 	end)
 end
 
+-- 💸 Une petite pluie de billets jaillit du panneau d'argent (récompenses).
+local BILLETS = { "💵", "💰", "💸", "🪙" }
+local function pluieDeBillets()
+	for _ = 1, 8 do
+		local billet = texte({
+			Text = BILLETS[math.random(#BILLETS)],
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(0.5, math.random(-40, 40), 0, 44),
+			Size = UDim2.fromOffset(32, 32),
+			Rotation = math.random(-30, 30),
+			ZIndex = 5,
+			Parent = ecran,
+		})
+		local cible = UDim2.new(0.5, math.random(-180, 180), 0, math.random(110, 200))
+		local vol = TweenService:Create(billet, TweenInfo.new(0.9 + math.random() * 0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+			Position = cible,
+			Rotation = math.random(-180, 180),
+			TextTransparency = 1,
+		})
+		vol.Completed:Once(function()
+			billet:Destroy()
+		end)
+		vol:Play()
+	end
+	rebond(panneauArgent)
+end
+
 remoteEffet.OnClientEvent:Connect(function(nom, details)
 	if nom == "achat" then
 		jouerSon(Config.SONS.ACHAT)
+	elseif nom == "recompense" then
+		jouerSon(Config.SONS.ACHAT)
+		pluieDeBillets()
 	elseif nom == "rebirth" then
 		jouerSon(Config.SONS.REBIRTH)
 		grandTexte("🔁 REBIRTH " .. tostring(details) .. " !", Color3.fromRGB(255, 90, 180))

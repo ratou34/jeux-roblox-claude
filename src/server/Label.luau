@@ -326,7 +326,7 @@ function Label.reclamerObjectif(player: Player, id: string): string
 				local gain = recompenseQuete(player, choix.quete.minutes, choix.difficulte)
 				Label.donnerArgent(player, gain)
 				Label.mettreAJour(player) -- Le badge des objectifs change tout de suite.
-				Label.effet(player, "achat")
+				Label.effet(player, "recompense")
 				return "📅 Quête du jour réussie : +" .. Format.argent(gain) .. " !"
 			end
 		end
@@ -345,7 +345,7 @@ function Label.reclamerObjectif(player: Player, id: string): string
 			local gain = recompenseObjectif(player, objectif)
 			Label.donnerArgent(player, gain)
 			Label.mettreAJour(player) -- Le badge des objectifs change tout de suite.
-			Label.effet(player, "achat")
+			Label.effet(player, "recompense")
 			return "🎯 Objectif réussi : +" .. Format.argent(gain) .. " !"
 		end
 	end
@@ -897,7 +897,7 @@ function Label.utiliserCode(player: Player, texte: string): string
 	local montant = (recompense.argent or 0) + (recompense.minutesDeRevenus or 0) * 60 * Label.revenuParSeconde(player)
 	montant = math.max(montant, 100)
 	Label.donnerArgent(player, montant)
-	Label.effet(player, "achat")
+	Label.effet(player, "recompense")
 	return "🎉 Code activé : +" .. Format.argent(montant) .. " !"
 end
 
@@ -947,7 +947,7 @@ function Label.ouvrirCadeau(player: Player)
 	local minutes = math.max(1, numero * 0.5)
 	local gain = math.max(Config.CADEAU_MINIMUM * numero, Label.revenuParSeconde(player) * 60 * minutes)
 	Label.donnerArgent(player, gain)
-	Label.effet(player, "achat")
+	Label.effet(player, "recompense")
 	Label.notifier(player, "🎁 Cadeau ouvert : +" .. Format.argent(gain) .. " !")
 end
 
