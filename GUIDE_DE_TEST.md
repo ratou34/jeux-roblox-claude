@@ -36,7 +36,7 @@ Le message jaune « [Sauvegarde] Désactivée… » est normal tant que le jeu n
 - [ ] Une carte « ? » tremble puis révèle l'artiste obtenu, au centre de l'écran.
 - [ ] L'artiste te **suit** comme un pet, avec son nom et son instrument.
 - [ ] Un Légendaire a un contour doré qui tourne, un Mythique un contour arc-en-ciel (sur la carte, dans l'inventaire et dans l'index).
-- [ ] Touche **F** au casting : « Lancer l'auto » fait une audition toutes les 2,5 s.
+- [ ] Touche **F** au casting : « Lancer l'auto » fait une audition toutes les 2,5 s. Une carte Légendaire ou Mythique reste affichée au moins 4 s (pas remplacée par un Commun).
       Elle s'arrête si tu t'éloignes, si tu n'as plus d'argent ou si tu réappuies sur F.
 
 ## 4. Le menu à gauche

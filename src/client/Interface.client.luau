@@ -2073,11 +2073,36 @@ local function carteAudition(idArtiste: string, nouveau: boolean, ordre: number,
 end
 
 local compteurAuditions = 0
+-- Une carte Légendaire ou Mythique reste affichée au moins quelques secondes :
+-- avec l'auto-audition (une toutes les 2,5 s), elle serait sinon vite remplacée.
+local protegeJusqua = 0
+local rareteProtegee = 0
+
+local function meilleureRareteDe(resultats: { any }): number
+	local meilleure = 0
+	for _, resultat in resultats do
+		local artiste = type(resultat) == "table" and Artistes[resultat.id]
+		if artiste then
+			meilleure = math.max(meilleure, Raretes[artiste.rarete].ordre)
+		end
+	end
+	return meilleure
+end
 
 -- `resultats` : une liste de { id = idArtiste, nouveau = true/false }.
 remoteResultatAudition.OnClientEvent:Connect(function(resultats)
 	if type(resultats) ~= "table" then
 		return
+	end
+	-- Résultat moins rare pendant qu'une grosse carte est affichée : on ne la remplace pas
+	-- (l'artiste est bien ajouté à l'inventaire, seule l'animation est sautée).
+	local rarete = meilleureRareteDe(resultats)
+	if os.clock() < protegeJusqua and rarete < rareteProtegee then
+		return
+	end
+	if rarete >= 5 then
+		protegeJusqua = os.clock() + 4
+		rareteProtegee = rarete
 	end
 	compteurAuditions += 1
 	local numero = compteurAuditions
