@@ -42,6 +42,7 @@ local Config = {
 	PRODUITS = {
 		BOOST_X2 = 0, -- Revenus x2 pendant 15 minutes.
 		SAC_D_ARGENT = 0, -- Donne 10 minutes de revenus d'un coup.
+		TOUR_DE_ROUE = 0, -- 🎡 Un tour de roue de la chance en plus (utilisable tout de suite).
 	},
 
 	-- 🔁 REBIRTH : on recommence à zéro (on garde ses artistes) contre un bonus permanent.

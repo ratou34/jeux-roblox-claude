@@ -53,6 +53,7 @@ Sur le [Creator Hub](https://create.roblox.com/dashboard/creations), ouvre ton j
 | --- | --- | --- | --- |
 | ⚡ Boost x2 | Revenus x2 pendant 15 minutes | 29 à 49 R$ | `BOOST_X2` |
 | 💰 Sac d'argent | 10 minutes de revenus d'un coup | 19 à 39 R$ | `SAC_D_ARGENT` |
+| 🎡 Tour de roue | Un tour de roue de la chance en plus | 15 à 29 R$ | `TOUR_DE_ROUE` |
 
 Pour chacun : crée-le, mets une image (même simple), un prix, puis **copie son ID**
 (le grand nombre dans l'adresse de la page, ou dans le menu « … » > Copy Asset ID).
@@ -72,6 +73,7 @@ Pour chacun : crée-le, mets une image (même simple), un prix, puis **copie son
    PRODUITS = {
        BOOST_X2 = 567890123,
        SAC_D_ARGENT = 678901234,
+       TOUR_DE_ROUE = 890123456,
    },
    ```
 3. **File > Publish to Roblox** pour mettre à jour le jeu.

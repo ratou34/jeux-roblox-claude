@@ -1056,6 +1056,7 @@ local objetsBoutique: { ObjetBoutique } = {
 	{ titre = "🤖 Manager", description = "Promouvoir se fait tout seul : " .. Config.AUTO_PROMO_CLICS_PAR_SECONDE .. " clics par seconde, même sans toucher l'écran.", id = Config.GAME_PASS.MANAGER, estUnPass = true },
 	{ titre = "⚡ Boost x2", description = "Revenus x2 pendant " .. (Config.DUREE_BOOST_SECONDES // 60) .. " minutes.", id = Config.PRODUITS.BOOST_X2, estUnPass = false },
 	{ titre = "💰 Sac d'argent", description = "Reçois " .. Config.SAC_D_ARGENT_MINUTES .. " minutes de revenus d'un coup.", id = Config.PRODUITS.SAC_D_ARGENT, estUnPass = false },
+	{ titre = "🎡 Tour de roue", description = "Un tour de roue de la chance en plus, à utiliser quand tu veux.", id = Config.PRODUITS.TOUR_DE_ROUE, estUnPass = false },
 }
 
 for ordre, objet in objetsBoutique do
@@ -2269,6 +2270,11 @@ local function dureeLongue(secondes: number): string
 	return Format.duree(secondes)
 end
 
+local function toursAchetes(): number
+	local tours = joueur:GetAttribute("ToursRoue")
+	return if type(tours) == "number" then tours else 0
+end
+
 local roueEnCours = false
 boutonRoue.Activated:Connect(function()
 	rebond(boutonRoue)
@@ -2276,8 +2282,12 @@ boutonRoue.Activated:Connect(function()
 		return
 	end
 	local reste = resteRoue()
-	if reste > 0 then
+	if reste > 0 and toursAchetes() <= 0 then
 		afficherNotification("🎡 Prochain tour gratuit dans " .. dureeLongue(reste) .. ".")
+		-- Si le produit existe, on propose d'acheter un tour tout de suite.
+		if Config.PRODUITS.TOUR_DE_ROUE ~= 0 then
+			MarketplaceService:PromptProductPurchase(joueur, Config.PRODUITS.TOUR_DE_ROUE)
+		end
 		return
 	end
 	roueEnCours = true
@@ -2316,12 +2326,13 @@ task.spawn(function()
 		end
 		local reste = resteRoue()
 		local echelle = boutonRoue:FindFirstChildOfClass("UIScale") or creer("UIScale", { Parent = boutonRoue })
-		if reste > 0 then
+		if reste > 0 and toursAchetes() <= 0 then
 			boutonRoue.Text = "🎡 " .. dureeLongue(reste)
 			boutonRoue.BackgroundColor3 = Color3.fromRGB(90, 90, 110)
 			echelle.Scale = 1
 		else
-			boutonRoue.Text = "🎡 Tourner !"
+			local tours = toursAchetes() + (if reste <= 0 then 1 else 0)
+			boutonRoue.Text = if tours > 1 then "🎡 Tourner ! (x" .. tours .. ")" else "🎡 Tourner !"
 			boutonRoue.BackgroundColor3 = Color3.fromRGB(200, 120, 30)
 			echelle.Scale = 1 + math.abs(math.sin(os.clock() * 3)) * 0.06
 		end

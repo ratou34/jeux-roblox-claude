@@ -59,6 +59,19 @@ if Config.PRODUITS.SAC_D_ARGENT ~= 0 then
 	end
 end
 
+if Config.PRODUITS.TOUR_DE_ROUE ~= 0 then
+	produits[Config.PRODUITS.TOUR_DE_ROUE] = function(player)
+		local profil = Donnees.obtenir(player)
+		if not profil then
+			return false
+		end
+		profil.toursRoue += 1
+		Label.mettreAJour(player)
+		Label.notifier(player, "🎡 Tour de roue ajouté : clique sur « 🎡 Tourner ! » à droite !")
+		return true
+	end
+end
+
 Boutique.demarrer({
 	produits = produits,
 	surNouveauPass = function(player, _nomDuPass)

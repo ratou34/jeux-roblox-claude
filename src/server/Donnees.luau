@@ -29,6 +29,7 @@ export type Profil = {
 	venteAuto: number, -- 0 = non, 1 = vend les Communs, 2 = Communs et Peu communs.
 	optionsCoupees: { [string]: boolean }, -- Options de la fenêtre ⚙️ que le joueur a mises sur NON.
 	prochaineRoue: number, -- os.time() à partir duquel la roue de la chance est de nouveau gratuite.
+	toursRoue: number, -- Tours de roue achetés et pas encore utilisés.
 	-- Quêtes du jour : le jour (os.time() // 86400), les compteurs et les quêtes réclamées.
 	quotidien: { jour: number, compteurs: { [string]: number }, reclamees: { [string]: boolean } },
 	-- Numéros des derniers achats Robux déjà donnés (pour ne jamais donner deux fois).
@@ -96,6 +97,7 @@ local function nouveauProfil(): Profil
 		venteAuto = 0,
 		optionsCoupees = {},
 		prochaineRoue = 0,
+		toursRoue = 0,
 		versionVue = "",
 		achatsTraites = {},
 	}
@@ -151,6 +153,7 @@ local function lireSauvegarde(sauvegarde: any): Profil
 	profil.venteAuto = math.clamp(math.floor(tonumber(sauvegarde.venteAuto) or 0), 0, 2)
 	profil.optionsCoupees = lireEnsemble(sauvegarde.optionsCoupees)
 	profil.prochaineRoue = tonumber(sauvegarde.prochaineRoue) or 0
+	profil.toursRoue = math.max(0, math.floor(tonumber(sauvegarde.toursRoue) or 0))
 	if type(sauvegarde.quotidien) == "table" then
 		profil.quotidien.jour = tonumber(sauvegarde.quotidien.jour) or 0
 		profil.quotidien.reclamees = lireEnsemble(sauvegarde.quotidien.reclamees)
@@ -277,6 +280,7 @@ function Donnees.sauvegarder(player: Player, liberer: boolean?): boolean
 		venteAuto = profil.venteAuto,
 		optionsCoupees = table.clone(profil.optionsCoupees),
 		prochaineRoue = profil.prochaineRoue,
+		toursRoue = profil.toursRoue,
 		versionVue = profil.versionVue,
 		quotidien = {
 			jour = profil.quotidien.jour,

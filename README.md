@@ -77,7 +77,7 @@ et tu construis un empire jusqu'au stade géant, au jet privé et à la statue d
 
 ### 💰 Robux (prêt à activer)
 - Game Pass : Argent x2, VIP, Oreille d'or, Triple audition, Manager (Promouvoir automatique).
-- Produits : Boost x2 (le temps restant s'affiche dans la boutique, un nouvel achat s'y ajoute), Sac d'argent.
+- Produits : Boost x2 (le temps restant s'affiche dans la boutique, un nouvel achat s'y ajoute), Sac d'argent, Tour de roue (proposé quand on clique sur la roue avant l'heure).
 - Achats protégés : une récompense est sauvegardée avant que l'achat soit confirmé, et n'est jamais donnée deux fois.
 
 L'économie a été équilibrée par simulation (avec les cadeaux, les quêtes et le concert du serveur) : environ **1 h à 2 h**

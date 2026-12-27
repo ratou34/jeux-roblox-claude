@@ -390,6 +390,7 @@ function Label.mettreAJour(player: Player)
 	player:SetAttribute("VIP", Boutique.possede(player, "VIP"))
 	player:SetAttribute("Manager", Boutique.possede(player, "MANAGER"))
 	player:SetAttribute("ProchaineRoue", profil.prochaineRoue)
+	player:SetAttribute("ToursRoue", profil.toursRoue)
 	player:SetAttribute("PrixRebirth", Calculs.prixRebirth(profil.rebirths))
 	player:SetAttribute("ObjectifsAReclamer", objectifsAReclamer(profil) + quetesAReclamer(player, profil))
 	-- 📊 Statistiques (affichées dans la fenêtre Options).
@@ -1036,7 +1037,12 @@ end
 -- Le lot est donné tout de suite ; le message arrive après l'animation de la roue côté joueur.
 function Label.tournerRoue(player: Player): number?
 	local profil = Donnees.obtenir(player)
-	if not profil or Config.ROUE_HEURES <= 0 or #Config.ROUE_LOTS == 0 or os.time() < profil.prochaineRoue then
+	if not profil or #Config.ROUE_LOTS == 0 then
+		return nil
+	end
+	-- Le tour gratuit d'abord ; sinon, un tour acheté s'il en reste.
+	local gratuit = Config.ROUE_HEURES > 0 and os.time() >= profil.prochaineRoue
+	if not gratuit and profil.toursRoue <= 0 then
 		return nil
 	end
 	local total = 0
@@ -1053,7 +1059,11 @@ function Label.tournerRoue(player: Player): number?
 		end
 	end
 	local lot = Config.ROUE_LOTS[numero]
-	profil.prochaineRoue = os.time() + Config.ROUE_HEURES * 3600
+	if gratuit then
+		profil.prochaineRoue = os.time() + Config.ROUE_HEURES * 3600
+	else
+		profil.toursRoue -= 1
+	end
 	local message
 	if lot.boostMinutes then
 		profil.finBoost = math.max(os.time(), profil.finBoost) + lot.boostMinutes * 60
