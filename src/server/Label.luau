@@ -1213,11 +1213,19 @@ function Label.accueillir(player: Player)
 	local revenu = Label.revenuParSeconde(player)
 
 	if profil.derniereConnexion > 0 and revenu > 0 then
-		local absence = math.clamp(maintenant - profil.derniereConnexion, 0, Config.HORS_LIGNE_MAX_HEURES * 3600)
+		local absenceReelle = math.max(0, maintenant - profil.derniereConnexion)
+		local absence = math.min(absenceReelle, Config.HORS_LIGNE_MAX_HEURES * 3600)
 		if absence >= 60 then
 			local gain = revenu * absence * Config.HORS_LIGNE_POURCENTAGE
 			Label.donnerArgent(player, gain)
-			Label.notifier(player, "🌙 Pendant ton absence, ton label a gagné " .. Format.argent(gain) .. " !")
+			-- « 2 h 15 » ou « 45 min » : plus parlant qu'un chronomètre.
+			local heures, minutes = absence // 3600, absence % 3600 // 60
+			local duree = if heures > 0 then string.format("%d h %02d", heures, minutes) else minutes .. " min"
+			local message = "🌙 Pendant ton absence (" .. duree .. "), ton label a gagné " .. Format.argent(gain) .. " !"
+			if absenceReelle > absence then
+				message ..= " (" .. Config.HORS_LIGNE_MAX_HEURES .. " h max)"
+			end
+			Label.notifier(player, message)
 		end
 	end
 
