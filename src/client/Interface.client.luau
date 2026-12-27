@@ -503,7 +503,7 @@ boutonPromouvoir.Activated:Connect(promouvoir)
 
 -- ⌨️ Sur ordinateur, la touche P fait aussi « Promouvoir ».
 UserInputService.InputBegan:Connect(function(entree, dejaUtilisee)
-	if not dejaUtilisee and entree.KeyCode == Enum.KeyCode.P then
+	if not dejaUtilisee and entree.KeyCode == Enum.KeyCode.P and not UserInputService:GetFocusedTextBox() then
 		promouvoir()
 	end
 end)
@@ -1741,8 +1741,9 @@ local TOUCHES_CHIFFRES = {
 	Enum.KeyCode.Seven,
 }
 UserInputService.InputBegan:Connect(function(entree, dejaUtilisee)
-	-- `dejaUtilisee` est vrai quand on écrit dans le chat ou dans la case des codes promo.
-	if dejaUtilisee then
+	-- `dejaUtilisee` est vrai quand on écrit dans le chat ou dans la case des codes promo
+	-- (on vérifie aussi la case de texte active, par sécurité).
+	if dejaUtilisee or UserInputService:GetFocusedTextBox() then
 		return
 	end
 	local numero = table.find(TOUCHES_CHIFFRES, entree.KeyCode)
