@@ -519,7 +519,15 @@ local function envolerNote()
 	vol:Play()
 end
 
+-- Le serveur accepte au plus CLICS_MAX_PAR_SECONDE clics : au-delà (auto-clicker, touche P
+-- maintenue…), on n'affiche pas de faux gains et on n'envoie rien.
+local dernierClic = 0
 local function promouvoir()
+	local maintenant = os.clock()
+	if maintenant - dernierClic < 1 / Config.CLICS_MAX_PAR_SECONDE then
+		return
+	end
+	dernierClic = maintenant
 	rebond(boutonPromouvoir)
 	remotePromouvoir:FireServer()
 	local valeur = joueur:GetAttribute("ValeurClic")
