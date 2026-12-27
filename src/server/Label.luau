@@ -430,6 +430,21 @@ local function tirerArtiste(player: Player, casting: Castings.Casting): string
 	return casting.chances[#casting.chances].artiste
 end
 
+-- 💰 Ce que rapporte la vente d'un artiste (plafonné, voir Config.VENTE_MAX_PART_DU_PRIX).
+local function primeVente(player: Player, idArtiste: string, dore: boolean): number
+	local artiste = Artistes[idArtiste]
+	local prime = Calculs.revenuArtiste(idArtiste, dore) * Config.VENTE_SECONDES_DE_REVENU * Label.multiplicateur(player)
+	local casting = castingParId[artiste.casting]
+	if casting then
+		local plafond = casting.prix
+			* Raretes[artiste.rarete].multiplicateur
+			* Config.VENTE_MAX_PART_DU_PRIX
+			* (if dore then Config.MULTIPLICATEUR_DORE else 1)
+		prime = math.min(prime, plafond)
+	end
+	return math.max(1, math.floor(prime))
+end
+
 -- Dernière alerte « label presque plein » (une par minute au maximum).
 local alertesPlein: { [Player]: number } = {}
 
@@ -481,7 +496,7 @@ function Label.auditionner(player: Player, castingId: string, nombre: number?): 
 
 		-- 🤖 Vente automatique des petites raretés (sauf la toute première fois, pour l'index).
 		if not nouveau and Raretes[Artistes[idArtiste].rarete].ordre <= profil.venteAuto then
-			local prime = Calculs.revenuArtiste(idArtiste, false) * Config.VENTE_SECONDES_DE_REVENU * Label.multiplicateur(player)
+			local prime = primeVente(player, idArtiste, false)
 			profil.argent += prime
 			profil.totalGagne += prime
 			profil.stats.ventes += 1
@@ -642,7 +657,7 @@ function Label.relacher(player: Player, uid: string)
 	Label.compterQuete(player, "ventes", 1)
 	profil.stats.ventes += 1
 	-- L'artiste part avec une petite prime pour ton label.
-	local prime = Calculs.revenuArtiste(possede.id, possede.dore) * Config.VENTE_SECONDES_DE_REVENU * Label.multiplicateur(player)
+	local prime = primeVente(player, possede.id, possede.dore)
 	Label.donnerArgent(player, prime)
 	Label.mettreAJour(player)
 	Label.envoyerInventaire(player)
@@ -718,6 +733,7 @@ function Label.rebirth(player: Player)
 		alerterManqueArgent(player, prix, profil.argent)
 		return
 	end
+	arreterAuto(player, nil) -- Les castings vont être reconstruits.
 	profil.rebirths += 1
 	profil.argent = Config.ARGENT_DE_DEPART
 	profil.batiments = {}

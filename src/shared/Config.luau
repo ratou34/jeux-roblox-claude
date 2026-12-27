@@ -55,6 +55,9 @@ local Config = {
 
 	-- 💰 Vendre un artiste rapporte ce nombre de secondes de ses revenus.
 	VENTE_SECONDES_DE_REVENU = 30,
+	-- … mais jamais plus que cette part du prix de son audition × sa rareté (×1 Commun, ×2 Peu commun…).
+	-- Sinon, avec de gros bonus, auditionner puis revendre rapporterait de l'argent à l'infini.
+	VENTE_MAX_PART_DU_PRIX = 0.15,
 
 	-- 📰 QUOI DE NEUF : change VERSION à chaque mise à jour, et écris les nouveautés.
 	-- Les anciens joueurs verront cette fenêtre une fois à leur prochaine connexion.
