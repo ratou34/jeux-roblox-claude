@@ -102,6 +102,10 @@ Les badges s'affichent sur le profil des joueurs : leurs amis les voient et déc
    - `MYTHIQUE` : « Légende vivante » (signer un artiste Mythique)
    - `PREMIER_REBIRTH` : « Nouveau départ » (faire son premier rebirth)
    - `INDEX_COMPLET` : « Collectionneur » (découvrir tous les artistes)
+   - Facultatifs : `DISQUE_D_OR` : « Disque d'or » (1M $ gagnés au total) et
+     `LEGENDE` : « Légende de la musique » (1T $ gagnés au total).
+     Roblox offre quelques créations de badges gratuites par jour, ensuite elles coûtent des Robux :
+     si besoin, crée ces deux-là un autre jour.
 3. **File > Publish to Roblox** pour mettre à jour le jeu.
 
 ### Bonus : un groupe Roblox (facultatif, mais conseillé)

@@ -133,6 +133,8 @@ local Config = {
 		MYTHIQUE = 0, -- Signer un artiste Mythique.
 		PREMIER_REBIRTH = 0, -- Faire son premier rebirth.
 		INDEX_COMPLET = 0, -- Découvrir tous les artistes.
+		DISQUE_D_OR = 0, -- Obtenir la distinction « Disque d'or » (facultatif).
+		LEGENDE = 0, -- Obtenir la distinction « Légende de la musique » (facultatif).
 	},
 
 	-- 🏠 BONUS DE GROUPE : les membres de ton groupe Roblox gagnent ce bonus (0.1 = +10 %).
@@ -147,12 +149,13 @@ local Config = {
 
 	-- 💿 DISTINCTIONS : célébrées quand l'argent gagné au total (depuis le début) dépasse ces seuils.
 	-- Juste pour la fierté : un grand texte, un message, et la distinction s'affiche dans les stats.
+	-- `badge` (facultatif) : le nom d'un badge de BADGES, donné en même temps.
 	DISTINCTIONS = {
 		{ seuil = 10000, nom = "📀 Premier disque" },
-		{ seuil = 1000000, nom = "💿 Disque d'or" },
+		{ seuil = 1000000, nom = "💿 Disque d'or", badge = "DISQUE_D_OR" },
 		{ seuil = 100000000, nom = "💿 Disque de platine" },
 		{ seuil = 10000000000, nom = "💎 Disque de diamant" },
-		{ seuil = 1000000000000, nom = "🏆 Légende de la musique" },
+		{ seuil = 1000000000000, nom = "🏆 Légende de la musique", badge = "LEGENDE" },
 	},
 
 	-- ❄️ NEIGE : il neige autour du joueur pendant ces mois-là (1 = janvier, 12 = décembre).

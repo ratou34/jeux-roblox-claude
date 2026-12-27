@@ -395,6 +395,9 @@ function Label.mettreAJour(player: Player)
 	for index, distinction in Config.DISTINCTIONS do
 		if profil.totalGagne >= distinction.seuil then
 			niveau = index
+			if distinction.badge then
+				donnerBadge(player, distinction.badge) -- Une seule tentative par partie.
+			end
 		end
 	end
 	local dejaVue = distinctionsVues[player]
