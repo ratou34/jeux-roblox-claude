@@ -101,6 +101,7 @@ local Config = {
 		"💿 Distinctions : vise le Disque d'or, de platine… jusqu'à Légende de la musique !",
 		"🏛️ Nouveau : le Casting du Panthéon, après 3 rebirths (5 artistes) !",
 		"🎡 Roue de la chance gratuite toutes les 4 heures (à droite) !",
+		"🔁 L'auto-audition attend ton argent au lieu de s'arrêter !",
 		"🔥 Frénésie : toutes les 13 min, clics x3 pendant 1 min. Bats ton record !",
 		"🎆 Revenus x3 à Noël, au Réveillon et au Nouvel An !",
 		"❄️ Neige et bonnets de Noël sur ton label en hiver !",
