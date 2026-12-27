@@ -952,7 +952,15 @@ function Label.fusionner(player: Player, idArtiste: string)
 	Label.mettreAJour(player)
 	Label.envoyerInventaire(player)
 	Label.effet(player, "fusion", idArtiste)
-	Label.notifier(player, "✨ " .. Calculs.nomArtiste(idArtiste, true) .. " rejoint ton label !")
+	Label.notifier(
+		player,
+		string.format(
+			"✨ %s rejoint ton label ! Il rapporte %s/s (x%d).",
+			Calculs.nomArtiste(idArtiste, true),
+			Format.argent(Calculs.revenuArtiste(idArtiste, true)),
+			Config.MULTIPLICATEUR_DORE
+		)
+	)
 end
 
 -- 🔁 REBIRTH : on repart de zéro (argent et bâtiments), on garde ses artistes,
