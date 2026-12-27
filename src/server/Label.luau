@@ -413,6 +413,7 @@ function Label.mettreAJour(player: Player)
 	player:SetAttribute("StatClics", profil.stats.clics)
 	player:SetAttribute("StatVentes", profil.stats.ventes)
 	player:SetAttribute("StatConcerts", profil.stats.concerts)
+	player:SetAttribute("StatRecordFrenesie", profil.stats.recordFrenesie)
 	player:SetAttribute("StatTemps", math.floor(profil.stats.tempsDeJeu / 60))
 	player:SetAttribute("StatSerie", profil.serieJours)
 	player:SetAttribute("StatDecouverts", compter(profil.decouverts))
@@ -1278,7 +1279,17 @@ function Label.bilanFrenesie(player: Player)
 	local bilan = gainsFrenesie[player]
 	gainsFrenesie[player] = nil
 	if bilan and bilan.clics > 0 then
-		Label.notifier(player, string.format("🔥 Frénésie terminée : %d clics, +%s !", bilan.clics, Format.argent(bilan.argent)))
+		local profil = Donnees.obtenir(player)
+		local record = ""
+		if profil and bilan.clics > profil.stats.recordFrenesie then
+			-- Pas de « nouveau record » la toute première fois : il n'y avait rien à battre.
+			if profil.stats.recordFrenesie > 0 then
+				record = " 🏆 Nouveau record !"
+			end
+			profil.stats.recordFrenesie = bilan.clics
+			player:SetAttribute("StatRecordFrenesie", bilan.clics)
+		end
+		Label.notifier(player, string.format("🔥 Frénésie terminée : %d clics, +%s !%s", bilan.clics, Format.argent(bilan.argent), record))
 	end
 end
 
