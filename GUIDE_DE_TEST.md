@@ -37,6 +37,9 @@ Le message jaune « [Sauvegarde] Désactivée… » est normal tant que le jeu n
 - [ ] **📖 Index** : les artistes découverts sont en couleur, les autres en « ??? ».
 - [ ] **🛒 Boutique** : les boutons affichent « Bientôt » (normal tant que les ID valent 0).
 - [ ] **🎟️ Codes** : le code `LANCEMENT` donne 500 $, une 2e fois il est refusé.
+- [ ] **⚙️ Options** : mettre « Flèche guide » sur NON cache la flèche ; « Artistes des autres joueurs » sur NON cache leurs pets.
+- [ ] Avec la **Scène de concert** construite, tes artistes équipés dansent dessus, avec leur instrument.
+- [ ] Pendant une audition, la carte « ? » tremble avant de montrer l'artiste.
 
 ## 5. Tester toute la progression vite
 - [ ] Clique plusieurs fois sur **🧪 Argent x10 (test Studio)** en bas à droite.

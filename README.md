@@ -26,6 +26,10 @@ et tu construis un empire jusqu'au stade géant, au jet privé et à la statue d
 - **Classement mondial** des plus gros labels sur un grand panneau en face des terrains.
 - **Flèche guide** qui montre le prochain bâtiment à acheter quand tu as assez d'argent.
 - **Cycle jour/nuit**, arbres, lampadaires.
+- **Concerts** : avec la Scène de concert, tes artistes équipés dansent dessus avec leur instrument.
+- **Figurines détaillées** : guitare, micro, platines… et lunettes, couronne ou auréole pour les plus rares.
+- **Auditions à suspense** : la carte tremble avant de révéler l'artiste.
+- **Options** : couper les sons, la flèche guide, les concerts ou les artistes des autres joueurs.
 - **Sauvegarde automatique**.
 - **Boutique Robux prête à activer** : Argent x2, VIP, Oreille d'or, Triple audition, Boost x2, Sac d'argent.
 

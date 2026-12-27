@@ -78,7 +78,8 @@ while true do
 	local prix = bouton and bouton:GetAttribute("Prix")
 
 	if
-		racine
+		joueur:GetAttribute("OptionGuide") ~= false
+		and racine
 		and racine:IsA("BasePart")
 		and bouton
 		and type(argent) == "number"

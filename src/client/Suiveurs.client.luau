@@ -27,6 +27,12 @@ type Figurine = { modele: Model, position: CFrame? }
 type Groupe = { liste: string, figurines: { Figurine }, surScene: { Model } }
 
 local groupes: { [Player]: Groupe } = {}
+local moi = Players.LocalPlayer
+
+-- Options choisies dans la fenêtre ⚙️ (fausses seulement si le joueur les a désactivées).
+local function option(nom: string): boolean
+	return moi:GetAttribute(nom) ~= false
+end
 
 local function piece(modele: Model, forme: Enum.PartType, taille: Vector3, couleur: Color3, decalage: CFrame, matiere: Enum.Material?): Part
 	local part = Instance.new("Part")
@@ -231,7 +237,7 @@ end
 
 -- Fait danser les artistes équipés sur la scène, face au public.
 local function animerConcert(player: Player, groupe: Groupe, temps: number)
-	local scene = sceneDuJoueur(player)
+	local scene = if option("OptionConcerts") then sceneDuJoueur(player) else nil
 	local nombre = #groupe.surScene
 	for index, chanteur in groupe.surScene do
 		if not scene then
@@ -259,7 +265,7 @@ RunService.RenderStepped:Connect(function(dt)
 		local racine = personnage and personnage:FindFirstChild("HumanoidRootPart")
 		local nombre = #groupe.figurines
 		for index, figurine in groupe.figurines do
-			if not racine or not racine:IsA("BasePart") then
+			if not racine or not racine:IsA("BasePart") or (player ~= moi and not option("OptionAutresArtistes")) then
 				figurine.modele:PivotTo(LOIN)
 				figurine.position = nil
 				continue

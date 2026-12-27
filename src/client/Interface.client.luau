@@ -1018,11 +1018,64 @@ fenetreObjectifs:GetPropertyChangedSignal("Visible"):Connect(function()
 end)
 
 ----------------------------------------------------------------------
+-- Options
+----------------------------------------------------------------------
+
+local fenetreOptions, contenuOptions = creerFenetre("⚙️ Options")
+creer("UIListLayout", { Padding = UDim.new(0, 10), Parent = contenuOptions })
+
+-- Les autres scripts du joueur (Suiveurs, Guide) lisent ces attributs.
+-- Ils ne sont modifiés que sur ton écran : ça ne change rien pour les autres.
+local OPTIONS = {
+	{ attribut = "OptionSons", texte = "🔊 Sons et musique" },
+	{ attribut = "OptionGuide", texte = "👉 Flèche guide" },
+	{ attribut = "OptionAutresArtistes", texte = "👥 Artistes des autres joueurs" },
+	{ attribut = "OptionConcerts", texte = "🎤 Concerts sur la scène" },
+}
+
+local function optionActive(attribut: string): boolean
+	return joueur:GetAttribute(attribut) ~= false
+end
+
+for ordre, option in OPTIONS do
+	local ligne = creer("Frame", {
+		Size = UDim2.new(1, 0, 0, 46),
+		BackgroundColor3 = THEME.fondClair,
+		LayoutOrder = ordre,
+		Parent = contenuOptions,
+	}, { arrondi(10) })
+	texte({
+		Text = option.texte,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Position = UDim2.fromOffset(12, 6),
+		Size = UDim2.new(1, -120, 1, -12),
+		Parent = ligne,
+	})
+	local interrupteur = bouton({
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -8, 0.5, 0),
+		Size = UDim2.fromOffset(90, 34),
+		Parent = ligne,
+	})
+	local function maj()
+		local active = optionActive(option.attribut)
+		interrupteur.Text = if active then "OUI" else "NON"
+		interrupteur.BackgroundColor3 = if active then Color3.fromRGB(60, 160, 80) else Color3.fromRGB(170, 60, 60)
+	end
+	interrupteur.Activated:Connect(function()
+		rebond(interrupteur)
+		joueur:SetAttribute(option.attribut, not optionActive(option.attribut))
+	end)
+	joueur:GetAttributeChangedSignal(option.attribut):Connect(maj)
+	maj()
+end
+
+----------------------------------------------------------------------
 -- Sons et effets
 ----------------------------------------------------------------------
 
 local function jouerSon(id: string, volume: number?)
-	if id == "" then
+	if id == "" or not optionActive("OptionSons") then
 		return
 	end
 	local son = Instance.new("Sound")
@@ -1048,6 +1101,9 @@ if Config.SONS.MUSIQUE_DE_FOND ~= "" then
 	musique.Volume = 0.3
 	musique.Parent = SoundService
 	musique:Play()
+	joueur:GetAttributeChangedSignal("OptionSons"):Connect(function()
+		musique.Volume = if optionActive("OptionSons") then 0.3 else 0
+	end)
 end
 
 -- Un grand texte qui apparaît au milieu de l'écran (pour les grands moments).
@@ -1107,6 +1163,7 @@ local BOUTONS_MENU = {
 	{ texte = "🔁 Rebirth", couleur = Color3.fromRGB(230, 60, 140), fenetre = fenetreRebirth },
 	{ texte = "🛒 Boutique", couleur = Color3.fromRGB(230, 150, 30), fenetre = fenetreBoutique },
 	{ texte = "🎟️ Codes", couleur = Color3.fromRGB(60, 160, 80), fenetre = fenetreCodes },
+	{ texte = "⚙️ Options", couleur = Color3.fromRGB(110, 110, 130), fenetre = fenetreOptions },
 }
 
 for ordre, infos in BOUTONS_MENU do
