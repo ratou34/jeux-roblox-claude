@@ -537,8 +537,10 @@ local function alerterManqueArgent(player: Player, prix: number, argent: number)
 		local attente = if secondes < 60
 			then secondes .. " s"
 			elseif secondes < 3600 then math.ceil(secondes / 60) .. " min"
-			else math.ceil(secondes / 3600) .. " h"
-		message ..= " (environ " .. attente .. " de revenus)"
+			elseif secondes < 86400 then math.ceil(secondes / 3600) .. " h"
+			else nil
+		-- Au-delà d'un jour, le chiffre ne veut plus rien dire : on conseille plutôt.
+		message ..= if attente then " (environ " .. attente .. " de revenus)" else " Construis et signe des artistes pour gagner plus vite."
 	end
 	Label.notifier(player, message)
 end
