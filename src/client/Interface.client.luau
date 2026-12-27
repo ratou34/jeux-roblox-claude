@@ -808,9 +808,33 @@ local confirmationDoublons = 0
 boutonDoublons.Activated:Connect(function()
 	rebond(boutonDoublons)
 	if os.clock() > confirmationDoublons then
+		-- On compte à l'avance, comme le serveur : un exemplaire gardé par artiste,
+		-- jamais les équipés ni les dorés.
+		local gardes: { [string]: boolean } = {}
+		for _, possede in inventaire.artistes do
+			if possede.dore or table.find(inventaire.equipes, possede.uid) then
+				gardes[possede.id] = true
+			end
+		end
+		local nombre, total = 0, 0
+		local multi = tonumber(joueur:GetAttribute("Multiplicateur")) or 1
+		for _, possede in inventaire.artistes do
+			local artiste = Artistes[possede.id]
+			local protege = possede.dore or table.find(inventaire.equipes, possede.uid) ~= nil
+			if artiste and not protege and Raretes[artiste.rarete].ordre <= 2 and gardes[possede.id] then
+				nombre += 1
+				total += Calculs.primeVente(possede.id, false, multi)
+			else
+				gardes[possede.id] = true
+			end
+		end
+		if nombre == 0 then
+			afficherNotification("🧹 Aucun doublon Commun ou Peu commun à vendre.")
+			return
+		end
 		confirmationDoublons = os.clock() + 3
-		boutonDoublons.Text = "Sûr ? Re-clique"
-		afficherNotification("🧹 Vend les Communs et Peu communs en double (garde 1 exemplaire, ni équipés ni dorés).")
+		boutonDoublons.Text = "+" .. Format.argent(total) .. " ?"
+		afficherNotification(string.format("🧹 Vendre %d doublon%s Commun ou Peu commun pour +%s ? (1 exemplaire gardé, ni équipés ni dorés) Re-clique pour confirmer.", nombre, if nombre > 1 then "s" else "", Format.argent(total)))
 		task.delay(3, function()
 			if os.clock() >= confirmationDoublons then
 				boutonDoublons.Text = TEXTE_DOUBLONS
