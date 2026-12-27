@@ -19,6 +19,8 @@ local Config = {
 	CLIC_POURCENTAGE_DU_REVENU = 0.05,
 	-- Nombre maximum de clics comptés par seconde (anti-triche).
 	CLICS_MAX_PAR_SECONDE = 12,
+	-- Game Pass 🤖 Manager : nombre de clics automatiques par seconde (ils ne comptent pas pour le concert).
+	AUTO_PROMO_CLICS_PAR_SECONDE = 3,
 
 	-- 🎤 CONCERT DU SERVEUR : tous les clics sur « Promouvoir » des joueurs du serveur remplissent
 	-- une barre commune. Pleine, elle donne à chaque joueur présent des minutes de revenus.
@@ -35,6 +37,7 @@ local Config = {
 		VIP = 0, -- +2 emplacements d'artistes.
 		OREILLE_D_OR = 0, -- Artistes rares, épiques, légendaires… 2 fois plus fréquents.
 		TRIPLE_AUDITION = 0, -- Permet de faire 3 auditions d'un coup.
+		MANAGER = 0, -- 🤖 « Promouvoir » se fait tout seul (AUTO_PROMO_CLICS_PAR_SECONDE fois par seconde).
 	},
 	PRODUITS = {
 		BOOST_X2 = 0, -- Revenus x2 pendant 15 minutes.

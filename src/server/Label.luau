@@ -1221,7 +1221,12 @@ function Label.demarrerRevenus(joueurs: () -> { Player })
 					if profil then
 						profil.stats.tempsDeJeu += ecoule
 					end
-					Label.donnerArgent(player, Label.revenuParSeconde(player) * ecoule)
+					local gain = Label.revenuParSeconde(player) * ecoule
+					-- 🤖 Game Pass Manager : des clics « Promouvoir » automatiques.
+					if Boutique.possede(player, "MANAGER") then
+						gain += Label.valeurClic(player) * Config.AUTO_PROMO_CLICS_PAR_SECONDE * ecoule
+					end
+					Label.donnerArgent(player, gain)
 				end
 			end
 		end

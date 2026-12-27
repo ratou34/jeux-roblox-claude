@@ -74,7 +74,7 @@ et tu construis un empire jusqu'au stade géant, au jet privé et à la statue d
 - **Léger sur un serveur plein** : les concerts et les artistes des joueurs lointains ne sont pas animés, les contours animés s'arrêtent quand la fenêtre est fermée, et le serveur ne recalcule pas tout à chaque clic.
 
 ### 💰 Robux (prêt à activer)
-- Game Pass : Argent x2, VIP, Oreille d'or, Triple audition.
+- Game Pass : Argent x2, VIP, Oreille d'or, Triple audition, Manager (Promouvoir automatique).
 - Produits : Boost x2 (le temps restant s'affiche dans la boutique, un nouvel achat s'y ajoute), Sac d'argent.
 - Achats protégés : une récompense est sauvegardée avant que l'achat soit confirmé, et n'est jamais donnée deux fois.
 

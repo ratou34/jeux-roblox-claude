@@ -45,6 +45,7 @@ Sur le [Creator Hub](https://create.roblox.com/dashboard/creations), ouvre ton j
 | 👑 VIP | +2 artistes équipés | 149 à 299 R$ | `VIP` |
 | 👂 Oreille d'or | Artistes rares x2 | 249 à 499 R$ | `OREILLE_D_OR` |
 | 🎤 Triple audition | 3 auditions d'un coup (touche R) | 99 à 199 R$ | `TRIPLE_AUDITION` |
+| 🤖 Manager | Promouvoir se fait tout seul (3 clics/s) | 149 à 299 R$ | `MANAGER` |
 
 ### Les produits (achetables plusieurs fois)
 
@@ -66,6 +67,7 @@ Pour chacun : crée-le, mets une image (même simple), un prix, puis **copie son
        VIP = 234567890,
        OREILLE_D_OR = 345678901,
        TRIPLE_AUDITION = 456789012,
+       MANAGER = 789012345,
    },
    PRODUITS = {
        BOOST_X2 = 567890123,
