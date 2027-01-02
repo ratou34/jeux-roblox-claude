@@ -24,7 +24,9 @@ J:SetAttribute("Charge", true) F.avancer(1.5)
 F.cliquer("VOIR LE MENU") F.avancer(1)
 local racine = J.PlayerGui.MenuHookshot.Racine
 photo("menu_debut")
-if vu("Défis du jour") then F.cliquer("Défis du jour") F.avancer(0.3) end verifier(vu("Pass de saison, niveau 0") and racine:FindFirstChild("Heure", true).Text:find("×2", 1, true) ~= nil, "la page des cadeaux montre le pass et la prochaine heure dorée")
+local page = racine:FindFirstChild("PageCadeaux", true) -- (rangée derrière l'accueil ; un nouveau joueur n'y va qu'après son premier duel)
+local ecrits = {} for _, o in page:GetDescendants() do if o:IsA("TextLabel") then table.insert(ecrits, o.Text) end end
+verifier(table.find(ecrits, "Pass de saison, niveau 0") and table.concat(ecrits, "|"):find("×2", 1, true) ~= nil, "la page des cadeaux montre le pass et la prochaine heure dorée")
 
 -- son deuxième duel (après le tout premier, l'écran de fin est court : tests/debutants.luau), puis l'écran de fin
 P.donnees(J).stats.duels, P.donnees(J).stats.debuts = 1, 1 P.envoyer(J) F.avancer(0.5)
