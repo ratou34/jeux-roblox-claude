@@ -622,3 +622,6 @@ Presque personne depuis le 28 décembre.
   premier duel fini, et l'écran de fin montre ce skin sous « Demain » ; au menu, « À toi demain, gratuit », CHANGER.
 - **Mesures** : `Première visite : N duels finis` (2 à 8), `Forge : toute seule`. Effet réel inconnu avant publication.
 - **Reste** : allumer le rappel par notification (marche à suivre dans le README ; 753 visites, il en faut 100).
+- **Suite complète** : 195 tests, 192 réussis du premier coup. « invitations » ne connaissait pas la forge qui commence seule (mis à jour, réussi) ;
+  « bots Rebond » et « bots Orbite » dépendent du hasard : relancés 4 et 3 fois, tous réussis.
+- Fichier envoyé le 2 janvier (`Hookshot_2_janvier.rbxlx`), avec aussi la photo de secours des maps.

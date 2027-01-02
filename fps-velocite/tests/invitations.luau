@@ -91,7 +91,9 @@ for _, enDuel in { true, false } do
 	local avant = #F.analyses
 	F.retirerJoueur(F.joueur) F.avancer(0.5)
 	local parti = #comptes(F, if enDuel then "Quitte son premier duel" else "Part pendant le chargement")
-	verifier(parti == 1 and #F.analyses == avant + 1, if enDuel then "il ferme le jeu pendant son premier duel : on le sait" else "il part pendant le chargement : on le sait") erreurs(F)
+	-- (un duel quitté compte comme joué : la forge lui prépare quand même un skin pour demain)
+	local forge = #comptes(F, "Forge : toute seule")
+	verifier(parti == 1 and forge == (if enDuel then 1 else 0) and #F.analyses == avant + 1 + forge, if enDuel then "il ferme le jeu pendant son premier duel : on le sait" else "il part pendant le chargement : on le sait") erreurs(F)
 end
 -- il s'arrête après son premier duel : devant l'écran de fin, ou après avoir choisi MENU ?
 for _, menu in { false, true } do
