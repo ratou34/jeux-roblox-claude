@@ -1151,6 +1151,7 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 		majArenesDuel()
 		maj()
 	end)
+	Players.LocalPlayer:GetAttributeChangedSignal("HasardPaye"):Connect(maj) -- (les coffres offerts les jours 2 et 7 en dépendent)
 
 	return {
 		cadre = cadre,
