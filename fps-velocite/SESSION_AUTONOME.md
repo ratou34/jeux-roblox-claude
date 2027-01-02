@@ -639,4 +639,4 @@ Presque personne depuis le 28 décembre.
 - Fichier envoyé : `Hookshot_2_janvier_v2.rbxlx`.
 - **Retour du propriétaire (19 h 30)** : la v2 marche en ligne (c'était l'ancien fichier qui avait été publié : les photos des maps avaient peut-être le
   même problème). À sa demande, l'accueil remontre à droite de quoi revenir demain : les sept cadeaux et leur bouton, la forge, les trois défis.
-- Fichier envoyé : `Hookshot_2_janvier_v3.rbxlx`. Suite complète arrêtée à la demande du propriétaire (7 tests réussis avant l'arrêt), plus 8 tests ciblés avant : à relancer.
+- Fichier envoyé : `Hookshot_2_janvier_v3.rbxlx`. Suite complète arrêtée à la demande du propriétaire (7 tests réussis avant l'arrêt), plus 6 tests ciblés réussis avant : à relancer.
