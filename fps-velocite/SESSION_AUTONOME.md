@@ -633,3 +633,7 @@ Presque personne depuis le 28 décembre.
   quatre pages avec RETOUR : autres modes, arènes, joueurs et classement, cadeaux et défis. Avant son premier duel, un joueur ne voit que de quoi jouer.
 - **Tests** : chemins mis à jour dans les menus ; `photos_cartes` remplacé par `vues_cartes`.
 - **À vérifier dans le vrai Roblox** : les vues 3D en ligne, et l'accueil sur un téléphone.
+- **Suite complète** : 196 tests, 194 réussis du premier coup. `economie` (tirages au hasard, 1 point d'écart) : relancé 2 fois, réussi 2 fois.
+  `live_plein` graine 6 dépend du hasard : 4 échecs sur 7 (un seul long duel en 4 minutes), et 1 sur 4 avec la version d'avant. Le code du live
+  n'a pas changé. Ce test est à rendre stable.
+- Fichier envoyé : `Hookshot_2_janvier_v2.rbxlx`.
