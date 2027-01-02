@@ -8,7 +8,7 @@ local d = P.donnees(F.joueur) d.stats.duels = 12 d.coffres.Arene = 1 P.envoyer(F
 local facteur, mauvais, vus = F.requerirClient(F.client.UI).facteur(), {}, 0
 local MINIMUM = 19 -- en vrais points de l'écran
 -- (les pages rangées derrière l'accueil : leur nom, et ce qu'il faut toucher pour y aller)
-local RANGEES = { { "Modes", "AUTRES MODES" }, { "Arènes", "Arène au hasard" }, { "Cadeaux", "Défis du jour" }, { "Joueurs", "CLASSEMENT" } }
+local RANGEES = { { "Modes", "AUTRES MODES" }, { "Arènes", "Arène au hasard" }, { "Défis", "Défis du jour" }, { "Joueurs", "CLASSEMENT" } }
 for i = 1, 7 + #RANGEES do
 	local page = ({ "Accueil", "Arsenal", "Boutique", "Coffres", "Pass", "Profil", "Reglages" })[i]
 	if page then

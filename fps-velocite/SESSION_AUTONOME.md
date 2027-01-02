@@ -637,3 +637,5 @@ Presque personne depuis le 28 décembre.
   `live_plein` graine 6 dépend du hasard : 4 échecs sur 7 (un seul long duel en 4 minutes), et 1 sur 4 avec la version d'avant. Le code du live
   n'a pas changé. Ce test est à rendre stable.
 - Fichier envoyé : `Hookshot_2_janvier_v2.rbxlx`.
+- **Retour du propriétaire (19 h 30)** : la v2 marche en ligne (c'était l'ancien fichier qui avait été publié : les photos des maps avaient peut-être le
+  même problème). À sa demande, l'accueil remontre à droite de quoi revenir demain : les sept cadeaux et leur bouton, la forge, les trois défis.

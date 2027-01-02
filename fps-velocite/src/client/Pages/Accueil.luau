@@ -1,6 +1,6 @@
 --!strict
 -- 🏠 ACCUEIL : une seule chose en grand, JOUER. Le reste est rangé dans des pages : « Autres modes », « Arènes »,
--- « Joueurs et classement », « Cadeaux et défis ». À droite, trois lignes au plus (cadeau, défis, forge), et rien du tout avant le premier duel.
+-- « Joueurs et classement », « Défis et pass ». À droite, de quoi revenir demain : les sept cadeaux, la forge, les défis. Rien avant le premier duel.
 
 local Players = game:GetService("Players")
 local HttpService = game:GetService("HttpService")
@@ -314,7 +314,7 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 	local astuce = UI.texte({ Size = UDim2.fromOffset(LARGE, 30), Position = UDim2.fromOffset(0, 498), Font = UI.TEXTE, TextSize = 19, TextColor3 = UI.GRIS, TextTruncate = Enum.TextTruncate.AtEnd }, pageModes.toile)
 
 	--------------------------------------------------------------------------------
-	-- L'accueil : au centre le personnage, à droite trois lignes au plus
+	-- L'accueil : au centre le personnage, à droite de quoi revenir demain (les cadeaux, la forge, les défis)
 	--------------------------------------------------------------------------------
 
 	-- son personnage, l'arme en main, dans le studio
@@ -343,7 +343,7 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 			image = UI.boite({ Size = UDim2.fromOffset(84, 64), Position = UDim2.fromOffset(6, 6) }, p),
 			titre = UI.texte({ Size = UDim2.new(1, -220, 0, 26), Position = UDim2.fromOffset(100, 13), TextSize = 19, TextTruncate = Enum.TextTruncate.AtEnd }, p),
 			sous = UI.riche({ Size = UDim2.new(1, -220, 0, 22), Position = UDim2.fromOffset(100, 40), Font = UI.TEXTE, TextSize = 16, TextColor3 = UI.GRIS }, p),
-			action = UI.texte({ Size = UDim2.new(0, 120, 1, 0), Position = UDim2.new(1, -16, 0, 0), AnchorPoint = Vector2.new(1, 0), TextSize = 17, TextXAlignment = Enum.TextXAlignment.Right }, p),
+			action = UI.texte({ Size = UDim2.fromOffset(120, 76), Position = UDim2.new(1, -16, 0, 0), AnchorPoint = Vector2.new(1, 0), TextSize = 17, TextXAlignment = Enum.TextXAlignment.Right }, p),
 		}
 	end
 	local function prendreCadeau()
@@ -355,17 +355,53 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 			message(r.message or "Pas de cadeau pour l'instant.", UI.ROUGE)
 		end
 	end
-	local rappelCadeau = rappel("RappelCadeau", function()
-		if ProfilLocal.donnees.cadeauDispo then
-			prendreCadeau()
-		else
-			montrer("Cadeaux")
+	-- les sept cadeaux du jour, et le bouton pour prendre celui d'aujourd'hui
+	local panneauCadeau = UI.panneau({ Name = "CadeauDuJour", Size = UDim2.fromOffset(392, 330), AnchorPoint = Vector2.new(1, 0), Visible = false }, maison)
+	UI.section("Cadeau du jour", UDim2.fromOffset(24, 18), panneauCadeau)
+	local calendrier = UI.boite({ Size = UDim2.fromOffset(344, 184), Position = UDim2.fromOffset(24, 58) }, panneauCadeau)
+	-- trois rangées : 1, 2 (coffre), 3 ; puis 4, 5, 6 ; puis le septième sur toute la largeur. Un clic les montre en grand.
+	type CaseCadeau = { fond: Frame, jour: TextLabel, gain: UI.Riche, image: Frame?, nom: TextLabel?, coffre: string?, briller: ((oui: boolean) -> ())? }
+	local cases: { CaseCadeau } = {}
+	local PLACES = { { 0, 80, 1 }, { 88, 168, 1 }, { 264, 80, 1 }, { 0, 109, 2 }, { 117, 110, 2 }, { 235, 109, 2 }, { 0, 344, 3 } } -- x, largeur, rangée
+	for i, place in PLACES do
+		local def = Economie.coffre(Economie.CADEAUX[i].coffre)
+		local grand = i == #PLACES
+		local c = UI.cadre({ Name = "Cadeau" .. i, Size = UDim2.fromOffset(place[2], if grand then 64 else 52), Position = UDim2.fromOffset(place[1], (place[3] - 1) * 60), BackgroundColor3 = UI.CLAIR }, calendrier)
+		UI.arrondi(c)
+		if def then
+			UI.fondu(UI.cadre({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = def.couleur }, c), 1, 0.65)
 		end
-	end)
-	Icones.creer(rappelCadeau.image, "cadeau", 38, UI.JAUNE, { Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = Vector2.new(0.5, 0.5) })
+		cases[i] = {
+			fond = c,
+			jour = UI.texte({ Size = UDim2.fromOffset(74, 18), Position = UDim2.fromOffset(9, 5), TextSize = 15, Font = UI.TEXTE, TextColor3 = UI.GRIS }, c),
+			gain = UI.riche({ Size = UDim2.fromOffset(74, 24), Position = UDim2.new(0, 9, 1, -29), Text = `{Economie.CADEAUX[i].eclats} {Economie.SYMBOLE}`, TextSize = 20 }, c),
+			image = if def then UI.boite({ Size = UDim2.new(0, if grand then 116 else 76, 1, -4), Position = UDim2.new(1, -4, 0, 2), AnchorPoint = Vector2.new(1, 0) }, c) else nil,
+			nom = if grand then UI.texte({ Size = UDim2.new(1, -214, 1, 0), Position = UDim2.fromOffset(98, 0), TextSize = 22, TextColor3 = if def then def.couleur:Lerp(UI.BLANC, 0.45) else UI.BLANC }, c) else nil,
+			briller = if def then UI.briller(c, def.couleur) else nil,
+		}
+		UI.zone(c, function()
+			ForgeLocal.semaine()
+		end)
+	end
+	local boutonCadeau: UI.Bouton
+	boutonCadeau = UI.bouton("", UDim2.fromOffset(344, 54), UDim2.fromOffset(24, 256), panneauCadeau, { plein = true, couleur = UI.JAUNE, taille = 20, icone = "cadeau", clic = function()
+		boutonCadeau:actif(false)
+		prendreCadeau()
+	end })
 	local rappelDefis = rappel("RappelDefis", function()
-		montrer("Cadeaux")
+		montrer("Defis")
 	end)
+	-- (les trois défis, écrits dessous quand l'écran est assez haut)
+	local courts: { { bloc: Frame, texte: TextLabel, compte: TextLabel } } = {}
+	for i = 1, 3 do
+		local l = UI.boite({ Size = UDim2.new(1, -40, 0, 42), Position = UDim2.fromOffset(20, 76 + (i - 1) * 44) }, rappelDefis.fond)
+		UI.filet(UDim2.new(), UDim2.new(1, 0, 0, 1), l)
+		courts[i] = {
+			bloc = l,
+			texte = UI.texte({ Size = UDim2.new(1, -80, 1, 0), Font = UI.TEXTE, TextSize = 17, TextTruncate = Enum.TextTruncate.AtEnd }, l),
+			compte = UI.texte({ Size = UDim2.new(0, 76, 1, 0), Position = UDim2.fromScale(1, 0), AnchorPoint = Vector2.new(1, 0), TextSize = 17, TextColor3 = UI.GRIS, TextXAlignment = Enum.TextXAlignment.Right }, l),
+		}
+	end
 	Icones.creer(rappelDefis.image, "coche", 34, UI.BLEU, { Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = Vector2.new(0.5, 0.5) })
 	-- la forge (choisir un skin, combien de temps encore, il est prêt)
 	local forge = rappel("Forge", function()
@@ -402,13 +438,19 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 		forge.action.TextColor3 = if etat == "prete" then UI.JAUNE elseif etat == "travaille" then UI.GRIS else UI.BLEU
 		forge.trait.Transparency = if etat == "prete" then 0.3 else 1
 	end
-	-- les lignes se suivent, sans trou
+	-- les blocs se suivent, sans trou
 	local function rangerRappels()
-		local y = 104
-		for _, r in { rappelCadeau.fond, forge.fond, rappelDefis.fond } do
+		local haut = workspace.CurrentCamera.ViewportSize.Y / UI.facteur()
+		local details = haut >= 800
+		rappelDefis.fond.Size = UDim2.fromOffset(392, if details then 216 else 76)
+		for _, l in courts do
+			l.bloc.Visible = details
+		end
+		local y = if haut < 800 then 84 else 104
+		for _, r in { panneauCadeau, forge.fond, rappelDefis.fond } do
 			if r.Visible then
 				r.Position = UDim2.new(1, -64, 0, y)
-				y += 86
+				y += r.Size.Y.Offset + 10
 			end
 		end
 		local t, maintenant = HeureDoree.texte()
@@ -897,11 +939,11 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 	onglets.Duels:couleur(UI.ACCENT)
 
 	--------------------------------------------------------------------------------
-	-- « Cadeaux et défis »
+	-- « Défis et pass »
 	--------------------------------------------------------------------------------
 
-	local pageCadeaux = sousPage("Cadeaux", "CADEAUX ET DÉFIS", 590)
-	local panneauDefis = UI.panneau({ Size = UDim2.fromOffset(800, 500), BackgroundColor3 = CARTE }, pageCadeaux.toile)
+	local pageDefis = sousPage("Defis", "DÉFIS ET PASS", 590)
+	local panneauDefis = UI.panneau({ Size = UDim2.fromOffset(LARGE, 500), BackgroundColor3 = CARTE }, pageDefis.toile)
 	UI.section("Défis du jour", UDim2.fromOffset(28, 22), panneauDefis)
 	type Ligne = { texte: TextLabel, gain: UI.Riche, compte: TextLabel, jauge: UI.Jauge, icone: Frame, montre: string }
 	local lignes: { Ligne } = {}
@@ -918,41 +960,8 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 		}
 	end
 
-	local panneauCadeau = UI.panneau({ Size = UDim2.fromOffset(656, 500), Position = UDim2.fromOffset(816, 0), BackgroundColor3 = CARTE }, pageCadeaux.toile)
-	UI.section("Cadeau du jour", UDim2.fromOffset(28, 22), panneauCadeau)
-	local calendrier = UI.boite({ Size = UDim2.fromOffset(344, 196), Position = UDim2.fromOffset(28, 74) }, panneauCadeau)
-	UI.creer("UIScale", { Scale = 600 / 344 }, calendrier)
-	-- trois rangées : 1, 2 (coffre), 3 ; puis 4, 5, 6 ; puis le septième sur toute la largeur. Un clic les montre en grand.
-	type CaseCadeau = { fond: Frame, jour: TextLabel, gain: UI.Riche, image: Frame?, nom: TextLabel?, coffre: string?, briller: ((oui: boolean) -> ())? }
-	local cases: { CaseCadeau } = {}
-	local PLACES = { { 0, 80, 1 }, { 88, 168, 1 }, { 264, 80, 1 }, { 0, 109, 2 }, { 117, 110, 2 }, { 235, 109, 2 }, { 0, 344, 3 } } -- x, largeur, rangée
-	for i, place in PLACES do
-		local def = Economie.coffre(Economie.CADEAUX[i].coffre)
-		local grand = i == #PLACES
-		local c = UI.cadre({ Name = "Cadeau" .. i, Size = UDim2.fromOffset(place[2], if grand then 64 else 52), Position = UDim2.fromOffset(place[1], (place[3] - 1) * 60), BackgroundColor3 = UI.CLAIR }, calendrier)
-		UI.arrondi(c)
-		if def then
-			UI.fondu(UI.cadre({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = def.couleur }, c), 1, 0.65)
-		end
-		cases[i] = {
-			fond = c,
-			jour = UI.texte({ Size = UDim2.fromOffset(74, 18), Position = UDim2.fromOffset(9, 5), TextSize = 15, Font = UI.TEXTE, TextColor3 = UI.GRIS }, c),
-			gain = UI.riche({ Size = UDim2.fromOffset(74, 24), Position = UDim2.new(0, 9, 1, -29), Text = `{Economie.CADEAUX[i].eclats} {Economie.SYMBOLE}`, TextSize = 20 }, c),
-			image = if def then UI.boite({ Size = UDim2.new(0, if grand then 116 else 76, 1, -4), Position = UDim2.new(1, -4, 0, 2), AnchorPoint = Vector2.new(1, 0) }, c) else nil,
-			nom = if grand then UI.texte({ Size = UDim2.new(1, -214, 1, 0), Position = UDim2.fromOffset(98, 0), TextSize = 22, TextColor3 = if def then def.couleur:Lerp(UI.BLANC, 0.45) else UI.BLANC }, c) else nil,
-			briller = if def then UI.briller(c, def.couleur) else nil,
-		}
-		UI.zone(c, function()
-			ForgeLocal.semaine()
-		end)
-	end
-	local boutonCadeau: UI.Bouton
-	boutonCadeau = UI.bouton("", UDim2.fromOffset(600, 60), UDim2.fromOffset(28, 420), panneauCadeau, { plein = true, couleur = UI.JAUNE, taille = 22, icone = "cadeau", clic = function()
-		boutonCadeau:actif(false)
-		prendreCadeau()
-	end })
 	-- dessous : le pass de saison
-	local pass = UI.panneau({ Name = "Pass", Size = UDim2.fromOffset(LARGE, 70), Position = UDim2.fromOffset(0, 516), BackgroundColor3 = CARTE }, pageCadeaux.toile)
+	local pass = UI.panneau({ Name = "Pass", Size = UDim2.fromOffset(LARGE, 70), Position = UDim2.fromOffset(0, 516), BackgroundColor3 = CARTE }, pageDefis.toile)
 	local passTrait = UI.contour(pass, UI.JAUNE, 1, 2)
 	Icones.creer(pass, "medaille", 38, UI.JAUNE, { Position = UDim2.fromOffset(26, 16) })
 	local passTitre = UI.texte({ Size = UDim2.fromOffset(300, 70), Position = UDim2.fromOffset(88, 0), TextSize = 22, TextTruncate = Enum.TextTruncate.AtEnd }, pass)
@@ -999,6 +1008,7 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 	end
 	disposer()
 	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(disposer)
+	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(rangerRappels)
 
 	local function maj()
 		local d = ProfilLocal.donnees
@@ -1122,14 +1132,13 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 			l.compte.TextColor3 = if fini then UI.VERT else UI.GRIS
 			l.jauge.barre.BackgroundColor3 = if fini then UI.VERT elseif hebdo then UI.JAUNE else UI.BLANC
 			l.jauge:regler(if fini then 1 else fait / defi.but, 0.3)
+			local court = courts[i]
+			if court then
+				court.texte.Text, court.texte.TextColor3 = l.texte.Text, l.texte.TextColor3
+				court.compte.Text, court.compte.TextColor3 = l.compte.Text, l.compte.TextColor3
+			end
 		end
-		rappelCadeau.fond.Visible = complet
-		rappelCadeau.titre.Text = "Cadeau du jour"
-		local _, prochain = ForgeLocal.cadeau(if d.cadeauDispo then 0 else 1)
-		rappelCadeau.sous:texte(if d.cadeauDispo then ForgeLocal.texteCadeau(prochain) else `Demain : {ForgeLocal.texteCadeau(prochain)}`)
-		rappelCadeau.action.Text = if d.cadeauDispo then "RÉCUPÉRER" else "VOIR"
-		rappelCadeau.action.TextColor3 = if d.cadeauDispo then UI.JAUNE else UI.BLEU
-		rappelCadeau.trait.Transparency = if d.cadeauDispo then 0.3 else 1
+		panneauCadeau.Visible = complet
 		rappelDefis.fond.Visible = complet
 		rappelDefis.titre.Text = "Défis du jour"
 		rappelDefis.sous:texte(if faits >= 3 then "Tous faits !" else `{faits} / 3 faits`)

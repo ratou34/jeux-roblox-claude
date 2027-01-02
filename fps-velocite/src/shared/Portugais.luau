@@ -1273,7 +1273,6 @@ return {
 	["CHOISIS TON ARÈNE"] = "ESCOLHA SUA ARENA",
 	["CHOISIR L'ARÈNE"] = "ESCOLHER ARENA",
 	["JOUEURS ET CLASSEMENT"] = "JOGADORES E CLASSIFICAÇÃO",
-	["CADEAUX ET DÉFIS"] = "PRESENTES E DESAFIOS",
 	["Arène au hasard"] = "Arena aleatória",
 	["Toutes les armes"] = "Todas as armas",
 	["Arme du duel"] = "Arma do duelo",
@@ -1287,4 +1286,7 @@ return {
 	["Tous faits !"] = "Todos feitos!",
 	["VOIR"] = "VER",
 	["Ton premier duel, contre un bot facile"] = "Seu primeiro duelo, contra um bot fácil",
+
+	-- La page des défis
+	["DÉFIS ET PASS"] = "DESAFIOS E PASSE",
 } :: { [string]: string }

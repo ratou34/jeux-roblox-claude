@@ -41,8 +41,8 @@ do -- (le cadeau et les défis n'arrivent qu'après le premier duel : un nouveau
 	local P = F.requerirServeur(F.service("ServerScriptService"):FindFirstChild("Profil", true))
 	P.fixer(F.joueur, "duels", 8) P.envoyer(F.joueur) F.avancer(0.5) photo("01_accueil_habitue")
 end
-F.cliquer("RÉCUPÉRER") F.avancer(0.6)
-verifier(F.joueur:GetAttribute("Eclats") == depart + 150 and contient("Demain : ") and not contient("RÉCUPÉRER"), "cadeau du jour")
+F.cliquer("RÉCUPÉRER MON CADEAU") F.avancer(0.6)
+verifier(F.joueur:GetAttribute("Eclats") == depart + 150 and contient("REVIENS DEMAIN") and not contient("RÉCUPÉRER"), "cadeau du jour")
 
 F.cliquer("ARSENAL") F.avancer(2)
 verifier(contient("COLLECTION"), "arsenal ouvert") photo("02_arsenal")

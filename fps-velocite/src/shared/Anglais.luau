@@ -542,7 +542,6 @@ return {
 	["CHOISIS TON ARÈNE"] = "PICK YOUR ARENA",
 	["CHOISIR L'ARÈNE"] = "PICK THE ARENA",
 	["JOUEURS ET CLASSEMENT"] = "PLAYERS AND LEADERBOARD",
-	["CADEAUX ET DÉFIS"] = "GIFTS AND CHALLENGES",
 	["Arène au hasard"] = "Random arena",
 	["Toutes les armes"] = "All weapons",
 	["Arme du duel"] = "Duel weapon",
@@ -556,4 +555,7 @@ return {
 	["Tous faits !"] = "All done!",
 	["VOIR"] = "SEE",
 	["Ton premier duel, contre un bot facile"] = "Your first duel, against an easy bot",
+
+	-- La page des défis
+	["DÉFIS ET PASS"] = "CHALLENGES AND PASS",
 } :: { [string]: string }
