@@ -146,11 +146,12 @@ local function poserVue(cadre: Frame, id: string, largeur: number, hauteur: numb
 	end
 	local rapport = if ArenesDuel.liste[id] then VuesCartes.RAPPORT_DUEL else VuesCartes.RAPPORT_GRANDE
 	local l = math.max(largeur, hauteur * rapport) -- elle remplit le cadre, et ce qui dépasse est rogné
+	-- (le ciel est un cadre à part : sur la vue elle-même, le dégradé teinterait aussi le décor)
+	UI.degrade(UI.cadre({ Name = "Ciel", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1) }, cadre), vue.haut, vue.bas, 90)
 	local v = UI.creer("ViewportFrame", {
 		Name = "Vue", Size = UDim2.fromOffset(l, l / rapport), Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = milieu,
-		BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, Ambient = vue.ambiante, LightColor = vue.soleil, LightDirection = SOLEIL,
+		BackgroundTransparency = 1, Ambient = vue.ambiante, LightColor = vue.soleil, LightDirection = SOLEIL,
 	}, cadre) :: ViewportFrame
-	UI.degrade(v, vue.haut, vue.bas, 90)
 	local cam = Instance.new("Camera")
 	cam.FieldOfView = vue.champ
 	cam.CFrame = CFrame.identity
