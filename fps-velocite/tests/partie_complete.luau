@@ -36,8 +36,13 @@ local RS = F.service("ReplicatedStorage")
 local depart = F.joueur:GetAttribute("Eclats")
 verifier(type(depart) == "number" and depart > 0, `profil reçu : {depart} éclats, niveau {F.joueur:GetAttribute("Niveau")}`)
 
+do -- (le cadeau et les défis n'arrivent qu'après le premier duel : un nouveau joueur ne voit que de quoi jouer)
+	verifier(not contient("RÉCUPÉRER"), "rien d'autre que JOUER pour un nouveau joueur")
+	local P = F.requerirServeur(F.service("ServerScriptService"):FindFirstChild("Profil", true))
+	P.fixer(F.joueur, "duels", 8) P.envoyer(F.joueur) F.avancer(0.5) photo("01_accueil_habitue")
+end
 F.cliquer("RÉCUPÉRER") F.avancer(0.6)
-verifier(F.joueur:GetAttribute("Eclats") == depart + 150 and contient("REVIENS DEMAIN"), "cadeau du jour")
+verifier(F.joueur:GetAttribute("Eclats") == depart + 150 and contient("Demain : ") and not contient("RÉCUPÉRER"), "cadeau du jour")
 
 F.cliquer("ARSENAL") F.avancer(2)
 verifier(contient("COLLECTION"), "arsenal ouvert") photo("02_arsenal")
@@ -82,8 +87,8 @@ local avant = Regl.valeurs.effetsReduits
 Regl.changer("effetsReduits", true) F.avancer(2) Regl.changer("effetsReduits", avant) F.avancer(2)
 verifier(D[F.joueur].attributs.Reglage_effetsReduits == false, "réglages enregistrés sur le joueur")
 
-F.cliquer("JOUER") F.avancer(0.5)
-F.cliquer("GRANDE ARÈNE") F.avancer(1.5)
+F.onglet("Accueil") F.avancer(0.5)
+F.cliquer("AUTRES MODES") F.cliquer("GRANDE ARÈNE") F.avancer(1.5)
 verifier(F.joueur.Character ~= nil, "le personnage apparaît")
 photo("12_jeu_debut") F.avancer(5) photo("13_jeu")
 verifier(contient("Premier à") and not contient("COLLECTION"), "l'affichage de jeu est là, le menu est fermé")
@@ -181,7 +186,7 @@ verifier(RS:GetAttribute("Carte") == choix[1], `la carte {choix[1]} est chargée
 verifier(not contient("PROCHAINE PARTIE"), "le bilan se referme")
 F.avancer(3)
 F.touche("Semicolon") F.avancer(1) photo("22_menu_en_jeu")
-F.cliquer("GRANDES ARÈNES") F.avancer(0.3)
+F.cliquer("AUTRES MODES") F.cliquer("CHOISIR L'ARÈNE") F.cliquer("GRANDES ARÈNES") F.avancer(0.3)
 F.cliquer(RS:GetAttribute("CarteNom_" .. (if RS:GetAttribute("Carte") == "Forge" then "Neon" else "Forge"))) F.avancer(8)
 verifier(RS:GetAttribute("Carte") ~= choix[1], `changement de carte tout seul : {RS:GetAttribute("Carte")}`)
 

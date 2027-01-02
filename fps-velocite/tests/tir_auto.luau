@@ -13,7 +13,7 @@ F.donnees[uis].extra.TouchEnabled, F.donnees[uis].extra.KeyboardEnabled, F.donne
 F.taille = roblox.Vector2.new(844, 390)
 local RS, WS = F.service("ReplicatedStorage"), F.service("Workspace")
 F.requerirServeur(RS.Shared.Config).BOTS.DEGATS = 0
-F.demarrerServeur() F.connecter() F.avancer(3) F.cliquer("GRANDE ARÈNE") F.avancer(6)
+F.demarrerServeur() F.connecter() F.avancer(3) F.cliquer("AUTRES MODES") F.cliquer("GRANDE ARÈNE") F.avancer(6)
 local perso = F.joueur.Character
 perso.Humanoid.MaxHealth = 1e6 perso.Humanoid.Health = 1e6
 local Etat, Reglages = F.requerirClient(F.client.Etat), F.requerirClient(F.client.Reglages)

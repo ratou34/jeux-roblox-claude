@@ -231,7 +231,7 @@ do
 	local photo, ecrire = require("./photo")(F, images and images:gsub("%.json", "3.json"))
 	J:SetAttribute("Charge", true) F.avancer(0.3)
 	if J.PlayerGui:FindFirstChild("PremierDuel") and J.PlayerGui.PremierDuel.Enabled then F.cliquer("VOIR LE MENU") F.avancer(0.3) end
-	F.cliquer("GRANDE ARÈNE") F.avancer(2)
+	F.cliquer("AUTRES MODES") F.cliquer("GRANDE ARÈNE") F.avancer(2)
 	-- tous les bots derrière lui, le plus proche à 30 studs ; `devant` : l'un d'eux juste devant
 	local function poser(duree, devant)
 		local t = F.horloge

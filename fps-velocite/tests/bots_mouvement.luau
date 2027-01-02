@@ -7,7 +7,7 @@ math.randomseed(tonumber(process.args[4]) or 1)
 local RS = F.service("ReplicatedStorage")
 F.requerirServeur(RS.Shared.Config).CARTE_DEPART = process.args[2] or "Toits"
 F.demarrerServeur() F.connecter() F.avancer(3)
-F.cliquer("GRANDE ARÈNE") F.avancer(14)
+F.cliquer("AUTRES MODES") F.cliquer("GRANDE ARÈNE") F.avancer(14)
 local Combattants = F.requerirServeur(RS.Shared.Combattants)
 local figures, elims = {}, 0
 RS.Remotes.MouvementAutre.OnClientEvent:Connect(function(_, nom) figures[nom] = (figures[nom] or 0) + 1 end)

@@ -47,7 +47,7 @@ local photoAvant, ecrireAvant
 F, P, photoAvant, ecrireAvant = demarrer(le(2026, 12, 24), if process.args[2] and process.args[2] ~= "-" then (process.args[2]:gsub("%.json$", "_avant.json")) else nil)
 local d = P.donnees(F.joueur)
 verifier(d.stats.trophees == 700 and d.stats.saison == 1 and d.stats.saison_max == 700 and not vu(F, "TERMINÉE"), "elle garde ses trophées et entre dans la saison en cours")
-F.cliquer("CLASSEMENT") F.avancer(0.3)
+F.cliquer("JOUER ENTRE AMIS") F.cliquer("CLASSEMENT") F.avancer(0.3)
 verifier(vu(F, "Saison 1 : encore 8 jours") and vu(F, "+500"), "le classement dit quand la saison finit, et le cadeau prévu")
 
 print("Les objets de saison avant de les gagner")
@@ -79,7 +79,7 @@ verifier(F.demander(F.service("ReplicatedStorage").Remotes.Boutique, "equiper", 
 verifier(F.classementOuvert == "VelociteTrophees2", "le classement mondial repart de zéro")
 F.cliquer("CONTINUER") F.avancer(0.5) verifier(not vu(F, "SAISON 1 TERMINÉE"), "on le ferme")
 P.envoyer(F.joueur) F.avancer(0.5) verifier(not vu(F, "SAISON 1 TERMINÉE"), "il ne revient pas")
-F.cliquer("CLASSEMENT") F.avancer(0.3) verifier(vu(F, "Testeur") and not vu(F, "Joueur1"), "il montre mes trophées du moment, pas ceux de la saison finie") photo("classement_saison")
+F.cliquer("JOUER ENTRE AMIS") F.cliquer("CLASSEMENT") F.avancer(0.3) verifier(vu(F, "Testeur") and not vu(F, "Joueur1"), "il montre mes trophées du moment, pas ceux de la saison finie") photo("classement_saison")
 eclats = d.eclats partir(F) ecrire()
 F, P = demarrer(le(2027, 1, 5)) d = P.donnees(F.joueur)
 verifier(d.eclats == eclats and d.stats.trophees == 410 and not vu(F, "TERMINÉE"), "en revenant : pas de deuxième cadeau, rien de perdu en plus")

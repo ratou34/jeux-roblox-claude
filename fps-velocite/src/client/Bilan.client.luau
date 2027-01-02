@@ -118,6 +118,7 @@ local function creerVote()
 		tuiles[id] = CartesUI.tuile(rangee, id, UDim2.fromOffset(232, 268), i, function()
 			voter(id)
 		end)
+		tuiles[id].dessiner()
 	end
 	majVotes()
 end

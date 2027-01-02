@@ -84,7 +84,7 @@ end
 do
 	local RS, J, WS = F.service("ReplicatedStorage"), F.joueur, F.service("Workspace")
 	local Combat = F.requerirServeur(F.service("ServerScriptService").Serveur.Combat)
-	F.cliquer("GRANDE ARÈNE") F.avancer(9)
+	F.cliquer("AUTRES MODES") F.cliquer("GRANDE ARÈNE") F.avancer(9)
 	local B = F.ajouterJoueur("Nova") F.dire(B, RS.Remotes.Rejoindre) F.avancer(6)
 	local ancien = B.Character
 	local c = corpsR15.creer("AnimationConstraint", 1)

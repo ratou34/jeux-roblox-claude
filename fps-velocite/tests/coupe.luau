@@ -42,7 +42,7 @@ local function lancee() -- un nouveau duel, pas celui qui se termine
 	return ok
 end
 local stats = Profil.donnees(J).stats
-photo("accueil") verifier(vu("COUPE 1V1") and vu("COUPE 2V2") and vu("et un coffre"), "l'accueil propose la Coupe et ce qu'elle rapporte")
+F.cliquer("AUTRES MODES") photo("accueil") verifier(vu("COUPE 1V1") and vu("COUPE 2V2") and vu("et un coffre"), "la page des modes propose la Coupe et ce qu'elle rapporte")
 local coffres, arenes, forces = Profil.donnees(J).coffres.Arene or 0, {}, {}
 stats.rang_recompense = 3 Profil.fixer(J, "trophees", 400) Profil.envoyer(J)
 F.cliquer("COUPE 1V1")
@@ -63,7 +63,7 @@ verifier(n == 3, "trois arènes différentes")
 verifier(vu("CHAMPION") and stats.coupes == 1 and Profil.donnees(J).coffres.Arene == coffres + 1, "la Coupe est gagnée : un coffre")
 verifier(vu("Coupe : +250") and J:GetAttribute("Coupe") == nil, "et 250 Éclats, affichés")
 verifier(forces[1] < forces[2] and forces[2] < forces[3], `des adversaires de plus en plus forts ({string.format("%.2f %.2f %.2f", forces[1], forces[2], forces[3])})`)
-F.cliquer("MENU") F.avancer(6) verifier(vu("COUPE 1V1") and vu("120") and not vu("et un coffre"), "la deuxième du jour rapporte moins") photo("accueil_2")
+F.cliquer("MENU") F.avancer(6) F.cliquer("AUTRES MODES") verifier(vu("COUPE 1V1") and vu("120") and not vu("et un coffre"), "la deuxième du jour rapporte moins") photo("accueil_2")
 -- une défaite : c'est fini
 F.cliquer("COUPE 1V1") verifier(lancee() and config():GetAttribute("Coupe") == 1, "une nouvelle Coupe reprend au quart")
 verifier(finir(false), "perdu") F.avancer(2) photo("perdu") verifier(vu("DÉFAITE") and vu("NOUVELLE COUPE") and J:GetAttribute("Coupe") == nil, "une défaite élimine")
@@ -75,7 +75,7 @@ F.dire(J, RS.Remotes.Duel, "coupe", "1V1") F.avancer(1) verifier(config():GetAtt
 -- en 2V2, avec un bot dans son équipe ; et les demandes bizarres
 F.dire(J, RS.Remotes.Duel, "quitter") F.avancer(3)
 for _, x in { "3V3", 7, {} } do F.dire(J, RS.Remotes.Duel, "coupe", x) F.avancer(0.5) verifier(config() == nil, "mode inconnu refusé") end
-F.cliquer("COUPE 2V2") verifier(lancee() and config():GetAttribute("Mode") == "2V2" and config():GetAttribute("Coupe") == 1, "la Coupe existe aussi en 2V2") F.avancer(1.2) photo("vs_2v2")
+F.cliquer("AUTRES MODES") F.cliquer("COUPE 2V2") verifier(lancee() and config():GetAttribute("Mode") == "2V2" and config():GetAttribute("Coupe") == 1, "la Coupe existe aussi en 2V2") F.avancer(1.2) photo("vs_2v2")
 verifier(vu("La Coupe 2V2 : quart de finale"), "annoncée")
 while config() and config():GetAttribute("Etat") ~= "Fin" do
 	if config():GetAttribute("Etat") == "EnCours" then for _, b in Combattants.bots() do if b:GetAttribute("Duel") == config().Name and b:GetAttribute("Equipe") == 2 then Combat.infliger(b, 500, J, "Pulsar") end end end

@@ -156,7 +156,7 @@ Les durées et les astuces sont en haut de `src/premier/Chargement.client.luau`.
 - **Objets de saison** : trois collections, à tour de rôle : Sacre (rang Or), Branche d'or (Platine), Lauriers (Diamant) ;
   puis Éclipse, Constellation, Couronne solaire ; puis Envol, Nuée, Ailes de papillon. Ils ne s'achètent pas : on les reçoit en
   finissant une saison à ce rang ou mieux (`saison = …`, `collection = …` dans `src/shared/Economie.luau`).
-- **Classement mondial** : menu, onglet CLASSEMENT, les 15 meilleurs joueurs (`src/server/Classement.luau`). Il se remplit
+- **Classement mondial** : menu, bouton CLASSEMENT (en bas), les 15 meilleurs joueurs (`src/server/Classement.luau`). Il se remplit
   quand le jeu est publié ; dans Studio, il montre seulement les joueurs présents.
 - **Revanche** : après un duel contre un vrai joueur, bouton REVANCHE. Si tout le monde dit oui (30 s), les mêmes équipes repartent.
 - **Saisons** : une par mois. À la fin, un cadeau selon ton meilleur rang (il faut 3 duels joués), puis tu repars avec la
@@ -168,8 +168,8 @@ Les durées et les astuces sont en haut de `src/premier/Chargement.client.luau`.
 - **Titres** : gagnés avec les statistiques, affichés avant chaque duel, choisis dans le Profil (`src/shared/Titres.luau`).
 - **Cadeaux de rang** : la première fois qu'on atteint un rang, des Éclats et un coffre (`src/shared/Rangs.luau`).
 - **Montrer un ennemi (2V2)** : `F` (stick droit de la manette, bouton MONTRER au téléphone). Un coéquipier bot écoute aussi.
-- **Défier un ami** : menu, onglet JOUEURS, « DÉFIER EN 1V1 » ou « ÉQUIPE 2V2 ». Il accepte avec Y, refuse avec N.
-- **Regarder un duel** : menu, onglet JOUEURS, bouton REGARDER sur quelqu'un qui joue (`src/client/Regarder.client.luau`). « DÉFIER APRÈS »
+- **Défier un ami** : menu, bouton JOUEURS (en bas), « DÉFIER EN 1V1 » ou « ÉQUIPE 2V2 ». Il accepte avec Y, refuse avec N.
+- **Regarder un duel** : menu, bouton JOUEURS (en bas), bouton REGARDER sur quelqu'un qui joue (`src/client/Regarder.client.luau`). « DÉFIER APRÈS »
   met ton défi en attente : ils passent un par un dès qu'il est libre. Pratique en live.
 - En 2V2, pas de tir ami : le coéquipier a un contour bleu qu'on voit à travers les murs. Éliminé, on regarde jouer son coéquipier.
 - Abandonner compte comme une défaite.
@@ -356,7 +356,7 @@ Tant qu'un numéro vaut 0 dans `Config.ROBUX`, la chose n'apparaît pas dans le 
 
 ## Mode live (pour le créateur)
 
-- Dans le menu, onglet JOUEURS (ou JOUER ENTRE AMIS), le créateur du jeu a une carte MODE LIVE : ALLUMER, puis ÉTEINDRE à la fin. Personne
+- Dans le menu, bouton JOUEURS (en bas) (ou JOUER ENTRE AMIS), le créateur du jeu a une carte MODE LIVE : ALLUMER, puis ÉTEINDRE à la fin. Personne
   d'autre ne la voit. Elle s'éteint seule quand il quitte le jeu.
 - Tant qu'elle est allumée, les joueurs des autres serveurs publics voient REJOINDRE et arrivent sur le sien, s'il reste de la place
   (`src/server/Live.luau`). Ça ne marche ni dans Studio ni sur un serveur privé.
@@ -741,14 +741,11 @@ Bon à savoir :
 L'icône, l'image, les images des 8 produits Robux et la description (anglais et français) sont dans `publication/`. L'icône et l'image sont faites avec les
 modèles du jeu : `blender/affiche/faire.sh` les refait.
 
-### Les photos des maps
+### Les vues des maps dans les menus
 
-Les menus montrent une vraie photo de chaque map. Elles sont sur deux images, dans `publication/photos_maps/`, à envoyer une fois sur Roblox :
-
-1. Dans Studio, **Window > Asset Manager**, bouton d'import, choisir les deux images.
-2. Clic droit sur chacune > **Copy Asset ID**, et coller les numéros dans `Config.PHOTOS_CARTES` (l'ID d'un « Decal » marche aussi).
-
-Sans ID, ou tant que Roblox n'a pas accepté l'image, le menu montre le plan dessiné de la map.
+Les menus montrent chaque map en 3D, avec les vrais morceaux du décor (comme les coffres) : aucune image à envoyer, aucune permission à donner.
+Les photos essayées avant s'affichaient dans Studio, mais Roblox ne les donnait pas au jeu en ligne. Elles restent dans `publication/photos_maps/`.
+Pour refaire une vue (map changée) : `blender/affiche/cartes/README.md`. Tant que le décor n'est pas arrivé, le menu montre le plan dessiné.
 
 ## Où modifier quoi
 
@@ -807,7 +804,7 @@ fps-velocite/
     │   ├── Modes.luau           les modes de jeu et leurs règles
     │   ├── Style.luau           les enchaînements de mouvements
     │   ├── ArenesDuel.luau      le nom et les couleurs des arènes de duel
-    │   ├── PhotosCartes.luau    où est la photo de chaque map, sur les deux grandes images
+    │   ├── VuesCartes/          la vue 3D de chaque map pour les menus (un fichier par map, fait par blender/affiche/cartes)
     │   ├── Rangs.luau           les rangs et les trophées
     │   ├── Titres.luau             les titres à gagner et à porter
     │   ├── Saisons.luau         les saisons : dates, cadeaux, ce qu'on garde
@@ -824,7 +821,6 @@ fps-velocite/
     │   ├── Amis.luau            le bonus d'Éclats quand un ami est sur le serveur (`Economie.BONUS_AMIS`)
     │   ├── Arene.luau           charge une carte et son éclairage
     │   ├── Cartes/              les 6 cartes, et Kit.luau (les briques communes)
-    │   ├── PhotosCartes.luau    trouve l'adresse des photos des maps
     │   ├── Decors.luau          range les décors 3D importés et les pose sur les cartes
     │   ├── Bots.luau            les bots : mouvement, combat
     │   ├── NavBots.luau         les chemins des bots (courir, sauter, longer un mur, grappin)
@@ -942,7 +938,7 @@ lune run tests/effets_skins.luau build/Hookshot.rbxlx     # tous les effets de t
 | `depart_bots.luau`        | les bots partent au signal, même si Roblox tarde à dire qu'ils touchent le sol      |
 | `ambiance.luau`           | pluie, traces de balles, mode téléphone, et la lumière jamais plus forte sur ordinateur    |
 | `regarder.luau`           | regarder le duel d'un autre, et les défis qui attendent leur tour                         |
-| `photos_cartes.luau`      | les photos des maps dans les menus, et le plan dessiné tant qu'elles ne sont pas là |
+| `vues_cartes.luau`        | les vues 3D des maps dans les menus, et le plan dessiné tant que le décor n'est pas là |
 | `retour.luau`             | la forge, les sept cadeaux, l'écran du lendemain, les jours ratés, le skin préparé sans rien choisir, et quitter un duel fini sans revoir l'arène vide |
 | `changer_tirer.luau`      | tirer juste après avoir changé d'arme, et jamais deux fois la même arme à l'écran |
 | `invitations.luau`        | inviter un ami, son arrivée, et les étapes d'un nouveau joueur envoyées aux Analyses |

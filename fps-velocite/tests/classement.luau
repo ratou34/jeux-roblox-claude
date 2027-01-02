@@ -12,7 +12,7 @@ for i = 2, 20 do F.trophees["j" .. i * 100] = i * 90 end
 F.demarrerServeur() F.connecter() F.avancer(3)
 local RS, J = F.service("ReplicatedStorage"), F.joueur
 local Profil = F.requerirServeur(F.service("ServerScriptService").Serveur.Profil)
-F.cliquer("CLASSEMENT") F.avancer(0.3)
+F.cliquer("JOUER ENTRE AMIS") F.cliquer("CLASSEMENT") F.avancer(0.3)
 verifier(vu("Joueur2000") and vu("1800"), "le premier mondial est affiché")
 verifier(vu("Joueur600") and not vu("Joueur500"), "les 15 premiers, pas plus") photo("classement")
 verifier(not vu("Testeur"), "sans trophées, on n'y est pas")

@@ -32,7 +32,7 @@ local function aller(b, vitesse)
 	end
 end
 
-verifier(vu("TUTORIEL"), "un nouveau joueur se voit proposer le tutoriel") photo("accueil")
+F.cliquer("AUTRES MODES") verifier(vu("TUTORIEL"), "un nouveau joueur se voit proposer le tutoriel") photo("accueil")
 F.cliquer("TUTORIEL") F.avancer(0.6)
 verifier(vu("PREMIERS PAS") and vu("LA FAILLE") and vu("VERTIGE") and vu("à prendre"), "la page des parcours") photo("page")
 verifier(ws:FindFirstChild("Entrainement") == nil, "rien n'est construit tant que personne n'y va")
@@ -88,7 +88,7 @@ F.touche("Semicolon") F.avancer(0.6) verifier(vu("QUITTER"), "le menu propose de
 F.cliquer("QUITTER") F.avancer(3)
 verifier(Etat.entrainement == nil and racine().Position.X < 1000, "retour dans l'arène")
 verifier(vu("Premier à"), "le score de la partie revient")
-F.touche("Semicolon") F.avancer(0.6) F.cliquer("ENTRAÎNEMENT") F.avancer(0.6) photo("page2")
+F.touche("Semicolon") F.avancer(0.6) F.cliquer("AUTRES MODES") F.cliquer("ENTRAÎNEMENT") F.avancer(0.6) photo("page2")
 F.cliquer("COMMENCER", 3) F.avancer(2)
 verifier(Etat.entrainement == "Vertige", "départ de Vertige") photo("vertige")
 for i, x in F.erreurs do if type(i) == "number" then print("  💥 " .. x) rate += 1 end end

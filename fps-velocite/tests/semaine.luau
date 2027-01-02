@@ -19,7 +19,8 @@ local vus = {} for k = 0, 11 do vus[E.defiSemaine(k).id] = true end
 local n = 0 for _ in vus do n += 1 end verifier(n == 6, `{n} défis différents, à tour de rôle`)
 local s = E.defiSemaine(E.semaine(E.jour(1766400000 + (F.temps or 0))))
 local forge = d.coffres.Forge or 0
-local function onglet() if vu("DÉFIS") then F.cliquer("DÉFIS") F.avancer(0.3) end end -- (téléphone)
+Profil.compter(J, "duels", 1) Profil.envoyer(J) F.avancer(0.5) -- (avant son premier duel, un nouveau joueur ne voit pas les défis)
+local function onglet() if vu("Défis du jour") and vu("VOIR") then F.cliquer("Défis du jour") F.avancer(0.3) end end
 onglet()
 verifier(vu(s.texte) and vu("+1 coffre") and vu(`0 / {s.but}`), `affiché au menu : {s.texte}`) photo("semaine_debut")
 Profil.compter(J, s.mesure, s.but - 2) F.avancer(0.2) Profil.envoyer(J) F.avancer(0.8) onglet()

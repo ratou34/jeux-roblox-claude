@@ -5,7 +5,7 @@ local Faux = require("./faux_roblox")
 local rate, F = 0, Faux.creer(process.args[1])
 local function verifier(ok, quoi) print((if ok then "  ✅ " else "  ❌ ") .. quoi) if not ok then rate += 1 end end
 F.requerirServeur(F.service("ReplicatedStorage").Shared.Config).BOTS.DEGATS = 0
-F.demarrerServeur() F.connecter() F.avancer(2) F.cliquer("GRANDE ARÈNE") F.avancer(7)
+F.demarrerServeur() F.connecter() F.avancer(2) F.cliquer("AUTRES MODES") F.cliquer("GRANDE ARÈNE") F.avancer(7)
 local Etat = F.requerirClient(F.client.Etat)
 local Armes = F.requerirClient(F.service("ReplicatedStorage").Shared.Armes)
 local a = Armes.liste.Pulsar

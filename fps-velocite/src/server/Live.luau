@@ -1,5 +1,5 @@
 --!strict
--- 🔴 LE MODE LIVE : le créateur du jeu l'allume lui-même (menu, onglet JOUEURS) quand il est en direct.
+-- 🔴 LE MODE LIVE : le créateur du jeu l'allume lui-même (menu, bouton JOUEURS) quand il est en direct.
 -- Tant qu'il est allumé, les joueurs des autres serveurs voient une carte pour venir sur le sien, s'il reste de la place.
 -- Éteint au départ, et dès qu'il quitte le jeu : personne d'autre ne peut l'allumer.
 

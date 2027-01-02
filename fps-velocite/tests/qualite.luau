@@ -8,7 +8,7 @@ local ratees = 0
 local function verifier(ok, texte) print(`  {if ok then "✅" else "❌"} {texte}`) if not ok then ratees += 1 end end
 local RS, WS = F.service("ReplicatedStorage"), F.service("Workspace")
 if process.args[2] then F.requerirServeur(RS.Shared.Config).CARTE_DEPART = process.args[2] end
-F.demarrerServeur() F.connecter() F.avancer(2) F.cliquer("GRANDE ARÈNE") F.avancer(4)
+F.demarrerServeur() F.connecter() F.avancer(2) F.cliquer("AUTRES MODES") F.cliquer("GRANDE ARÈNE") F.avancer(4)
 local Reglages = F.requerirClient(F.client.Reglages)
 local tactile = process.env.TACTILE == "1"
 

@@ -22,7 +22,7 @@ verifier(RS:GetAttribute("RecordTemps_Faille") == 31 and RS:GetAttribute("Record
 verifier(RS:GetAttribute("RecordTemps_Stand") == 28, "au stand, c'est celui qui a le plus de cibles")
 F.requerirServeur(F.service("ServerScriptService").Serveur.Profil).fixer(J, "medaille_Decouverte", 1)
 F.requerirServeur(F.service("ServerScriptService").Serveur.Profil).envoyer(J) F.avancer(0.3)
-F.cliquer("ENTRAÎNEMENT") F.avancer(0.5) photo("records")
+F.cliquer("AUTRES MODES") F.cliquer("ENTRAÎNEMENT") F.avancer(0.5) photo("records")
 verifier(table.concat(F.textes(), "|"):find("Record du monde", 1, true) ~= nil and table.concat(F.textes(), "|"):find("Joueur500", 1, true) ~= nil, "la page dit « Record du monde »")
 verifier(R.connu("Faille") and R.connu("Stand"), "les records du monde sont connus")
 verifier(not R.proposer("Faille", 40, "Testeur") and R.proposer("Faille", 30.5, "Testeur"), "40 s ne bat pas 31 s ; 30,5 s oui")

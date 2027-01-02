@@ -27,16 +27,17 @@ local DUEL = "Face à face"
 local partie = process.args[3] -- « 1v1 », « 2v2 » ou « amis » : une seule partie du test (sinon tout)
 if not partie or partie == "1v1" then
 print("1V1 contre un bot")
-verifier(vu("1V1") and vu("2V2") and vu("Bronze"), "l'accueil met les duels en premier") photo("accueil")
+verifier(vu("JOUER") and vu("1V1") and vu("2V2") and not vu("Bronze") and not vu("Cadeau du jour") and not vu("CLASSEMENT"), "un nouveau joueur ne voit que de quoi jouer") photo("accueil")
 -- (le tout premier clic d'un débutant lance son duel sans recherche : premier_duel.luau. Ici, un joueur qui a déjà joué)
 -- (et les trois premiers duels sont courts et sans recherche : on en a déjà joué dix)
 Profil.fixer(J, "duels", 10) Profil.envoyer(J) F.avancer(0.3)
+verifier(vu("Bronze") and vu("Cadeau du jour") and vu("Défis du jour") and vu("Arène au hasard") and vu("CLASSEMENT"), "après son premier duel, il voit son rang, le cadeau, les défis et l'arène") photo("accueil_habitue")
 F.cliquer("Face à face") F.avancer(0.3)
 verifier(vu("Recherche d'un 1V1"), "la recherche s'affiche") photo("recherche")
 F.cliquer("ANNULER") F.avancer(0.3) verifier(not vu("Recherche d'un"), "on peut annuler")
 F.avancer(4) verifier(J:GetAttribute("Duel") == nil, "annulé : pas de duel")
 Profil.fixer(J, "serie_duels", 3) Profil.record(J, "meilleure_serie_duels", 3) Profil.fixer(J, "duel_tirs", 100) Profil.fixer(J, "duel_touches", 33) Profil.envoyer(J) -- déjà trois victoires, et 33 % de précision
-F.avancer(0.3) F.cliquer("Ruelle") F.cliquer(DUEL) F.avancer(3.2)
+F.avancer(0.3) F.cliquer("Arène au hasard") F.cliquer("Ruelle") verifier(vu("Ruelle néon") and vu(DUEL), "choisir une arène ramène à l'accueil, où elle est montrée") F.cliquer(DUEL) F.avancer(3.2)
 verifier(J:GetAttribute("Duel") ~= nil and config():GetAttribute("Carte") == "Ruelle", "le duel démarre dans l'arène choisie")
 F.avancer(1.2) photo("presentation")
 verifier(vu("VS") and vu("RUELLE NÉON") and vu("Testeur"), "la présentation montre les deux camps")
@@ -263,7 +264,7 @@ verifier(J:GetAttribute("Duel") ~= nil and C:GetAttribute("Duel") == J:GetAttrib
 F.dire(J, RS.Remotes.Duel, "quitter") F.avancer(7)
 verifier(#ws.Duels:GetChildren() == 0, "tout est rangé")
 -- la grande arène marche toujours
-F.retirerJoueur(C) F.cliquer("GRANDE ARÈNE") F.avancer(4)
+F.retirerJoueur(C) F.cliquer("AUTRES MODES") F.cliquer("GRANDE ARÈNE") F.avancer(4)
 verifier(vu("Premier à 25") and J.Character ~= nil and J.Character.HumanoidRootPart.Position.Z < 1000, "on peut rejoindre la grande arène ensuite")
 end
 for i, x in F.erreurs do if type(i) == "number" then print("  💥 " .. x) rate += 1 end end

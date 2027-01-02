@@ -7,7 +7,7 @@ local rate = 0
 local function verifier(ok, quoi) print((if ok then "  ✅ " else "  ❌ ") .. quoi) if not ok then rate += 1 end end
 local RS = F.service("ReplicatedStorage")
 F.requerirServeur(RS.Shared.Config).BOTS.DEGATS = 0
-F.demarrerServeur() F.connecter() F.avancer(3) F.cliquer("GRANDE ARÈNE") F.avancer(9)
+F.demarrerServeur() F.connecter() F.avancer(3) F.cliquer("AUTRES MODES") F.cliquer("GRANDE ARÈNE") F.avancer(9)
 local J, Etat = F.joueur, F.requerirClient(F.client.Etat)
 local Combat = F.requerirServeur(F.service("ServerScriptService").Serveur.Combat)
 local Armes = F.requerirServeur(RS.Shared.Armes)

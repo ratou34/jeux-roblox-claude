@@ -156,11 +156,12 @@ local function jouer()
 	aller("")
 end
 
-pages.Accueil = Accueil.creer(contenu, message, jouer, function()
+local accueil: Page, retourAccueil: () -> boolean = Accueil.creer(contenu, message, jouer, function()
 	return enPartie
 end, function(p: string)
 	aller(p)
 end)
+pages.Accueil = accueil
 pages.Entrainement = EntrainementPage.creer(contenu, function()
 	enPartie = true -- le serveur le fait entrer directement au centre d'entraînement
 	aller("")
@@ -194,7 +195,7 @@ local function majBarre()
 	local aPrendre = PassSaison.aPrendre(ProfilLocal.donnees.pass)
 	onglets.Pass.badge.Visible = aPrendre > 0
 	onglets.Pass.badge.Text = tostring(aPrendre)
-	onglets.Accueil.badge.Visible = ProfilLocal.donnees.cadeauDispo
+	onglets.Accueil.badge.Visible = ProfilLocal.donnees.cadeauDispo and (ProfilLocal.donnees.stats.duels or 0) > 0 and ouverte ~= "Accueil" -- (sur l'accueil, on le voit déjà)
 	onglets.Accueil.badge.Text = "!"
 	onglets.Accueil.texte:texte(if enPartie then "MENU" else "JOUER")
 end
@@ -302,8 +303,10 @@ pcall(function()
 end)
 UserInputService.InputBegan:Connect(function(e: InputObject, pris: boolean)
 	local id = TOUCHES[e.KeyCode]
-	if e.KeyCode == Enum.KeyCode.ButtonB and ouverte and enPartie and barre.Visible and not Etat.resultatOuvert then
-		aller("") -- manette : B ferme le menu
+	if e.KeyCode == Enum.KeyCode.ButtonB and ouverte and barre.Visible and not Etat.resultatOuvert then
+		if not (ouverte == "Accueil" and retourAccueil()) and enPartie then -- manette : B revient en arrière, puis ferme le menu
+			aller("")
+		end
 		return
 	end
 	-- manette : les gâchettes hautes passent d'une page à l'autre

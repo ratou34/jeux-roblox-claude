@@ -63,7 +63,7 @@ local f3 = duel() verifier(F.favoris == 1, `3e victoire, de retour au menu : pro
 duel(function()
 	local n = F.invitations photo("fin_seul") F.cliquer("INVITER UN AMI") F.avancer(0.2)
 	local boutons = 0 for _, t in F.textes() do if t == "INVITER UN AMI" then boutons += 1 end end
-	verifier(boutons == 2 and F.invitations == n + 1, "seul contre des bots : la fin du duel propose d'inviter un ami")
+	verifier(boutons == 1 and F.invitations == n + 1, "seul contre des bots : la fin du duel propose d'inviter un ami")
 end) verifier(F.favoris == 1, "plus jamais ensuite")
 verifier(f1 < 0.2 and f2 < 0.25 and f3 < 0.35, `bots de plus en plus forts pendant les 3 premiers duels : {f1}, {f2}, puis {f3}`)
 verifier(etapes(F) == "1 2 3 4 5 6 7", `après trois duels : {etapes(F)}`)

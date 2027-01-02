@@ -1,5 +1,5 @@
 # 🖼️ Range les photos des maps sur les deux grandes images du jeu :  python planche.py <dossier des photos> <dossier de sortie>
-# Même ordre et mêmes tailles que src/shared/PhotosCartes.luau. Le dossier contient <Carte>.png.
+# Même ordre et mêmes tailles que les anciennes photos. Le dossier contient <Carte>.png.
 import os, sys
 from PIL import Image, ImageEnhance
 PLANCHES = {

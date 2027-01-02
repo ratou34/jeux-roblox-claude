@@ -21,7 +21,7 @@ local function coches() local n = 0 for _, g in J.PlayerGui:GetDescendants() do 
 local d = Profil.donnees(J)
 d.stats.elims, d.stats.duels, d.stats.debuts, d.stats.niveau_vu = 100, 20, 6, 1
 Profil.envoyer(J) F.avancer(0.5) F.onglet("Accueil") F.avancer(0.5)
-verifier(vu("0 / " .. #Arenes.ORDRE) and coches() == 0, "au départ : 0 arène, aucune coche")
+F.cliquer("AUTRES MODES") F.cliquer("CHOISIR L'ARÈNE") F.avancer(0.5) verifier(vu("0 / " .. #Arenes.ORDRE .. " gagnées") and coches() == 0, "au départ : 0 arène, aucune coche")
 verifier(Profil.gagnerArene(J, "Nimporte") == nil and Profil.gagnerArene(J, "Neon") == nil, "une arène qui n'existe pas ne rapporte rien")
 
 -- un vrai duel gagné, jusqu'à l'écran de fin (on retire l'adversaire à chaque manche)
@@ -49,8 +49,8 @@ verifier(annonce, "la présentation du duel annonçait le bonus")
 verifier((d.stats.arene_Fonderie or 0) == 1 and vu("Tour des arènes 1/" .. #Arenes.ORDRE), "l'écran de fin annonce la première victoire")
 photo("fin")
 F.cliquer("MENU") F.avancer(3)
-F.onglet("Accueil") F.avancer(1) photo("menu")
-verifier(coches() == 1 and vu("1 / " .. #Arenes.ORDRE), "au menu : une coche, 1 sur " .. #Arenes.ORDRE)
+F.onglet("Accueil") F.avancer(1) F.cliquer("Arène au hasard") F.avancer(1) photo("menu")
+verifier(coches() == 1 and vu("1 / " .. #Arenes.ORDRE .. " gagnées"), "au menu : une coche, 1 sur " .. #Arenes.ORDRE)
 
 verifier(duel("Fonderie") and not annonce and not vu("Tour des arènes"), "deuxième victoire au même endroit : plus rien d'annoncé")
 F.cliquer("MENU") F.avancer(3)

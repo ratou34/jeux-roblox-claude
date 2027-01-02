@@ -15,7 +15,7 @@ F.donnees[uis].extra.KeyboardEnabled = false
 F.donnees[uis].extra.MouseEnabled = false
 do local l, h = string.match(process.env.ECRAN or "844x390", "(%d+)x(%d+)") F.taille = roblox.Vector2.new(tonumber(l), tonumber(h)) end
 F.demarrerServeur() F.connecter() F.avancer(3)
-F.cliquer("GRANDE ARÈNE") F.avancer(6)
+F.cliquer("AUTRES MODES") F.cliquer("GRANDE ARÈNE") F.avancer(6)
 -- (les bots se battent autour : le joueur doit rester en vie pendant tout le test)
 do local h = F.joueur.Character.Humanoid if h.Health <= 0 then F.avancer(6) h = F.joueur.Character.Humanoid end h.MaxHealth = 1e6 h.Health = 1e6 end
 local gui = F.joueur.PlayerGui:FindFirstChild("TactileHookshot")

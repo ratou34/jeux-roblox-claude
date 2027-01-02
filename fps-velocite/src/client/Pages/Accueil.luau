@@ -1,6 +1,6 @@
 --!strict
--- 🏠 ACCUEIL : les duels d'abord (1V1, 2V2, le rang), puis la grande arène et l'entraînement ;
--- en bas le choix de l'arène et les joueurs à défier, à droite les défis et le cadeau du jour
+-- 🏠 ACCUEIL : une seule chose en grand, JOUER. Le reste est rangé dans des pages : « Autres modes », « Arènes »,
+-- « Joueurs et classement », « Cadeaux et défis ». À droite, trois lignes au plus (cadeau, défis, forge), et rien du tout avant le premier duel.
 
 local Players = game:GetService("Players")
 local HttpService = game:GetService("HttpService")
@@ -18,7 +18,7 @@ local Rangs = require(ReplicatedStorage.Shared.Rangs)
 local Remotes = require(ReplicatedStorage.Shared.Reseau)
 local Saisons = require(ReplicatedStorage.Shared.Saisons)
 local Sons = require(ReplicatedStorage.Shared.Sons)
-local Cartes = require(script.Parent.Parent.CartesUI)
+local CartesUI = require(script.Parent.Parent.CartesUI)
 local DuelLocal = require(script.Parent.Parent.DuelLocal)
 local Etat = require(script.Parent.Parent.Etat)
 local ForgeLocal = require(script.Parent.Parent.ForgeLocal)
@@ -80,114 +80,245 @@ end
 
 function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: () -> (), enPartie: () -> boolean, aller: (string) -> ())
 	local cadre = UI.boite({ Size = UDim2.fromScale(1, 1), Visible = false }, parent)
+	local maison = UI.boite({ Name = "Maison", Size = UDim2.fromScale(1, 1) }, cadre) -- l'accueil lui-même ; les autres pages le remplacent
 
-	local voile = UI.cadre({ Size = UDim2.fromScale(0.45, 1), BackgroundColor3 = UI.FOND, ZIndex = 0 }, cadre)
+	local voile = UI.cadre({ Size = UDim2.fromScale(0.45, 1), BackgroundColor3 = UI.FOND, ZIndex = 0 }, maison)
 	UI.creer("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.08), NumberSequenceKeypoint.new(0.66, 0.3), NumberSequenceKeypoint.new(1, 1) }) }, voile) -- (les textes de gauche restent lisibles devant la ville)
 
-	local grandTitre = UI.texte({ Size = UDim2.fromOffset(600, 104), Position = UDim2.fromOffset(60, 84), Text = "HOOKSHOT", Font = UI.TITRE, TextSize = 110 }, cadre)
+	--------------------------------------------------------------------------------
+	-- Les pages rangées derrière l'accueil : un fond sombre, RETOUR, un titre, et une toile à la taille de l'écran
+	--------------------------------------------------------------------------------
+
+	local LARGE = 1472 -- la largeur d'une toile, avant d'être mise à l'échelle
+	local CARTE = UI.PANNEAU:Lerp(UI.CLAIR, 0.55) -- les panneaux de ces pages, assez clairs pour se détacher du fond
+	type SousPage = { fond: Frame, toile: Frame, echelle: UIScale, hauteur: number, ouvrir: (() -> ())? }
+	local sousPages: { [string]: SousPage } = {}
+	local ouverte = "" -- la page montrée ("" : l'accueil)
+	local function montrer(id: string)
+		ouverte = id
+		maison.Visible = id == ""
+		for nom, p in sousPages do
+			p.fond.Visible = nom == id
+			if nom == id and p.ouvrir then
+				p.ouvrir()
+			end
+		end
+	end
+	local function sousPage(id: string, titre: string, hauteur: number): SousPage
+		local fond = UI.cadre({ Name = "Page" .. id, Size = UDim2.fromScale(1, 1), BackgroundColor3 = UI.FOND, BackgroundTransparency = 0.1, Visible = false }, cadre)
+		UI.bouton("RETOUR", UDim2.fromOffset(140, 50), UDim2.fromOffset(64, 84), fond, { taille = 19, clic = function()
+			montrer("")
+		end })
+		UI.texte({ Size = UDim2.fromOffset(900, 50), Position = UDim2.fromOffset(228, 84), Text = titre, Font = UI.TITRE, TextSize = 44 }, fond)
+		local toile = UI.boite({ Size = UDim2.fromOffset(LARGE, hauteur), Position = UDim2.fromOffset(64, 156) }, fond)
+		local p: SousPage = { fond = fond, toile = toile, echelle = UI.creer("UIScale", {}, toile) :: UIScale, hauteur = hauteur }
+		sousPages[id] = p
+		return p
+	end
+
+	--------------------------------------------------------------------------------
+	-- L'accueil : à gauche, jouer
+	--------------------------------------------------------------------------------
+
+	UI.texte({ Size = UDim2.fromOffset(600, 104), Position = UDim2.fromOffset(60, 84), Text = "HOOKSHOT", Font = UI.TITRE, TextSize = 110 }, maison)
 
 	-- mon rang en duel
-	local monRang = UI.boite({ Size = UDim2.fromOffset(430, 56), Position = UDim2.fromOffset(64, 198) }, cadre)
+	local monRang = UI.boite({ Size = UDim2.fromOffset(430, 56), Position = UDim2.fromOffset(64, 200), Visible = false }, maison)
 	local blason = RangUI.blason(monRang, 56)
-	local rangNom = UI.texte({ Size = UDim2.fromOffset(200, 28), Position = UDim2.fromOffset(70, 2), TextSize = 26 }, monRang)
-	local rangTrophees = UI.texte({ Size = UDim2.fromOffset(360, 28), Position = UDim2.fromOffset(70, 2), Font = UI.TEXTE, TextSize = 19, TextColor3 = UI.GRIS, TextXAlignment = Enum.TextXAlignment.Right }, monRang)
-	local rangJauge = UI.jauge(UDim2.fromOffset(360, 6), UDim2.fromOffset(70, 36), monRang, UI.BLANC)
-	-- ce que donne le prochain rang
-	local rangCadeau = UI.riche({ Size = UDim2.fromOffset(360, 20), Position = UDim2.fromOffset(70, 47), Font = UI.TEXTE, TextSize = 16, TextColor3 = UI.GRIS }, monRang)
+	local rangNom = UI.texte({ Size = UDim2.fromOffset(200, 28), Position = UDim2.fromOffset(70, 6), TextSize = 26 }, monRang)
+	local rangTrophees = UI.texte({ Size = UDim2.fromOffset(360, 28), Position = UDim2.fromOffset(70, 6), Font = UI.TEXTE, TextSize = 19, TextColor3 = UI.GRIS, TextXAlignment = Enum.TextXAlignment.Right }, monRang)
+	local rangJauge = UI.jauge(UDim2.fromOffset(360, 6), UDim2.fromOffset(70, 42), monRang, UI.BLANC)
 
-	-- les duels, en grand : c'est le cœur du jeu
-	type Duel = { fond: Frame, titre: TextLabel, sous: TextLabel }
-	local duels: { [string]: Duel } = {}
-	local function teinte(i: number): Color3 -- en duel, le deuxième bouton sert à quitter
-		return if i == 2 and DuelLocal.enDuel() then Color3.fromRGB(176, 44, 36) else UI.ACCENT
+	-- il n'a encore jamais joué : rien d'autre à l'écran que de quoi jouer
+	local function nouveau(): boolean
+		return ProfilLocal.recu and (ProfilLocal.donnees.stats.duels or 0) == 0 and not DuelLocal.enDuel()
 	end
-	local debut: Frame -- l'étiquette « COMMENCE ICI »
-	for i, id in Modes.DUELS do
-		local fond = UI.cadre({ Size = UDim2.fromOffset(209, 128), Position = UDim2.fromOffset(64 + (i - 1) * 221, 270), BackgroundColor3 = UI.ACCENT }, cadre)
-		UI.arrondi(fond)
-		local titre = UI.texte({ Size = UDim2.new(1, -36, 0, 80), Position = UDim2.fromOffset(18, 10), Text = id, Font = UI.TITRE, TextSize = 92 }, fond)
-		local sous = UI.texte({ Size = UDim2.new(1, -36, 0, 24), Position = UDim2.fromOffset(18, 92), TextSize = 19 }, fond)
-		duels[id] = { fond = fond, titre = titre, sous = sous }
-		UI.zone(fond, function()
-			if DuelLocal.enDuel() then
-				if i == 1 then
-					jouer()
-				else
-					DuelLocal.abandonner()
-				end
-			elseif DuelLocal.recherche == id then
-				DuelLocal.annuler()
-			elseif id == "1V1" and debut.Visible and not DuelLocal.arene and not DuelLocal.arme then
-				DuelLocal.premier() -- (jamais joué : pas d'attente, un bot facile)
+
+	-- JOUER (un 1V1) en très grand, le 2V2 et le reste en dessous. Pendant un duel : y retourner, ou l'abandonner.
+	local ABANDON = Color3.fromRGB(176, 44, 36)
+	local boutonDuel = UI.cadre({ Name = "Jouer", Size = UDim2.fromOffset(430, 152), BackgroundColor3 = UI.ACCENT }, maison)
+	UI.arrondi(boutonDuel)
+	local duelTitre = UI.texte({ Size = UDim2.new(1, -44, 0, 92), Position = UDim2.fromOffset(22, 10), Text = "JOUER", Font = UI.TITRE, TextSize = 100 }, boutonDuel)
+	local duelMode = UI.texte({ Size = UDim2.fromOffset(100, 40), Position = UDim2.new(1, -22, 0, 18), AnchorPoint = Vector2.new(1, 0), Text = "1V1", Font = UI.TITRE, TextSize = 38, TextTransparency = 0.25, TextXAlignment = Enum.TextXAlignment.Right }, boutonDuel)
+	local duelSous = UI.texte({ Size = UDim2.new(1, -44, 0, 28), Position = UDim2.fromOffset(22, 108), TextSize = 22 }, boutonDuel)
+	UI.zone(boutonDuel, function()
+		if DuelLocal.enDuel() then
+			jouer()
+		elseif DuelLocal.recherche == "1V1" then
+			DuelLocal.annuler()
+		elseif nouveau() and not DuelLocal.arene and not DuelLocal.arme then
+			DuelLocal.premier() -- (jamais joué : pas d'attente, un bot facile)
+		else
+			DuelLocal.chercher("1V1")
+		end
+	end, function(oui: boolean)
+		UI.anim(boutonDuel, 0.12, { BackgroundColor3 = if oui then UI.ACCENT:Lerp(UI.BLANC, 0.18) else UI.ACCENT })
+	end)
+	local function petitBouton(nom: string, x: number, titre: string, clic: () -> ()): (Frame, TextLabel, TextLabel)
+		local b = UI.cadre({ Name = nom, Size = UDim2.fromOffset(209, 78), Position = UDim2.fromOffset(x, 0), BackgroundColor3 = UI.CLAIR }, maison)
+		UI.arrondi(b)
+		local t = UI.texte({ Size = UDim2.new(1, -32, 0, 34), Position = UDim2.fromOffset(16, 9), Text = titre, TextSize = 24 }, b)
+		local s = UI.texte({ Size = UDim2.new(1, -24, 0, 22), Position = UDim2.fromOffset(16, 44), Font = UI.TEXTE, TextSize = 17, TextColor3 = UI.GRIS, TextTruncate = Enum.TextTruncate.AtEnd }, b)
+		UI.zone(b, clic, function(oui: boolean)
+			UI.anim(b, 0.12, { BackgroundColor3 = if oui then UI.LIGNE elseif nom == "Deux" and DuelLocal.enDuel() then ABANDON else UI.CLAIR })
+		end)
+		return b, t, s
+	end
+	local boutonDeux, deuxTitre, deuxSous = petitBouton("Deux", 64, "2V2", function()
+		if DuelLocal.enDuel() then
+			DuelLocal.abandonner()
+		elseif DuelLocal.recherche == "2V2" then
+			DuelLocal.annuler()
+		else
+			DuelLocal.chercher("2V2")
+		end
+	end)
+	local function quitterEntrainement()
+		Remotes.Entrainement:FireServer("quitter")
+		aller("")
+	end
+	local function coupeEnCours(): (string?, number?) -- le mode et le tour
+		for _, id in Modes.DUELS do
+			local tour = DuelLocal.tourCoupe(id)
+			if tour and not DuelLocal.enDuel() then
+				return id, tour
+			end
+		end
+		return nil, nil
+	end
+	-- (pendant l'entraînement : en sortir ; une Coupe commencée : la continuer)
+	local boutonModes, modesTitre, modesSous = petitBouton("Modes", 285, "AUTRES MODES", function()
+		local coupe = coupeEnCours()
+		if Etat.entrainement then
+			quitterEntrainement()
+		elseif coupe then
+			DuelLocal.coupe(coupe)
+		else
+			montrer("Modes")
+		end
+	end)
+
+	-- l'arène du prochain duel
+	local puce = UI.panneau({ Name = "Arene", Size = UDim2.fromOffset(430, 76) }, maison)
+	local puceImage = UI.cadre({ Size = UDim2.fromOffset(118, 76), BackgroundColor3 = UI.CLAIR, ClipsDescendants = true }, puce)
+	UI.arrondi(puceImage)
+	local puceNom = UI.texte({ Size = UDim2.new(1, -250, 0, 26), Position = UDim2.fromOffset(134, 14), TextSize = 20, TextTruncate = Enum.TextTruncate.AtEnd }, puce)
+	local puceSous = UI.texte({ Size = UDim2.new(1, -250, 0, 22), Position = UDim2.fromOffset(134, 40), Font = UI.TEXTE, TextSize = 16, TextColor3 = UI.GRIS, TextTruncate = Enum.TextTruncate.AtEnd }, puce)
+	UI.texte({ Size = UDim2.new(0, 110, 1, 0), Position = UDim2.new(1, -16, 0, 0), AnchorPoint = Vector2.new(1, 0), Text = "CHANGER", TextSize = 17, TextColor3 = UI.BLEU, TextXAlignment = Enum.TextXAlignment.Right }, puce)
+	UI.zone(puce, function()
+		montrer("Arenes")
+	end, function(oui: boolean)
+		UI.anim(puce, 0.12, { BackgroundColor3 = if oui then UI.LIGNE else UI.PANNEAU })
+	end)
+	local puceMontree = "-"
+	local function majPuce()
+		local id = DuelLocal.arene
+		if (id or "") ~= puceMontree then
+			puceMontree = id or ""
+			UI.vider(puceImage)
+			UI.arrondi(puceImage)
+			if id then
+				CartesUI.vue(puceImage, id, 118, 76, {})()
 			else
-				DuelLocal.chercher(id)
+				UI.texte({ Size = UDim2.fromScale(1, 1), Text = "?", Font = UI.TITRE, TextSize = 56, TextColor3 = UI.BLEU, TextXAlignment = Enum.TextXAlignment.Center }, puceImage)
+			end
+		end
+		local arme = DuelLocal.arme
+		puceNom.Text = if id then CartesUI.nom(id) else "Arène au hasard"
+		puceSous.Text = if arme == "Surprise" then "Arme surprise" elseif arme then `{Armes.liste[arme].affichage} seulement` else "Toutes les armes"
+	end
+
+	-- en bas : les autres joueurs, et le classement
+	local montrerVue: (string) -> ()
+	local boutonAmis = UI.bouton("JOUER ENTRE AMIS", UDim2.fromOffset(209, 46), UDim2.fromOffset(64, 0), maison, { taille = 17, plein = true, couleur = UI.CLAIR, clic = function()
+		montrerVue("Joueurs")
+	end })
+	local boutonClassement = UI.bouton("CLASSEMENT", UDim2.fromOffset(209, 46), UDim2.fromOffset(285, 0), maison, { taille = 17, plein = true, couleur = UI.CLAIR, clic = function()
+		montrerVue("Classement")
+	end })
+
+	--------------------------------------------------------------------------------
+	-- « Autres modes » : la Coupe, la Folie du jour, la grande arène, l'entraînement
+	--------------------------------------------------------------------------------
+
+	local pageModes = sousPage("Modes", "AUTRES MODES", 540)
+	type Mode = { fond: Frame, titre: TextLabel, sous: UI.Riche, gain: UI.Riche, icone: Frame, actif: (oui: boolean) -> () }
+	local function carteMode(nom: string, icone: string, couleur: Color3, x: number, y: number, l: number, h: number, clic: () -> ()): Mode
+		local c = UI.panneau({ Name = nom, Size = UDim2.fromOffset(l, h), Position = UDim2.fromOffset(x, y), BackgroundColor3 = CARTE, ClipsDescendants = true }, pageModes.toile)
+		local carre = UI.cadre({ Size = UDim2.fromOffset(56, 56), Position = UDim2.fromOffset(24, 24), BackgroundColor3 = couleur, ZIndex = 3 }, c)
+		UI.arrondi(carre)
+		Icones.carre(carre, icone, 34, UI.BLANC, UDim2.fromScale(0.5, 0.5), Vector2.new(0.5, 0.5))
+		local permis = true
+		UI.zone(c, function()
+			if permis then
+				clic()
 			end
 		end, function(oui: boolean)
-			UI.anim(fond, 0.12, { BackgroundColor3 = if oui then teinte(i):Lerp(UI.BLANC, 0.18) else teinte(i) })
+			UI.anim(c, 0.12, { BackgroundColor3 = if oui and permis then UI.LIGNE else CARTE })
 		end)
+		return {
+			fond = c, icone = carre,
+			titre = UI.texte({ Size = UDim2.new(1, -124, 0, 40), Position = UDim2.fromOffset(98, 32), TextSize = 30, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 3 }, c),
+			sous = UI.riche({ Size = UDim2.new(1, -48, 0, 26), Position = UDim2.new(0, 24, 1, -76), Font = UI.TEXTE, TextSize = 19, TextColor3 = UI.BLANC, ZIndex = 3 }, c),
+			gain = UI.riche({ Size = UDim2.new(1, -48, 0, 26), Position = UDim2.new(0, 24, 1, -46), TextSize = 20, TextColor3 = UI.JAUNE, ZIndex = 3 }, c),
+			actif = function(oui: boolean)
+				permis = oui
+				carre.BackgroundTransparency = if oui then 0 else 0.6
+			end,
+		}
 	end
 
-	-- jamais joué : on montre par où commencer
-	debut = UI.cadre({ Size = UDim2.fromOffset(106, 24), Position = UDim2.new(1, -8, 1, -12), AnchorPoint = Vector2.new(1, 1), BackgroundColor3 = UI.JAUNE, Visible = false }, duels["1V1"].fond)
-	UI.arrondi(debut)
-	UI.texte({ Size = UDim2.fromScale(1, 1), Text = "COMMENCE ICI", TextSize = 15, TextColor3 = UI.FOND, TextXAlignment = Enum.TextXAlignment.Center }, debut)
-
 	-- la Coupe, en 1V1 ou en 2V2 : trois duels à la suite contre des bots
-	local OR = Color3.fromRGB(150, 98, 20)
-	type Coupe = { fond: Frame, titre: TextLabel, sous: UI.Riche }
-	local coupes: { [string]: Coupe } = {}
+	local coupes: { [string]: Mode } = {}
 	for i, id in Modes.DUELS do
-		local fond = UI.cadre({ Size = UDim2.fromOffset(209, 52), Position = UDim2.fromOffset(64 + (i - 1) * 221, 407), BackgroundColor3 = OR }, cadre)
-		UI.arrondi(fond)
-		Icones.creer(fond, "victoire", 26, UI.BLANC, { Position = UDim2.fromOffset(14, 13) })
-		coupes[id] = {
-			fond = fond,
-			titre = UI.texte({ Size = UDim2.new(1, -60, 0, 24), Position = UDim2.fromOffset(52, 4), Text = `COUPE {id}`, TextSize = 20 }, fond),
-			sous = UI.riche({ Size = UDim2.new(1, -60, 0, 20), Position = UDim2.fromOffset(52, 27), Font = UI.TEXTE, TextSize = 17 }, fond),
-		}
-		UI.zone(fond, function()
+		coupes[id] = carteMode("Coupe" .. id, "victoire", Color3.fromRGB(150, 98, 20), (i - 1) * 496, 0, 480, 210, function()
 			if not DuelLocal.enDuel() then
 				DuelLocal.coupe(id)
 			end
-		end, function(oui: boolean)
-			UI.anim(fond, 0.12, { BackgroundColor3 = if oui then OR:Lerp(UI.BLANC, 0.18) else OR })
 		end)
 	end
-
 	-- la Folie du jour : une règle différente chaque jour, sans trophées en jeu
-	local VIOLET = Color3.fromRGB(104, 58, 178)
-	local folieFond = UI.cadre({ Name = "Folie", Size = UDim2.fromOffset(430, 50), Position = UDim2.fromOffset(64, 467), BackgroundColor3 = VIOLET }, cadre)
-	UI.arrondi(folieFond)
-	local folieIcone = UI.boite({ Size = UDim2.fromOffset(28, 28), Position = UDim2.fromOffset(13, 12) }, folieFond)
-	local folieTitre = UI.texte({ Size = UDim2.new(1, -180, 0, 24), Position = UDim2.fromOffset(52, 4), TextSize = 20 }, folieFond)
-	local folieSous = UI.texte({ Size = UDim2.new(1, -62, 0, 20), Position = UDim2.fromOffset(52, 27), Font = UI.TEXTE, TextSize = 16, TextTruncate = Enum.TextTruncate.AtEnd }, folieFond)
-	local folieGain = UI.riche({ Size = UDim2.fromOffset(120, 24), Position = UDim2.new(1, -14, 0, 4), AnchorPoint = Vector2.new(1, 0), TextSize = 18, TextColor3 = UI.JAUNE, TextXAlignment = Enum.TextXAlignment.Right }, folieFond)
-	UI.zone(folieFond, function()
+	local folie = carteMode("Folie", "eclair", Color3.fromRGB(104, 58, 178), 992, 0, 480, 210, function()
 		if DuelLocal.recherche == "Folie" then
 			DuelLocal.annuler()
 		elseif not DuelLocal.enDuel() then
 			DuelLocal.chercher("Folie")
 		end
-	end, function(oui: boolean)
-		UI.anim(folieFond, 0.12, { BackgroundColor3 = if oui then VIOLET:Lerp(UI.BLANC, 0.18) else VIOLET })
 	end)
 	local folieMontree = ""
-
-	-- la grande arène et l'entraînement, plus discrets
-	local boutonJouer = UI.bouton("GRANDE ARÈNE", UDim2.fromOffset(209, 42), UDim2.fromOffset(64, 525), cadre, { taille = 18, icone = "jouer", clic = jouer })
-	local boutonEntrainement = UI.bouton("ENTRAÎNEMENT", UDim2.fromOffset(209, 42), UDim2.fromOffset(285, 525), cadre, { taille = 18, icone = "parcours", clic = function()
+	-- la grande arène (avec sa vue en 3D) et l'entraînement
+	local grande = carteMode("Grande", "jouer", UI.ACCENT, 0, 226, 976, 250, jouer)
+	local entrainement = carteMode("Entrainement", "parcours", Color3.fromRGB(44, 128, 84), 992, 226, 480, 250, function()
 		if Etat.entrainement then
-			Remotes.Entrainement:FireServer("quitter")
-			aller("")
+			quitterEntrainement()
 		else
 			aller("Entrainement")
 		end
-	end })
-	local astuce = UI.texte({ Size = UDim2.fromOffset(430, 44), Position = UDim2.fromOffset(64, 571), Font = UI.TEXTE, TextSize = 17, TextColor3 = UI.GRIS, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top }, cadre)
+	end)
+	local VUE = 560 -- la vue est à droite de la carte, et se fond dans le panneau
+	local grandeVue = UI.boite({ Size = UDim2.new(0, VUE, 1, 0), Position = UDim2.fromScale(1, 0), AnchorPoint = Vector2.new(1, 0), ClipsDescendants = true }, grande.fond)
+	local grandeVoile = UI.cadre({ Size = UDim2.new(0, VUE * 0.5, 1, 0), Position = UDim2.new(1, -VUE, 0, 0), BackgroundColor3 = CARTE, ZIndex = 2 }, grande.fond)
+	UI.fondu(grandeVoile, 0, 1)
+	local grandeMontree = ""
+	pageModes.ouvrir = function()
+		local id = tostring(ReplicatedStorage:GetAttribute("Carte") or "")
+		if id ~= grandeMontree or #grandeVue:GetChildren() == 0 then
+			grandeMontree = id
+			UI.vider(grandeVue)
+			CartesUI.vue(grandeVue, id, VUE, 250, {})()
+		end
+	end
+	UI.bouton("CHOISIR L'ARÈNE", UDim2.fromOffset(240, 50), UDim2.new(1, -64, 0, 84), pageModes.fond, { taille = 19, clic = function()
+		montrer("Arenes")
+	end }).objet.AnchorPoint = Vector2.new(1, 0)
+	local astuce = UI.texte({ Size = UDim2.fromOffset(LARGE, 30), Position = UDim2.fromOffset(0, 498), Font = UI.TEXTE, TextSize = 19, TextColor3 = UI.GRIS, TextTruncate = Enum.TextTruncate.AtEnd }, pageModes.toile)
 
-	-- au centre : son personnage, l'arme en main, dans le studio
+	--------------------------------------------------------------------------------
+	-- L'accueil : au centre le personnage, à droite trois lignes au plus
+	--------------------------------------------------------------------------------
+
+	-- son personnage, l'arme en main, dans le studio
 	local armeMontree = ""
-	local nomArme = UI.ombre(UI.texte({ Size = UDim2.fromOffset(500, 30), Position = UDim2.fromOffset(570, 560), TextSize = 22, TextXAlignment = Enum.TextXAlignment.Center }, cadre))
 	local function montrerArme(force: boolean)
 		if not cadre.Visible then
 			return
@@ -197,98 +328,105 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 		local cle = arme .. skin.id
 		if cle ~= armeMontree or force then
 			armeMontree = cle
-			nomArme.Text = `{Armes.liste[arme].affichage}  –  {skin.nom}`
 			Vitrine.combattant(arme, skin.id, 0.6)
 		end
 	end
 
-	-- au-dessus de l'arme : la forge (choisir un skin, combien de temps encore, il est prêt)
-	local forge = UI.panneau({ Name = "Forge", Size = UDim2.fromOffset(500, 68), Position = UDim2.fromOffset(570, 84), Visible = false }, cadre)
-	local forgeTrait = UI.contour(forge, UI.JAUNE, 1, 2)
-	local forgeImage = UI.boite({ Size = UDim2.fromOffset(104, 60), Position = UDim2.fromOffset(8, 4) }, forge)
-	local forgeTitre = UI.texte({ Size = UDim2.new(1, -290, 0, 26), Position = UDim2.fromOffset(122, 9), TextSize = 20, TextTruncate = Enum.TextTruncate.AtEnd }, forge)
-	local forgeSous = UI.texte({ Size = UDim2.new(1, -290, 0, 22), Position = UDim2.fromOffset(122, 36), Font = UI.TEXTE, TextSize = 16, TextColor3 = UI.GRIS, TextTruncate = Enum.TextTruncate.AtEnd }, forge)
-	local forgeAction = UI.texte({ Size = UDim2.new(0, 150, 1, 0), Position = UDim2.new(1, -16, 0, 0), AnchorPoint = Vector2.new(1, 0), TextSize = 19, TextXAlignment = Enum.TextXAlignment.Right }, forge)
-	UI.zone(forge, function()
+	type Rappel = { fond: Frame, trait: UIStroke, image: Frame, titre: TextLabel, sous: UI.Riche, action: TextLabel }
+	local function rappel(nom: string, clic: () -> ()): Rappel
+		local p = UI.panneau({ Name = nom, Size = UDim2.fromOffset(392, 76), AnchorPoint = Vector2.new(1, 0), Visible = false }, maison)
+		UI.zone(p, clic, function(oui: boolean)
+			UI.anim(p, 0.12, { BackgroundColor3 = if oui then UI.LIGNE else UI.PANNEAU })
+		end)
+		return {
+			fond = p, trait = UI.contour(p, UI.JAUNE, 1, 2),
+			image = UI.boite({ Size = UDim2.fromOffset(84, 64), Position = UDim2.fromOffset(6, 6) }, p),
+			titre = UI.texte({ Size = UDim2.new(1, -220, 0, 26), Position = UDim2.fromOffset(100, 13), TextSize = 19, TextTruncate = Enum.TextTruncate.AtEnd }, p),
+			sous = UI.riche({ Size = UDim2.new(1, -220, 0, 22), Position = UDim2.fromOffset(100, 40), Font = UI.TEXTE, TextSize = 16, TextColor3 = UI.GRIS }, p),
+			action = UI.texte({ Size = UDim2.new(0, 120, 1, 0), Position = UDim2.new(1, -16, 0, 0), AnchorPoint = Vector2.new(1, 0), TextSize = 17, TextXAlignment = Enum.TextXAlignment.Right }, p),
+		}
+	end
+	local function prendreCadeau()
+		local r = ProfilLocal.demander("cadeau")
+		if r.ok then
+			Sons.jouer("serie", { groupe = "Interface" })
+			ForgeLocal.semaine(true, r.objet)
+		else
+			message(r.message or "Pas de cadeau pour l'instant.", UI.ROUGE)
+		end
+	end
+	local rappelCadeau = rappel("RappelCadeau", function()
+		if ProfilLocal.donnees.cadeauDispo then
+			prendreCadeau()
+		else
+			montrer("Cadeaux")
+		end
+	end)
+	Icones.creer(rappelCadeau.image, "cadeau", 38, UI.JAUNE, { Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = Vector2.new(0.5, 0.5) })
+	local rappelDefis = rappel("RappelDefis", function()
+		montrer("Cadeaux")
+	end)
+	Icones.creer(rappelDefis.image, "coche", 34, UI.BLEU, { Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = Vector2.new(0.5, 0.5) })
+	-- la forge (choisir un skin, combien de temps encore, il est prêt)
+	local forge = rappel("Forge", function()
 		if not DuelLocal.enDuel() then
 			ForgeLocal.ouvrir()
 		end
-	end, function(oui: boolean)
-		UI.anim(forge, 0.12, { BackgroundColor3 = if oui then UI.LIGNE else UI.PANNEAU })
 	end)
-	-- juste dessous : le pass de saison, et l'heure dorée (maintenant, ou la prochaine)
-	local pass = UI.panneau({ Name = "Pass", Size = UDim2.fromOffset(500, 62) }, cadre)
-	local passTrait = UI.contour(pass, UI.JAUNE, 1, 2)
-	Icones.creer(pass, "medaille", 34, UI.JAUNE, { Position = UDim2.fromOffset(18, 14) })
-	local passTitre = UI.texte({ Size = UDim2.new(1, -230, 0, 24), Position = UDim2.fromOffset(68, 9), TextSize = 19, TextTruncate = Enum.TextTruncate.AtEnd }, pass)
-	local passJauge = UI.jauge(UDim2.new(1, -236, 0, 6), UDim2.fromOffset(68, 42), pass, UI.JAUNE)
-	local passAction = UI.texte({ Size = UDim2.new(0, 150, 1, 0), Position = UDim2.new(1, -16, 0, 0), AnchorPoint = Vector2.new(1, 0), TextSize = 19, TextXAlignment = Enum.TextXAlignment.Right }, pass)
-	UI.zone(pass, function()
-		local f = Etat.commandes.Pass
-		if f then
-			f(true)
-		end
-	end, function(oui)
-		UI.anim(pass, 0.12, { BackgroundColor3 = if oui then UI.LIGNE else UI.PANNEAU })
-	end)
-	local heure = UI.ombre(UI.texte({ Name = "Heure", Size = UDim2.fromOffset(500, 24), TextSize = 17, TextXAlignment = Enum.TextXAlignment.Center }, cadre))
-	local function majPass()
-		local p = ProfilLocal.donnees.pass
-		local niveau, dans, pour = PassSaison.niveau(p.points or 0)
-		local attente = PassSaison.aPrendre(p)
-		passTitre.Text = `Pass de saison, niveau {niveau}`
-		passJauge:regler(dans / pour, 0.3)
-		passAction.Text = if attente > 0 then "RÉCUPÉRER" else `{dans} / {pour}`
-		passAction.TextColor3 = if attente > 0 then UI.JAUNE else UI.GRIS
-		passTrait.Transparency = if attente > 0 then 0.3 else 1
-		local t, maintenant = HeureDoree.texte()
-		heure.Text, heure.TextColor3 = t, if maintenant then UI.JAUNE else UI.BLANC
-		-- (la forge n'est pas toujours là : le pass prend sa place)
-		local petit = UI.telephone()
-		local x, y, l = if petit then 514 else 570, if petit then 74 else 84, if petit then 414 else 500
-		if forge.Visible then
-			y += 76
-		end
-		pass.Position, pass.Size = UDim2.fromOffset(x, y), UDim2.fromOffset(l, 62)
-		heure.Position, heure.Size = UDim2.fromOffset(x, y + 70), UDim2.fromOffset(l, 24)
-	end
+	-- l'heure dorée, seulement pendant qu'elle dure
+	local heure = UI.ombre(UI.texte({ Name = "Heure", Size = UDim2.fromOffset(392, 24), AnchorPoint = Vector2.new(1, 0), TextSize = 17, TextColor3 = UI.JAUNE, TextXAlignment = Enum.TextXAlignment.Center }, maison))
 
 	local forgeMontree = ""
 	local function majForge()
 		local etat, objet = ForgeLocal.etat()
-		forge.Visible = etat ~= "rien" and not DuelLocal.enDuel()
-		if not forge.Visible then
+		local visible = etat ~= "rien" and not DuelLocal.enDuel() and ProfilLocal.recu and not nouveau()
+		forge.fond.Visible = visible
+		if not visible then
 			return
 		end
 		local prevu = ForgeLocal.prevu() -- (commencé tout seul : il l'aura demain, sauf s'il en choisit un autre)
 		local montre = objet or prevu
 		local id = if montre then montre.id else ""
-		if id ~= forgeMontree or #forgeImage:GetChildren() == 0 then
+		if id ~= forgeMontree or #forge.image:GetChildren() == 0 then
 			forgeMontree = id
-			UI.vider(forgeImage)
+			UI.vider(forge.image)
 			if montre then
-				Vignettes.image(forgeImage, montre)
+				Vignettes.image(forge.image, montre)
 			else
-				Icones.creer(forgeImage, "arsenal", 40, UI.JAUNE, { Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = Vector2.new(0.5, 0.5) })
+				Icones.creer(forge.image, "arsenal", 38, UI.JAUNE, { Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = Vector2.new(0.5, 0.5) })
 			end
 		end
-		forgeTitre.Text = if montre then montre.nom else "LA FORGE"
-		forgeSous.Text = if etat == "prete" then "Il est prêt !" elseif objet then "La forge travaille" elseif prevu then "À toi demain, gratuit" else "Un skin de ton choix"
-		forgeAction.Text = if etat == "prete" then "RÉCUPÉRER" elseif objet then ForgeLocal.attente() elseif prevu then "CHANGER" else "CHOISIR"
-		forgeAction.TextColor3 = if etat == "travaille" then UI.GRIS else UI.JAUNE
-		forgeTrait.Transparency = if etat == "travaille" then 1 else 0.3
+		forge.titre.Text = if montre then montre.nom else "LA FORGE"
+		forge.sous:texte(if etat == "prete" then "Il est prêt !" elseif objet then "La forge travaille" elseif prevu then "À toi demain, gratuit" else "Un skin de ton choix")
+		forge.action.Text = if etat == "prete" then "RÉCUPÉRER" elseif objet then ForgeLocal.attente() elseif prevu then "CHANGER" else "CHOISIR"
+		forge.action.TextColor3 = if etat == "prete" then UI.JAUNE elseif etat == "travaille" then UI.GRIS else UI.BLEU
+		forge.trait.Transparency = if etat == "prete" then 0.3 else 1
+	end
+	-- les lignes se suivent, sans trou
+	local function rangerRappels()
+		local y = 104
+		for _, r in { rappelCadeau.fond, forge.fond, rappelDefis.fond } do
+			if r.Visible then
+				r.Position = UDim2.new(1, -64, 0, y)
+				y += 86
+			end
+		end
+		local t, maintenant = HeureDoree.texte()
+		heure.Text = if maintenant and ProfilLocal.recu and not nouveau() then t else ""
+		heure.Position = UDim2.new(1, -64, 0, y + 4)
 	end
 	task.spawn(function() -- (le temps passe, même si le serveur ne dit rien)
 		while true do
 			task.wait(10)
 			if cadre.Visible then
 				majForge()
+				rangerRappels()
 			end
 		end
 	end)
 
-	-- on ne parle des fichiers importés que s'il y a un problème (le premier trouvé, à la place de l'astuce)
-	local probleme = UI.texte({ Size = UDim2.fromOffset(430, 36), Position = UDim2.fromOffset(64, 571), Font = UI.TEXTE, TextSize = 15, TextColor3 = UI.JAUNE, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, TextTruncate = Enum.TextTruncate.AtEnd, Visible = false }, cadre)
+	-- on ne parle des fichiers importés que s'il y a un problème (le premier trouvé)
+	local probleme = UI.texte({ Size = UDim2.new(1, -1060, 0, 46), Position = UDim2.new(0, 530, 1, -24), AnchorPoint = Vector2.new(0, 1), Font = UI.TEXTE, TextSize = 15, TextColor3 = UI.JAUNE, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Bottom, TextTruncate = Enum.TextTruncate.AtEnd, Visible = false }, maison)
 	local function majEtats()
 		local e = Sons.etat()
 		local etat, texteArmes = ReplicatedStorage:GetAttribute("EtatArmes"), ReplicatedStorage:GetAttribute("MessageArmes")
@@ -307,7 +445,6 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 		end
 		probleme.Text = texte
 		probleme.Visible = texte ~= ""
-		astuce.Visible = texte == ""
 		montrerArme(etat == "ok")
 	end
 	Sons.surEtat(majEtats)
@@ -331,60 +468,84 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 		end
 	end)
 
-	-- en bas : trois rangées au choix (arènes de duel, grandes arènes, joueurs présents)
+	--------------------------------------------------------------------------------
+	-- « Arènes » : celle du prochain duel, ou la grande arène ; et l'arme imposée
+	--------------------------------------------------------------------------------
+
+	local pageArenes = sousPage("Arenes", "CHOISIS TON ARÈNE", 632)
+	sousPage("Joueurs", "JOUEURS ET CLASSEMENT", 360)
 	local vues: { [string]: Frame } = {}
-	local ongletsBas: { [string]: UI.Bouton } = {}
-	local function montrerVue(id: string)
-		for nom, v in vues do
-			v.Visible = nom == id
-			ongletsBas[nom]:couleur(if nom == id then UI.ACCENT else UI.CLAIR)
-		end
-	end
-	for i, v in { { "Duels", "ARÈNES DE DUEL", 178 }, { "Grandes", "GRANDES ARÈNES", 178 }, { "Joueurs", "JOUEURS", 178 }, { "Classement", "CLASSEMENT", 178 } } :: { { any } } do
-		local id: string = v[1]
-		ongletsBas[id] = UI.bouton(v[2], UDim2.fromOffset(v[3], 42), UDim2.new(0, 64 + (i - 1) * 186, 1, -292), cadre, { taille = 17, plein = true, couleur = UI.CLAIR, clic = function()
+	local onglets: { [string]: UI.Bouton } = {}
+	local DANS: { [string]: string } = { Duels = "Arenes", Grandes = "Arenes", Joueurs = "Joueurs", Classement = "Joueurs" }
+	for i, v in { { "Duels", "ARÈNES DE DUEL" }, { "Grandes", "GRANDES ARÈNES" }, { "Joueurs", "JOUEURS" }, { "Classement", "CLASSEMENT" } } do
+		local id = v[1]
+		local toile = sousPages[DANS[id]].toile
+		onglets[id] = UI.bouton(v[2], UDim2.fromOffset(200, 50), UDim2.fromOffset((i - 1) % 2 * 208, 0), toile, { taille = 18, plein = true, couleur = UI.CLAIR, clic = function()
 			montrerVue(id)
 		end })
-		vues[id] = UI.boite({ Name = id, Size = UDim2.fromOffset(1070, 204), Position = UDim2.new(0, 64, 1, -40), AnchorPoint = Vector2.new(0, 1), Visible = false }, cadre)
+		vues[id] = UI.boite({ Name = id, Size = UDim2.new(1, 0, 1, -62), Position = UDim2.fromOffset(0, 62), Visible = false }, toile)
+	end
+	local tuilesDuel: { [string]: CartesUI.Tuile } = {}
+	local tuiles: { [string]: CartesUI.Tuile } = {}
+	montrerVue = function(id: string)
+		local page = DANS[id]
+		for nom, v in vues do
+			if DANS[nom] == page then
+				v.Visible = nom == id
+				onglets[nom]:couleur(if nom == id then UI.ACCENT else UI.CLAIR)
+			end
+		end
+		if ouverte ~= page then
+			montrer(page)
+		end
+		-- (les vues 3D ne sont fabriquées que la première fois qu'on les regarde)
+		if page == "Arenes" then
+			local l: { [string]: CartesUI.Tuile } = if id == "Duels" then tuilesDuel else tuiles
+			for _, t in l do
+				t.dessiner()
+			end
+		end
+	end
+	pageArenes.ouvrir = function()
+		montrerVue(if vues.Grandes.Visible then "Grandes" else "Duels")
 	end
 
-	-- 1. les arènes de duel : au hasard, ou celle qu'on préfère
-	local listeDuels = UI.boite({ Size = UDim2.fromScale(1, 1) }, vues.Duels)
-	-- « au hasard » à gauche, puis les arènes sur deux rangées (leur largeur dépend de leur nombre)
-	local HASARD, ECART = 102, 8
-	local COLONNES = math.ceil(#ArenesDuel.ORDRE / 2)
-	local LARGE = (1070 - HASARD - ECART * COLONNES) // COLONNES
-	local tuilesDuel: { [string]: Cartes.Tuile } = {}
-	local hasard = UI.cadre({ Size = UDim2.fromOffset(HASARD, 204), BackgroundColor3 = UI.PANNEAU, ClipsDescendants = true }, listeDuels)
+	-- 1. les arènes de duel : au hasard (sur trois places), ou celle qu'on préfère ; cinq par rangée
+	local TUILE, ECART = Vector2.new(284, 182), 13
+	local hasard = UI.cadre({ Name = "Hasard", Size = UDim2.fromOffset(TUILE.X * 3 + ECART * 2, TUILE.Y), BackgroundColor3 = CARTE, ClipsDescendants = true }, vues.Duels)
 	UI.arrondi(hasard)
-	UI.texte({ Size = UDim2.new(1, 0, 1, -62), Text = "?", Font = UI.TITRE, TextSize = 100, TextColor3 = UI.BLEU, TextXAlignment = Enum.TextXAlignment.Center }, hasard)
-	local hasardBas = UI.cadre({ Size = UDim2.new(1, 0, 0, 40), Position = UDim2.fromScale(0, 1), AnchorPoint = Vector2.new(0, 1) }, hasard)
-	UI.texte({ Size = UDim2.new(1, -16, 1, 0), Position = UDim2.fromOffset(10, 0), Text = "Au hasard", TextSize = 17 }, hasardBas)
+	local hasardBord = UI.contour(hasard, UI.ACCENT, 0, 3)
+	UI.texte({ Size = UDim2.fromOffset(180, TUILE.Y), Text = "?", Font = UI.TITRE, TextSize = 130, TextColor3 = UI.BLEU, TextXAlignment = Enum.TextXAlignment.Center }, hasard)
+	UI.texte({ Size = UDim2.new(1, -200, 0, 44), Position = UDim2.fromOffset(184, 32), Text = "Au hasard", TextSize = 34 }, hasard)
+	UI.texte({ Size = UDim2.new(1, -200, 0, 26), Position = UDim2.fromOffset(184, 78), Text = "Une arène différente à chaque duel", Font = UI.TEXTE, TextSize = 20, TextColor3 = UI.GRIS }, hasard)
 	UI.zone(hasard, function()
 		DuelLocal.choisirArene(nil)
+		montrer("")
 	end)
 	-- le tour des arènes : combien on en a gagné
-	local tourTexte = UI.texte({ Name = "Tour", Size = UDim2.new(1, 0, 0, 24), Position = UDim2.new(0, 0, 1, -66), TextSize = 15, TextColor3 = UI.VERT, TextXAlignment = Enum.TextXAlignment.Center }, hasard)
+	local tourTexte = UI.riche({ Name = "Tour", Size = UDim2.new(1, -200, 0, 26), Position = UDim2.fromOffset(184, 120), TextSize = 19, TextColor3 = UI.VERT }, hasard)
 	for i, id in ArenesDuel.ORDRE do
-		local colonne, ligne = (i - 1) % COLONNES, (i - 1) // COLONNES
-		tuilesDuel[id] = Cartes.tuileCouchee(listeDuels, id, Vector2.new(LARGE, 98), UDim2.fromOffset(HASARD + ECART + colonne * (LARGE + ECART), ligne * 106), function()
+		local place = i + 2 -- (les trois premières places : « au hasard »)
+		tuilesDuel[id] = CartesUI.tuileCouchee(vues.Duels, id, TUILE, UDim2.fromOffset(place % 5 * (TUILE.X + ECART), place // 5 * (TUILE.Y + ECART - 1)), function()
 			DuelLocal.choisirArene(id)
+			montrer("")
 			local gagnee = (ProfilLocal.donnees.stats[ArenesDuel.stat(id)] or 0) > 0
 			message(`{ArenesDuel.liste[id].nom} : {ArenesDuel.liste[id].description}` .. (if gagnee then "" else ` Première victoire ici : +{Economie.TOUR.ECLATS} {Economie.MONNAIE}.`))
 		end)
 	end
 	-- au-dessus, à droite : une arme imposée à tout le monde, une surprise à chaque manche, ou toutes les armes
+	UI.texte({ Size = UDim2.fromOffset(200, 50), Position = UDim2.fromOffset(LARGE - 106 - (#Armes.ORDRE + 1) * 68, -62), AnchorPoint = Vector2.new(1, 0), Text = "Arme du duel", Font = UI.TEXTE, TextSize = 19, TextColor3 = UI.GRIS, TextXAlignment = Enum.TextXAlignment.Right }, vues.Duels)
 	local choixArmes: { { nom: string?, fond: Frame } } = {}
 	for k = 1, #Armes.ORDRE + 2 do
 		local i = k - 1 -- (la première case : toutes les armes ; la dernière : la surprise)
 		local surprise = i > #Armes.ORDRE
 		local nom: string? = if surprise then "Surprise" else Armes.ORDRE[i]
-		local fond = UI.cadre({ Name = "Arme_" .. (nom or "Toutes"), Size = UDim2.fromOffset(if nom then 48 else 62, 42), Position = UDim2.fromOffset(if nom then 814 + (i - 1) * 52 else 748, -48), BackgroundColor3 = UI.CLAIR }, vues.Duels)
+		local fond = UI.cadre({ Name = "Arme_" .. (nom or "Toutes"), Size = UDim2.fromOffset(if nom then 62 else 90, 50), Position = UDim2.fromOffset(if nom then LARGE - 62 - (#Armes.ORDRE + 1 - i) * 68 else LARGE - 90 - (#Armes.ORDRE + 1) * 68, -62), BackgroundColor3 = UI.CLAIR }, vues.Duels)
 		UI.arrondi(fond)
 		if surprise then
 			UI.texte({ Size = UDim2.fromScale(1, 1), Text = "?", Font = UI.TITRE, TextSize = 28, TextXAlignment = Enum.TextXAlignment.Center }, fond)
 		elseif nom then
-			Icones.carre(fond, nom, 40, UI.BLANC, UDim2.fromScale(0.5, 0.5), Vector2.new(0.5, 0.5))
+			Icones.carre(fond, nom, 46, UI.BLANC, UDim2.fromScale(0.5, 0.5), Vector2.new(0.5, 0.5))
 		else
 			UI.texte({ Size = UDim2.fromScale(1, 1), Text = "Toutes", TextSize = 17, TextXAlignment = Enum.TextXAlignment.Center }, fond)
 		end
@@ -398,7 +559,8 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 		for _, c in choixArmes do
 			c.fond.BackgroundColor3 = if c.nom == DuelLocal.arme then UI.ACCENT else UI.CLAIR
 		end
-		hasardBas.BackgroundColor3 = if DuelLocal.arene == nil then UI.ACCENT else UI.CLAIR
+		hasardBord.Enabled = DuelLocal.arene == nil
+		majPuce()
 		local stats = ProfilLocal.donnees.stats
 		for id, t in tuilesDuel do
 			t:marquer(id == DuelLocal.arene, "")
@@ -406,14 +568,14 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 				t.gagner((stats[ArenesDuel.stat(id)] or 0) > 0)
 			end
 		end
-		tourTexte.Text = `{ArenesDuel.gagnees(stats)} / {#ArenesDuel.ORDRE}` .. (if UI.telephone() then "" else " gagnées")
+		tourTexte:texte(`{ArenesDuel.gagnees(stats)} / {#ArenesDuel.ORDRE} gagnées`)
 	end
 
 	-- 2. les grandes arènes, et leur mode (quand on est seul, on les choisit ; sinon, c'est au vote)
 	local boutonsMode: { [string]: UI.Bouton } = {}
 	for i, id in Modes.ORDRE do
 		local mode = Modes.liste[id]
-		boutonsMode[id] = UI.bouton(mode.nom, UDim2.fromOffset(150, 42), UDim2.fromOffset(762 + (i - 1) * 158, -48), vues.Grandes, { taille = 17, plein = true, icone = if id == "Surtension" then "eclair" else "tir", clic = function()
+		boutonsMode[id] = UI.bouton(mode.nom, UDim2.fromOffset(180, 50), UDim2.fromOffset(LARGE - 180 - (#Modes.ORDRE - i) * 188, -62), vues.Grandes, { taille = 17, plein = true, icone = if id == "Surtension" then "eclair" else "tir", clic = function()
 			if id == Modes.actuel().id then
 				message(`{mode.nom} : {mode.regle}`)
 			elseif #Players:GetPlayers() > 1 then
@@ -426,9 +588,13 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 			end
 		end })
 	end
+	UI.bouton("JOUER", UDim2.fromOffset(200, 50), UDim2.fromOffset(440, -62), vues.Grandes, { taille = 18, plein = true, icone = "jouer", clic = function()
+		if not DuelLocal.enDuel() then
+			jouer()
+		end
+	end })
 	local rangee = UI.boite({ Size = UDim2.fromScale(1, 1) }, vues.Grandes)
-	UI.liste(rangee, false, 12)
-	local tuiles: { [string]: Cartes.Tuile } = {}
+	UI.creer("UIGridLayout", { CellSize = UDim2.fromOffset(482, 279), CellPadding = UDim2.fromOffset(13, 12), SortOrder = Enum.SortOrder.LayoutOrder }, rangee)
 	local function majCartes()
 		local actuelle = ReplicatedStorage:GetAttribute("Carte")
 		for id, t in tuiles do
@@ -437,15 +603,14 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 		for id, b in boutonsMode do
 			b:couleur(if id == Modes.actuel().id then UI.ACCENT else UI.CLAIR)
 		end
-		if not enPartie() then
-			boutonJouer:texte("GRANDE ARÈNE")
-		end
 	end
 	local function creerCartes()
-		UI.vider(rangee)
+		for _, t in tuiles do
+			t.cadre:Destroy()
+		end
 		table.clear(tuiles)
-		for i, id in Cartes.liste() do
-			tuiles[id] = Cartes.tuile(rangee, id, UDim2.fromOffset(168, 204), i, function()
+		for i, id in CartesUI.liste() do
+			tuiles[id] = CartesUI.tuile(rangee, id, UDim2.fromOffset(482, 279), i, function()
 				if id == ReplicatedStorage:GetAttribute("Carte") then
 					return
 				elseif #Players:GetPlayers() > 1 then
@@ -454,26 +619,40 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 					message("Attends que la partie commence pour changer de carte.")
 				else
 					Remotes.Vote:FireServer(id, true)
-					message(`En route vers {Cartes.nom(id)}…`)
+					message(`En route vers {CartesUI.nom(id)}…`)
 				end
 			end)
 		end
 		majCartes()
+		if ouverte == "Arenes" and vues.Grandes.Visible then
+			montrerVue("Grandes")
+		end
 	end
 	ReplicatedStorage:GetAttributeChangedSignal("Cartes"):Connect(creerCartes)
 	ReplicatedStorage:GetAttributeChangedSignal("NomCarte"):Connect(majCartes)
 	ReplicatedStorage:GetAttributeChangedSignal("Mode"):Connect(majCartes)
 
+	--------------------------------------------------------------------------------
+	-- « Joueurs et classement » (écrits un peu plus grand que dessinés)
+	--------------------------------------------------------------------------------
+
+	local function agrandie(vue: Frame): Frame
+		local b = UI.boite({ Size = UDim2.fromOffset(1070, 214), Position = UDim2.fromOffset(0, 10) }, vue)
+		UI.creer("UIScale", { Scale = LARGE / 1070 }, b)
+		return b
+	end
+	local zoneJoueurs, zoneClassement = agrandie(vues.Joueurs), agrandie(vues.Classement)
+
 	-- 3. les joueurs du serveur : les défier, ou faire équipe avec eux
 	local listeJoueurs = UI.creer("ScrollingFrame", {
 		Name = "Liste", Size = UDim2.new(1, 0, 1, 10), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollingDirection = Enum.ScrollingDirection.X,
 		CanvasSize = UDim2.fromOffset(0, 0), ScrollBarThickness = 6, ScrollBarImageColor3 = UI.GRIS, ScrollBarImageTransparency = 0.3,
-	}, vues.Joueurs) :: ScrollingFrame
+	}, zoneJoueurs) :: ScrollingFrame
 	UI.liste(listeJoueurs, false, 12)
-	local personne = UI.texte({ Size = UDim2.new(1, 0, 0, 60), Text = "Personne d'autre ici pour l'instant. Invite un ami dans le jeu, ou lance un duel contre un bot.", Font = UI.TEXTE, TextSize = 20, TextColor3 = UI.GRIS, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top }, vues.Joueurs)
-	local boutonInviter = UI.bouton("INVITER UN AMI", UDim2.fromOffset(260, 56), UDim2.fromOffset(0, 72), vues.Joueurs, { plein = true, couleur = UI.ACCENT, taille = 20, icone = "profil", clic = Invitation.ouvrir })
-	local bonusAmis = UI.texte({ Size = UDim2.fromOffset(520, 26), Position = UDim2.fromOffset(280, 72), Text = `+{BONUS} % d'Éclats tant que vous jouez ensemble`, TextSize = 19, TextColor3 = UI.JAUNE }, vues.Joueurs)
-	local bonusParrain = UI.texte({ Size = UDim2.fromOffset(520, 26), Position = UDim2.fromOffset(280, 102), Text = `+{Economie.PARRAIN.eclats} {Economie.MONNAIE} et un coffre quand il finit son premier duel`, TextSize = 19, TextColor3 = UI.JAUNE }, vues.Joueurs)
+	local personne = UI.texte({ Size = UDim2.new(1, 0, 0, 60), Text = "Personne d'autre ici pour l'instant. Invite un ami dans le jeu, ou lance un duel contre un bot.", Font = UI.TEXTE, TextSize = 20, TextColor3 = UI.GRIS, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top }, zoneJoueurs)
+	local boutonInviter = UI.bouton("INVITER UN AMI", UDim2.fromOffset(260, 56), UDim2.fromOffset(0, 72), zoneJoueurs, { plein = true, couleur = UI.ACCENT, taille = 20, icone = "profil", clic = Invitation.ouvrir })
+	local bonusAmis = UI.texte({ Size = UDim2.fromOffset(520, 26), Position = UDim2.fromOffset(280, 72), Text = `+{BONUS} % d'Éclats tant que vous jouez ensemble`, TextSize = 19, TextColor3 = UI.JAUNE }, zoneJoueurs)
+	local bonusParrain = UI.texte({ Size = UDim2.fromOffset(520, 26), Position = UDim2.fromOffset(280, 102), Text = `+{Economie.PARRAIN.eclats} {Economie.MONNAIE} et un coffre quand il finit son premier duel`, TextSize = 19, TextColor3 = UI.JAUNE }, zoneJoueurs)
 	local function majJoueurs()
 		UI.vider(listeJoueurs)
 		local n = 0
@@ -551,7 +730,8 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 				end })
 			end
 		end
-		ongletsBas.Joueurs:texte(if n > 0 then `JOUEURS ({n})` elseif Invitation.possible then "JOUER ENTRE AMIS" else "JOUEURS")
+		boutonAmis:texte(if n > 0 then `JOUEURS ({n})` elseif Invitation.possible then "JOUER ENTRE AMIS" else "JOUEURS")
+		boutonAmis:couleur(if live or joueur:GetAttribute("Amis") then UI.ACCENT else UI.CLAIR)
 	end
 	Invitation.surChangement(majJoueurs)
 	-- quelqu'un commence ou finit un duel : sa carte change (seulement si on la regarde)
@@ -660,10 +840,9 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 	Players.PlayerAdded:Connect(function(j: Player)
 		task.defer(majJoueurs)
 		majCartes()
-		-- un ami arrive pendant qu'on est au menu : on montre où le défier
+		-- un ami arrive pendant qu'on est au menu : on le dit (le bouton JOUEURS devient bleu)
 		task.spawn(function()
 			if Invitation.estAmi(j) and cadre.Visible and not DuelLocal.enDuel() then
-				montrerVue("Joueurs")
 				message(`{j.DisplayName} est là ! Lance un défi en 1V1, ou faites équipe en 2V2.`)
 			end
 		end)
@@ -674,15 +853,17 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 	end)
 
 	-- 4. les meilleurs joueurs en duel : trois colonnes de cinq
-	local saisonTexte = UI.riche({ Size = UDim2.fromOffset(312, 42), Position = UDim2.fromOffset(758, -48), Font = UI.TEXTE, TextSize = 17, TextXAlignment = Enum.TextXAlignment.Right }, vues.Classement)
+	local saisonTexte = UI.riche({ Size = UDim2.fromOffset(700, 25), Position = UDim2.fromOffset(LARGE - 700, -62), Font = UI.TEXTE, TextSize = 19, TextXAlignment = Enum.TextXAlignment.Right }, vues.Classement)
+	-- ce que donne le prochain rang
+	local rangCadeau = UI.riche({ Size = UDim2.fromOffset(700, 25), Position = UDim2.fromOffset(LARGE - 700, -37), Font = UI.TEXTE, TextSize = 19, TextColor3 = UI.GRIS, TextXAlignment = Enum.TextXAlignment.Right }, vues.Classement)
 	local function majSaison()
 		local t = os.time()
 		local reste = Saisons.reste(t)
 		local cadeau = Saisons.cadeau(math.max(ProfilLocal.donnees.stats.saison_max or 0, ProfilLocal.donnees.stats.trophees or 0))
 		saisonTexte:texte(`Saison {Saisons.numero(t)} : ` .. (if reste > 1 then `encore {reste} jours   ` else "dernier jour !   ") .. `+{cadeau.eclats} {Economie.SYMBOLE}` .. (if cadeau.coffre then " + coffre" else ""))
 	end
-	local listeRangs = UI.boite({ Size = UDim2.fromScale(1, 1) }, vues.Classement)
-	local vide = UI.texte({ Size = UDim2.fromScale(1, 1), Text = "Personne n'a encore de trophées. Gagne un duel pour ouvrir le classement !", Font = UI.TEXTE, TextSize = 20, TextColor3 = UI.GRIS, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top }, vues.Classement)
+	local listeRangs = UI.boite({ Size = UDim2.fromScale(1, 1) }, zoneClassement)
+	local vide = UI.texte({ Size = UDim2.fromScale(1, 1), Text = "Personne n'a encore de trophées. Gagne un duel pour ouvrir le classement !", Font = UI.TEXTE, TextSize = 20, TextColor3 = UI.GRIS, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top }, zoneClassement)
 	local PODIUM = { Color3.fromRGB(255, 200, 70), Color3.fromRGB(205, 212, 222), Color3.fromRGB(215, 145, 90) }
 	local function majClassement()
 		local ok, lignes: any = pcall(function(): any
@@ -712,29 +893,35 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 	creerCartes()
 	majArenesDuel()
 	majJoueurs()
-	montrerVue("Duels")
+	vues.Duels.Visible = true
+	onglets.Duels:couleur(UI.ACCENT)
 
-	-- à droite, sur toute la hauteur : les défis, puis le cadeau
-	local droite = UI.panneau({ Size = UDim2.new(0, 392, 1, -144), Position = UDim2.new(1, -64, 0, 104), AnchorPoint = Vector2.new(1, 0) }, cadre)
-	local titreDefis = UI.section("Défis du jour", UDim2.fromOffset(24, 20), droite)
+	--------------------------------------------------------------------------------
+	-- « Cadeaux et défis »
+	--------------------------------------------------------------------------------
+
+	local pageCadeaux = sousPage("Cadeaux", "CADEAUX ET DÉFIS", 590)
+	local panneauDefis = UI.panneau({ Size = UDim2.fromOffset(800, 500), BackgroundColor3 = CARTE }, pageCadeaux.toile)
+	UI.section("Défis du jour", UDim2.fromOffset(28, 22), panneauDefis)
 	type Ligne = { texte: TextLabel, gain: UI.Riche, compte: TextLabel, jauge: UI.Jauge, icone: Frame, montre: string }
 	local lignes: { Ligne } = {}
-	local blocsDefis: { Frame } = {}
 	for i = 1, 4 do -- (le 4e est celui de la semaine)
-		local l = UI.boite({ Size = UDim2.new(1, -48, 0, 92), Position = UDim2.fromOffset(24, 62 + (i - 1) * 100) }, droite)
+		local l = UI.boite({ Size = UDim2.new(1, -56, 0, 100), Position = UDim2.fromOffset(28, 66 + (i - 1) * 104) }, panneauDefis)
 		UI.filet(UDim2.new(), UDim2.new(1, 0, 0, 1), l)
-		blocsDefis[i] = l
 		lignes[i] = {
 			montre = "",
-			icone = UI.cadre({ Size = UDim2.fromOffset(48, 48), Position = UDim2.fromOffset(0, 20), BackgroundColor3 = UI.CLAIR }, l),
-			texte = UI.texte({ Size = UDim2.new(1, -62, 0, 24), Position = UDim2.fromOffset(62, 14), Font = UI.TEXTE, TextSize = 18 }, l),
-			gain = UI.riche({ Size = UDim2.fromOffset(90, 24), Position = UDim2.new(1, 0, 0, 40), AnchorPoint = Vector2.new(1, 0), TextSize = 19, TextColor3 = UI.JAUNE, TextXAlignment = Enum.TextXAlignment.Right }, l),
-			compte = UI.texte({ Size = UDim2.fromOffset(170, 22), Position = UDim2.fromOffset(62, 41), TextSize = 17, TextColor3 = UI.GRIS }, l),
-			jauge = UI.jauge(UDim2.new(1, -62, 0, 5), UDim2.fromOffset(62, 69), l, UI.BLANC),
+			icone = UI.cadre({ Size = UDim2.fromOffset(60, 60), Position = UDim2.fromOffset(0, 20), BackgroundColor3 = UI.CLAIR }, l),
+			texte = UI.texte({ Size = UDim2.new(1, -240, 0, 28), Position = UDim2.fromOffset(80, 16), Font = UI.TEXTE, TextSize = 22 }, l),
+			gain = UI.riche({ Size = UDim2.fromOffset(150, 28), Position = UDim2.new(1, 0, 0, 16), AnchorPoint = Vector2.new(1, 0), TextSize = 22, TextColor3 = UI.JAUNE, TextXAlignment = Enum.TextXAlignment.Right }, l),
+			compte = UI.texte({ Size = UDim2.fromOffset(260, 24), Position = UDim2.fromOffset(80, 46), TextSize = 18, TextColor3 = UI.GRIS }, l),
+			jauge = UI.jauge(UDim2.new(1, -80, 0, 6), UDim2.fromOffset(80, 78), l, UI.BLANC),
 		}
 	end
 
-	local titreCadeau = UI.section("Cadeau du jour", UDim2.new(0, 24, 1, -310), droite)
+	local panneauCadeau = UI.panneau({ Size = UDim2.fromOffset(656, 500), Position = UDim2.fromOffset(816, 0), BackgroundColor3 = CARTE }, pageCadeaux.toile)
+	UI.section("Cadeau du jour", UDim2.fromOffset(28, 22), panneauCadeau)
+	local calendrier = UI.boite({ Size = UDim2.fromOffset(344, 196), Position = UDim2.fromOffset(28, 74) }, panneauCadeau)
+	UI.creer("UIScale", { Scale = 600 / 344 }, calendrier)
 	-- trois rangées : 1, 2 (coffre), 3 ; puis 4, 5, 6 ; puis le septième sur toute la largeur. Un clic les montre en grand.
 	type CaseCadeau = { fond: Frame, jour: TextLabel, gain: UI.Riche, image: Frame?, nom: TextLabel?, coffre: string?, briller: ((oui: boolean) -> ())? }
 	local cases: { CaseCadeau } = {}
@@ -742,7 +929,7 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 	for i, place in PLACES do
 		local def = Economie.coffre(Economie.CADEAUX[i].coffre)
 		local grand = i == #PLACES
-		local c = UI.cadre({ Name = "Cadeau" .. i, Size = UDim2.fromOffset(place[2], 52), BackgroundColor3 = UI.CLAIR }, droite)
+		local c = UI.cadre({ Name = "Cadeau" .. i, Size = UDim2.fromOffset(place[2], if grand then 64 else 52), Position = UDim2.fromOffset(place[1], (place[3] - 1) * 60), BackgroundColor3 = UI.CLAIR }, calendrier)
 		UI.arrondi(c)
 		if def then
 			UI.fondu(UI.cadre({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = def.couleur }, c), 1, 0.65)
@@ -760,89 +947,55 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 		end)
 	end
 	local boutonCadeau: UI.Bouton
-	boutonCadeau = UI.bouton("", UDim2.new(1, -48, 0, 56), UDim2.new(0, 24, 1, -80), droite, { plein = true, couleur = UI.JAUNE, taille = 21, icone = "cadeau", clic = function()
+	boutonCadeau = UI.bouton("", UDim2.fromOffset(600, 60), UDim2.fromOffset(28, 420), panneauCadeau, { plein = true, couleur = UI.JAUNE, taille = 22, icone = "cadeau", clic = function()
 		boutonCadeau:actif(false)
-		local r = ProfilLocal.demander("cadeau")
-		if r.ok then
-			Sons.jouer("serie", { groupe = "Interface" })
-			ForgeLocal.semaine(true, r.objet)
-		else
-			message(r.message or "Pas de cadeau pour l'instant.", UI.ROUGE)
-		end
+		prendreCadeau()
 	end })
+	-- dessous : le pass de saison
+	local pass = UI.panneau({ Name = "Pass", Size = UDim2.fromOffset(LARGE, 70), Position = UDim2.fromOffset(0, 516), BackgroundColor3 = CARTE }, pageCadeaux.toile)
+	local passTrait = UI.contour(pass, UI.JAUNE, 1, 2)
+	Icones.creer(pass, "medaille", 38, UI.JAUNE, { Position = UDim2.fromOffset(26, 16) })
+	local passTitre = UI.texte({ Size = UDim2.fromOffset(300, 70), Position = UDim2.fromOffset(88, 0), TextSize = 22, TextTruncate = Enum.TextTruncate.AtEnd }, pass)
+	local passJauge = UI.jauge(UDim2.fromOffset(460, 8), UDim2.fromOffset(400, 31), pass, UI.JAUNE)
+	local passHeure = UI.texte({ Size = UDim2.fromOffset(400, 70), Position = UDim2.fromOffset(884, 0), Font = UI.TEXTE, TextSize = 18, TextColor3 = UI.GRIS }, pass)
+	local passAction = UI.texte({ Size = UDim2.new(0, 170, 1, 0), Position = UDim2.new(1, -28, 0, 0), AnchorPoint = Vector2.new(1, 0), TextSize = 20, TextXAlignment = Enum.TextXAlignment.Right }, pass)
+	UI.zone(pass, function()
+		local f = Etat.commandes.Pass
+		if f then
+			f(true)
+		end
+	end, function(oui)
+		UI.anim(pass, 0.12, { BackgroundColor3 = if oui then UI.LIGNE else CARTE })
+	end)
+	local function majPass()
+		local p = ProfilLocal.donnees.pass
+		local niveau, dans, pour = PassSaison.niveau(p.points or 0)
+		local attente = PassSaison.aPrendre(p)
+		passTitre.Text = `Pass de saison, niveau {niveau}`
+		passJauge:regler(dans / pour, 0.3)
+		passAction.Text = if attente > 0 then "RÉCUPÉRER" else `{dans} / {pour}`
+		passAction.TextColor3 = if attente > 0 then UI.JAUNE else UI.GRIS
+		passTrait.Transparency = if attente > 0 then 0.3 else 1
+		passHeure.Text = (HeureDoree.texte())
+	end
 
-	-- SUR UN TÉLÉPHONE, il y a moins de hauteur : le titre et les conseils s'en vont, tout remonte, et la colonne de
-	-- droite montre soit les défis, soit le cadeau
-	local ongletsDroite: { UI.Bouton } = {}
-	local vueDroite = 1
-	local cadeauAvant = false
-	local function majDroite()
-		local petit = UI.telephone()
-		for i, b in ongletsDroite do
-			b.objet.Visible = petit
-			b:couleur(if i == vueDroite then UI.ACCENT else UI.CLAIR)
-		end
-		titreDefis.Visible, titreCadeau.Visible = not petit, not petit
-		for i, l in blocsDefis do
-			l.Position = UDim2.fromOffset(24, if petit then 72 + (i - 1) * 75 else 62 + (i - 1) * 96)
-			l.Visible = not petit or vueDroite == 1
-		end
-		for i, c in cases do
-			local rangee = PLACES[i][3]
-			local haut = if petit then (if rangee == 3 then 72 else 60) else (if rangee == 3 then 64 else 52)
-			c.fond.Visible = not petit or vueDroite == 2
-			c.fond.Size = UDim2.fromOffset(PLACES[i][2], haut)
-			c.fond.Position = if petit then UDim2.fromOffset(24 + PLACES[i][1], 76 + (rangee - 1) * 68) else UDim2.new(0, 24 + PLACES[i][1], 1, -276 + (rangee - 1) * 58)
-		end
-		boutonCadeau.objet.Visible = not petit or vueDroite == 2
-	end
-	for i, nom in { "DÉFIS", "CADEAU" } do
-		ongletsDroite[i] = UI.bouton(nom, UDim2.new(0.5, -18, 0, 54), UDim2.new((i - 1) * 0.5, if i == 1 then 12 else 6, 0, 12), droite, { plein = true, taille = 18, clic = function()
-			vueDroite = i
-			majDroite()
-		end })
-	end
+	-- la place dépend de la hauteur de l'écran : un téléphone en a moins
 	local function disposer()
-		local petit = UI.telephone()
-		local function y(normal: number, telephone: number): number
-			return if petit then telephone else normal
+		local v = workspace.CurrentCamera.ViewportSize / UI.facteur()
+		for _, p in sousPages do
+			p.echelle.Scale = math.clamp(math.min((v.X - 128) / LARGE, (v.Y - 156 - 20) / p.hauteur), 0.4, 1)
 		end
-		grandTitre.Visible = not petit
-		-- (les petits textes sont plus grands au téléphone : l'étiquette y prend la place de « Face à face »)
-		debut.AnchorPoint = if petit then Vector2.new(0, 1) else Vector2.new(1, 1)
-		debut.Position = if petit then UDim2.new(0, 16, 1, -10) else UDim2.new(1, -8, 1, -12)
-		debut.Size = UDim2.fromOffset(if petit then 130 else 106, 24)
-		duels["1V1"].sous.Visible = not (petit and debut.Visible)
-		monRang.Position = UDim2.fromOffset(64, y(198, 76))
-		for i, id in Modes.DUELS do
-			local x = 64 + (i - 1) * 221
-			duels[id].fond.Position = UDim2.fromOffset(x, y(270, 148))
-			duels[id].fond.Size = UDim2.fromOffset(209, y(128, 120))
-			coupes[id].fond.Position = UDim2.fromOffset(x, y(407, 276))
+		local y = 284 -- (un nouveau joueur n'a pas encore de rang : JOUER remonte)
+		if not monRang.Visible then
+			y = 230
 		end
-		folieFond.Position = UDim2.fromOffset(64, y(467, 334))
-		for _, b in { boutonJouer, boutonEntrainement } do
-			b.objet.Position = UDim2.fromOffset(b.objet.Position.X.Offset, y(525, 390))
-			b.objet.Size = UDim2.fromOffset(209, y(42, 46))
+		boutonDuel.Position = UDim2.fromOffset(64, y)
+		boutonDeux.Position = UDim2.fromOffset(64, y + 164)
+		boutonModes.Position = UDim2.fromOffset(285, y + 164)
+		puce.Position = UDim2.fromOffset(64, y + 254)
+		for _, b in { boutonAmis, boutonClassement } do
+			b.objet.Position = UDim2.new(0, b.objet.Position.X.Offset, 1, if v.Y < 800 then -70 else -86)
 		end
-		-- (un problème de fichiers reste affiché, à droite des boutons)
-		astuce.Position = UDim2.fromOffset(64, if petit then 5000 else 571)
-		probleme.Position = if petit then UDim2.fromOffset(516, 390) else UDim2.fromOffset(64, 571)
-		forge.Position, forge.Size = UDim2.fromOffset(if petit then 514 else 570, y(84, 74)), UDim2.fromOffset(if petit then 414 else 500, 68)
-		nomArme.Position = if petit then UDim2.new(0, 540, 1, -312) else UDim2.fromOffset(570, 560)
-		local bas = if petit then 14 else 40
-		for id, v in vues do
-			v.Position = UDim2.new(0, 64, 1, -bas)
-			ongletsBas[id].objet.Position = UDim2.new(0, ongletsBas[id].objet.Position.X.Offset, 1, -bas - y(252, 262))
-			ongletsBas[id].objet.Size = UDim2.fromOffset(178, y(42, 52))
-		end
-		for _, c in choixArmes do -- (plus hauts au téléphone, pour un doigt)
-			c.fond.Position = UDim2.fromOffset(c.fond.Position.X.Offset, y(-48, -58))
-			c.fond.Size = UDim2.fromOffset(c.fond.Size.X.Offset, y(42, 52))
-		end
-		droite.Size = if petit then UDim2.fromOffset(392, 372) else UDim2.new(0, 392, 1, -144)
-		droite.Position = UDim2.new(1, if petit then -24 else -64, 0, if petit then 74 else 104)
-		majDroite()
 	end
 	disposer()
 	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(disposer)
@@ -850,28 +1003,27 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 	local function maj()
 		local d = ProfilLocal.donnees
 		local enDuel = DuelLocal.enDuel()
-		-- (téléphone) un cadeau attend : on le montre d'abord
-		if d.cadeauDispo ~= cadeauAvant then
-			cadeauAvant = d.cadeauDispo
-			if d.cadeauDispo then
-				vueDroite = 2
-				majDroite()
-			end
-		end
+		local debutant = nouveau()
+		local complet = ProfilLocal.recu and not debutant and not enDuel -- (un nouveau joueur ne voit que de quoi jouer)
 		local cadeauDuel = ProfilLocal.cadeauDebut() -- (ses premiers duels)
-		for i, id in Modes.DUELS do
-			local t = duels[id]
-			local cherche = DuelLocal.recherche == id
-			t.titre.Text = if enDuel then (if i == 1 then "JOUER" else "QUITTER") else id
-			t.titre.TextSize = if enDuel then 50 else 92
-			t.sous.Text = if enDuel then (if i == 1 then "Retour au duel" elseif cadeauDuel then "Ton cadeau t'attend à la fin" else "Le duel est perdu") elseif cherche then (if DuelLocal.enRoute() then "On y va !" else "Annuler") elseif i == 1 then (if cadeauDuel and not string.find(cadeauDuel, Economie.SYMBOLE, 1, true) then "Un coffre à gagner" elseif cadeauDuel and (d.stats.duels or 0) > 0 then "Un cadeau à gagner" else "Face à face") else "Avec un coéquipier"
-			t.fond.BackgroundColor3 = teinte(i)
-		end
+		local sous = if debutant and not DuelLocal.arene and not DuelLocal.arme then "Ton premier duel, contre un bot facile" elseif cadeauDuel and not string.find(cadeauDuel, Economie.SYMBOLE, 1, true) then "Un coffre à gagner" elseif cadeauDuel and (d.stats.duels or 0) > 0 then "Un cadeau à gagner" else "Face à face"
+		duelSous.Text = if enDuel then "Retour au duel" elseif DuelLocal.recherche == "1V1" then (if DuelLocal.enRoute() then "On y va !" else "Annuler") else sous
+		duelTitre.Text = "JOUER"
+		duelMode.Visible = not enDuel
+		deuxTitre.Text = if enDuel then "QUITTER" else "2V2"
+		deuxSous.Text = if enDuel then (if cadeauDuel then "Ton cadeau t'attend à la fin" else "Le duel est perdu") elseif DuelLocal.recherche == "2V2" then (if DuelLocal.enRoute() then "On y va !" else "Annuler") else "Avec un coéquipier"
+		deuxSous.TextColor3 = if enDuel then UI.BLANC else UI.GRIS
+		boutonDeux.BackgroundColor3 = if enDuel then ABANDON else UI.CLAIR
+		local coupeMode, coupeTour = coupeEnCours()
+		modesTitre.Text = if Etat.entrainement then "QUITTER" elseif coupeTour then Modes.COUPE.TOURS[coupeTour].court else "AUTRES MODES"
+		modesSous.Text = if Etat.entrainement then "Entraînement" elseif coupeMode then `Continuer en {coupeMode}` elseif (d.stats.medaille_Decouverte or 0) == 0 then "Tutoriel, Coupe, Folie" else "Coupe, Folie, arènes"
 		if ProfilLocal.recu and (d.stats.duels_gagnes or 0) < 3 then
 			Invitation.favori(d.stats.duels_gagnes or 0)
 		end
-		debut.Visible = ProfilLocal.recu and (d.stats.duels or 0) == 0 and not enDuel
-		duels["1V1"].sous.Visible = not (debut.Visible and UI.telephone())
+		puce.Visible = complet
+		boutonClassement.objet.Visible = complet
+		monRang.Visible = ProfilLocal.recu and not debutant
+		disposer()
 		local trophees = d.stats.trophees or 0
 		local rang, _, part, suivant = Rangs.de(trophees)
 		blason:montrer(trophees)
@@ -889,36 +1041,38 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 			rangCadeau:texte("")
 		end
 		majSaison()
-		boutonJouer:actif(not enDuel)
+		grande.actif(not enDuel)
+		grande.titre.Text = if enPartie() and not enDuel then "REPRENDRE" else "GRANDE ARÈNE"
+		grande.sous:texte(`{CartesUI.nom(tostring(ReplicatedStorage:GetAttribute("Carte") or ""))}  –  {Modes.actuel().nom}`)
+		grande.gain:texte("Tous contre tous, sans trophées")
 		local premiere = (d.stats.coupe_jour or 0) < Economie.jour(os.time())
 		for id, c in coupes do
 			local tour = DuelLocal.tourCoupe(id)
-			c.fond.BackgroundTransparency = if enDuel then 0.6 else 0
+			c.actif(not enDuel)
 			c.titre.Text = if tour and not enDuel then Modes.COUPE.TOURS[tour].court else `COUPE {id}`
-			c.sous:texte(if enDuel then "Après ce duel"
-				elseif tour then `Continuer en {id}`
-				elseif premiere then `{Economie.COUPE.PREMIERE} {Economie.SYMBOLE} et un coffre`
-				else `{Economie.COUPE.SUIVANTES} {Economie.SYMBOLE}`)
+			c.sous:texte(if enDuel then "Après ce duel" elseif tour then `Continuer en {id}` else "Trois duels de plus en plus durs")
+			c.gain:texte(if premiere and not tour then `{Economie.COUPE.PREMIERE} {Economie.SYMBOLE} et un coffre` else `{Economie.COUPE.SUIVANTES} {Economie.SYMBOLE}`)
 		end
 		majForge()
 		majPass()
 		majArenesDuel()
-		local folie = Folies.duJour(os.time())
-		if folie.id ~= folieMontree then
-			folieMontree = folie.id
-			UI.vider(folieIcone)
-			Icones.creer(folieIcone, folie.icone, 28, UI.BLANC)
+		local f = Folies.duJour(os.time())
+		if f.id ~= folieMontree then
+			folieMontree = f.id
+			UI.vider(folie.icone)
+			UI.arrondi(folie.icone)
+			Icones.carre(folie.icone, f.icone, 34, UI.BLANC, UDim2.fromScale(0.5, 0.5), Vector2.new(0.5, 0.5))
 		end
-		folieFond.BackgroundTransparency = if enDuel then 0.6 else 0
-		-- (au téléphone, un long nom prend toute la place)
-		folieTitre.Text = if UI.telephone() and #folie.nom > 14 then UI.majuscules(folie.nom) else `FOLIE : {UI.majuscules(folie.nom)}`
-		folieSous.Text = if enDuel then "Après ce duel" elseif DuelLocal.recherche == "Folie" then (if DuelLocal.enRoute() then "On y va !" else "Annuler") else folie.regle
-		folieGain:texte(if (d.stats.folie_jour or 0) < Economie.jour(os.time()) then `+{Economie.FOLIE} {Economie.SYMBOLE}` else "")
-		boutonJouer:texte(if enPartie() and not enDuel then "REPRENDRE" else "GRANDE ARÈNE")
-		boutonEntrainement:actif(not enDuel)
+		folie.actif(not enDuel)
+		folie.titre.Text = `FOLIE : {UI.majuscules(f.nom)}`
+		folie.sous:texte(if enDuel then "Après ce duel" elseif DuelLocal.recherche == "Folie" then (if DuelLocal.enRoute() then "On y va !" else "Annuler") else f.regle)
+		folie.gain:texte(if (d.stats.folie_jour or 0) < Economie.jour(os.time()) then `+{Economie.FOLIE} {Economie.SYMBOLE}` else "")
 		-- un nouveau joueur : on lui propose le tutoriel, et ce qu'il rapporte
-		local nouveau = (d.stats.medaille_Decouverte or 0) == 0
-		boutonEntrainement:texte(if Etat.entrainement then "QUITTER" elseif nouveau then `TUTORIEL  +{Parcours.liste[1].gains[3]} {Economie.SYMBOLE}` else "ENTRAÎNEMENT")
+		local aApprendre = (d.stats.medaille_Decouverte or 0) == 0
+		entrainement.actif(not enDuel)
+		entrainement.titre.Text = if Etat.entrainement then "QUITTER" elseif aApprendre then "TUTORIEL" else "ENTRAÎNEMENT"
+		entrainement.sous:texte(if aApprendre then "Apprends les mouvements en deux minutes" else "Parcours chronométrés et stand de tir")
+		entrainement.gain:texte(if aApprendre then `+{Parcours.liste[1].gains[3]} {Economie.SYMBOLE}` else "")
 		for i, c in cases do
 			local etat = ForgeLocal.etatCadeau(i)
 			local pris = etat == "pris"
@@ -946,26 +1100,41 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 		local semaine = Economie.semaine(Economie.jour(os.time()))
 		local defis = Economie.defis(Economie.jour(os.time()), d.stats.premier_jour)
 		table.insert(defis, Economie.defiSemaine(semaine))
+		local faits = 0
 		for i, defi in defis do
 			local l = lignes[i]
 			local hebdo = i == 4
 			local fait = math.min(defi.but, if hebdo then (if d.stats.semaine == semaine then d.stats.semaine_fait or 0 else 0) else d.defis[defi.mesure] or 0)
 			local fini = if hebdo then fait >= defi.but else d.defisPris[defi.id] == true
+			if fini and not hebdo then
+				faits += 1
+			end
 			l.texte.Text = defi.texte
-			l.texte.TextSize = if utf8.len(defi.texte) :: number > 32 then 18 else UI.lisible(18)
 			l.texte.TextColor3 = if fini then UI.VERT else UI.BLANC
 			l.gain:texte(if fini then "" elseif hebdo then "+1 coffre" else `+{defi.gain} {Economie.SYMBOLE}`)
 			local icone = if fini then "coche" else iconeDefi(defi.mesure)
 			if l.montre ~= icone then
 				l.montre = icone
 				UI.vider(l.icone)
-				Icones.carre(l.icone, icone, if Armes.liste[icone] then 42 else 28, if fini then UI.VERT elseif hebdo then UI.JAUNE else UI.BLEU, UDim2.fromScale(0.5, 0.5), Vector2.new(0.5, 0.5))
+				Icones.carre(l.icone, icone, if Armes.liste[icone] then 52 else 34, if fini then UI.VERT elseif hebdo then UI.JAUNE else UI.BLEU, UDim2.fromScale(0.5, 0.5), Vector2.new(0.5, 0.5))
 			end
 			l.compte.Text = if fini then "Fait" elseif hebdo then `Semaine : {fait} / {defi.but}` else `{fait} / {defi.but}`
 			l.compte.TextColor3 = if fini then UI.VERT else UI.GRIS
 			l.jauge.barre.BackgroundColor3 = if fini then UI.VERT elseif hebdo then UI.JAUNE else UI.BLANC
 			l.jauge:regler(if fini then 1 else fait / defi.but, 0.3)
 		end
+		rappelCadeau.fond.Visible = complet
+		rappelCadeau.titre.Text = "Cadeau du jour"
+		local _, prochain = ForgeLocal.cadeau(if d.cadeauDispo then 0 else 1)
+		rappelCadeau.sous:texte(if d.cadeauDispo then ForgeLocal.texteCadeau(prochain) else `Demain : {ForgeLocal.texteCadeau(prochain)}`)
+		rappelCadeau.action.Text = if d.cadeauDispo then "RÉCUPÉRER" else "VOIR"
+		rappelCadeau.action.TextColor3 = if d.cadeauDispo then UI.JAUNE else UI.BLEU
+		rappelCadeau.trait.Transparency = if d.cadeauDispo then 0.3 else 1
+		rappelDefis.fond.Visible = complet
+		rappelDefis.titre.Text = "Défis du jour"
+		rappelDefis.sous:texte(if faits >= 3 then "Tous faits !" else `{faits} / 3 faits`)
+		rappelDefis.action.Text, rappelDefis.action.TextColor3 = "VOIR", UI.BLEU
+		rangerRappels()
 	end
 
 	DuelLocal.surChangement(function()
@@ -978,6 +1147,7 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 		vitrine = true,
 		ouvrir = function(_: any)
 			Vitrine.decalage = 0.12
+			montrer("")
 			majCartes()
 			majJoueurs()
 			maj()
@@ -991,7 +1161,13 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 			maj()
 			montrerArme(false)
 		end,
-	}
+	}, function(): boolean -- revenir à l'accueil depuis une des pages rangées (manette : B). Faux : on y est déjà.
+		if ouverte == "" then
+			return false
+		end
+		montrer("")
+		return true
+	end
 end
 
 return Accueil

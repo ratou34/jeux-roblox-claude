@@ -1,5 +1,5 @@
 --!strict
--- 📺 REGARDER LE DUEL D'UN AUTRE, depuis le menu (onglet JOUEURS) : la caméra suit un joueur de derrière, toute seule.
+-- 📺 REGARDER LE DUEL D'UN AUTRE, depuis le menu (bouton JOUEURS) : la caméra suit un joueur de derrière, toute seule.
 -- Le serveur écrit « Regarde » sur le joueur (server/Duels.luau) : Mondes.client.luau sort alors la bonne arène, et les tirs arrivent.
 
 local Players = game:GetService("Players")

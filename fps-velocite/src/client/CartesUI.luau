@@ -1,13 +1,13 @@
 --!strict
--- 🗺️ LES CARTES DANS L'INTERFACE : leur photo pour choisir une carte et pour le vote, et leur plan vu du dessus pour la mini-carte
--- (et à la place de la photo, tant que Roblox ne l'a pas chargée).
+-- 🗺️ LES CARTES DANS L'INTERFACE : leur vue 3D pour choisir une carte et pour le vote, et leur plan vu du dessus pour la mini-carte
+-- (et à la place de la vue 3D, tant que le décor n'est pas arrivé).
 
-local ContentProvider = game:GetService("ContentProvider")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ArenesDuel = require(ReplicatedStorage.Shared.ArenesDuel)
-local PhotosCartes = require(ReplicatedStorage.Shared.PhotosCartes)
+local Decors3D = require(ReplicatedStorage.Shared.Decors3D)
 local Plans = require(ReplicatedStorage.Shared.PlansCartes)
+local VuesCartes = require(ReplicatedStorage.Shared.VuesCartes)
 local Icones = require(script.Parent.Icones)
 local UI = require(script.Parent.UI)
 
@@ -16,7 +16,7 @@ local CartesUI = {}
 CartesUI.DEMI = 262 -- le plan montre la carte de -262 à +262 studs
 CartesUI.DEMI_DUEL = 60 -- pareil pour une arène de duel
 
-export type Tuile = { cadre: Frame, marquer: (self: Tuile, active: boolean, texte: string) -> (), gagner: ((oui: boolean) -> ())? }
+export type Tuile = { cadre: Frame, dessiner: () -> (), marquer: (self: Tuile, active: boolean, texte: string) -> (), gagner: ((oui: boolean) -> ())? }
 
 local milieu = Vector2.new(0.5, 0.5)
 
@@ -58,60 +58,129 @@ function CartesUI.plan(parent: Instance, id: string, cote: number, bas: Color3, 
 	return toile
 end
 
--- Écrit une seule fois dans la console (F9) si chaque grande image est arrivée : utile quand Roblox en refuse une.
-local verifiees: { [string]: boolean } = {}
-local function verifier(adresse: string)
-	if verifiees[adresse] then
+-- LA VUE 3D D'UNE CARTE : les vrais morceaux du décor, vus d'un beau point de vue (shared/VuesCartes), comme les coffres et les armes.
+-- Une par une, pour que l'ouverture d'une page ne fige pas l'écran.
+local attente: { () -> () } = {}
+local occupe = false
+local function plusTard(f: () -> ())
+	table.insert(attente, f)
+	if occupe then
 		return
 	end
-	verifiees[adresse] = true
+	occupe = true
 	task.spawn(function()
-		pcall(function()
-			ContentProvider:PreloadAsync({ adresse } :: { any }, function(contenu, statut)
-				print(`[HOOKSHOT] photos des maps : {contenu} : {statut.Name}`)
-			end)
-		end)
+		while #attente > 0 do
+			local suivant = table.remove(attente, 1)
+			if suivant then
+				local ok, err = pcall(function(): any
+					suivant()
+					return nil
+				end)
+				if not ok then
+					warn("[Hookshot] vue d'une carte : " .. tostring(err))
+				end
+			end
+			task.wait()
+		end
+		occupe = false
 	end)
 end
 
--- La photo de la carte, sur toute la tuile, posée par-dessus le plan dessiné. Deux couches : la miniature publique que Roblox fait de
--- la grande image (moins nette, mais elle marche même si le jeu n'a pas la permission d'utiliser l'image), puis l'image elle-même.
--- Tant qu'une couche n'est pas chargée, elle est transparente et on voit celle d'en dessous. Elles restent donc toujours affichées :
--- Roblox ne charge pas forcément une image cachée.
-local function photographier(tuile: Frame, id: string, hauteur: UDim2, dessous: { GuiObject })
-	local function couche(nom: string): ImageLabel
-		local image = UI.creer("ImageLabel", { Name = nom, Image = "", Size = hauteur, BackgroundTransparency = 1, BorderSizePixel = 0, ScaleType = Enum.ScaleType.Crop }, tuile) :: ImageLabel
-		UI.arrondi(image)
-		return image
+local SOLEIL = Vector3.new(-0.5, -1, -0.6) -- (par rapport à la caméra de la vue)
+
+-- Un morceau du décor, ou une forme simple. Rien si Roblox n'a pas (encore) donné ce modèle.
+local function morceau(p: VuesCartes.Piece, reserve: Instance?): BasePart?
+	local x: BasePart
+	if string.sub(p.nom, 1, 2) == "D_" then
+		local modele = if reserve then reserve:FindFirstChild(p.nom) else nil
+		if not modele or not modele:IsA("MeshPart") then
+			return nil
+		end
+		local m = modele:Clone()
+		if p.matiere ~= "Plastic" then -- un néon ou une vitre : sans la peinture du modèle
+			m:ClearAllChildren()
+			pcall(function()
+				m.TextureID = ""
+			end)
+			m.Material = (Enum.Material :: any)[p.matiere]
+		end
+		x = m
+	else
+		local m = Instance.new("Part")
+		m.Shape = (Enum.PartType :: any)[p.nom]
+		m.Material = (Enum.Material :: any)[p.matiere]
+		x = m
 	end
-	local miniature, photo = couche("Miniature"), couche("Photo")
-	local function charger()
-		local adresse, coin, taille = PhotosCartes.trouver(id)
-		if adresse and photo.Image ~= adresse then
-			local reduction = PhotosCartes.MINIATURE / PhotosCartes.COTE
-			miniature.ImageRectOffset, miniature.ImageRectSize = coin * reduction, taille * reduction
-			miniature.Image = PhotosCartes.miniature(adresse)
-			photo.ImageRectOffset, photo.ImageRectSize = coin, taille
-			photo.Image = adresse
-			verifier(adresse)
-			verifier(miniature.Image)
+	x.Anchored = true
+	x.CanCollide, x.CanQuery, x.CanTouch, x.CastShadow = false, false, false, false
+	x.Size, x.Color, x.Transparency = p.taille, p.couleur, p.transparence
+	return x
+end
+
+-- Pose la vue 3D dans un cadre de `largeur` × `hauteur` unités, qui la rogne (ClipsDescendants). Renvoie faux si le décor n'est pas là.
+local function poserVue(cadre: Frame, id: string, largeur: number, hauteur: number): boolean
+	local vue = VuesCartes.trouver(id)
+	local reserve = ReplicatedStorage:FindFirstChild("DecorsRanges")
+	if not vue or not reserve then
+		return false
+	end
+	local modele = Instance.new("Model")
+	modele.Name = "Carte"
+	modele:SetAttribute("Skin", id) -- (pour les images de test)
+	local manque, total = 0, 0
+	for _, p in VuesCartes.lire(vue.pieces) do
+		local x = morceau(p, reserve)
+		total += 1
+		if x then
+			-- (un import dans Studio peut avoir fait demi-tour aux modèles d'une carte)
+			local def = if x:IsA("MeshPart") then Decors3D[string.match(p.nom, "^D_(.+)_%w+$") or ""] else nil
+			x.CFrame = if def and reserve:GetAttribute("Inverse_" .. def.carte) then p.place * CFrame.Angles(0, math.pi, 0) else p.place
+			x.Parent = modele
+		else
+			manque += 1
 		end
 	end
-	local function ranger() -- (chargée : plus la peine de dessiner ce qu'elle cache)
-		if photo.Image ~= "" and photo.IsLoaded then
-			miniature.Visible = false
-			for _, d in dessous do
-				d.Visible = false
+	if manque > total * 0.2 then
+		modele:Destroy()
+		return false
+	end
+	local rapport = if ArenesDuel.liste[id] then VuesCartes.RAPPORT_DUEL else VuesCartes.RAPPORT_GRANDE
+	local l = math.max(largeur, hauteur * rapport) -- elle remplit le cadre, et ce qui dépasse est rogné
+	local v = UI.creer("ViewportFrame", {
+		Name = "Vue", Size = UDim2.fromOffset(l, l / rapport), Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = milieu,
+		BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, Ambient = vue.ambiante, LightColor = vue.soleil, LightDirection = SOLEIL,
+	}, cadre) :: ViewportFrame
+	UI.degrade(v, vue.haut, vue.bas, 90)
+	local cam = Instance.new("Camera")
+	cam.FieldOfView = vue.champ
+	cam.CFrame = CFrame.identity
+	cam.Parent = v
+	v.CurrentCamera = cam
+	modele.Parent = v
+	return true
+end
+
+-- Montre la vue 3D d'une carte dans un cadre, à la place de ce qu'il y avait dessous. La fonction renvoyée peut être rappelée :
+-- elle ne fait rien si la vue est déjà là, et réessaie si le décor n'était pas encore arrivé.
+function CartesUI.vue(cadre: Frame, id: string, largeur: number, hauteur: number, dessous: { GuiObject }): () -> ()
+	local faite = false -- (ou en train de se faire)
+	return function()
+		if faite then
+			return
+		end
+		faite = true
+		plusTard(function()
+			if not cadre.Parent then
+				return
 			end
-		end
+			faite = poserVue(cadre, id, largeur, hauteur)
+			if faite then
+				for _, d in dessous do
+					d.Visible = false
+				end
+			end
+		end)
 	end
-	photo:GetPropertyChangedSignal("IsLoaded"):Connect(ranger)
-	local lien = ReplicatedStorage:GetAttributeChangedSignal(PhotosCartes.attribut(if ArenesDuel.liste[id] then "DUELS" else "GRANDES")):Connect(charger)
-	photo.Destroying:Once(function()
-		lien:Disconnect()
-	end)
-	charger()
-	ranger()
 end
 
 -- Une teinte douce, de la couleur de l'arène, sur une tuile
@@ -127,10 +196,10 @@ function CartesUI.tuile(parent: Instance, id: string, taille: UDim2, ordre: numb
 	local c = UI.cadre({ Size = taille, LayoutOrder = ordre, ClipsDescendants = true }, parent)
 	UI.arrondi(c)
 	local teinte = teinter(c, accent, 115)
-	local cote = taille.X.Offset - 16
+	local cote = math.min(taille.X.Offset - 16, taille.Y.Offset - 56)
 	local plan = CartesUI.plan(c, id, cote, UI.CLAIR, accent:Lerp(UI.BLANC, 0.35))
-	plan.Position = UDim2.fromOffset(8, math.max(8, (taille.Y.Offset - 40 - cote) // 2))
-	photographier(c, id, UDim2.new(1, 0, 1, -40), { teinte, plan })
+	plan.Position = UDim2.fromOffset((taille.X.Offset - cote) // 2, math.max(8, (taille.Y.Offset - 40 - cote) // 2))
+	local dessiner = CartesUI.vue(UI.boite({ Size = UDim2.new(1, 0, 1, -40), ClipsDescendants = true }, c), id, taille.X.Offset, taille.Y.Offset - 40, { teinte, plan })
 	local bas = UI.cadre({ Size = UDim2.new(1, 0, 0, 40), Position = UDim2.fromScale(0, 1), AnchorPoint = Vector2.new(0, 1), BackgroundColor3 = UI.PANNEAU, ZIndex = 2 }, c)
 	local nom = UI.texte({ Size = UDim2.new(1, -16, 1, 0), Position = UDim2.fromOffset(10, 0), Text = CartesUI.nom(id), TextSize = if taille.X.Offset < 160 then 17 else 19, ZIndex = 3 }, bas)
 	local etiquette = UI.texte({ Size = UDim2.fromOffset(104, 28), TextSize = 17, TextColor3 = UI.BLANC, BackgroundColor3 = UI.ACCENT, TextXAlignment = Enum.TextXAlignment.Center, Visible = false, ZIndex = 4 }, c)
@@ -142,6 +211,7 @@ function CartesUI.tuile(parent: Instance, id: string, taille: UDim2, ordre: numb
 	UI.zone(c, clic, peindre)
 	return {
 		cadre = c,
+		dessiner = dessiner,
 		marquer = function(_: Tuile, oui: boolean, texte: string)
 			active = oui
 			etiquette.Text = texte
@@ -152,7 +222,7 @@ function CartesUI.tuile(parent: Instance, id: string, taille: UDim2, ordre: numb
 	}
 end
 
--- Une tuile couchée : la photo, le nom en bas (pour les listes sur deux rangées)
+-- Une tuile couchée : la vue 3D, le nom en bas (pour les listes sur deux rangées)
 function CartesUI.tuileCouchee(parent: Instance, id: string, taille: Vector2, position: UDim2, clic: () -> ()): Tuile
 	local accent = CartesUI.couleur(id)
 	local c = UI.cadre({ Size = UDim2.fromOffset(taille.X, taille.Y), Position = position, ClipsDescendants = true }, parent)
@@ -161,8 +231,8 @@ function CartesUI.tuileCouchee(parent: Instance, id: string, taille: Vector2, po
 	local cote = taille.Y - 6
 	local plan = CartesUI.plan(c, id, cote, UI.CLAIR, accent:Lerp(UI.BLANC, 0.35))
 	plan.Position = UDim2.fromOffset(taille.X - cote + 6, 3)
-	photographier(c, id, UDim2.fromScale(1, 1), { teinte, plan })
-	-- le nom reste lisible sur la photo ; l'arène choisie a un cadre et un bandeau bleus
+	local dessiner = CartesUI.vue(UI.boite({ Size = UDim2.fromScale(1, 1), ClipsDescendants = true }, c), id, taille.X, taille.Y, { teinte, plan })
+	-- le nom reste lisible sur la vue ; l'arène choisie a un cadre et un bandeau bleus
 	local voile = UI.cadre({ Name = "Voile", Size = UDim2.new(1, 0, 0, 58), Position = UDim2.fromScale(0, 1), AnchorPoint = Vector2.new(0, 1), BackgroundColor3 = Color3.new(), ZIndex = 2 }, c)
 	UI.fondu(voile, 1, 0.12, 90)
 	local bandeau = UI.cadre({ Name = "Choisie", Size = UDim2.new(1, 0, 0, 36), Position = UDim2.fromScale(0, 1), AnchorPoint = Vector2.new(0, 1), BackgroundColor3 = UI.ACCENT, ZIndex = 2, Visible = false }, c)
@@ -191,6 +261,7 @@ function CartesUI.tuileCouchee(parent: Instance, id: string, taille: Vector2, po
 	peindre(false)
 	return {
 		cadre = c,
+		dessiner = dessiner,
 		marquer = function(_: Tuile, oui: boolean, _texte: string)
 			active = oui
 			peindre(false)

@@ -23,7 +23,7 @@ verifier(n == 10 and Folies.duJour(20000 * 86400).id == Folies.duJour(20010 * 86
 
 local T0 = 1766400000
 local jour = Folies.duJour(T0)
-verifier(vu("FOLIE : ") and vu("+150"), "l'accueil montre la Folie du jour et son bonus : " .. jour.nom) photo("accueil")
+F.cliquer("AUTRES MODES") verifier(vu("FOLIE : ") and vu("+150"), "la page des modes montre la Folie du jour et son bonus : " .. jour.nom) photo("accueil")
 local dernier, fixe
 local function lancer(id)
 	-- on avance le calendrier jusqu'au jour de cette règle
@@ -93,7 +93,7 @@ for i = 1, 2 do
 	F.cliquer("MENU") F.avancer(7)
 end
 verifier(not vu("+150"), "l'accueil ne promet plus le bonus")
-F.cliquer("FOLIE : ") verifier(attendre(function() return config() ~= nil and J:GetAttribute("Duel") ~= dernier end, 14) and config():GetAttribute("Mode") == "Folie", "le bouton de l'accueil lance la Folie") quitter()
+F.cliquer("AUTRES MODES") F.cliquer("FOLIE : ") verifier(attendre(function() return config() ~= nil and J:GetAttribute("Duel") ~= dernier end, 14) and config():GetAttribute("Mode") == "Folie", "le bouton de l'accueil lance la Folie") quitter()
 
 -- entre amis
 local B = F.ajouterJoueur("Nova") F.avancer(1)
