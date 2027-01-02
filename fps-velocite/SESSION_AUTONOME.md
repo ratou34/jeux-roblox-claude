@@ -637,8 +637,9 @@ Presque personne depuis le 28 décembre.
   `live_plein` graine 6 dépend du hasard : 4 échecs sur 7 (un seul long duel en 4 minutes), et 1 sur 4 avec la version d'avant. Le code du live
   n'a pas changé. Ce test est à rendre stable.
 - Fichier envoyé : `Hookshot_2_janvier_v2.rbxlx`.
-- **Retour du propriétaire (19 h 30)** : la v2 marche en ligne (c'était l'ancien fichier qui avait été publié : les photos des maps avaient peut-être le
-  même problème). À sa demande, l'accueil remontre à droite de quoi revenir demain : les sept cadeaux et leur bouton, la forge, les trois défis.
+- **Retour du propriétaire (19 h 30)** : la v2 marche en ligne. Elle a été publiée à 18:12 UTC, l'ancien accueil se voyait encore à 18:18, puis
+  le nouveau est apparu sans autre publication (même date de mise à jour) : sans doute un ancien serveur encore ouvert. À sa demande, l'accueil remontre à droite de quoi revenir demain : les sept cadeaux et leur bouton, la forge, les trois défis.
 - Fichier envoyé : `Hookshot_2_janvier_v3.rbxlx`. Suite complète arrêtée à la demande du propriétaire (7 tests réussis avant l'arrêt), plus 6 tests ciblés réussis avant : à relancer.
 - v4 (`Hookshot_2_janvier_v4.rbxlx`) : les cadeaux et les défis se voient dès l'arrivée, même avant le premier duel (demande du propriétaire) ; les coffres des jours 2 et 7
   se mettent à jour quand Roblox répond. 9 tests ciblés réussis ; la suite complète n'a pas été relancée (le propriétaire a demandé de la sauter).
+- v4 publiée à 19:21 UTC ; à 19:25, le propriétaire ne voit encore rien de nouveau en ligne : même délai probable, à confirmer.
