@@ -625,3 +625,11 @@ Presque personne depuis le 28 décembre.
 - **Suite complète** : 195 tests, 192 réussis du premier coup. « invitations » ne connaissait pas la forge qui commence seule (mis à jour, réussi) ;
   « bots Rebond » et « bots Orbite » dépendent du hasard : relancés 4 et 3 fois, tous réussis.
 - Fichier envoyé le 2 janvier (`Hookshot_2_janvier.rbxlx`), avec aussi la photo de secours des maps.
+
+### 2 janvier 2027, soir — accueil allégé et maps en 3D (demande du propriétaire)
+- **Photos des maps** : publiées (jeu mis à jour à 17:06 UTC), visibles dans Studio, jamais en ligne. Cause non prouvée. Remplacées par de vraies vues 3D
+  faites avec les morceaux du décor (`src/shared/VuesCartes/`, 18 cartes), comme les coffres. Plus d'image ni de permission.
+- **Accueil** : un seul grand bouton, JOUER (1V1). À côté : 2V2, AUTRES MODES, l'arène choisie ; à droite, trois lignes au plus. Le reste est rangé dans
+  quatre pages avec RETOUR : autres modes, arènes, joueurs et classement, cadeaux et défis. Avant son premier duel, un joueur ne voit que de quoi jouer.
+- **Tests** : chemins mis à jour dans les menus ; `photos_cartes` remplacé par `vues_cartes`.
+- **À vérifier dans le vrai Roblox** : les vues 3D en ligne, et l'accueil sur un téléphone.
