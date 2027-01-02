@@ -520,6 +520,12 @@ return {
 
 	-- l'écran court après le tout premier duel
 	["Ton cadeau est à toi quand même"] = "Your gift is yours anyway",
+	["Cadeau de bienvenue"] = "Welcome gift",
+	["Un cadeau à gagner"] = "A gift to win",
+	["Gratuit, à toi demain. Si tu ne choisis pas : {1}."] = "Free, yours tomorrow. If you don't pick: {1}.",
+	["Ton skin gratuit t'attendra"] = "Your free skin will be waiting",
+	["À toi demain, gratuit"] = "Yours tomorrow, free",
+	["CHANGER"] = "CHANGE",
 	["Cadeau reçu"] = "Gift received",
 	["Offert, gagné ou perdu"] = "Free, win or lose",
 	["Un coffre à gagner"] = "A chest to win",

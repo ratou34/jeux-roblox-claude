@@ -260,19 +260,21 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 		if not forge.Visible then
 			return
 		end
-		local id = if objet then objet.id else ""
+		local prevu = ForgeLocal.prevu() -- (commencé tout seul : il l'aura demain, sauf s'il en choisit un autre)
+		local montre = objet or prevu
+		local id = if montre then montre.id else ""
 		if id ~= forgeMontree or #forgeImage:GetChildren() == 0 then
 			forgeMontree = id
 			UI.vider(forgeImage)
-			if objet then
-				Vignettes.image(forgeImage, objet)
+			if montre then
+				Vignettes.image(forgeImage, montre)
 			else
 				Icones.creer(forgeImage, "arsenal", 40, UI.JAUNE, { Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = Vector2.new(0.5, 0.5) })
 			end
 		end
-		forgeTitre.Text = if objet then objet.nom else "LA FORGE"
-		forgeSous.Text = if etat == "prete" then "Il est prêt !" elseif objet then "La forge travaille" else "Un skin de ton choix"
-		forgeAction.Text = if etat == "prete" then "RÉCUPÉRER" elseif objet then ForgeLocal.attente() else "CHOISIR"
+		forgeTitre.Text = if montre then montre.nom else "LA FORGE"
+		forgeSous.Text = if etat == "prete" then "Il est prêt !" elseif objet then "La forge travaille" elseif prevu then "À toi demain, gratuit" else "Un skin de ton choix"
+		forgeAction.Text = if etat == "prete" then "RÉCUPÉRER" elseif objet then ForgeLocal.attente() elseif prevu then "CHANGER" else "CHOISIR"
 		forgeAction.TextColor3 = if etat == "travaille" then UI.GRIS else UI.JAUNE
 		forgeTrait.Transparency = if etat == "travaille" then 1 else 0.3
 	end
@@ -856,13 +858,13 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 				majDroite()
 			end
 		end
-		local cadeauDuel = ProfilLocal.cadeauDebut() -- (ses trois premiers duels)
+		local cadeauDuel = ProfilLocal.cadeauDebut() -- (ses premiers duels)
 		for i, id in Modes.DUELS do
 			local t = duels[id]
 			local cherche = DuelLocal.recherche == id
 			t.titre.Text = if enDuel then (if i == 1 then "JOUER" else "QUITTER") else id
 			t.titre.TextSize = if enDuel then 50 else 92
-			t.sous.Text = if enDuel then (if i == 1 then "Retour au duel" elseif cadeauDuel then "Ton cadeau t'attend à la fin" else "Le duel est perdu") elseif cherche then (if DuelLocal.enRoute() then "On y va !" else "Annuler") elseif i == 1 then (if cadeauDuel and not string.find(cadeauDuel, Economie.SYMBOLE, 1, true) then "Un coffre à gagner" else "Face à face") else "Avec un coéquipier"
+			t.sous.Text = if enDuel then (if i == 1 then "Retour au duel" elseif cadeauDuel then "Ton cadeau t'attend à la fin" else "Le duel est perdu") elseif cherche then (if DuelLocal.enRoute() then "On y va !" else "Annuler") elseif i == 1 then (if cadeauDuel and not string.find(cadeauDuel, Economie.SYMBOLE, 1, true) then "Un coffre à gagner" elseif cadeauDuel and (d.stats.duels or 0) > 0 then "Un cadeau à gagner" else "Face à face") else "Avec un coéquipier"
 			t.fond.BackgroundColor3 = teinte(i)
 		end
 		if ProfilLocal.recu and (d.stats.duels_gagnes or 0) < 3 then

@@ -190,7 +190,7 @@ end
 local function forgePour(d: Donnees): any
 	local c = d.commande
 	if c.objet then
-		return { objet = c.objet, reste = if c.pret then math.max(0, (c.pret :: number) - os.time()) else nil, jours = c.jours, but = c.but }
+		return { objet = c.objet, auto = c.auto, reste = if c.pret then math.max(0, (c.pret :: number) - os.time()) else nil, jours = c.jours, but = c.but }
 	end
 	return {}
 end
@@ -616,6 +616,15 @@ function Profil.compter(joueur: Player, mesure: string, combien: number?)
 		d.defisJour, d.defis, d.defisPris = j, {}, {}
 	end
 	d.defis[mesure] = (d.defis[mesure] or 0) + n
+	-- sa première commande commence toute seule : même celui qui n'a rien choisi a un skin qui l'attend demain
+	if (mesure == "duels" or mesure == "parties") and not d.commande.objet and (d.stats.forge or 0) == 0 then
+		local objet = Economie.choixForge(d.stats, objetsDe(d))[1]
+		if objet then
+			d.commande = { objet = objet.id, pret = Economie.pretForge(os.time()), auto = true }
+			Mesures.compter(joueur, "Forge : toute seule", 1)
+			envoyer(joueur)
+		end
+	end
 	-- la forge avance d'un jour quand il joue vraiment
 	local c = d.commande
 	if (mesure == "duels" or mesure == "parties") and c.but and c.dernier ~= j and not forgePrete(d) then
@@ -703,7 +712,7 @@ function Profil.recompenserRangs(joueur: Player): { number }
 	return liste
 end
 
--- Les cadeaux des trois premiers duels. (statistique « debuts » : combien il en a eu ; pas encore écrite : un par duel déjà
+-- Les cadeaux des premiers duels. (statistique « debuts » : combien il en a eu ; pas encore écrite : un par duel déjà
 -- joué avant que ces cadeaux existent, on ne revient pas dessus.) Renvoie le numéro du cadeau donné.
 function Profil.debuts(joueur: Player): number
 	local d = profils[joueur]
@@ -721,7 +730,7 @@ function Profil.offrirDebut(joueur: Player): number?
 		d.coffres[cadeau.coffre] = (d.coffres[cadeau.coffre] or 0) + 1
 	end
 	if cadeau.eclats then
-		Profil.gagner(joueur, cadeau.eclats, "Cadeau du premier duel", 0)
+		Profil.gagner(joueur, cadeau.eclats, if n == 1 then "Cadeau du premier duel" else "Cadeau de bienvenue", 0)
 	end
 	return n
 end
@@ -935,7 +944,8 @@ end
 
 -- 🔨 Il choisit le skin que la forge va préparer
 function ACTIONS.forger(joueur, d, id)
-	if d.commande.objet then
+	local avant = d.commande
+	if avant.objet and not (avant.auto and not forgePrete(d)) then -- (commencée toute seule : il peut préférer un autre skin)
 		return refus("La forge travaille déjà pour toi.")
 	end
 	local objet: Economie.Objet? = nil
@@ -948,7 +958,7 @@ function ACTIONS.forger(joueur, d, id)
 		return refus("La forge ne peut pas faire ce skin.")
 	end
 	local etape = Economie.etapeForge(d.stats.forge or 0)
-	d.commande = if etape.jours then { objet = objet.id, jours = 0, but = etape.jours, dernier = 0 } else { objet = objet.id, pret = Economie.pretForge(os.time()) }
+	d.commande = if etape.jours then { objet = objet.id, jours = 0, but = etape.jours, dernier = 0 } else { objet = objet.id, pret = avant.pret or Economie.pretForge(os.time()) }
 	Mesures.compter(joueur, "Forge : commande", (d.stats.forge or 0) + 1)
 	envoyer(joueur)
 	local commande = d.commande

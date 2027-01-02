@@ -380,11 +380,15 @@ end
 -- Gains, niveaux, cadeau et défis du jour
 --------------------------------------------------------------------------------
 
--- Les cadeaux des trois premiers duels finis (gagnés ou perdus) : une seule fois par joueur, une bonne raison de rejouer
+-- Les cadeaux des six premiers duels finis (gagnés ou perdus) : une seule fois par joueur, une bonne raison de rejouer
+-- (trois jusqu'au 2 janvier 2027 : un nouveau joueur sur deux s'arrêtait entre le deuxième et le troisième, et plus rien n'attendait les autres)
 Economie.DEBUTS = {
 	{ eclats = 200 },
 	{ coffre = "Arene" },
 	{ coffre = "Forge" },
+	{ eclats = 400 },
+	{ coffre = "Arene" },
+	{ coffre = "Rituel" },
 } :: { { eclats: number?, coffre: string? } }
 
 Economie.GAINS = {
@@ -458,7 +462,7 @@ function Economie.niveau(xp: number): (number, number, number)
 end
 
 -- 🔨 LA FORGE : le joueur choisit un skin, elle le prépare pendant qu'il n'est pas là.
---   • la première commande, après son premier duel : prête le lendemain ;
+--   • la première, après son premier duel : prête le lendemain. Elle commence toute seule (`auto`) ; il peut encore choisir un autre skin ;
 --   • les suivantes : un skin Épique, prêt quand il a joué assez de jours (pas forcément à la suite). La dernière ligne se répète.
 -- (rien de plus rare qu'Épique ici : le reste vient des coffres, des saisons ou de la boutique)
 export type EtapeForge = { rarete: string, jours: number? } -- `jours` : jours joués ; sinon, prêt le lendemain

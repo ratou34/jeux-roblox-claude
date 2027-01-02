@@ -1,6 +1,6 @@
 -- 👋 Revenir le lendemain : la forge (choisir un skin, l'attendre, le prendre), l'écran du retour, le cadeau du jour, les défis des premiers jours.
---   [TACTILE=1 ECRAN=667x375] lune run tests/retour.luau build/Hookshot.rbxlx <début du nom des fichiers d'écrans, ou -> [lendemain | habitue | sortir]
--- (trois parties indépendantes, à lancer en même temps pour aller plus vite)
+--   [TACTILE=1 ECRAN=667x375] lune run tests/retour.luau build/Hookshot.rbxlx <début du nom des fichiers d'écrans, ou -> [lendemain | habitue | sortir | seul]
+-- (quatre parties indépendantes, à lancer en même temps pour aller plus vite)
 local process = require("@lune/process")
 local Faux = require("./faux_roblox")
 local rate = 0
@@ -73,7 +73,7 @@ for _, o in a.E.objets() do
 		if a.demander("forger", o.id).ok then verifier(false, `refuse {o.id}`) end
 	end
 end
-verifier(a.d().commande.objet == nil, "aucun autre objet n'est accepté")
+verifier(a.d().commande.auto == true and a.d().commande.objet == choix[1].id, "aucun autre objet n'est accepté ; en attendant, la forge a commencé le premier toute seule")
 for _, n in { 0 / 0, true, {}, "", "rien" } do if a.demander("forger", n).ok then verifier(false, "demande bizarre acceptée") end end
 a.F.cliquer(choix[2].nom) a.F.avancer(1)
 verifier(a.d().commande.objet == choix[2].id, `un clic : {choix[2].nom} est commandé`)
@@ -155,6 +155,31 @@ for _, droit in { true, false } do -- a-t-il droit aux coffres vendus en Robux ?
 	verifier(ouvre.ok == true, "il peut ouvrir celui du septième jour")
 	a.partir()
 end
+end
+
+if partie("seul") then
+print("Il ne choisit rien")
+local a = arriver({}, 0)
+a.pret() a.F.cliquer("VOIR LE MENU") a.F.avancer(1)
+a.duel()
+local prevu = a.E.objet(a.d().commande.objet)
+verifier(prevu ~= nil and prevu.rarete == "Rare" and a.vu("Demain") and a.vu(prevu.nom) and a.vu("Ton skin gratuit t'attendra"), `dès la fin de son premier duel, on lui montre son skin de demain ({prevu and prevu.nom})`)
+a.photo("fin1")
+a.F.cliquer("MENU") a.F.avancer(5)
+verifier(a.vu("À toi demain, gratuit") and a.vu("CHANGER"), "au menu aussi, et il peut en choisir un autre")
+a.photo("menu")
+verifier(not a.demander("prendreForge").ok, "impossible de le prendre en avance")
+local b = arriver(a.partir(), JOUR)
+b.pret()
+verifier(b.ecran.Enabled and b.vu(prevu.nom), "le lendemain, il l'attend")
+verifier(not b.demander("forger", "skin:Pulsar:Toxique").ok, "prêt : trop tard pour changer")
+b.F.cliquer("TOUT PRENDRE") b.F.avancer(1.5)
+verifier(b.d().objets[prevu.id] == true and b.d().stats.forge == 1 and b.d().commande.objet == nil, "il est à lui")
+b.F.cliquer("CONTINUER") b.F.avancer(1)
+verifier(b.vu("joué 5 jours"), "le suivant, il le choisit")
+b.F.cliquer("PLUS TARD") b.duel()
+verifier(b.d().commande.objet == nil, "… la forge ne commence toute seule que la première fois")
+b.partir()
 end
 
 if partie("habitue") then

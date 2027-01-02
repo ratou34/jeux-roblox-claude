@@ -1,10 +1,12 @@
 -- 🧭 Les premiers duels d'un nouveau joueur : la flèche vers l'adversaire, l'escalier de difficulté, l'aide à la visée, les cadeaux, le duel suivant.
---   [TACTILE=1 ECRAN=667x375] lune run tests/debutants.luau build/Hookshot.rbxlx [fichier.json des écrans]
+--   [TACTILE=1 ECRAN=667x375] lune run tests/debutants.luau build/Hookshot.rbxlx [fichier.json des écrans, ou -] [fleche | escalier | suite | arene]
 local process = require("@lune/process")
 local Faux = require("./faux_roblox")
 local roblox = require("@lune/roblox")
 local V, CF = roblox.Vector3, roblox.CFrame
 local rate = 0
+local images = if process.args[2] ~= "-" then process.args[2] else nil
+local function partie(nom) return process.args[3] == nil or process.args[3] == nom end
 local function verifier(ok, quoi) print((if ok then "  ✅ " else "  ❌ ") .. quoi) if not ok then rate += 1 end end
 local function erreurs(F) for i, e in F.erreurs do if type(i) == "number" then print("  💥 " .. e) rate += 1 end end end
 
@@ -36,10 +38,11 @@ local function lancer(stats)
 	return x
 end
 
+if partie("fleche") then
 print("La flèche")
 do
 	local x = lancer() local F, J = x.F, x.J
-	local photo, ecrire = require("./photo")(F, process.args[2])
+	local photo, ecrire = require("./photo")(F, images)
 	x.duel()
 	local c = x.config()
 	verifier(c:GetAttribute("Debut") == 1 and c:GetAttribute("Aide") == 2, "tout premier duel : première marche, visée très aidée")
@@ -99,11 +102,14 @@ do
 	verifier(not x.J.PlayerGui.Boussole.Enabled, "et jamais de flèche") erreurs(x.F)
 end
 
+end
+
+if partie("escalier") then
 print("L'escalier et les cadeaux")
 do
 	local x = lancer() local F, J, stats = x.F, x.J, x.stats
 	local eclats, arene, forge = x.P.donnees(J).eclats, x.P.donnees(J).coffres.Arene or 0, x.P.donnees(J).coffres.Forge or 0
-	local photo, ecrire = require("./photo")(F, process.args[2] and process.args[2]:gsub("%.json", "2.json"))
+	local photo, ecrire = require("./photo")(F, images and images:gsub("%.json", "2.json"))
 	x.duel() x.finir(true)
 	verifier(stats().marche == 2 and stats().debuts == 1, `gagné : marche {stats().marche}, cadeau n°{stats().debuts}`)
 	verifier(x.P.donnees(J).eclats >= eclats + 200, `+200 Éclats ({eclats} → {x.P.donnees(J).eclats})`)
@@ -139,7 +145,15 @@ do
 	local avant = table.clone(x.P.donnees(J).coffres)
 	x.duel() verifier(x.config():GetAttribute("Debut") == 2, "quatrième duel : toujours dans l'escalier")
 	x.finir(true)
-	verifier(stats().debuts == 3 and x.P.donnees(J).coffres.Forge == avant.Forge and x.P.donnees(J).coffres.Arene == avant.Arene, "plus de cadeau de début ensuite")
+	verifier(stats().debuts == 4 and x.P.donnees(J).coffres.Forge == avant.Forge and x.P.donnees(J).coffres.Arene == avant.Arene, "quatrième cadeau : des Éclats")
+	x.attendre(function() return J.PlayerGui.ResultatDuel.Enabled end, 15) F.avancer(1)
+	t = table.concat(F.textes(), "|")
+	verifier(t:find("Duel 3", 1, true) and t:find("Duel 4", 1, true) and t:find("Duel 5", 1, true) and not t:find("Duel 2", 1, true), "l'écran de fin montre ceux d'après")
+	F.cliquer("MENU") F.avancer(1)
+	for _ = 5, 7 do x.duel() x.finir(true) x.attendre(function() return J.PlayerGui.ResultatDuel.Enabled end, 15) F.avancer(1) if stats().debuts == 6 then photo("fin6") end F.cliquer("MENU") F.avancer(1) end
+	local c = x.P.donnees(J).coffres
+	verifier(stats().debuts == 6 and c.Arene == (avant.Arene or 0) + 1 and c.Rituel == (avant.Rituel or 0) + 1, "duel 5 : un coffre d'arène ; duel 6 : un coffre du rituel ; ensuite, plus rien")
+	ecrire()
 	erreurs(F)
 end
 do
@@ -156,6 +170,9 @@ do
 	verifier(x.stats().debuts == nil, "et ne reçoit pas les cadeaux de début") erreurs(x.F)
 end
 
+end
+
+if partie("suite") then
 print("Le duel suivant, et partir au milieu")
 do
 	local x = lancer() local F, J = x.F, x.J
@@ -191,6 +208,9 @@ do
 	erreurs(F)
 end
 
+end
+
+if partie("arene") then
 print("La grande arène")
 do
 	local x = lancer()
@@ -208,7 +228,7 @@ do
 end
 do
 	local x = lancer() local F, J = x.F, x.J
-	local photo, ecrire = require("./photo")(F, process.args[2] and process.args[2]:gsub("%.json", "3.json"))
+	local photo, ecrire = require("./photo")(F, images and images:gsub("%.json", "3.json"))
 	J:SetAttribute("Charge", true) F.avancer(0.3)
 	if J.PlayerGui:FindFirstChild("PremierDuel") and J.PlayerGui.PremierDuel.Enabled then F.cliquer("VOIR LE MENU") F.avancer(0.3) end
 	F.cliquer("GRANDE ARÈNE") F.avancer(2)
@@ -228,6 +248,7 @@ do
 	local couleurs for _, o in g:GetDescendants() do if o:IsA("Frame") and o.BackgroundColor3 == F.requerirClient(F.client.Etat).couleurEnnemis then couleurs = true end end verifier(couleurs, "de la couleur du contour des ennemis")
 	J:SetAttribute("Debutant", 0.2) poser(1) verifier(not g.Enabled, "il a l'habitude : plus de flèche")
 	F.regard = nil ecrire() erreurs(F)
+end
 end
 print(if rate == 0 then "OK" else `{rate} problèmes`)
 process.exit(if rate == 0 then 0 else 1)

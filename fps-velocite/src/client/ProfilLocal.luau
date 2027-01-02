@@ -125,7 +125,7 @@ function ProfilLocal.eclats(): number
 	return if typeof(n) == "number" then n else 0
 end
 
--- Ses trois premiers duels ont chacun un cadeau (même compte que server/Profil.debuts) : celui du prochain duel fini, ou nil
+-- Ses six premiers duels ont chacun un cadeau (même compte que server/Profil.debuts) : celui du prochain duel fini, ou nil
 function ProfilLocal.cadeauDebut(): string?
 	local d = ProfilLocal.donnees
 	if not ProfilLocal.recu then

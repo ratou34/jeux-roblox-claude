@@ -727,19 +727,24 @@ local function montrerPhrase(ligne: any, numero: any)
 	end)
 end
 
--- Les trois premiers duels ont chacun leur cadeau (Economie.DEBUTS) : celui qu'on vient d'avoir, et ceux qui attendent
+-- Les premiers duels ont chacun leur cadeau (Economie.DEBUTS). On en montre trois : ceux qu'on vient d'avoir, et la suite
 local blocDebuts = UI.boite({ Size = UDim2.fromOffset(592, 64), Position = UDim2.new(0, 80, 1, -230), Visible = false }, racineFin)
 type Etape = { fond: Frame, contour: UIStroke, etat: Frame, titre: TextLabel, cadeau: UI.Riche }
 local etapes: { Etape } = {}
-for i, cadeau in Economie.DEBUTS do
+local ETAPES = 3 -- cases à l'écran
+local function nomCadeau(n: number): string
+	local cadeau = Economie.DEBUTS[n]
+	local coffre = Economie.coffre(cadeau.coffre or "")
+	return if coffre then coffre.nom else `+{cadeau.eclats} {Economie.SYMBOLE}`
+end
+for i = 1, ETAPES do
 	local fond = UI.cadre({ Size = UDim2.fromOffset(190, 64), Position = UDim2.fromOffset((i - 1) * 201, 0), BackgroundColor3 = UI.PANNEAU }, blocDebuts)
 	UI.arrondi(fond)
-	local coffre = Economie.coffre(cadeau.coffre or "")
 	etapes[i] = {
 		fond = fond, contour = UI.contour(fond, UI.JAUNE, 1, 2),
 		etat = UI.boite({ Size = UDim2.fromOffset(26, 26), Position = UDim2.fromOffset(12, 19) }, fond),
 		titre = UI.texte({ Size = UDim2.new(1, -50, 0, 20), Position = UDim2.fromOffset(48, 10), Text = `Duel {i}`, Font = UI.TEXTE, TextSize = 16, TextColor3 = UI.GRIS }, fond),
-		cadeau = UI.riche({ Size = UDim2.new(1, -50, 0, 24), Position = UDim2.fromOffset(48, 31), Text = if coffre then coffre.nom else `+{cadeau.eclats} {Economie.SYMBOLE}`, TextSize = 16 }, fond),
+		cadeau = UI.riche({ Size = UDim2.new(1, -50, 0, 24), Position = UDim2.fromOffset(48, 31), Text = nomCadeau(i), TextSize = 16 }, fond),
 	}
 end
 local function montrerDebuts(n: number?)
@@ -747,8 +752,12 @@ local function montrerDebuts(n: number?)
 	if not n then
 		return
 	end
-	for i, e in etapes do
+	local premiere = math.clamp(n - 1, 1, #Economie.DEBUTS - ETAPES + 1)
+	for place, e in etapes do
+		local i = premiere + place - 1
 		local eu, suivant = i <= n, i == n + 1
+		e.titre.Text = `Duel {i}`
+		e.cadeau:texte(nomCadeau(i))
 		UI.vider(e.etat)
 		Icones.creer(e.etat, if eu then "coche" else "cadeau", 26, if eu then UI.VERT elseif suivant then UI.JAUNE else UI.GRIS)
 		e.fond.BackgroundTransparency = if i > n + 1 then 0.45 else 0
@@ -757,7 +766,7 @@ local function montrerDebuts(n: number?)
 	end
 end
 
--- Après son tout premier duel, un écran à part : ses trois cadeaux en grand, un gros bouton, et rien d'autre à lire.
+-- Après son tout premier duel, un écran à part : ses cadeaux et le skin qui l'attend demain, un gros bouton, et rien d'autre à lire.
 -- (3 joueurs sur 10 s'arrêtaient là : l'écran complet montre dix choses d'un coup ; il le voit dès le deuxième duel)
 local blocSuite = UI.boite({ Name = "Suite", Size = UDim2.new(1, -160, 0, 330), Position = UDim2.fromOffset(80, 300), Visible = false }, racineFin)
 local function montrerSuite(oui: boolean, victoire: boolean)
@@ -778,25 +787,33 @@ local function montrerSuite(oui: boolean, victoire: boolean)
 	if not victoire then
 		finSous.Text = "Ton cadeau est à toi quand même"
 	end
-	for i, cadeau in Economie.DEBUTS do
-		local prochain = i == 2
-		local fond = UI.cadre({ Size = UDim2.new(1 / 3, -16, 1, 0), Position = UDim2.new((i - 1) / 3, (i - 1) * 8, 0, 0), BackgroundColor3 = if prochain then UI.CLAIR else UI.PANNEAU, BackgroundTransparency = if prochain then 0 else 0.25 }, blocSuite)
+	local prevu = ForgeLocal.prevu() -- (la forge a commencé toute seule : un skin à lui demain)
+	local cases = if prevu then 4 else 3
+	local function case(i: number, titre: string, icone: string, couleur: Color3, fort: boolean, nom: string, dessous: string): Frame
+		local fond = UI.cadre({ Size = UDim2.new(1 / cases, -16, 1, 0), Position = UDim2.new((i - 1) / cases, (i - 1) * 16 / (cases - 1), 0, 0), BackgroundColor3 = if fort then UI.CLAIR else UI.PANNEAU, BackgroundTransparency = if fort then 0 else 0.25 }, blocSuite)
 		UI.arrondi(fond)
-		if prochain then
-			UI.contour(fond, UI.JAUNE, 0, 3)
-			UI.fondu(UI.cadre({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = UI.JAUNE, ZIndex = 0 }, fond), 1, 0.8, 90)
+		if fort then
+			UI.contour(fond, couleur, 0, 3)
+			UI.fondu(UI.cadre({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = couleur, ZIndex = 0 }, fond), 1, 0.8, 90)
 		end
-		UI.texte({ Size = UDim2.new(1, -40, 0, 36), Position = UDim2.fromOffset(20, 16), Text = `Duel {i}`, TextSize = 30, TextColor3 = if prochain then UI.BLANC else UI.GRIS }, fond)
-		Icones.creer(fond, if i == 1 then "coche" else "cadeau", 34, if i == 1 then UI.VERT elseif prochain then UI.JAUNE else UI.GRIS, { Position = UDim2.new(1, -20, 0, 18), AnchorPoint = Vector2.new(1, 0) })
-		local coffre = Economie.coffre(cadeau.coffre or "")
-		local image = UI.boite({ Size = UDim2.new(1, -40, 1, -164), Position = UDim2.fromOffset(20, 58) }, fond)
+		UI.texte({ Size = UDim2.new(1, -40, 0, 36), Position = UDim2.fromOffset(20, 16), Text = titre, TextSize = 30, TextColor3 = if fort then UI.BLANC else UI.GRIS }, fond)
+		Icones.creer(fond, icone, 34, couleur, { Position = UDim2.new(1, -20, 0, 18), AnchorPoint = Vector2.new(1, 0) })
+		UI.texte({ Size = UDim2.new(1, -24, 0, 36), Position = UDim2.new(0, 12, 1, -94), Text = nom, TextSize = 28, TextColor3 = if fort then couleur:Lerp(UI.BLANC, 0.25) else UI.BLANC, TextXAlignment = CENTRE, TextTruncate = Enum.TextTruncate.AtEnd }, fond)
+		UI.texte({ Size = UDim2.new(1, -24, 0, 28), Position = UDim2.new(0, 12, 1, -52), Text = dessous, Font = UI.TEXTE, TextSize = 21, TextColor3 = UI.GRIS, TextXAlignment = CENTRE }, fond)
+		return UI.boite({ Size = UDim2.new(1, -40, 1, -164), Position = UDim2.fromOffset(20, 58) }, fond)
+	end
+	for i = 1, 3 do
+		local coffre = Economie.coffre(Economie.DEBUTS[i].coffre or "")
+		local eu, prochain = i == 1, i == 2
+		local image = case(i, `Duel {i}`, if eu then "coche" else "cadeau", if eu then UI.VERT elseif prochain then UI.JAUNE else UI.GRIS, prochain, if coffre then coffre.nom else "Cadeau reçu", if eu then "" else "Offert, gagné ou perdu")
 		if coffre then
 			Vignettes.coffre(image, coffre.id)
 		else
-			UI.riche({ Size = UDim2.fromScale(1, 1), Text = `+{cadeau.eclats} {Economie.SYMBOLE}`, TextSize = 64, TextColor3 = UI.JAUNE, TextXAlignment = CENTRE }, image)
+			UI.riche({ Size = UDim2.fromScale(1, 1), Text = nomCadeau(i), TextSize = 64, TextColor3 = UI.JAUNE, TextXAlignment = CENTRE }, image)
 		end
-		UI.texte({ Size = UDim2.new(1, -24, 0, 36), Position = UDim2.new(0, 12, 1, -94), Text = if coffre then coffre.nom else "Cadeau reçu", TextSize = 30, TextColor3 = if prochain then UI.JAUNE else UI.BLANC, TextXAlignment = CENTRE }, fond)
-		UI.texte({ Size = UDim2.new(1, -24, 0, 28), Position = UDim2.new(0, 12, 1, -52), Text = if i == 1 then "" else "Offert, gagné ou perdu", Font = UI.TEXTE, TextSize = 22, TextColor3 = UI.GRIS, TextXAlignment = CENTRE }, fond)
+	end
+	if prevu then
+		Vignettes.image(case(4, "Demain", "temps", UI.BLEU, true, prevu.nom, "Ton skin gratuit t'attendra"), prevu)
 	end
 	-- un seul gros bouton ; MENU est au milieu, loin des pouces
 	local haut = rejouer.objet.Size.Y.Offset + 16
@@ -1010,11 +1027,12 @@ local function montrerFin(r: any)
 	ecranFin.Enabled = true
 	Sons.jouer(if victoire then "partie_fin" else "vide", { groupe = "Interface" })
 	-- (il n'a ni tiré ni bougé : il n'est peut-être plus là, on ne l'emmène pas dans un autre duel)
-	if debut and debut < #Economie.DEBUTS and r.mode == "1V1" and not r.revanche and (r.bouge == true or (tonumber(r.visee and r.visee.tirs) or 0) > 0) then
+	local nouveau = debut ~= nil and debut < #Economie.DEBUTS and (ProfilLocal.donnees.stats.duels or 0) <= 2 * #Economie.DEBUTS -- (un habitué choisit lui-même)
+	if nouveau and r.mode == "1V1" and not r.revanche and (r.bouge == true or (tonumber(r.visee and r.visee.tirs) or 0) > 0) then
 		task.spawn(enchainer)
 	else
 		arreterEnchainement()
-		if debut and debut < #Economie.DEBUTS and r.mode == "1V1" and not r.revanche then
+		if nouveau and r.mode == "1V1" and not r.revanche then
 			rejouer:texte("DUEL SUIVANT")
 		end
 	end

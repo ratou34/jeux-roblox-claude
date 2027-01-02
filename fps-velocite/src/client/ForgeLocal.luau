@@ -38,7 +38,16 @@ function ForgeLocal.etat(): (Etape, Economie.Objet?)
 	end
 	local r = reste()
 	local fini = if r then r <= 0 else (c.jours or 0) >= (c.but or 1)
+	if c.auto and not fini then
+		return "libre", nil -- (commencée toute seule : il peut encore choisir, voir ForgeLocal.prevu)
+	end
 	return if fini then "prete" else "travaille", objet
+end
+
+-- Le skin que la forge a commencé toute seule, tant qu'il n'a rien choisi
+function ForgeLocal.prevu(): Economie.Objet?
+	local c = ProfilLocal.donnees.commande
+	return if c.auto and ForgeLocal.etat() == "libre" then Economie.objet(c.objet) else nil
 end
 
 -- « Prêt dans 8 h », « Jours joués : 2 / 5 »
@@ -54,6 +63,10 @@ end
 
 -- Ce que coûte le prochain skin, en temps
 function ForgeLocal.regle(): string
+	local prevu = ForgeLocal.prevu()
+	if prevu then
+		return `Gratuit, à toi demain. Si tu ne choisis pas : {prevu.nom}.`
+	end
 	local etape = Economie.etapeForge(ProfilLocal.donnees.stats.forge or 0)
 	return if etape.jours then `Gratuit : prêt quand tu auras joué {etape.jours} jours, pas forcément à la suite.` else "Gratuit : la forge le prépare, il est à toi demain."
 end

@@ -610,3 +610,15 @@ le 3e duel ; 4. ensuite, le plus utile trouvé en route.
 
 1. Le propriétaire a dit d'arrêter (26 décembre) : le mode auto est fini, la relance automatique est supprimée.
 2. 30 décembre : bilan de la publicité, de l'entonnoir et du retour des joueurs.
+
+### 2 janvier 2027 — enchaîner les duels et revenir le lendemain (demande du propriétaire)
+**Entonnoir du 2 janvier, 15:00** : 663, 634, 604, 578, 443, 337, 184 (27,75 %). Sans ceux du 26 décembre à 21:00 (366, 350, 327, 305, 221, 152, 88) :
+297, 284, 277, 273, 222, 185, 96 (32 %). Premier duel commencé → fini : 72 % avant, 81 % maintenant ; deuxième commencé : 69 % → 83 % ;
+puis trois finis : 58 % → 52 %. Retour le lendemain : 3,03 % (jeux comparables : 8 à 15 %). Publicité finie : 19,98 $, 715 parties, 2,7 min par partie.
+Presque personne depuis le 28 décembre.
+- **Ce qui manquait** : plus aucun cadeau et plus de départ automatique après le 3e duel ; le skin du lendemain n'existait que pour qui le choisissait
+  (un petit bloc de l'écran complet, jamais montré après le premier duel).
+- **Fait** : six cadeaux, duel suivant automatique jusqu'au sixième (pas pour un habitué de plus de 12 duels) ; la forge commence toute seule dès le
+  premier duel fini, et l'écran de fin montre ce skin sous « Demain » ; au menu, « À toi demain, gratuit », CHANGER.
+- **Mesures** : `Première visite : N duels finis` (2 à 8), `Forge : toute seule`. Effet réel inconnu avant publication.
+- **Reste** : allumer le rappel par notification (marche à suivre dans le README ; 753 visites, il en faut 100).

@@ -19,7 +19,7 @@ local Eco = F.requerirServeur(RS.Shared.Economie)
 local function vu(t) return table.concat(F.textes(), "|"):find(t, 1, true) ~= nil end
 local function coches() local n = 0 for _, g in J.PlayerGui:GetDescendants() do if g.Name == "Gagnee" and g.Visible then n += 1 end end return n end
 local d = Profil.donnees(J)
-d.stats.elims, d.stats.duels, d.stats.debuts, d.stats.niveau_vu = 100, 20, 3, 1
+d.stats.elims, d.stats.duels, d.stats.debuts, d.stats.niveau_vu = 100, 20, 6, 1
 Profil.envoyer(J) F.avancer(0.5) F.onglet("Accueil") F.avancer(0.5)
 verifier(vu("0 / " .. #Arenes.ORDRE) and coches() == 0, "au départ : 0 arène, aucune coche")
 verifier(Profil.gagnerArene(J, "Nimporte") == nil and Profil.gagnerArene(J, "Neon") == nil, "une arène qui n'existe pas ne rapporte rien")

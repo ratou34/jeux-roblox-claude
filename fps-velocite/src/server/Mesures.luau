@@ -102,6 +102,9 @@ function Mesures.duelFini(joueur: Player, mode: string, victoire: boolean)
 		fini[joueur] = os.clock()
 	end
 	Mesures.etape(joueur, if n >= 3 then 7 else 5)
+	if n >= 2 and n <= 8 then -- (l'entonnoir s'arrête à trois et ne montre pas qui part entre deux)
+		noter(joueur, `Première visite : {n} duels finis`, 1)
+	end
 	envoyer(function()
 		AnalyticsService:LogCustomEvent(joueur, `Duel fini {mode}`, if victoire then 1 else 0)
 	end)

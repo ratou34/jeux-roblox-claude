@@ -1251,6 +1251,12 @@ return {
 
 	-- l'écran court après le tout premier duel
 	["Ton cadeau est à toi quand même"] = "O presente é seu mesmo assim",
+	["Cadeau de bienvenue"] = "Presente de boas-vindas",
+	["Un cadeau à gagner"] = "Um presente para ganhar",
+	["Gratuit, à toi demain. Si tu ne choisis pas : {1}."] = "Grátis, seu amanhã. Se não escolher: {1}.",
+	["Ton skin gratuit t'attendra"] = "Sua skin grátis vai te esperar",
+	["À toi demain, gratuit"] = "Seu amanhã, grátis",
+	["CHANGER"] = "TROCAR",
 	["Cadeau reçu"] = "Presente recebido",
 	["Offert, gagné ou perdu"] = "Grátis, ganhando ou perdendo",
 	["Un coffre à gagner"] = "Um baú para ganhar",

@@ -395,15 +395,17 @@ un bot presque normal. Après la dernière marche (ou 20 duels), ce sont les due
   premières éliminations. Jamais vers un vrai joueur.
 - **La visée** est plus aidée, seulement contre des bots, et de moins en moins.
 - **Les conseils** commencent par l'essentiel (courir, regarder, tirer) ; au doigt, le bouton dont on parle s'allume.
-- **Trois cadeaux** (`Economie.DEBUTS`) : 200 Éclats, un coffre d'arène, un coffre de la forge, même en cas de défaite.
-- **Après le tout premier duel**, un écran court : les trois cadeaux en grand, DUEL SUIVANT, MENU, et rien d'autre. Le duel suivant part
+- **Six cadeaux** (`Economie.DEBUTS`) : 200 Éclats, un coffre d'arène, un coffre de la forge, 400 Éclats, un coffre d'arène, un coffre du rituel,
+  même en cas de défaite. L'écran de fin en montre trois à la fois.
+- **Après le tout premier duel**, un écran court : les trois premiers cadeaux et le skin de demain en grand, DUEL SUIVANT, MENU, et rien d'autre. Le duel suivant part
   tout seul en 4 secondes, même si on tapote l'écran. L'écran complet (rang, pass, précision, forge) arrive au deuxième duel.
-- **Après le deuxième** : 7 secondes (10 avec un coffre à ouvrir) ; toucher l'écran en redonne, 14 au plus.
+- **Après les suivants, jusqu'au cinquième** : 7 secondes (10 avec un coffre à ouvrir) ; toucher l'écran en redonne, 14 au plus.
 - Rien ne part tout seul pour qui n'a ni couru ni tiré : il n'est peut-être plus là.
 
 ## Faire revenir les joueurs le lendemain
 
-- **La forge** : après son premier duel, le joueur choisit un skin gratuit parmi trois, prêt le lendemain (jamais avant 6 heures).
+- **La forge** : dès la fin de son premier duel, elle prépare toute seule un skin gratuit, prêt le lendemain (jamais avant 6 heures). Tant qu'il
+  n'est pas prêt, le joueur peut en choisir un autre parmi trois.
   Les suivants sont Épiques : 5 jours joués, puis 8, pas forcément à la suite. Jamais de Légendaire. S'il a déjà le skin, il reçoit des Éclats.
   Tout se règle dans `Economie.FORGE` ; le serveur vérifie tout (`Profil.luau`).
 - **L'écran « Te revoilà »** (`Retour.client.luau`) s'ouvre une fois par jour dans le menu : le skin prêt, le cadeau du jour, et ce qui
@@ -413,7 +415,8 @@ un bot presque normal. Après la dernière marche (ou 20 duels), ce sont les due
   Là où Roblox interdit les coffres payants (pays, âge), le joueur reçoit un coffre d'arène et un coffre du rituel, qu'il a le droit d'ouvrir.
   Tout se règle dans `Economie.CADEAUX`.
 - **Les défis** des trois premiers jours sont faciles (`Economie.DEFIS_DEBUT`).
-- **Ce qu'on mesure** (Custom events) : `Revient, jours après`, `Forge : commande`, `Forge : récupéré`. Le vrai chiffre est dans
+- **Ce qu'on mesure** (Custom events) : `Revient, jours après`, `Forge : toute seule`, `Forge : commande` (il a choisi), `Forge : récupéré`,
+  et `Première visite : 2 duels finis` … `8 duels finis`. Le vrai chiffre est dans
   **Analyses > Rétention** : il faut attendre le lendemain pour connaître celui d'un jour donné.
 
 ### Le rappel sur le téléphone (facultatif, éteint)
@@ -940,7 +943,7 @@ lune run tests/effets_skins.luau build/Hookshot.rbxlx     # tous les effets de t
 | `ambiance.luau`           | pluie, traces de balles, mode téléphone, et la lumière jamais plus forte sur ordinateur    |
 | `regarder.luau`           | regarder le duel d'un autre, et les défis qui attendent leur tour                         |
 | `photos_cartes.luau`      | les photos des maps dans les menus, et le plan dessiné tant qu'elles ne sont pas là |
-| `retour.luau`             | la forge, les sept cadeaux, l'écran du lendemain, les jours ratés, et quitter un duel fini sans revoir l'arène vide |
+| `retour.luau`             | la forge, les sept cadeaux, l'écran du lendemain, les jours ratés, le skin préparé sans rien choisir, et quitter un duel fini sans revoir l'arène vide |
 | `changer_tirer.luau`      | tirer juste après avoir changé d'arme, et jamais deux fois la même arme à l'écran |
 | `invitations.luau`        | inviter un ami, son arrivée, et les étapes d'un nouveau joueur envoyées aux Analyses |
 | `tir_auto.luau`           | le tir automatique au doigt, avec un pouce qui tremble : temps avant le tir, touches par seconde |
