@@ -1,6 +1,6 @@
 --!strict
 -- 🏠 ACCUEIL : une seule chose en grand, JOUER. Le reste est rangé dans des pages : « Autres modes », « Arènes »,
--- « Joueurs et classement », « Défis et pass ». À droite, de quoi revenir demain : les sept cadeaux, la forge, les défis. Rien avant le premier duel.
+-- « Joueurs et classement », « Défis et pass ». À droite, de quoi revenir demain : les sept cadeaux, la forge, les défis.
 
 local Players = game:GetService("Players")
 local HttpService = game:GetService("HttpService")
@@ -415,7 +415,7 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 	local forgeMontree = ""
 	local function majForge()
 		local etat, objet = ForgeLocal.etat()
-		local visible = etat ~= "rien" and not DuelLocal.enDuel() and ProfilLocal.recu and not nouveau()
+		local visible = etat ~= "rien" and not DuelLocal.enDuel() and ProfilLocal.recu
 		forge.fond.Visible = visible
 		if not visible then
 			return
@@ -454,7 +454,7 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 			end
 		end
 		local t, maintenant = HeureDoree.texte()
-		heure.Text = if maintenant and ProfilLocal.recu and not nouveau() then t else ""
+		heure.Text = if maintenant and ProfilLocal.recu then t else ""
 		heure.Position = UDim2.new(1, -64, 0, y + 4)
 	end
 	task.spawn(function() -- (le temps passe, même si le serveur ne dit rien)
@@ -1014,7 +1014,8 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 		local d = ProfilLocal.donnees
 		local enDuel = DuelLocal.enDuel()
 		local debutant = nouveau()
-		local complet = ProfilLocal.recu and not debutant and not enDuel -- (un nouveau joueur ne voit que de quoi jouer)
+		local complet = ProfilLocal.recu and not debutant and not enDuel -- (un nouveau joueur n'a encore ni arène à choisir ni classement)
+		local revenir = ProfilLocal.recu and not enDuel -- (à droite, pour tout le monde)
 		local cadeauDuel = ProfilLocal.cadeauDebut() -- (ses premiers duels)
 		local sous = if debutant and not DuelLocal.arene and not DuelLocal.arme then "Ton premier duel, contre un bot facile" elseif cadeauDuel and not string.find(cadeauDuel, Economie.SYMBOLE, 1, true) then "Un coffre à gagner" elseif cadeauDuel and (d.stats.duels or 0) > 0 then "Un cadeau à gagner" else "Face à face"
 		duelSous.Text = if enDuel then "Retour au duel" elseif DuelLocal.recherche == "1V1" then (if DuelLocal.enRoute() then "On y va !" else "Annuler") else sous
@@ -1138,8 +1139,8 @@ function Accueil.creer(parent: Frame, message: (string, Color3?) -> (), jouer: (
 				court.compte.Text, court.compte.TextColor3 = l.compte.Text, l.compte.TextColor3
 			end
 		end
-		panneauCadeau.Visible = complet
-		rappelDefis.fond.Visible = complet
+		panneauCadeau.Visible = revenir
+		rappelDefis.fond.Visible = revenir
 		rappelDefis.titre.Text = "Défis du jour"
 		rappelDefis.sous:texte(if faits >= 3 then "Tous faits !" else `{faits} / 3 faits`)
 		rappelDefis.action.Text, rappelDefis.action.TextColor3 = "VOIR", UI.BLEU

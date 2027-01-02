@@ -36,11 +36,6 @@ local RS = F.service("ReplicatedStorage")
 local depart = F.joueur:GetAttribute("Eclats")
 verifier(type(depart) == "number" and depart > 0, `profil reçu : {depart} éclats, niveau {F.joueur:GetAttribute("Niveau")}`)
 
-do -- (le cadeau et les défis n'arrivent qu'après le premier duel : un nouveau joueur ne voit que de quoi jouer)
-	verifier(not contient("RÉCUPÉRER"), "rien d'autre que JOUER pour un nouveau joueur")
-	local P = F.requerirServeur(F.service("ServerScriptService"):FindFirstChild("Profil", true))
-	P.fixer(F.joueur, "duels", 8) P.envoyer(F.joueur) F.avancer(0.5) photo("01_accueil_habitue")
-end
 F.cliquer("RÉCUPÉRER MON CADEAU") F.avancer(0.6)
 verifier(F.joueur:GetAttribute("Eclats") == depart + 150 and contient("REVIENS DEMAIN") and not contient("RÉCUPÉRER"), "cadeau du jour")
 

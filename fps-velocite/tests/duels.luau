@@ -27,11 +27,11 @@ local DUEL = "Face à face"
 local partie = process.args[3] -- « 1v1 », « 2v2 » ou « amis » : une seule partie du test (sinon tout)
 if not partie or partie == "1v1" then
 print("1V1 contre un bot")
-verifier(vu("JOUER") and vu("1V1") and vu("2V2") and not vu("Bronze") and not vu("Cadeau du jour") and not vu("CLASSEMENT"), "un nouveau joueur ne voit que de quoi jouer") photo("accueil")
+verifier(vu("JOUER") and vu("1V1") and vu("2V2") and vu("Cadeau du jour") and vu("Défis du jour") and not vu("Bronze") and not vu("CLASSEMENT"), "un nouveau joueur voit de quoi jouer et de quoi revenir demain") photo("accueil")
 -- (le tout premier clic d'un débutant lance son duel sans recherche : premier_duel.luau. Ici, un joueur qui a déjà joué)
 -- (et les trois premiers duels sont courts et sans recherche : on en a déjà joué dix)
 Profil.fixer(J, "duels", 10) Profil.envoyer(J) F.avancer(0.3)
-verifier(vu("Bronze") and vu("Cadeau du jour") and vu("Défis du jour") and vu("Arène au hasard") and vu("CLASSEMENT"), "après son premier duel, il voit son rang, le cadeau, les défis et l'arène") photo("accueil_habitue")
+verifier(vu("Bronze") and vu("Cadeau du jour") and vu("Défis du jour") and vu("Arène au hasard") and vu("CLASSEMENT"), "après son premier duel, il voit aussi son rang et l'arène") photo("accueil_habitue")
 F.cliquer("Face à face") F.avancer(0.3)
 verifier(vu("Recherche d'un 1V1"), "la recherche s'affiche") photo("recherche")
 F.cliquer("ANNULER") F.avancer(0.3) verifier(not vu("Recherche d'un"), "on peut annuler")
